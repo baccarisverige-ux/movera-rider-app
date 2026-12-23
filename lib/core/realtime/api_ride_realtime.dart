@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:movera_rider/core/realtime/trip_calls_on.dart';
 import 'package:movera_rider/core/realtime/leg_route_hub.dart';
 import 'package:movera_rider/core/realtime/live_location_frames.dart';
 import 'package:movera_rider/core/maps/quoted_route.dart';
@@ -743,6 +744,9 @@ class ApiRideRealtime implements RideRealtime {
       throw const FormatException('Missing ride projection');
     }
     final ride = projection;
+    // 0.18.252 inAppCalls.callsOn: read before the gate, as a same-version
+    // re-read may carry it (memory only).
+    TripCallsOn.observe(ride);
     final enveloped = json['ride'] is Map;
     var status = RideStatusWire.fromProjection(ride);
     if (status == null) {
@@ -1041,6 +1045,10 @@ class ApiRideRealtime implements RideRealtime {
               // L-METHOD-NEWS-CASH (H): the news keeps its version, so the
               // ride's method can refuse an older one.
               'version': ?version,
+              // Decision 122 (0.18.252): the server's own change of a booked
+              // card ride to pay in the car comes with its state.
+              if (ride['cardRenewal'] is Map)
+                'cardRenewal': ride['cardRenewal'],
               // The version is the ride's own: Search again starts another.
               'tripId': poll.id,
             },

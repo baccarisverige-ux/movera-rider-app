@@ -249,6 +249,8 @@ extension _SelectRideBookScheduled on _SelectRideState {
           }
         }
 
+        // L-LATER-DOUBLE: "Book one more car" said yes once (never a third).
+        var anotherCar = false;
         while (true) {
           if (!mounted) return;
           try {
@@ -303,6 +305,7 @@ extension _SelectRideBookScheduled on _SelectRideState {
               cardCheck: cardCheck,
               walletMethodId: sheet?.id,
               cardHoldShown: holdShown,
+              anotherCar: anotherCar,
               onBooked: () async => hold?.close(),
             );
             break;
@@ -405,6 +408,32 @@ extension _SelectRideBookScheduled on _SelectRideState {
             priceAccepted = true;
           } on ScheduledQuoteRequiredException catch (error, stack) {
             if (!await reprice(error, stack)) return;
+          } on SameRideBookedException catch (same) {
+            // L-LATER-DOUBLE (contract 0.18.247 bookLater.sameBooked): the
+            // same later ride was booked minutes ago; nothing new was booked.
+            await hold?.close();
+            if (!mounted) return;
+            final choice = await SameRideBookedDialog.show(context, same);
+            if (!mounted) return;
+            switch (choice) {
+              case SameRideBookedChoice.viewBooked:
+                // The booking ends here: the next one starts as Me.
+                GuestRiderDraft.instance.clear();
+                await UpcomingReservationPage.openFromHome(
+                  context,
+                  reservationId: same.ride.reservationId,
+                  controller: _reservations,
+                );
+                return;
+              case SameRideBookedChoice.oneMore when !anotherCar:
+                // One more car: a new price and a new key (the repository
+                // quotes and keys each booking of its own).
+                anotherCar = true;
+                continue;
+              case SameRideBookedChoice.oneMore:
+              case null:
+                return;
+            }
           } on EarlierRideBookedException catch (earlier) {
             // The last try had no answer but was booked: the rider sees that
             // ride (it can be changed there), not a second one.

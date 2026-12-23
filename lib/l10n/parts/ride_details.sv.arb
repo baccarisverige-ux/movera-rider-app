@@ -5,7 +5,8 @@
   "rideDetailsAddMoney": "Lägg till pengar",
   "paymentMethodChanged": "Betalsättet är ändrat",
   "paymentSwitchDeclined": "Ditt kort nekades. Välj ett annat kort.",
-  "paymentSwitchLocked": "En resa som betalas med kort, Apple Pay eller Google Pay betalas alltid så.",
+  "paymentSwitchKeepsMethod": "Din resa behåller sitt betalsätt.",
+  "paymentSwitchLocked": "En resa som betalas i appen betalas alltid på det sättet.",
   "paymentSwitchLimit": "Betalsättet för en resa kan ändras högst 3 gånger.",
   "paymentSwitchBankCheck": "Din bank ber dig bekräfta betalningen.",
   "walletNoHigherPrice": "Den här resan med {wallet} kan inte få ett högre pris. Välj ett annat betalsätt först."

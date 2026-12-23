@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart';
+import 'package:movera_rider/core/l10n/rider_framework_texts.dart';
 import 'package:movera_rider/l10n/generated/app_localizations.dart';
 
 export 'package:movera_rider/l10n/generated/app_localizations.dart';
@@ -78,7 +78,7 @@ abstract final class L10n {
   static void _ensureDateSymbols() {
     if (_dateSymbolsReady) return;
     _dateSymbolsReady = true;
-    GlobalMaterialLocalizations.delegate.load(const Locale(fallbackCode));
+    RiderFrameworkTexts.loadDates();
   }
 
   /// [pattern] (an intl pattern such as `EEE, d MMM`) in the language in

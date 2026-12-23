@@ -68,21 +68,29 @@ class PaymentSwitchException implements Exception {
   /// With [PaymentSwitchFailure.holdChanged]: the new hold, minor units.
   final int? holdMinor;
 
-  /// The words shown on the list (contract `errorTexts`).
-  String message(AppLocalizations l10n) => switch (failure) {
-    PaymentSwitchFailure.locked => l10n.paymentSwitchLocked,
-    PaymentSwitchFailure.notAvailable => l10n.paymentMethodNotAvailable,
-    PaymentSwitchFailure.off => l10n.paymentMethodOff,
-    PaymentSwitchFailure.declined => l10n.paymentSwitchDeclined,
-    PaymentSwitchFailure.bankCheck => l10n.paymentSwitchBankCheck,
-    PaymentSwitchFailure.limit => l10n.paymentSwitchLimit,
-    PaymentSwitchFailure.holdChanged => l10n.cardHoldChanged,
-    PaymentSwitchFailure.ended => l10n.notificationRideEnded,
-    PaymentSwitchFailure.stale ||
-    PaymentSwitchFailure.cancelled ||
-    PaymentSwitchFailure.unknown => l10n.tryAgain,
-    PaymentSwitchFailure.network => l10n.apiUnreachable,
-  };
+  /// The words shown on the list (contract `errorTexts`). [keepsMethod]
+  /// false: a card renewal's confirm, where a refusal can move the ride to
+  /// pay in car, so "keeps its payment method" would be wrong there.
+  String message(AppLocalizations l10n, {bool keepsMethod = true}) =>
+      switch (failure) {
+        PaymentSwitchFailure.locked => l10n.paymentSwitchLocked,
+        PaymentSwitchFailure.notAvailable => l10n.paymentMethodNotAvailable,
+        PaymentSwitchFailure.off => l10n.paymentMethodOff,
+        // 0.18.252 (cardPayments.switchDeclined): a refused change keeps the
+        // ride's method, and says so after the declined words.
+        PaymentSwitchFailure.declined when !keepsMethod =>
+          l10n.paymentSwitchDeclined,
+        PaymentSwitchFailure.declined =>
+          '${l10n.paymentSwitchDeclined} ${l10n.paymentSwitchKeepsMethod}',
+        PaymentSwitchFailure.bankCheck => l10n.paymentSwitchBankCheck,
+        PaymentSwitchFailure.limit => l10n.paymentSwitchLimit,
+        PaymentSwitchFailure.holdChanged => l10n.cardHoldChanged,
+        PaymentSwitchFailure.ended => l10n.notificationRideEnded,
+        PaymentSwitchFailure.stale ||
+        PaymentSwitchFailure.cancelled ||
+        PaymentSwitchFailure.unknown => l10n.tryAgain,
+        PaymentSwitchFailure.network => l10n.apiUnreachable,
+      };
 
   @override
   String toString() => 'PaymentSwitchException($failure)';
@@ -308,10 +316,18 @@ class PaymentSwitchController {
 /// bank check, the Apple Pay / Google Pay sheet (none on the web).
 PaymentSwitchController appPaymentSwitchController() {
   final scope = AppScope.instance;
+  return paymentSwitchControllerFor(scope.api, scope.ride);
+}
+
+/// The app's switch on [api] and [session] (its `expectedVersion`).
+PaymentSwitchController paymentSwitchControllerFor(
+  ApiClient api,
+  RideSession session,
+) {
   return PaymentSwitchController(
-    api: scope.api,
-    session: scope.ride,
-    confirmer: StripeCardActionConfirmer(api: scope.api),
+    api: api,
+    session: session,
+    confirmer: StripeCardActionConfirmer(api: api),
     walletSheet: kIsWeb ? FakePlatformPaySheet.web() : StripePlatformPaySheet(),
   );
 }

@@ -1185,6 +1185,12 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'priceUpdatedClose': l.priceUpdatedClose,
   'payInCarCashOrCard': l.payInCarCashOrCard,
   'cardHoldCredit': l.cardHoldCredit,
+  'cardRenewalRefusedTitle': l.cardRenewalRefusedTitle,
+  'cardRenewalRefusedBody': l.cardRenewalRefusedBody('<time>'),
+  'cardRenewalPayInCarTitle': l.cardRenewalPayInCarTitle,
+  'cardRenewalPayInCarBody': l.cardRenewalPayInCarBody,
+  'cardRenewalConfirmLine': l.cardRenewalConfirmLine('<time>'),
+  'cardRenewalConfirmButton': l.cardRenewalConfirmButton,
   'walletSheetLabel': l.walletSheetLabel,
   'ridePriceNowWas': l.ridePriceNowWas('<price>', '<oldPrice>'),
   'promotionOfferEnded': l.promotionOfferEnded,
@@ -1318,6 +1324,11 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rideCardFinishedAt': l.rideCardFinishedAt('<place>'),
   'rideCardExpand': l.rideCardExpand,
   'rideCardCollapse': l.rideCardCollapse,
+  'laterSameBookedLine': l.laterSameBookedLine('<date>', '<time>'),
+  'laterSameBookedLineNoTime': l.laterSameBookedLineNoTime,
+  'laterSameBookedView': l.laterSameBookedView,
+  'laterSameBookedOneMore': l.laterSameBookedOneMore,
+  'laterSameBookedOneMoreNote': l.laterSameBookedOneMoreNote,
   'findingDriver': l.findingDriver,
   'findingYourAddress': l.findingYourAddress,
   'destinationLabel': l.destinationLabel('<address>'),
@@ -1719,6 +1730,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rideDetailsAddMoney': l.rideDetailsAddMoney,
   'paymentMethodChanged': l.paymentMethodChanged,
   'paymentSwitchDeclined': l.paymentSwitchDeclined,
+  'paymentSwitchKeepsMethod': l.paymentSwitchKeepsMethod,
   'paymentSwitchLocked': l.paymentSwitchLocked,
   'paymentSwitchLimit': l.paymentSwitchLimit,
   'paymentSwitchBankCheck': l.paymentSwitchBankCheck,
@@ -2463,6 +2475,8 @@ const messagePlaceholders = <String, List<String>>{
   'riderDebtAboveMax': ['amount'],
   'walletYouOwe': ['amount'],
   'bookCategoryForPrice': ['category', 'price'],
+  'cardRenewalRefusedBody': ['time'],
+  'cardRenewalConfirmLine': ['time'],
   'ridePriceNowWas': ['price', 'oldPrice'],
   'bookForPrice': ['price'],
   'resCancelledFee': ['amount'],
@@ -2489,6 +2503,7 @@ const messagePlaceholders = <String, List<String>>{
   'bookingFreeRule': ['time'],
   'bookingCancelCosts': ['min', 'fee'],
   'rideCardFinishedAt': ['place'],
+  'laterSameBookedLine': ['date', 'time'],
   'destinationLabel': ['address'],
   'stopNumber': ['number'],
   'routeSetFavourite': ['place'],
@@ -4998,6 +5013,18 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get cardHoldCredit => '';
   @override
+  String get cardRenewalRefusedTitle => '';
+  @override
+  String cardRenewalRefusedBody(String time) => '';
+  @override
+  String get cardRenewalPayInCarTitle => '';
+  @override
+  String get cardRenewalPayInCarBody => '';
+  @override
+  String cardRenewalConfirmLine(String time) => '';
+  @override
+  String get cardRenewalConfirmButton => '';
+  @override
   String get walletSheetLabel => '';
   @override
   String ridePriceNowWas(String price, String oldPrice) => '';
@@ -5263,6 +5290,16 @@ class _Exhaustive implements AppLocalizations {
   String get rideCardExpand => '';
   @override
   String get rideCardCollapse => '';
+  @override
+  String laterSameBookedLine(String date, String time) => '';
+  @override
+  String get laterSameBookedLineNoTime => '';
+  @override
+  String get laterSameBookedView => '';
+  @override
+  String get laterSameBookedOneMore => '';
+  @override
+  String get laterSameBookedOneMoreNote => '';
   @override
   String get findingDriver => '';
   @override
@@ -6065,6 +6102,8 @@ class _Exhaustive implements AppLocalizations {
   String get paymentMethodChanged => '';
   @override
   String get paymentSwitchDeclined => '';
+  @override
+  String get paymentSwitchKeepsMethod => '';
   @override
   String get paymentSwitchLocked => '';
   @override

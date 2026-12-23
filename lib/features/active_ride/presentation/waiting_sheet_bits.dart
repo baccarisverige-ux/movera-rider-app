@@ -243,14 +243,16 @@ class WaitingDriverCard extends StatefulWidget {
     required this.driver,
     this.rideId,
     required this.onOpenProfile,
-    required this.onCall,
+    this.onCall,
     this.onMore,
   });
 
   final MatchedDriver? driver;
   final String? rideId;
   final VoidCallback onOpenProfile;
-  final VoidCallback onCall;
+
+  /// Null: calls are off in the trip's zone (0.18.252 callsOn), no button.
+  final VoidCallback? onCall;
 
   /// Null where the route cannot change (rider-u55): no ⋯ button.
   final VoidCallback? onMore;
@@ -522,13 +524,16 @@ class _WaitingDriverCardState extends State<WaitingDriverCard> {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              _IconChip(
-                key: const ValueKey('waiting-call'),
-                icon: Icons.phone_outlined,
-                onTap: onCall,
-                semanticLabel: context.l10n.callDriver,
-              ),
+              // Calls off in the trip's zone (0.18.252 callsOn): no Call.
+              if (onCall != null) ...[
+                const SizedBox(width: 8),
+                _IconChip(
+                  key: const ValueKey('waiting-call'),
+                  icon: Icons.phone_outlined,
+                  onTap: onCall,
+                  semanticLabel: context.l10n.callDriver,
+                ),
+              ],
               if (onMore != null) ...[
                 const SizedBox(width: 8),
                 _IconChip(

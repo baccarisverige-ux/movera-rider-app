@@ -1,6 +1,9 @@
+import 'package:movera_rider/features/reservations/domain/card_renewal.dart';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
+import 'package:movera_rider/features/payments/application/card_checked_send.dart';
 import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/core/api/api_client.dart';
@@ -45,9 +48,11 @@ class ApiReservationRepository
     this.categoryLabel,
     this.cardName,
     DateTime Function()? now,
+    CardActionConfirmer? confirmer,
   }) : _api = api,
        _policy = policy,
-       _now = now ?? DateTime.now;
+       _now = now ?? DateTime.now,
+       _confirmer = confirmer;
 
   static const listPath = '/api/v1/rider/trips?kind=scheduled&limit=100';
   static const quotesPath = '/api/v1/quotes';
@@ -55,6 +60,10 @@ class ApiReservationRepository
 
   final ApiClient _api;
   final ReservationPolicy? _policy;
+
+  /// The bank's check of a dearer change (bookLater.rider.changeCardHold);
+  /// tests set their own. Null: Stripe's own sheet.
+  final CardActionConfirmer? _confirmer;
   final DateTime Function() _now;
 
   /// The saved card's own name ("Visa •••• 4242") of a `card:<id>` brand;
@@ -270,11 +279,22 @@ class ApiReservationRepository
         ...priceChangeAskBody(draft.agreedQuoteId, draft.priceAccepted),
         if (draft.guestName != null) 'guestName': draft.guestName,
         if (rideProfile != null) 'rideProfile': rideProfile,
+        // v0.18.247 bookLater.sameBooked: one more car on purpose.
+        if (draft.anotherCar) 'anotherCar': true,
       },
     );
     _booking = sent;
     final trip = await _refusals(() => _send(sent));
-    return _booked(sent, trip);
+    final ride = _booked(sent, trip);
+    // L-LATER-DOUBLE: 200 is the same later ride booked minutes ago; the
+    // server booked nothing new.
+    if (sent.status == 200) {
+      throw SameRideBookedException(
+        ride,
+        hasTime: WireTime.tryParse(trip['scheduledAt']) != null,
+      );
+    }
+    return ride;
   }
 
   /// The booking whose answer never came, and the changes (by ride): sent
@@ -317,6 +337,7 @@ class ApiReservationRepository
     [draft.price, draft.moveraDiscountMinor, draft.currency],
     [brand, draft.walletFirst, draft.cardHoldShown?.toJson()],
     [draft.note?.trim() ?? '', draft.guestName, rideProfile],
+    draft.anotherCar,
   ]);
 
   static List<Object?> _placesIntent(List<ReservationPlace> places) => [
@@ -328,11 +349,16 @@ class ApiReservationRepository
   /// server answers clearly: a refusal forgets it here, a success once its
   /// ride is read ([_forget]).
   Future<Map<String, dynamic>> _send(_Sent sent) async {
-    Future<Map<String, dynamic>> post() => _api.post(
-      sent.path,
-      body: sent.body,
-      idempotencyKey: sent.attempt.idempotencyKey,
-    );
+    Future<Map<String, dynamic>> post() async {
+      final answer = await _api.postWithStatus(
+        sent.path,
+        body: sent.body,
+        idempotencyKey: sent.attempt.idempotencyKey,
+      );
+      sent.status = answer.status;
+      return answer.body;
+    }
+
     try {
       try {
         return await post();
@@ -427,7 +453,9 @@ class ApiReservationRepository
     // The same change again: the first request, with its first version. A
     // change of its own replaces it (the trip's version guards the order).
     if (earlier != null && earlier.attempt.intentKey == intent) {
-      final trip = await _refusals(() => _sendChange(reservationId, earlier));
+      final trip = await _refusals(
+        () => _cardChecked(() => _sendChange(reservationId, earlier)),
+      );
       _changes.remove(reservationId);
       final version = trip['version'];
       if (version is num && version < (_versions[reservationId] ?? 0)) {
@@ -453,25 +481,61 @@ class ApiReservationRepository
       // reschedule has none); another method goes through the switch.
       paymentBrand: current.paymentBrand ?? 'cash',
     );
+    // One request for the whole change: after the bank's check the same
+    // body goes again under the same key.
+    final change = _Sent(
+      attempt: BookingAttempt(intentKey: intent, startedAt: _now()),
+      account: account,
+      path: '$tripsPath/${Uri.encodeComponent(reservationId)}/reschedule',
+      signIn: signIn,
+      body: {
+        'quoteId': quoted['quoteId'],
+        'expectedVersion': _versions[reservationId] ?? 1,
+        ...priceChangeAskBody(patch.agreedQuoteId, patch.priceAccepted),
+      },
+    );
     final trip = await _refusals(
-      () => _sendChange(
-        reservationId,
-        _Sent(
-          attempt: BookingAttempt(intentKey: intent, startedAt: _now()),
-          account: account,
-          path: '$tripsPath/${Uri.encodeComponent(reservationId)}/reschedule',
-          signIn: signIn,
-          body: {
-            'quoteId': quoted['quoteId'],
-            'expectedVersion': _versions[reservationId] ?? 1,
-            ...priceChangeAskBody(patch.agreedQuoteId, patch.priceAccepted),
-          },
-        ),
-      ),
+      () => _cardChecked(() => _sendChange(reservationId, change)),
     );
     final kept = _keep(trip, signIn: signIn);
     _changes.remove(reservationId);
     return kept;
+  }
+
+  /// 0.18.252 (bookLater.rider.changeCardHold): a change to a dearer ride
+  /// paid by card first holds the rest. 402 payment_action_required: the
+  /// bank's check opens once and the same change goes again (same body,
+  /// same key: the server finds its own waiting hold). Not changed (the
+  /// card refused, the check closed or not started, too many tries): the
+  /// 402 / 429 the words of a refused change read
+  /// (reservationErrorMessage); nothing changed.
+  Future<Map<String, dynamic>> _cardChecked(
+    Future<Map<String, dynamic>> Function() change,
+  ) async {
+    final sent = await CardCheckedSend(
+      _confirmer ?? StripeCardActionConfirmer(api: _api),
+    ).send(change);
+    return switch (sent) {
+      CardSendDone(:final value) => value,
+      CardSendRefused() => throw const ApiError(
+        code: 'conflict',
+        message: '',
+        statusCode: 402,
+        reason: 'payment_declined',
+      ),
+      CardSendClosed() || CardSendCouldNotStart() => throw const ApiError(
+        code: 'conflict',
+        message: '',
+        statusCode: 402,
+        reason: 'payment_action_required',
+      ),
+      CardSendBlocked() => throw const ApiError(
+        code: 'rate_limited',
+        message: '',
+        statusCode: 429,
+        reason: 'card_attempts_blocked',
+      ),
+    };
   }
 
   static String _changeIntent(ReservationPatch patch) => jsonEncode([
@@ -729,6 +793,7 @@ class ApiReservationRepository
                 RidePaymentMethod.labelOf(brand),
       paymentBrand: brand,
       cardOffMinor: TripDiscount.cardOffOf(trip),
+      cardRenewal: CardRenewal.fromWire(trip['cardRenewal']),
       status: statusOf(trip['status']),
       // v0.18.152 (bookLater.liveFixes.driverShown): a list driver holds
       // the ride; no driver details until he drives to the pickup.
@@ -778,6 +843,10 @@ class _Sent {
 
   /// The server refused once to show the ride it booked.
   bool readRefused = false;
+
+  /// The HTTP status of the last answer (200: the same later ride already
+  /// booked, contract 0.18.247 bookLater.sameBooked).
+  int? status;
 
   bool isOf(String? now) => account != null && account == now;
 

@@ -234,8 +234,9 @@ void main() {
       const PaymentSwitchException(
         PaymentSwitchFailure.locked,
       ).message(L10n.current),
-      'Une course payée par carte, Apple Pay ou Google Pay est toujours '
-      'payée ainsi.',
+      // 0.18.253 (4): the words name every method paid in the app.
+      "Une course payée dans l'application est toujours payée de cette "
+      'façon.',
     );
   });
 

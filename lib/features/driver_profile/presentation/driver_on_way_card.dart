@@ -28,7 +28,7 @@ class DriverOnWayCard extends StatefulWidget {
     required this.driver,
     this.rideId,
     required this.onOpenProfile,
-    required this.onCall,
+    this.onCall,
     this.onMore,
     this.verified = true,
     this.now,
@@ -42,7 +42,9 @@ class DriverOnWayCard extends StatefulWidget {
   final MatchedDriver? driver;
   final String? rideId;
   final VoidCallback onOpenProfile;
-  final VoidCallback onCall;
+
+  /// Null: calls are off in the trip's zone (0.18.252 callsOn), no button.
+  final VoidCallback? onCall;
   final VoidCallback? onMore;
 
   /// A matched driver is an approved one; the profile read says it exactly.
@@ -306,18 +308,20 @@ class _DriverOnWayCardState extends State<DriverOnWayCard> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ..._callAndChat(large, [
-                // Same spoken label as the old block's Call chip.
-                _RoundAction(
-                  buttonKey: const ValueKey('waiting-call'),
-                  semantics: l.callDriver,
-                  label: l.dpCall,
-                  icon: const Icon(
-                    Icons.call_outlined,
-                    size: 22,
-                    color: dpNavy,
+                // Same spoken label as the old block's Call chip. Calls off
+                // in the trip's zone (0.18.252 callsOn): no Call.
+                if (widget.onCall case final onCall?)
+                  _RoundAction(
+                    buttonKey: const ValueKey('waiting-call'),
+                    semantics: l.callDriver,
+                    label: l.dpCall,
+                    icon: const Icon(
+                      Icons.call_outlined,
+                      size: 22,
+                      color: dpNavy,
+                    ),
+                    onTap: onCall,
                   ),
-                  onTap: widget.onCall,
-                ),
                 // Owner 2026-11-23: "Chatt"; screen readers hear the full word.
                 _RoundAction(
                   buttonKey: const ValueKey('waiting-chat'),
@@ -414,10 +418,16 @@ Widget _photoAndName(bool large, Widget photo, Widget name) => large
 /// Call and Chat, 18 apart, then the room up to ⋯. M1 (large text, from
 /// 1.6): they wrap inside that room, so a long word ("Appeler") does not
 /// push the row past the card; ⋯ stays at the right end. Below 1.6 exactly
-/// as before.
+/// as before. Chat alone when calls are off (0.18.252 callsOn).
 List<Widget> _callAndChat(bool large, List<Widget> buttons) => large
     ? [Expanded(child: Wrap(spacing: 18, runSpacing: 10, children: buttons))]
-    : [buttons[0], const SizedBox(width: 18), buttons[1], const Spacer()];
+    : [
+        for (final (i, button) in buttons.indexed) ...[
+          if (i > 0) const SizedBox(width: 18),
+          button,
+        ],
+        const Spacer(),
+      ];
 
 /// A round white button with a hair border and an optional small label
 /// under it (Ring / Chatt / ⋯, owner 2026-11-23 B2).

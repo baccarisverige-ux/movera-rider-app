@@ -297,18 +297,28 @@ void main() {
     // + promotionOfferMethod and the new promotionOfferEnded words (J3
     // 83a02722 on main 29341040): en 3191 -> 3193, fr and sv 2257 -> 2258;
     // hashes recomputed.
+    // + decision 122 card renewal words (E, 6 keys) on main f2588dc0:
+    // hashes recomputed on the merged files.
+    // L-LATER-DOUBLE (contract 0.18.247 bookLater.sameBooked.texts): +
+    // laterSameBooked* (5): en 3193 -> 3203, fr and sv 2258 -> 2263; hashes
+    // recomputed.
+    // Both together on rider main: en 3193 + 10 + 12 = 3215, fr and sv
+    // 2258 + 5 + 6 = 2269; hashes recomputed on the merged files.
+    // Q48 on #909: + paymentSwitchKeepsMethod (0.18.252 switchDeclined) and
+    // the new paymentSwitchLocked words (0.18.253): en 3215 -> 3217, fr and sv
+    // 2269 -> 2270; hashes recomputed.
     const before = {
       'en': (
-        '4130ac84049937edde2995c0e4e567c743aee4decc327127cfb89d772467abe3',
-        3193,
+        '712e1aeafab1248c80d66eddcfbe2a51f6ebc7936820ead1cd90e90d491bc66d',
+        3217,
       ),
       'fr': (
-        '13e61e1e0b658427b170376b9ee5a30c77559bde67852e8d6ed3b847dcd6ca1c',
-        2258,
+        '2c7c0bb716ada8b6180b68ad7b88356cbb1c34574d01b568928cc2ff142e2339',
+        2270,
       ),
       'sv': (
-        '32eb0fc02a3e20bebc0d0c3ccb847311fd33a0c6c17786124c5f5f90a3b38f17',
-        2258,
+        '739e84ca6ad0a0670cc1226ddb21453ffdf714be677d1cc4114067d8f18e29a4',
+        2270,
       ),
     };
     for (final lang in _langs) {

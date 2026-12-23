@@ -3426,6 +3426,18 @@
   "@payInCarCashOrCard": {"description": "Payment screens D-6 / D-2 (owner pictures Bs, 1a, 3a, 2026-12-15): the line under \"Pay in car\" on the Set location pay row, the Payment sheet and the Payments tab."},
   "cardHoldCredit": "If the price rises above your credit during the ride, the rest is reserved on your card.",
   "@cardHoldCredit": {"description": "Contract 0.18.245 contract.json#cardPayments.holdShownCredit: in place of the reserve line when Movera credit covers the whole price"},
+  "cardRenewalRefusedTitle": "Your card was refused",
+  "@cardRenewalRefusedTitle": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the ride screen title of a booked card ride whose new hold the bank refused (cardRenewal.state refused); also the push title"},
+  "cardRenewalRefusedBody": "Choose another card by {time}. Otherwise you pay in the car.",
+  "@cardRenewalRefusedBody": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: under cardRenewalRefusedTitle; {time} = payInCarAt in the ride zone time, with the day when not today", "placeholders": {"time": {"type": "String"}}},
+  "cardRenewalPayInCarTitle": "You pay in the car",
+  "@cardRenewalPayInCarTitle": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the ride screen title after the server changed the booked card ride to pay in the car (moved_to_pay_in_car)"},
+  "cardRenewalPayInCarBody": "Your card was refused. Your ride stays booked, at the same price.",
+  "@cardRenewalPayInCarBody": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: under cardRenewalPayInCarTitle"},
+  "cardRenewalConfirmLine": "Your bank wants to confirm your card. Confirm it by {time}.",
+  "@cardRenewalConfirmLine": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the ride screen line when the bank wants the rider to confirm the card (confirm_needed); {time} as in cardRenewalRefusedBody", "placeholders": {"time": {"type": "String"}}},
+  "cardRenewalConfirmButton": "Confirm card",
+  "@cardRenewalConfirmButton": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the button under cardRenewalConfirmLine: the same card is confirmed again (cardPayments.holdReconfirm)"},
   "walletSheetLabel": "Movera ride (estimate)",
   "@walletSheetLabel": {
     "description": "W2: the line label on the Apple Pay / Google Pay sheet (contract.json#walletSheet.label.en)."
@@ -3768,6 +3780,16 @@
   "@rideCardExpand": {"description": "RIDES-EXPAND (owner 2026-12-10): the expandable ride card in Activity > Rides."},
   "rideCardCollapse": "Hide ride details",
   "@rideCardCollapse": {"description": "RIDES-EXPAND (owner 2026-12-10): the expandable ride card in Activity > Rides."},
+  "laterSameBookedLine": "You already booked this ride for {date} at {time}.",
+  "@laterSameBookedLine": {"description": "L-LATER-DOUBLE, contract 0.18.247 bookLater.sameBooked.texts.line: the same later ride booked again within 2 minutes; the server answered with the ride already booked.", "placeholders": {"date": {"type": "String"}, "time": {"type": "String"}}},
+  "laterSameBookedLineNoTime": "You already booked this ride.",
+  "@laterSameBookedLineNoTime": {"description": "Contract 0.18.247 bookLater.sameBooked.texts.lineNoTime: as laterSameBookedLine when the answer has no time."},
+  "laterSameBookedView": "View booked ride",
+  "@laterSameBookedView": {"description": "Contract 0.18.247 bookLater.sameBooked.texts.viewBooked: the highlighted button; opens the ride already booked."},
+  "laterSameBookedOneMore": "Book one more car",
+  "@laterSameBookedOneMore": {"description": "Contract 0.18.247 bookLater.sameBooked.texts.oneMore: the plain button; books one more car (anotherCar: true)."},
+  "laterSameBookedOneMoreNote": "A second car is a second ride. You pay for both.",
+  "@laterSameBookedOneMoreNote": {"description": "Contract 0.18.247 bookLater.sameBooked.texts.oneMoreNote: beside the plain button."},
   "findingDriver": "Finding your driver",
   "findingYourAddress": "Finding your address…",
   "destinationLabel": "Destination {address}",
@@ -4688,7 +4710,11 @@
   "@paymentSwitchDeclined": {
     "description": "Method switch refused, 402 payment_declined (contract errorTexts.payment_declined)"
   },
-  "paymentSwitchLocked": "A ride paid by card, Apple Pay or Google Pay is always paid that way.",
+  "paymentSwitchKeepsMethod": "Your ride keeps its payment method.",
+  "@paymentSwitchKeepsMethod": {
+    "description": "After the declined words on a refused payment change, 402 payment_declined (contract cardPayments.switchDeclined, 0.18.252)"
+  },
+  "paymentSwitchLocked": "A ride that is paid in the app is always paid that way.",
   "@paymentSwitchLocked": {
     "description": "Method switch refused, 400 payment_method_locked (contract errorTexts.payment_method_locked)"
   },
