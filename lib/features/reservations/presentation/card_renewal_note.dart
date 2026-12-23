@@ -4,6 +4,7 @@ import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 
 /// Decision 122 (contract 0.18.252 `cardPayments.renewalRefused.texts`):
 /// on a booked card ride whose new hold was refused, what happened and
@@ -104,7 +105,7 @@ class CardRenewalNote extends StatelessWidget {
           if (body != null) Text(body, style: reservationText(14)),
           if (button != null) ...[
             const SizedBox(height: 12),
-            SizedBox(
+            ButtonMinHeight(
               width: double.infinity,
               height: 48,
               child: TextButton(
