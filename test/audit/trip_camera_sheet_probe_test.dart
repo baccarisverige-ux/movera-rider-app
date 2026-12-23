@@ -8,6 +8,11 @@
 // Rider job 3 (trip zoom, Fable step 1): Choose your ride now starts its
 // one camera command at the release (or handle tap), within one frame,
 // with the sheet's snap duration, framing the stop the sheet goes to.
+// Plan job 11 (owner 2026-12-22, "when you move the sheet, the map move with
+// the sheet"): on phones Choose your ride's map goes with the sheet, with no
+// command of its own (ride_selection/job11_map_in_step_test.dart). Its tests
+// here keep the one-command way for the web, which still has it, and as the
+// phones' way back.
 // The probe writes its table to build/trip_camera_probe.txt.
 import 'dart:async';
 import 'dart:io';
@@ -212,8 +217,10 @@ void main() {
     RideSnapshotStore.epoch = 0;
     FindingDriverController.active = null;
     _frame = 0;
+    selectRideMapFollowsSheet = false;
   });
   tearDown(() {
+    selectRideMapFollowsSheet = true;
     AppScope.instance.maps.debugOnFitBounds = null;
     AppScope.instance.maps.debugOnCameraCommand = null;
   });
