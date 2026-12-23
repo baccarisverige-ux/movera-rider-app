@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/widgets.dart';
+import 'package:movera_rider/core/observability/app_in_front.dart';
 
 /// Contract v0.18.193 (`contract.json#diagnosticTrace`; owner 2026-11-29
 /// "Could u add log in different area all kind to find bugs? Also for all
@@ -621,7 +622,11 @@ class TraceSwitchReader with WidgetsBindingObserver {
 
   void start() {
     unawaited(refresh());
-    _timer = Timer.periodic(const Duration(minutes: 30), (_) => refresh());
+    // Every 30 minutes while in front; away, nothing is read (the return to
+    // the front reads it, below).
+    _timer = Timer.periodic(const Duration(minutes: 30), (_) {
+      if (appInFront()) unawaited(refresh());
+    });
     try {
       WidgetsBinding.instance.addObserver(this);
     } catch (_) {

@@ -44,35 +44,51 @@ class _SupportScaffold extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
-              child: Row(
+            // 3B job 3: back, exit and title keep at most a third of a
+            // small phone at the largest text; the page keeps the rest.
+            HeightShare(
+              share: 0.35,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(
-                      Icons.arrow_back_rounded,
-                      color: SupportHome.ink,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(
+                            Icons.arrow_back_rounded,
+                            color: SupportHome.ink,
+                          ),
+                          tooltip: context.l10n.back,
+                        ),
+                        // The exit button takes the free width, on the
+                        // right; its words wrap only when they do not fit.
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: trailing ?? const SizedBox.shrink(),
+                          ),
+                        ),
+                      ],
                     ),
-                    tooltip: context.l10n.back,
                   ),
-                  const Spacer(),
-                  if (trailing != null) trailing!,
+                  if (title.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                      child: Text(
+                        title,
+                        style: SupportHome.text(
+                          28,
+                          weight: FontWeight.w700,
+                          letterSpacing: -0.6,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
-            if (title.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                child: Text(
-                  title,
-                  style: SupportHome.text(
-                    28,
-                    weight: FontWeight.w700,
-                    letterSpacing: -0.6,
-                  ),
-                ),
-              ),
             Expanded(child: child),
           ],
         ),

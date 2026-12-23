@@ -224,6 +224,12 @@ extension _FindingDriverRaise on FindingDriverController {
           ),
         );
       }
+      if (error is ApiError && error.detail == 'payments_unavailable') {
+        // 503: Stripe cannot be asked, no raise (contract
+        // cardPayments.errorTexts).
+        _priceMutation.reset();
+        return _raiseStopped(L10n.current.cardPaymentsDown);
+      }
       if (FindingDriverController._raiseTooHigh(error)) {
         // v0.18.6 (G4-E4): the server's limit is lower than this screen
         // knew (the admin lowered it). Nothing changed; the zone's config

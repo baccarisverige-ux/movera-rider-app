@@ -15,6 +15,7 @@ import 'package:movera_rider/features/payments/presentation/payment_labels.dart'
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/accessibility/a11y.dart';
+import 'package:movera_rider/shared/widgets/height_share.dart';
 
 class RideScheduledPage extends StatefulWidget {
   const RideScheduledPage({
@@ -252,29 +253,32 @@ class _RideScheduledPageState extends State<RideScheduledPage> {
               ],
             ),
           ),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
-            color: Colors.white,
-            child: SafeArea(
-              top: false,
-              child: Column(
-                children: [
-                  ReservationFillButton(
-                    key: const ValueKey('reservation-scheduled-done'),
-                    label: context.l10n.done,
-                    onTap: _closeHome,
-                  ),
-                  // Job 19: no change and no new ride for a blocked rider.
-                  if (ride.status.canEdit &&
-                      !RiderModeration.noRideChanges) ...[
-                    const SizedBox(height: 10),
-                    ReservationGhostButton(
-                      label: context.l10n.resEdit,
-                      onTap: () => _editReservation(ride),
+          HeightShare(
+            share: 0.45,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
+              color: Colors.white,
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  children: [
+                    ReservationFillButton(
+                      key: const ValueKey('reservation-scheduled-done'),
+                      label: context.l10n.done,
+                      onTap: _closeHome,
                     ),
+                    // Job 19: no change and no new ride for a blocked rider.
+                    if (ride.status.canEdit &&
+                        !RiderModeration.noRideChanges) ...[
+                      const SizedBox(height: 10),
+                      ReservationGhostButton(
+                        label: context.l10n.resEdit,
+                        onTap: () => _editReservation(ride),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
