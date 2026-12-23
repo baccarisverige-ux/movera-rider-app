@@ -233,6 +233,7 @@ class _RideScheduledPageState extends State<RideScheduledPage> {
                           value: paymentLabelFor(ride.paymentMethod),
                           trailing: ReservationPaymentMark(
                             method: ride.paymentMethod,
+                            brand: ride.paymentBrand,
                           ),
                         ),
                         if (ride.hasPreferences)
