@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/core/app_update/min_app_version.dart';
 import 'package:movera_rider/core/config/emergency_numbers.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
@@ -196,11 +197,9 @@ class _PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(
-        minWidth: double.infinity,
-        minHeight: 52,
-      ),
+    return ButtonMinHeight(
+      width: double.infinity,
+      height: 52,
       child: FilledButton(
         style: FilledButton.styleFrom(
           backgroundColor: _cta,

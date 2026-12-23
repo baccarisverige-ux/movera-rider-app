@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -198,8 +199,8 @@ class _VoucherSheetState extends State<VoucherSheet> {
                 ),
               ),
             const SizedBox(height: 16),
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 52),
+            ButtonMinHeight(
+              height: 52,
               child: FilledButton(
                 key: const ValueKey('voucher-add'),
                 onPressed: _c.canSubmit ? _c.submit : null,

@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -84,11 +85,9 @@ class NotHereView extends StatelessWidget {
                 ),
               ],
               const Spacer(),
-              ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minWidth: double.infinity,
-                  minHeight: 54,
-                ),
+              ButtonMinHeight(
+                width: double.infinity,
+                height: 54,
                 child: FilledButton(
                   key: const ValueKey('not-here-change-pickup'),
                   style: FilledButton.styleFrom(

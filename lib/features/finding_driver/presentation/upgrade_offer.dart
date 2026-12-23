@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
 
 import 'package:movera_rider/app/theme/app_font.dart';
@@ -517,8 +518,8 @@ class _SwitchPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 38),
+    return ButtonMinHeight(
+      height: 38,
       child: FilledButton(
         key: const ValueKey('upgrade-switch'),
         onPressed: onTap,
@@ -952,8 +953,8 @@ class _UpgradePopupCardState extends State<UpgradePopupCard> {
                       ),
                     ),
                     const Spacer(),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 40),
+                    ButtonMinHeight(
+                      height: 40,
                       child: FilledButton(
                         key: const ValueKey('upgrade-popup-switch'),
                         onPressed: widget.onSwitch,

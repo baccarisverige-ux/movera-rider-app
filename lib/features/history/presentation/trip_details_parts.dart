@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/money.dart';
@@ -217,8 +218,8 @@ class TripRatingBox extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
+          ButtonMinHeight(
+            height: 44,
             child: ElevatedButton(
               key: const ValueKey('trip-rate-send'),
               onPressed: model.rating || model.chosen == null

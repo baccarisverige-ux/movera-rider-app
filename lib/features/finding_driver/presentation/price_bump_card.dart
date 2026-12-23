@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:math';
 
 import 'package:movera_rider/app/theme/app_font.dart';
@@ -495,11 +496,9 @@ class _PriceBumpCardState extends State<PriceBumpCard> {
             ),
           ),
           const SizedBox(height: 12),
-          ConstrainedBox(
-            constraints: const BoxConstraints(
-              minWidth: double.infinity,
-              minHeight: 52,
-            ),
+          ButtonMinHeight(
+            width: double.infinity,
+            height: 52,
             child: FilledButton(
               key: const ValueKey('price-bump-confirm'),
               onPressed: !widget.busy && _canConfirm ? _confirm : null,
@@ -718,11 +717,9 @@ class RaiseOfferEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minWidth: double.infinity,
-          minHeight: 48,
-        ),
+      child: ButtonMinHeight(
+        width: double.infinity,
+        height: 48,
         child: OutlinedButton.icon(
           key: const ValueKey('raise-offer-entry'),
           onPressed: () {

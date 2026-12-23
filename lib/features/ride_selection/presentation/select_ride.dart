@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/features/payments/application/profile_default_payment_store.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';

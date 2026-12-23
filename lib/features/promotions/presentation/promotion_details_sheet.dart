@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
@@ -254,11 +255,9 @@ class PromotionDetailsSheet extends StatelessWidget {
                 ),
             ],
             const SizedBox(height: 16),
-            ConstrainedBox(
-              constraints: const BoxConstraints(
-                minWidth: double.infinity,
-                minHeight: 52,
-              ),
+            ButtonMinHeight(
+              width: double.infinity,
+              height: 52,
               child: FilledButton(
                 key: const ValueKey('promotion-details-close'),
                 style: FilledButton.styleFrom(

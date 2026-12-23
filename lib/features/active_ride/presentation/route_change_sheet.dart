@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
@@ -499,11 +500,9 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
   }
 
   Widget _secondary(String label, VoidCallback onPressed) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(
-        minWidth: double.infinity,
-        minHeight: 48,
-      ),
+    return ButtonMinHeight(
+      width: double.infinity,
+      height: 48,
       child: TextButton(
         onPressed: onPressed,
         style: TextButton.styleFrom(foregroundColor: _accent),

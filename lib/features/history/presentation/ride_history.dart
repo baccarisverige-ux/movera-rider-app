@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
 import 'package:movera_rider/features/calls/presentation/call_window_gate.dart';
 import 'package:movera_rider/features/history/application/trip_details_data.dart';
@@ -333,11 +334,9 @@ class _RideHistoryState extends State<RideHistory> {
                 style: _text(14, color: _muted, height: 1.45),
               ),
               const SizedBox(height: 22),
-              ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minWidth: double.infinity,
-                  minHeight: 52,
-                ),
+              ButtonMinHeight(
+                width: double.infinity,
+                height: 52,
                 child: FilledButton(
                   onPressed: () => Navigator.pop(context, true),
                   style: FilledButton.styleFrom(
@@ -503,11 +502,9 @@ class _RideHistoryState extends State<RideHistory> {
     return Column(
       children: [
         const SizedBox(height: 8),
-        ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: double.infinity,
-            minHeight: 54,
-          ),
+        ButtonMinHeight(
+          width: double.infinity,
+          height: 54,
           child: OutlinedButton(
             onPressed: _openSchedule,
             style: OutlinedButton.styleFrom(
@@ -582,11 +579,9 @@ class _RideHistoryState extends State<RideHistory> {
               ),
             ),
           ),
-          ConstrainedBox(
-            constraints: const BoxConstraints(
-              minWidth: double.infinity,
-              minHeight: 56,
-            ),
+          ButtonMinHeight(
+            width: double.infinity,
+            height: 56,
             child: FilledButton(
               onPressed: _openSchedule,
               style: FilledButton.styleFrom(

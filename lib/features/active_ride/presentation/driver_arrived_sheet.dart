@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/features/active_ride/presentation/trip_pin_card.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
@@ -210,11 +211,9 @@ class DriverArrivedSheet extends StatelessWidget {
                 child: onWayButton,
               )
             else
-              ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minWidth: double.infinity,
-                  minHeight: 46,
-                ),
+              ButtonMinHeight(
+                width: double.infinity,
+                height: 46,
                 child: onWayButton,
               ),
           ],

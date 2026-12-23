@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
@@ -48,11 +49,9 @@ class ShareLocationSheet extends StatelessWidget {
               style: moveraFont(fontSize: 14, color: MoveraTokens.muted),
             ),
             const SizedBox(height: 18),
-            ConstrainedBox(
-              constraints: const BoxConstraints(
-                minWidth: double.infinity,
-                minHeight: 50,
-              ),
+            ButtonMinHeight(
+              width: double.infinity,
+              height: 50,
               child: FilledButton(
                 key: const ValueKey('share-location-yes'),
                 style: FilledButton.styleFrom(

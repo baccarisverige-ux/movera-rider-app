@@ -344,8 +344,8 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
                   style: _style(13, weight: FontWeight.w400, color: _muted),
                 ),
                 const SizedBox(height: 22),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 52),
+                ButtonMinHeight(
+                  height: 52,
                   child: FilledButton(
                     key: const ValueKey('wallet-remove-card-confirm'),
                     onPressed: () => Navigator.of(sheetContext).pop(true),

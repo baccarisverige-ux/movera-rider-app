@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -90,11 +91,9 @@ class _CallDriverAfterTripState extends State<CallDriverAfterTrip> {
     if (!_open) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 12),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minWidth: double.infinity,
-          minHeight: 48,
-        ),
+      child: ButtonMinHeight(
+        width: double.infinity,
+        height: 48,
         child: OutlinedButton.icon(
           key: const ValueKey<String>('call-driver-after-trip'),
           onPressed: _call,

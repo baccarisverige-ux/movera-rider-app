@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -72,8 +73,8 @@ class DeclinedSheet extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 24),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 52),
+              ButtonMinHeight(
+                height: 52,
                 child: FilledButton(
                   key: const ValueKey('declined-change'),
                   onPressed: () => onChoice(DeclinedChoice.changeMethod),

@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
@@ -259,8 +260,8 @@ class _RefundChoicePageState extends State<RefundChoicePage> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 52),
+          child: ButtonMinHeight(
+            height: 52,
             child: FilledButton(
               key: const ValueKey('refund-choice-send'),
               onPressed: _choice == null || _sending ? null : _send,

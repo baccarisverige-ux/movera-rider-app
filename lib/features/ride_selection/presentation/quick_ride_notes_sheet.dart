@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
@@ -140,11 +141,9 @@ class _QuickRideNotesSheetState extends State<QuickRideNotesSheet> {
               ],
             ),
             const SizedBox(height: 18),
-            ConstrainedBox(
-              constraints: const BoxConstraints(
-                minWidth: double.infinity,
-                minHeight: 44,
-              ),
+            ButtonMinHeight(
+              width: double.infinity,
+              height: 44,
               child: TextButton(
                 onPressed: () => Navigator.pop(context, RideNotes.empty),
                 child: Text(
@@ -157,11 +156,9 @@ class _QuickRideNotesSheetState extends State<QuickRideNotesSheet> {
                 ),
               ),
             ),
-            ConstrainedBox(
-              constraints: const BoxConstraints(
-                minWidth: double.infinity,
-                minHeight: 54,
-              ),
+            ButtonMinHeight(
+              width: double.infinity,
+              height: 54,
               child: FilledButton(
                 onPressed: _submit,
                 style: FilledButton.styleFrom(

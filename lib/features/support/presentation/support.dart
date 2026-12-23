@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/features/support/presentation/support_limits.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
@@ -504,11 +505,9 @@ class HelpArticle extends StatelessWidget {
           children: [
             Text(body, style: SupportHome.text(15, height: 1.5)),
             const SizedBox(height: 24),
-            ConstrainedBox(
-              constraints: const BoxConstraints(
-                minWidth: double.infinity,
-                minHeight: 52,
-              ),
+            ButtonMinHeight(
+              width: double.infinity,
+              height: 52,
               child: FilledButton(
                 onPressed: () => guardedPush(
                   context,
@@ -1106,11 +1105,9 @@ class _SupportChatState extends State<SupportChat> {
   }
 
   Widget _wideButton({required String label, required VoidCallback onPressed}) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(
-        minWidth: double.infinity,
-        minHeight: 52,
-      ),
+    return ButtonMinHeight(
+      width: double.infinity,
+      height: 52,
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(

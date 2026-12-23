@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -153,11 +154,9 @@ class _PushPrimerSheetState extends State<PushPrimerSheet> {
               ),
             ],
             const SizedBox(height: 20),
-            ConstrainedBox(
-              constraints: const BoxConstraints(
-                minWidth: double.infinity,
-                minHeight: 52,
-              ),
+            ButtonMinHeight(
+              width: double.infinity,
+              height: 52,
               child: FilledButton(
                 key: const ValueKey('push-primer-primary'),
                 style: FilledButton.styleFrom(

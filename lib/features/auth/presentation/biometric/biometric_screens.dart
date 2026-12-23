@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
@@ -149,8 +150,9 @@ class _BlackButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 48),
+  Widget build(BuildContext context) => ButtonMinHeight(
+    width: double.infinity,
+    height: 48,
     child: FilledButton(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
@@ -1012,8 +1014,8 @@ class BiometricQuickBlock extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 12),
-      ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 52),
+      ButtonMinHeight(
+        height: 52,
         child: OutlinedButton(
           key: const ValueKey('bio-quick-other'),
           onPressed: onOtherMethod,
@@ -1062,8 +1064,8 @@ class BiometricSigningInBlock extends StatelessWidget {
         style: _font(17, FontWeight.w600, _riderInk),
       ),
       const SizedBox(height: 22),
-      ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 52),
+      ButtonMinHeight(
+        height: 52,
         child: OutlinedButton(
           key: const ValueKey('bio-signing-in-cancel'),
           onPressed: onCancel,

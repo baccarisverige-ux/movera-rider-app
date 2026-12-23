@@ -306,10 +306,7 @@ extension _SelectRideTiles on _SelectRideState {
             height: 44,
             child: Align(
               alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
-                child: _busyRetryButton(),
-              ),
+              child: ButtonMinHeight(height: 44, child: _busyRetryButton()),
             ),
           ),
       ],

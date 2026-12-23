@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -40,8 +41,8 @@ Future<bool> confirmMoveraAction(
               style: style(13, FontWeight.w400, muted),
             ),
             const SizedBox(height: 22),
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 52),
+            ButtonMinHeight(
+              height: 52,
               child: FilledButton(
                 key: const ValueKey('movera-confirm-action'),
                 onPressed: () => Navigator.of(sheetContext).pop(true),
@@ -58,8 +59,8 @@ Future<bool> confirmMoveraAction(
               ),
             ),
             const SizedBox(height: 8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
+            ButtonMinHeight(
+              height: 48,
               child: TextButton(
                 key: const ValueKey('movera-confirm-cancel'),
                 onPressed: () => Navigator.of(sheetContext).pop(false),

@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -561,11 +562,9 @@ Future<void> showPayInCarInfo(BuildContext context) {
               ),
             ),
             const SizedBox(height: 20),
-            ConstrainedBox(
-              constraints: const BoxConstraints(
-                minWidth: double.infinity,
-                minHeight: 48,
-              ),
+            ButtonMinHeight(
+              width: double.infinity,
+              height: 48,
               child: FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFF111111),

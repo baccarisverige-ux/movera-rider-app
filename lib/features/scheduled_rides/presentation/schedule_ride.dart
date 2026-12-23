@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:dotted_line/dotted_line.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
@@ -546,11 +547,9 @@ class _ScheduleRideState extends State<ScheduleRide> {
               child: SafeArea(
                 top: false,
                 child: PointerInterceptor(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minWidth: double.infinity,
-                      minHeight: 54,
-                    ),
+                  child: ButtonMinHeight(
+                    width: double.infinity,
+                    height: 54,
                     child: ElevatedButton(
                       onPressed: canContinue && !_nextInFlight
                           ? goToNextStep

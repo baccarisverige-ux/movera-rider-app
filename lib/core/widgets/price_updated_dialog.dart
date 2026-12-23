@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/api/api_error.dart';
@@ -169,11 +170,9 @@ class PriceUpdatedDialog extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                   ],
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minWidth: double.infinity,
-                      minHeight: 52,
-                    ),
+                  ButtonMinHeight(
+                    width: double.infinity,
+                    height: 52,
                     child: TextButton(
                       key: ValueKey('$keyPrefix-price-accept'),
                       style: TextButton.styleFrom(

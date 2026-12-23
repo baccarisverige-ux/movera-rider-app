@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/payments/application/add_card_controller.dart';
 import 'package:movera_rider/features/payments/domain/saved_card.dart';
@@ -230,8 +231,8 @@ class _CardSetupPageState extends State<CardSetupPage> {
     final l10n = context.l10n;
     final enabled = _c.canSubmit;
     final busy = _c.busy && _c.stage != AddCardStage.starting;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 54),
+    return ButtonMinHeight(
+      height: 54,
       child: FilledButton(
         key: const ValueKey('add-card-submit'),
         onPressed: enabled ? _submit : null,
