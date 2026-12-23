@@ -22,9 +22,11 @@ class RiderPromotion {
     this.card,
   });
 
-  /// PROMOTIONS a4 look defaults (owner): black text, price tag #2563EB.
+  /// Look defaults: black text; the price tag green #347F54 (owner
+  /// 2026-12-22, the approved picture; was blue #2563EB). A colour the
+  /// server sends always wins.
   static const defaultTextColour = 0xFF000000;
-  static const defaultPriceTagColour = 0xFF2563EB;
+  static const defaultPriceTagColour = 0xFF347F54;
 
   final String id;
   final String title;
