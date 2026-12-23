@@ -1125,6 +1125,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'paymentMethodOff': l.paymentMethodOff,
   'paymentMethodComingSoon': l.paymentMethodComingSoon,
   'paymentMethodNotAvailable': l.paymentMethodNotAvailable,
+  'paymentMethodComingSoonOther': l.paymentMethodComingSoonOther,
+  'paymentCardRemoved': l.paymentCardRemoved,
   'tipCustomAmount': l.tipCustomAmount,
   'tipCustomAmountLabel': l.tipCustomAmountLabel,
   'tipMax': l.tipMax('<amount>'),
@@ -4872,6 +4874,10 @@ class _Exhaustive implements AppLocalizations {
   String get paymentMethodComingSoon => '';
   @override
   String get paymentMethodNotAvailable => '';
+  @override
+  String get paymentMethodComingSoonOther => '';
+  @override
+  String get paymentCardRemoved => '';
   @override
   String get tipCustomAmount => '';
   @override

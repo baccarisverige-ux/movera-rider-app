@@ -1119,6 +1119,8 @@
   "paymentMethodOff": "Ce moyen de paiement n’est pas proposé ici. Choisissez-en un autre.",
   "paymentMethodComingSoon": "Ce moyen de paiement arrive bientôt. Choisissez Payer à bord.",
   "paymentMethodNotAvailable": "Ce moyen de paiement ne peut pas être utilisé. Choisissez-en un autre.",
+  "paymentMethodComingSoonOther": "Ce moyen de paiement arrive bientôt. Choisissez-en un autre.",
+  "paymentCardRemoved": "Cette carte n’est plus enregistrée sur votre compte. Choisissez un autre moyen de paiement.",
   "tipCustomAmount": "Autre montant",
   "tipCustomAmountLabel": "Pourboire : autre montant",
   "tipMax": "{amount} maximum",
