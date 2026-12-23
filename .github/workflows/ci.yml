@@ -131,6 +131,13 @@ jobs:
       - name: Drawings with the iPhone's engine (Impeller)
         run: flutter test --enable-impeller test/pickup/small_globe_impeller_test.dart
 
+      # Every test that really draws (stored pictures, toImage, toByteData),
+      # once more with Impeller: red ONLY when the engine aborts (SIGABRT,
+      # SIGSEGV, bad_function_call). A picture that differs a little under
+      # Impeller is listed, not red: the Skia run judges the pictures.
+      - name: Every drawing with the iPhone's engine (Impeller), aborts only
+        run: python3 tool/impeller_drawings.py
+
       - name: Source guards (from backend-readiness-gate)
         shell: bash
         run: |
