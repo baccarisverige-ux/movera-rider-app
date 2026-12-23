@@ -21,6 +21,7 @@ import 'package:movera_rider/features/pickup/presentation/set_pickup_drawings.da
 import 'package:movera_rider/shared/widgets/small_globe.dart';
 import 'package:geolocator/geolocator.dart' show LocationPermission;
 import 'package:movera_rider/core/maps/point_under_pin.dart';
+import 'package:movera_rider/core/maps/walk_line.dart';
 import 'package:movera_rider/core/maps/map_owners.dart';
 import 'package:movera_rider/core/web/map_touch.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';

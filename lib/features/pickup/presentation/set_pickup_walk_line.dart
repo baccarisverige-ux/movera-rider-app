@@ -13,7 +13,7 @@ extension _SetPickupWalkLine on _SetPickupPageState {
     if (walk == null || !_showsPlaceUsedBefore || _staged) {
       return const <Polyline>{};
     }
-    return setPickupWalkLines(walk.points, _walkZoom);
+    return walkLines(walk.points, _walkZoom);
   }
 
   void _forgetWalk() {

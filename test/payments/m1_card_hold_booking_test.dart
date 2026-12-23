@@ -1,6 +1,8 @@
 // Fable research M1 (contract.json#cardPayments.holdShown, PSD2 art. 75):
-// a card booking sends cardHoldShown = the hold the rider saw above Confirm
-// on Set pickup. When the real hold is higher the server answers 409
+// a card booking sent cardHoldShown = the hold the rider saw above Confirm on
+// Set pickup. Owner 2026-12-23 (decision 182): it is not shown there any more,
+// so the booking tells none (the server then holds without that check).
+// When the real hold is higher the server answers 409
 // card_hold_changed (nothing booked, nothing held): the rider is told in the
 // contract's words, Choose your ride is priced again and the next booking
 // sends the new hold. A cash booking sends none and shows no line. Driven on
@@ -31,7 +33,6 @@ import 'package:movera_rider/features/ride_selection/application/ride_selection_
 import 'package:movera_rider/features/ride_selection/data/ride_catalog_cache.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../price_updated/shots.dart';
@@ -153,18 +154,15 @@ Future<void> _settle(WidgetTester tester, [int steps = 10]) async {
 
 final _line = find.byKey(const ValueKey('card-hold-shown'));
 final _changed = find.byKey(const ValueKey('booking-card-hold-changed'));
-String _holdText(int minor) =>
-    L10n.current.cardHoldShown(formatMoney(Money(minor, 'SEK')));
 
-/// Select, then (on Set pickup) check the hold line, then Confirm.
-Future<void> _bookNow(WidgetTester tester, {int? expectHold}) async {
+/// Select, then (on Set pickup) no hold line, then Confirm.
+Future<void> _bookNow(WidgetTester tester) async {
   await tester.tap(find.text(L10n.current.ctaSelect('Movera')));
   await _settle(tester, 30);
-  if (expectHold == null) {
-    expect(_line, findsNothing);
-  } else {
-    expect(find.text(_holdText(expectHold)), findsOneWidget);
-  }
+  // Owner 2026-12-23 (decisions 131 and 182): never on Set pickup.
+  expect(find.byKey(const ValueKey('set-pickup-confirm')), findsOneWidget);
+  expect(_line, findsNothing);
+  expect(find.byKey(const ValueKey('card-hold-credit')), findsNothing);
   await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
   await _settle(tester, 25);
 }
@@ -232,9 +230,8 @@ void main() {
     return selection;
   }
 
-  testWidgets('card: the hold is shown above Confirm and sent as '
-      'cardHoldShown; 409 card_hold_changed says so, prices again, and the '
-      'next booking sends the new hold', (tester) async {
+  testWidgets('card: no hold line and no cardHoldShown (nothing was seen); '
+      '409 card_hold_changed still says so and prices again', (tester) async {
     final server = _Server();
     final booking = _Booking(
       refuseNext: true,
@@ -245,10 +242,10 @@ void main() {
     expect(first.cardHold, const Money(23000, 'SEK'));
     final roundsBefore = server.quoteRounds;
 
-    await _bookNow(tester, expectHold: 23000);
+    await _bookNow(tester);
 
     expect(booking.askedQuoteIds, [first.id]);
-    expect(booking.holdsShown, [const Money(23000, 'SEK')]);
+    expect(booking.holdsShown, [null]);
     expect(booking.methods.single, SavedCard.demo.methodBrand);
     // Refused: the contract's words, nothing booked, priced again.
     expect(_changed, findsOneWidget);
@@ -259,11 +256,11 @@ void main() {
     expect(fresh.id, isNot(first.id));
     expect(fresh.cardHold, const Money(24000, 'SEK'));
 
-    // The next booking shows and sends the new hold.
+    // The next booking is priced again and tells no hold either.
     await _settle(tester, 30);
-    await _bookNow(tester, expectHold: 24000);
+    await _bookNow(tester);
     expect(booking.askedQuoteIds, [first.id, fresh.id]);
-    expect(booking.holdsShown.last, const Money(24000, 'SEK'));
+    expect(booking.holdsShown.last, isNull);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
@@ -290,9 +287,16 @@ void main() {
         ..useWalletFirst = true
         ..setWalletBalance(credit);
       await _settle(tester, 5);
-      await _bookNow(tester, expectHold: hold);
-      // Nothing to hold is said as 0, so an unseen hold is refused.
-      expect(booking.holdsShown, [Money(hold ?? 0, 'SEK')]);
+      // What the price popup would say.
+      expect(
+        selection.holdToAsk(
+          SavedCard.demo.methodBrand,
+          selection.authoritativeQuotes['economy']!,
+        ),
+        Money(hold ?? 0, 'SEK'),
+      );
+      await _bookNow(tester);
+      expect(booking.holdsShown, [null]);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 10));
     });
@@ -310,8 +314,15 @@ void main() {
       ..useWalletFirst = false
       ..setWalletBalance(50);
     await _settle(tester, 5);
-    await _bookNow(tester, expectHold: 23000);
-    expect(booking.holdsShown, [const Money(23000, 'SEK')]);
+    expect(
+      selection.holdToAsk(
+        SavedCard.demo.methodBrand,
+        selection.authoritativeQuotes['economy']!,
+      ),
+      const Money(23000, 'SEK'),
+    );
+    await _bookNow(tester);
+    expect(booking.holdsShown, [null]);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
   });

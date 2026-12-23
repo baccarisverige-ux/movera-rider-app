@@ -225,17 +225,11 @@ void main() {
         }
         expect(find.byType(SetPickupPage), findsOneWidget);
         expect(selection.selectedRideId, 'comfort');
-        final link = find.byKey(const ValueKey('set-pickup-change-category'));
+        // Owner 2026-12-23: the car row is gone (only an airport keeps it);
+        // the back arrow does what its link did.
+        final link = find.byKey(const ValueKey('set-pickup-back'));
         expect(link, findsOneWidget);
-        // The link sits in the sheet's ride header, folded in the test
-        // phone's short view; its action is what is checked here.
-        // Option A: the ride row itself is the link (an InkWell).
-        final linkWidget = tester.widget(link);
-        if (linkWidget is TextButton) {
-          linkWidget.onPressed!();
-        } else {
-          (linkWidget as InkWell).onTap!();
-        }
+        await tester.tap(link);
         await _settle(tester, 20);
         expect(find.byType(SetPickupPage), findsNothing);
         // "Byt kategori": now the categories show.

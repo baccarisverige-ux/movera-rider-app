@@ -324,7 +324,7 @@ void main() {
           expect(dot.dy, inInclusiveRange(150, 534 - 30));
           // A dash is 12 points long at the zoom the map ends at.
           final dash = stand.map.polylines!.firstWhere(
-            (l) => l.polylineId.value == 'set-pickup-walk-0',
+            (l) => l.polylineId.value == 'walk-0',
           );
           final ends = [
             for (final p in [dash.points.first, dash.points.last])
@@ -405,9 +405,16 @@ void main() {
       final sheet = tester.getRect(_key('sheet'));
       expect(button.size, const Size(44, 44));
       expect(button.bottom, sheet.top);
-      // Google's logo (measured on the web: x 5 to 71) stays free.
-      expect(button.left, greaterThan(80));
       expect(globe.left, 90);
+      // Google's logo keeps its free space (their rule: 10 points at the
+      // left, the right and the top, 5 below), the globe's shadow counted.
+      // The logo ends at 63.2 on the owner's iPhone (his picture
+      // plan/screens-2026-12-04-home-sheet-gap-reference.png) and at 71 on
+      // the web (Chromium, point 18). Android is not measured: free up to 80.
+      for (final logoEnd in [63.2, 71.0, 80.0]) {
+        expect(globe.left - logoEnd, greaterThanOrEqualTo(10));
+        expect(button.left, greaterThan(logoEnd));
+      }
       expect(globe.width, closeTo(25.65, .01));
       expect(sheet.top - globe.bottom, closeTo(2.7, .01));
       expect(stand.map.mapType, MapType.normal);

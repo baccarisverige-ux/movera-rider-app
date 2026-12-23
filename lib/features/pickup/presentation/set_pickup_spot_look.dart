@@ -391,7 +391,16 @@ extension _SetPickupSpotLook on _SetPickupPageState {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (large) header,
-                              if (used) ..._usedCards() else _newCard(),
+                              // As Confirm: never held under 2.0, so a word
+                              // stays whole in a card on a small phone.
+                              MediaQuery.withClampedTextScaling(
+                                maxScaleFactor:
+                                    _SetPickupSheetA._confirmMaxTextScaleA,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: used ? _usedCards() : [_newCard()],
+                                ),
+                              ),
                               ..._pulledUpRows(),
                             ],
                           ),
