@@ -117,6 +117,78 @@ extension _SelectRideSheetControl on _SelectRideState {
   }
 
   double _maxSheet(MediaQueryData media) {
+    final whole = _maxSheetOfScreen(media);
+    final list = _shortListHeight(media, full: true);
+    return list == null ? whole : math.min(whole, list);
+  }
+
+  /// Owner 2026-12-23: never an empty space between the end of the list and
+  /// the payment part. A list shorter than the sheet: the sheet ends where the
+  /// list ends. This is that height, at full or at the middle stop; null: not
+  /// measured yet.
+  double? _shortListHeight(MediaQueryData media, {required bool full}) {
+    final list = _r5.listEnd;
+    if (list == null) return null;
+    return _handleRow +
+        (full ? _r5.chips : 0) +
+        _v38ListTop +
+        (full ? list.full : list.middle) +
+        _footerHeight(media);
+  }
+
+  bool _listIsShort(MediaQueryData media) {
+    final list = _shortListHeight(media, full: true);
+    return list != null && list < _maxSheetOfScreen(media);
+  }
+
+  /// Reads where the list ends, from its rows as they are laid out. Another
+  /// car chosen in the same list may only make it longer, so a tap never lets
+  /// the sheet go down.
+  void _measureListEnd() {
+    final scroll = _r5.scroll;
+    final media = _media;
+    final low = _lowCardHeight;
+    if (media == null || scroll == null || !scroll.hasClients) return;
+    if (low == null || _r5.fullCard <= 0) return;
+    final rows = _pushRows(scroll.positions.last);
+    final id = _selection.selectedRideId;
+    final chosen = _r5.swapItems.indexOf(id);
+    if (chosen < 0 || rows == null || rows.length < _r5.swapItems.length) {
+      return;
+    }
+    final list =
+        '${_r5.swapItems.join('|')}|${media.size.width}|'
+        '${media.textScaler.scale(1)}';
+    final others = rows.last.at + rows.last.height - rows[chosen].height;
+    final full = others + _r5.fullCard;
+    // The low card less its foot.
+    final middle = others + low - 3.3;
+    final before = _r5.listEnd;
+    final sameList = before != null && before.list == list;
+    double kept(double old, double read, double now) => !sameList
+        ? now
+        : before.chosen == id
+        ? old + now - read
+        : math.max(old, now);
+    final next = (
+      list: list,
+      chosen: id,
+      readFull: full,
+      readMiddle: middle,
+      full: kept(before?.full ?? 0, before?.readFull ?? 0, full),
+      middle: kept(before?.middle ?? 0, before?.readMiddle ?? 0, middle),
+    );
+    final short = _listIsShort(media);
+    _r5.listEnd = next;
+    if (sameList &&
+        (next.full - before.full).abs() < 0.5 &&
+        (next.middle - before.middle).abs() < 0.5) {
+      return;
+    }
+    if (short || _listIsShort(media)) _onLowStopPart(() {});
+  }
+
+  double _maxSheetOfScreen(MediaQueryData media) {
     final full = math.max(
       selectRideMaxSheetHeight(media),
       _minSheet(media) + 120,
@@ -162,7 +234,15 @@ extension _SelectRideSheetControl on _SelectRideState {
     _promoBandPercent != null,
   );
 
-  double _midSheetNow(MediaQueryData media) => math.min(
+  double _midSheetNow(MediaQueryData media) {
+    final whole = _midSheetOfScreen(media);
+    final list = _shortListHeight(media, full: false);
+    return list == null
+        ? whole
+        : math.max(_minSheet(media) + 1, math.min(whole, list));
+  }
+
+  double _midSheetOfScreen(MediaQueryData media) => math.min(
     // Plan job 10: with the promotion's lower full stop the middle stays
     // between the two on a short screen with large text.
     // Exact-v2 mockup: two more rows with their descriptions (+205: the
@@ -778,8 +858,10 @@ extension _SelectRideSheetControl on _SelectRideState {
   ///
   /// Owner 2026-12-23: the push took the swap's place ([_pushSelected]);
   /// with reduce motion it stays the swap.
-  void _r5GlideSelected() =>
-      MoveraMotion.reduced(context) ? _r5SwapSelected() : _pushSelected();
+  void _r5GlideSelected() {
+    _measureListEnd();
+    MoveraMotion.reduced(context) ? _r5SwapSelected() : _pushSelected();
+  }
 
   void _r5SwapSelected({bool again = false}) {
     final media = _media;
@@ -1132,6 +1214,20 @@ class _SelectRideR5 {
         ? AppScope.instance.maps.placePose(pose)
         : Future<void>.value(),
   );
+
+  /// The chips' whole height, the chosen card's height at full, and where the
+  /// list ends at full and at the middle stop ([_measureListEnd]).
+  double chips = 0;
+  double fullCard = 0;
+  ({
+    String list,
+    String? chosen,
+    double readFull,
+    double readMiddle,
+    double full,
+    double middle,
+  })?
+  listEnd;
 
   /// The middle stop's height kept over a tap ([_keepMiddle]).
   ({Object key, double height})? middle;
