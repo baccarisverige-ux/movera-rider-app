@@ -21,8 +21,10 @@ abstract final class TripCallsOn {
   }
 
   /// Reads `callsOn` from a projection: the bare TripProjection,
-  /// `{projection}` or the older `{ride}`.
-  static void observe(Object? response) {
+  /// `{projection}` or the older `{ride}`. [missingKeeps]: a command's
+  /// answer without the field changes nothing (L-CALLS-ON-REDRAW); a trip
+  /// read or the trip stream without it means on (an older server).
+  static void observe(Object? response, {bool missingKeeps = false}) {
     if (response is! Map) return;
     final trip = response['projection'] ?? response['ride'] ?? response;
     if (trip is! Map) return;
@@ -30,6 +32,7 @@ abstract final class TripCallsOn {
         ?.toString()
         .trim();
     if (id == null || id.isEmpty) return;
+    if (missingKeeps && !trip.containsKey('callsOn')) return;
     final off = trip['callsOn'] == false;
     final changed = off ? _off.add(id) : _off.remove(id);
     if (changed) changes.value++;
