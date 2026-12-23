@@ -17,6 +17,7 @@ import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/height_share.dart';
 part 'support_widgets.dart';
 
 /// Loads the rides Support can be asked about.
@@ -918,21 +919,31 @@ class _SupportChatState extends State<SupportChat> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 4, 12, 8),
-              child: Row(
+              // 3B job 3: one row as before; at the largest text, where
+              // the row does not fit, the Close pill goes under the title.
+              child: OverflowBar(
+                alignment: MainAxisAlignment.spaceBetween,
+                overflowAlignment: OverflowBarAlignment.start,
                 children: [
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      color: SupportHome.ink,
-                    ),
-                    tooltip: context.l10n.close,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: SupportHome.ink,
+                        ),
+                        tooltip: context.l10n.close,
+                      ),
+                      Flexible(
+                        child: Text(
+                          context.l10n.supportHelp,
+                          style: SupportHome.text(18, weight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    context.l10n.supportHelp,
-                    style: SupportHome.text(18, weight: FontWeight.w600),
-                  ),
-                  const Spacer(),
                   _PillButton(
                     label: context.l10n.close,
                     onTap: () => Navigator.pop(context),
