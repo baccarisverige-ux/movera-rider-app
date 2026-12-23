@@ -41,6 +41,7 @@ import 'package:movera_rider/features/ride_selection/presentation/select_ride_ge
 import 'package:movera_rider/shared/design_system/motion/movera_curves.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_durations.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../fixtures/fake_maps_platform.dart';
@@ -890,8 +891,12 @@ void main() {
     driver: driverLL,
     target: pickupLL2,
     viewport: const Size(390, screenH),
-    topInset: 0,
-    sheet: sheet,
+    // Plan job 18: over a high sheet the map box stands up by this, so the
+    // same framing on the screen is this much lower in the box.
+    topInset: LogoOverSheet.lift(math.min(sheet, tripMid), screenH),
+    sheet:
+        math.min(sheet, tripMid) -
+        LogoOverSheet.lift(math.min(sheet, tripMid), screenH),
     middle: tripMid,
   );
 

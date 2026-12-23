@@ -54,6 +54,12 @@ void redraw(int mapId) {
   layer.callMethod<JSAny?>('redraw'.toJS, mapId.toJS);
 }
 
+void legalUp(int mapId, double pixels, double left) {
+  final layer = _forMap(mapId);
+  if (layer == null || !layer.has('legalUp')) return;
+  layer.callMethod<JSAny?>('legalUp'.toJS, mapId.toJS, pixels.toJS, left.toJS);
+}
+
 void release(int mapId) {
   final layer = _forMap(mapId);
   if (layer == null || !layer.has('release')) return;

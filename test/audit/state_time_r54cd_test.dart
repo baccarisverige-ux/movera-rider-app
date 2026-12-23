@@ -583,7 +583,7 @@ void main() {
       'the pin', (tester) async {
     final geocoder = _HandGeocoder();
     final map = await _openSetPickup(tester, geocoder);
-    await tester.tap(find.text('Klockarvägen 1'));
+    await tester.tap(find.byKey(const ValueKey('set-pickup-address-row')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Storgatan 1');
     await tester.testTextInput.receiveAction(TextInputAction.search);

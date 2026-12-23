@@ -39,6 +39,7 @@ import 'package:movera_rider/core/maps/map_camera_controller.dart'
     show recenterZoom;
 import 'package:movera_rider/core/maps/map_camera_motion.dart' show mapViewOf;
 import 'package:movera_rider/core/maps/map_lifecycle.dart';
+import 'package:movera_rider/core/maps/sheet_map_rule.dart';
 import 'package:movera_rider/core/performance/route_transition_metrics.dart';
 import 'package:movera_rider/core/debug/web_qa_hooks.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';
@@ -55,6 +56,7 @@ import 'package:movera_rider/features/ride_selection/presentation/select_ride.da
 import 'package:movera_rider/features/ride_booking/application/home_search_interrupted.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/features/reservations/presentation/home_reservation_chrono.dart';
 import 'package:movera_rider/features/reservations/presentation/ride_scheduled.dart';
@@ -151,6 +153,10 @@ class Home extends StatefulWidget {
   /// (the lower edge of the visible map) at every stop, never mid-map. Off:
   /// the padding as before (Rule 21).
   static bool logoAboveSheet = true;
+
+  /// Point 18: the logo moves with the sheet in every frame. Off: it moves
+  /// after a settle, as before (Rule 21).
+  static bool logoFollowsSheet = true;
 
   /// Tests only: sees (and may replace) each down-stop content measure.
   @visibleForTesting
@@ -1121,7 +1127,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                           key: const ValueKey('home-map-layer'),
                                           location: _locationCtl,
                                           parked: _mapParked,
-                                          padding: _homeMapPadding(mapHeight),
+                                          padding: _framePadding(mapHeight),
+                                          sheet: _logoMoves,
+                                          paddingNow: _livePadding(mapHeight),
                                           initialPosition: _startCamera!,
                                           birthCamera: () {
                                             final camera = _mapBirthCamera;
@@ -1141,7 +1149,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               _followSheet(
                                 (bottom) => Positioned(
                                   right: ResSize.w * 18,
-                                  bottom: bottom + ResSize.h * 14,
+                                  bottom: _recenterBottom(bottom),
                                   child: PointerInterceptor(
                                     child: Tooltip(
                                       message: context.l10n.homeRecenterMap,

@@ -90,6 +90,9 @@ import 'package:movera_rider/features/active_ride/presentation/driver_cancelled_
 import 'package:movera_rider/features/active_ride/presentation/ride_terminal_state_sheet.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
 import 'package:movera_rider/features/reservations/application/reservation_error_message.dart';
+import 'package:movera_rider/features/reservations/domain/card_renewal.dart';
+import 'package:movera_rider/features/reservations/presentation/card_renewal_note.dart';
+import 'package:movera_rider/features/payments/application/card_renewal_confirm.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -113,6 +116,7 @@ import 'package:movera_rider/shared/design_system/motion/sheet_driven.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
 import 'package:movera_rider/shared/design_system/movera_icon_button.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:movera_rider/shared/widgets/movera_map_markers.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/shared/widgets/parkable_map.dart';
@@ -172,6 +176,9 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   );
   late final CameraPosition _initialPosition;
   final SheetController _sheetController = SheetController();
+
+  /// Point 18: sheets of other routes that stand over this map.
+  final MapCovers _covers = MapCovers();
   final GlobalKey<_WaitingRideMapState> _mapKey =
       GlobalKey<_WaitingRideMapState>(debugLabel: 'waiting-ride-map');
   bool _leaving = false;
@@ -292,6 +299,98 @@ class _WaitingForDriverState extends State<WaitingForDriver>
         if (mounted) setState(() {});
       });
 
+  /// Row L-LIVE-CARD-RENEWAL-NOTE: the booked ride's card note, from the
+  /// booked ride, then from the live payment news that carries it.
+  late CardRenewal? _cardRenewal = widget.cardRenewal;
+
+  /// Set after a change or confirm that worked: the note goes (L 09:17)
+  /// until news names a refusal again.
+  bool _renewalSettled = false;
+
+  /// The note shown now: the booked ride's current one when this is a
+  /// booked ride, else the live news'; none after a change that worked.
+  CardRenewal? get _shownRenewal {
+    if (_renewalSettled) return null;
+    final now = widget.cardRenewalNow;
+    return now != null ? now() : _cardRenewal;
+  }
+
+  void _observePayment(Map<Object?, Object?> payment) {
+    _payment.observeLive(payment);
+    // The news carries cardRenewal while there is one; without it the
+    // ride's hold is fine again (contract 0.18.252 renewalRefused.state).
+    final renewal = CardRenewal.fromWire(payment['cardRenewal']);
+    if (!mounted) return;
+    setState(() {
+      _cardRenewal = renewal;
+      if (renewal != null) _renewalSettled = false;
+    });
+  }
+
+  /// The pickup zone's pay in the car, read once (null = not known).
+  bool? _zoneCash;
+
+  Future<void> _readZoneCash() async {
+    final read = widget.payInCarOffered;
+    if (read == null) return;
+    bool? cash;
+    try {
+      cash = await read();
+    } catch (_) {
+      cash = null;
+    }
+    if (mounted && cash != null) setState(() => _zoneCash = cash);
+  }
+
+  void _onRenewalChanged() {
+    if (!mounted) return;
+    setState(() {
+      // A ride read that names a refusal again shows it again.
+      if (widget.cardRenewalNow?.call() == null) _renewalSettled = false;
+    });
+  }
+
+  void _settleRenewal() {
+    if (mounted) setState(() => _renewalSettled = true);
+  }
+
+  /// Change payment method from the note: a new method that took = done.
+  Future<void> _changeRenewalCard(BuildContext sheet) async {
+    final before = _payment.value;
+    final change = widget.changeRidePaymentFor;
+    await (change == null ? _changePayment(sheet) : change(sheet, _payment));
+    if (_payment.value != before) _settleRenewal();
+  }
+
+  /// Decision 122 on the live page: the same card again (holdReconfirm),
+  /// read first; a failure is told with the switch's own words.
+  Future<void> _confirmRenewalCard() async {
+    final id = _rideId;
+    final brand = _payment.isBrand ? _payment.value : widget.paymentBrand;
+    if (id == null || brand == null || brand.isEmpty) return;
+    final l10n = context.l10n;
+    String? failure;
+    try {
+      failure = await (widget.cardConfirm ?? CardRenewalConfirm.app()).run(
+        tripId: id,
+        label: _payment.label,
+        brand: brand,
+        price: Money.fromLegacyMajor(_price, widget.currency),
+        l10n: l10n,
+        onConfirmed: _settleRenewal,
+      );
+    } catch (error, stack) {
+      // Recorded, as the booked ride page does (L 09:17).
+      AppScope.instance.crashes.record(
+        error,
+        stack,
+        operation: 'live_ride.card_renewal_confirm',
+      );
+      failure = l10n.tryAgain;
+    }
+    if (failure != null && mounted) MoveraToast.show(context, failure);
+  }
+
   /// The method's name, also for a card chosen during the ride.
   late final SearchPaymentName _payName = SearchPaymentName(_payment)
     ..addListener(() {
@@ -312,6 +411,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   @override
   void initState() {
     super.initState();
+    TripCallsOn.changes.addListener(_onCallsOn);
     _alertResume = AppLifecycleListener(onResume: _pumpWaitingAlerts);
     _initialPosition = CameraPosition(target: widget.pickupPosition, zoom: 14);
     _sheetController.addListener(_syncSheetOverlay);
@@ -319,7 +419,9 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     RiderModeration.current.addListener(_onBlockChanged);
     setWebOverlayOpen(false);
     _tracking.driver = widget.driver;
-    _tracking.onPayment = _payment.observeLive;
+    _tracking.onPayment = _observePayment;
+    widget.cardRenewalChanges?.addListener(_onRenewalChanged);
+    _readZoneCash();
     SafetyController.shared.load();
     final realtime = _realtime;
     if (realtime is MockRideRealtime) {
@@ -447,8 +549,17 @@ class _WaitingForDriverState extends State<WaitingForDriver>
 
   // ---- Contract v0.18.9 (driver group 7): on trip. ----
 
+  /// L-CALLS-ON-REDRAW: callsOn changed with nothing else of the ride: the
+  /// sheet is drawn again (the signature holds callsOn).
+  void _onCallsOn() {
+    if (!mounted) return;
+    _sheetSignature = '';
+    setState(() {});
+  }
+
   @override
   void dispose() {
+    TripCallsOn.changes.removeListener(_onCallsOn);
     _topRowHeight.dispose();
     unawaited(_outboxSub?.cancel());
     _alertTimer?.cancel();
@@ -467,8 +578,10 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _messages?.removeListener(_onTripChatChanged);
     _messages?.dispose();
     _sheetController.dispose();
+    _covers.dispose();
     _tracking.dispose();
     _tracking.onPayment = null;
+    widget.cardRenewalChanges?.removeListener(_onRenewalChanged);
     _payName.dispose();
     _payment.dispose();
     final rideId = _rideId?.trim();
@@ -630,6 +743,9 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                       cameraBottomPadding: _cameraClearance(media),
                       cameraMiddleSheet: _minSheet(media),
                       cameraHeld: () => _sheetMoving || !_sheetAtRest,
+                      sheet: _sheetController,
+                      coveredBelow: () => _sheetOffset(media),
+                      covers: _covers,
                       onTripRoute: (points) {
                         final rideId = _rideId?.trim();
                         if (rideId == null || rideId.isEmpty) return;

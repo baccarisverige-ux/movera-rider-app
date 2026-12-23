@@ -29,11 +29,20 @@ class HomeMapLayer extends StatefulWidget {
     this.onMapResumed,
     this.cars,
     this.birthCamera,
+    this.sheet,
+    this.paddingNow,
   });
 
   final HomeLocationController location;
   final ValueNotifier<bool> parked;
   final EdgeInsets padding;
+
+  /// Point 18: Home's sheet and the padding for where it is now. The map
+  /// takes the new padding in the frame the sheet moves, with no rebuild
+  /// ([CustomGoogleMap.livePadding]). Null: [padding] alone.
+  final Listenable? sheet;
+  final EdgeInsets Function()? paddingNow;
+
   final CameraPosition initialPosition;
   final String mapStyle;
   final void Function(CameraPosition) onCameraMove;
@@ -99,6 +108,15 @@ class HomeMapLayerState extends State<HomeMapLayer> {
     widget.location.addListener(_onChange);
     widget.parked.addListener(_onParkedChange);
     widget.cars?.addListener(_onChange);
+    widget.sheet?.addListener(_onSheet);
+  }
+
+  /// The padding for this frame.
+  late final ValueNotifier<EdgeInsets> _live = ValueNotifier(_paddingNow);
+  EdgeInsets get _paddingNow => widget.paddingNow?.call() ?? widget.padding;
+
+  void _onSheet() {
+    if (!widget.parked.value) _live.value = _paddingNow;
   }
 
   Set<Marker>? _carMarkers;
@@ -143,6 +161,10 @@ class HomeMapLayerState extends State<HomeMapLayer> {
     if (oldWidget.parked != widget.parked) {
       oldWidget.parked.removeListener(_onParkedChange);
       widget.parked.addListener(_onParkedChange);
+    }
+    if (oldWidget.sheet != widget.sheet) {
+      oldWidget.sheet?.removeListener(_onSheet);
+      widget.sheet?.addListener(_onSheet);
     }
     if (oldWidget.cars != widget.cars) {
       oldWidget.cars?.removeListener(_onChange);
@@ -232,6 +254,8 @@ class HomeMapLayerState extends State<HomeMapLayer> {
     widget.location.removeListener(_onChange);
     widget.parked.removeListener(_onParkedChange);
     widget.cars?.removeListener(_onChange);
+    widget.sheet?.removeListener(_onSheet);
+    _live.dispose();
     super.dispose();
   }
 
@@ -257,6 +281,7 @@ class HomeMapLayerState extends State<HomeMapLayer> {
       _parked = true;
       return parked;
     }
+    _onSheet();
     if (_cached != null &&
         _parked == false &&
         identical(_markers, widget.location.markers) &&
@@ -285,6 +310,7 @@ class HomeMapLayerState extends State<HomeMapLayer> {
       circles: widget.location.locationCircles,
       polygons: widget.location.locationDirection,
       padding: widget.padding,
+      livePadding: _live,
       myLocationEnabled: false,
       myLocationButtonEnabled: false,
       zoomControlsEnabled: false,

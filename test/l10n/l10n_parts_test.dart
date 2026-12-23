@@ -307,20 +307,23 @@ void main() {
     // Q48 on #909: + paymentSwitchKeepsMethod (0.18.252 switchDeclined) and
     // the new paymentSwitchLocked words (0.18.253): en 3215 -> 3217, fr and sv
     // 2269 -> 2270; hashes recomputed.
+    // Owner 2026-12-23, the new Set pickup (pickup_spot area): + 6 texts: en
+    // 3217 -> 3229 (each with its @ note), fr and sv 2270 -> 2276; hashes
+    // recomputed.
     // Plan job 10 (promo_info area): + promoInfo* (4): en 3217 -> 3225 with
     // their @ notes, fr and sv 2270 -> 2274; hashes recomputed.
     const before = {
       'en': (
-        '18930d2ca8452c9eb76d958e76816af1bc09f3e6dd3c886ce9bb1eb9b165b502',
-        3249,
+        '732bbb9f56c9771e705167ee045fb656edd0b264e386587b649c407b7f29fa9a',
+        3261,
       ),
       'fr': (
-        'fd77ad6ddfc4e4ed23493e5a4d8c73451f6519039f413ba1bdab45abb2f6190c',
-        2286,
+        '2abe4f3377f4ef444c774afab8ae793c5210ac14a3f5183fc1da459312296a2c',
+        2292,
       ),
       'sv': (
-        '62241bd3d1d2377a8aa1ac06c9fcf1b15a16a5929a8bae4139b3915122cdfe71',
-        2286,
+        '7b1fb8f2d26c93ab3fe6ab26806ddd7e13fc378fd646b6e7fb8da8a29488d64b',
+        2292,
       ),
     };
     for (final lang in _langs) {

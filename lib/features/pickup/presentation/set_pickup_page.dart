@@ -1,5 +1,6 @@
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
@@ -14,8 +15,13 @@ import 'package:movera_rider/core/config/zone_clock.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/core/location/app_geocoding.dart';
+import 'package:movera_rider/features/pickup/domain/pickup_walk.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_circle.dart';
+import 'package:movera_rider/features/pickup/presentation/set_pickup_drawings.dart';
+import 'package:movera_rider/shared/widgets/small_globe.dart';
+import 'package:geolocator/geolocator.dart' show LocationPermission;
 import 'package:movera_rider/core/maps/point_under_pin.dart';
+import 'package:movera_rider/core/maps/walk_line.dart';
 import 'package:movera_rider/core/maps/map_owners.dart';
 import 'package:movera_rider/core/web/map_touch.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';
@@ -39,6 +45,7 @@ import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/shared/styles/route_style.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/features/payments/domain/card_hold.dart';
@@ -58,6 +65,9 @@ part 'set_pickup_models.dart';
 part 'set_pickup_pin.dart';
 part 'set_pickup_sheet.dart';
 part 'set_pickup_sheet_a.dart';
+part 'set_pickup_spot_look.dart';
+part 'set_pickup_top_bar.dart';
+part 'set_pickup_walk_line.dart';
 
 /// "Current location" and other stand-ins that are not a real address.
 bool _isPlaceholder(String? label) {
@@ -88,6 +98,7 @@ class SetPickupPage extends StatefulWidget {
     this.initialBagLevel = 0,
     this.home,
     this.spotsController,
+    this.walk,
     this.airports,
     this.initialAirport,
     this.airportAsk,
@@ -118,6 +129,7 @@ class SetPickupPage extends StatefulWidget {
     int initialBagLevel = 0,
     LatLng? home,
     PickupSpotsController? spotsController,
+    PickupWalk? walk,
     bool initialIsCurrentLocation = true,
     bool positionIsFallback = false,
     String? confirmLabel,
@@ -157,6 +169,7 @@ class SetPickupPage extends StatefulWidget {
         initialBagLevel: initialBagLevel,
         home: home,
         spotsController: spotsController,
+        walk: walk,
         geocoding: geocoding,
         initialIsCurrentLocation: initialIsCurrentLocation,
         positionIsFallback: positionIsFallback,
@@ -233,6 +246,9 @@ class SetPickupPage extends StatefulWidget {
   /// Suggests the pickup spots; the app's own controller when null.
   final PickupSpotsController? spotsController;
 
+  /// The way to walk to the pickup; the app's own when null.
+  final PickupWalk? walk;
+
   /// AIRPORT-TERMINAL: the enabled airports (null = the app's).
   final AirportRepository? airports;
   final AirportPickup? initialAirport;
@@ -273,6 +289,10 @@ class SetPickupPage extends StatefulWidget {
   /// price; pickup; bags; pay) with Confirm and the price in the button.
   /// False: the sheet as it was (Rule 21).
   static bool optionA = true;
+
+  /// Owner 2026-12-23 (decisions 159 to 181): the new look for every pickup
+  /// that is not at an airport. False: the look the airport keeps (Rule 21).
+  static bool spotLook = true;
 
   /// PICKUP-CIRCLE-300 (owner 2026-12-14): how long a new price stays on
   /// Confirm ("Confirm and pay · 245 kr") before it reads "Confirm and pay".
@@ -323,6 +343,21 @@ class _SetPickupPageState extends State<SetPickupPage>
   Timer? _spotsTimer;
   int _spotsGeneration = 0;
 
+  /// The new look (set_pickup_spot_look.dart): the pickup was used before,
+  /// the rider chose to move the pin himself, the map moves right now.
+  bool _usedBefore = false;
+  bool _choosing = false;
+  bool _mapMoving = false;
+  int _usedGeneration = 0;
+
+  /// Web: the globe waits while the map moves or a finger holds it.
+  final ValueNotifier<bool> _globeStill = ValueNotifier<bool>(false);
+
+  /// The way to walk to the pin (set_pickup_walk_line.dart).
+  PickupWalkRoute? _walk;
+  double _walkZoom = 0;
+  int _walkGeneration = 0;
+
   GoogleMapController? _map;
   late LatLng _center = widget.initialPosition;
   late LatLng _routeStart = widget.initialPosition;
@@ -356,6 +391,11 @@ class _SetPickupPageState extends State<SetPickupPage>
   /// centre and is the circle's.
   bool _lockPriceDue = false;
 
+  /// The address of the circle's own place, and whether [_address] is one
+  /// from outside it.
+  String? _circleAddress;
+  bool _addressOutside = false;
+
   /// Bug 3 (owner 2026-12-14): the enabled airport under the pin; there is
   /// no circle there, the rider picks the terminal.
   late AirportPickup? _airport = widget.initialAirport;
@@ -381,7 +421,25 @@ class _SetPickupPageState extends State<SetPickupPage>
   // Screen geometry of the pin: how far above the map centre it sits, and
   // the current zoom, so camera positions convert to the pickup point.
   double _pinAboveCentrePx = 0;
-  double _zoom = 16.2;
+
+  /// Point 18: how far the map runs on above the screen, so that the logo
+  /// can stand on the highest sheet while the map and the pin stay still.
+  double _mapAbove = 0;
+  static const double _maxSheetPart = 0.72;
+
+  /// Point 18: what stands over the map: the sheet, the booking's panels.
+  final MapCovers _covers = MapCovers();
+  late double _zoom = kIsWeb && widget.initialAirport == null && _spotLook
+      ? SetPickupZoom.near
+      : SetPickupZoom.opened;
+
+  /// Phones: the map comes closer once its streets are there
+  /// ([SetPickupZoom.closerAfter]).
+  Timer? _closerTimer;
+
+  /// The app itself moves the camera (to show the way to walk, or an
+  /// airport): not the rider's move.
+  bool _ownMove = false;
   bool _resolving = false;
   bool _confirming = false;
 
@@ -405,6 +463,7 @@ class _SetPickupPageState extends State<SetPickupPage>
   @override
   void initState() {
     super.initState();
+    _circleAddress = _addressIsStale ? null : _address;
     widget.bookingStage?.addListener(_bookingStageChanged);
     setWebOverlayOpen(false);
     _mapTouch = watchMapTouch(onDown: _onMapFingerDown, onUp: _onMapFingerUp);
@@ -412,6 +471,7 @@ class _SetPickupPageState extends State<SetPickupPage>
       WidgetsBinding.instance.addPostFrameCallback((_) => _resolveAddress());
     }
     _scheduleSpots(immediately: true);
+    unawaited(_checkUsedBefore());
     // Bug 3 (owner, TestFlight 125): opened at an airport, the terminal
     // choice shows at once (it only came after a pin move before).
     _listenAirportAsk();
@@ -473,7 +533,10 @@ class _SetPickupPageState extends State<SetPickupPage>
     widget.bookingStage?.removeListener(_bookingStageChanged);
     _flashTimer?.cancel();
     _spotsTimer?.cancel();
+    _closerTimer?.cancel();
     _mapTouch?.cancel();
+    _covers.dispose();
+    _globeStill.dispose();
     for (final curve in _reveals.values) {
       curve.dispose();
     }
@@ -547,11 +610,13 @@ class _SetPickupPageState extends State<SetPickupPage>
   // iPhone Safari ran out of graphics memory doing that and reloaded.
   void _onMoveStarted() {
     _moving = true;
-    if (!kIsWeb) _lift.forward();
+    _globeStill.value = kIsWeb;
+    if (!kIsWeb && !_ownMove) _lift.forward();
   }
 
   void _onMapFingerDown() {
     _fingerDown = true;
+    _globeStill.value = kIsWeb;
     _lift.forward();
   }
 
@@ -559,7 +624,10 @@ class _SetPickupPageState extends State<SetPickupPage>
     if (!_fingerDown) return;
     _fingerDown = false;
     // Still gliding: drop once the map settles.
-    if (!_moving) _lift.reverse();
+    if (!_moving) {
+      _globeStill.value = false;
+      _lift.reverse();
+    }
   }
 
   /// rider-u140: a Confirm tapped while the camera still moves waits here
@@ -576,21 +644,29 @@ class _SetPickupPageState extends State<SetPickupPage>
   void _settleIdle() {
     if (!_moving) return;
     _moving = false;
-    if (!_fingerDown) _lift.reverse();
+    _ownMove = false;
+    if (!_fingerDown) {
+      _globeStill.value = false;
+      _lift.reverse();
+    }
+    _spotMapRests();
     unawaited(_checkAirport());
     if (_isAwayFrom(_center, _routeStart) && _insideLock(_center)) {
       // PICKUP-CIRCLE-300 (owner 2026-12-14): inside the circle the pin
       // moves freely: the address text and the price stay, no quote and
       // no address lookup (no Google call).
       HapticFeedback.lightImpact();
+      var ask = false;
       setState(() {
         _keepLockFare();
+        ask = _backToCircleAddress();
         _routeStart = _center;
         _usable = true;
         _atCurrentLocation =
             widget.initialIsCurrentLocation &&
             !_isAwayFrom(_center, widget.initialPosition);
       });
+      if (ask) unawaited(_resolveAddress());
     } else if (_isAwayFrom(_center, _routeStart)) {
       HapticFeedback.lightImpact();
       setState(() {
@@ -699,8 +775,10 @@ class _SetPickupPageState extends State<SetPickupPage>
         _address = droppedPinPickupAddress(at);
         _addressIsStale = false;
       }
+      if (!_addressIsStale) _noteAddressAt(at);
       if (_selectedSpot == null) _spotStreet = pickupSpotStreet(_address);
     });
+    unawaited(_checkUsedBefore());
   }
 
   LatLng _cameraFor(LatLng pickup) =>
@@ -728,6 +806,7 @@ class _SetPickupPageState extends State<SetPickupPage>
     // PICKUP-CIRCLE-300: a spot or My location inside the circle keeps the
     // price and the address text (no quote, no lookup).
     final inside = _insideLock(target);
+    var ask = !inside;
     setState(() {
       if (inside) _keepLockFare();
       _center = target;
@@ -745,10 +824,19 @@ class _SetPickupPageState extends State<SetPickupPage>
         // A lookup still running for an earlier point must not replace it.
         _resolveGeneration += 1;
         _resolving = false;
-      } else if (!inside) {
+        if (spot == null) {
+          _noteAddressAt(target);
+        } else {
+          // The spot's label carries the street: one from outside stays one.
+          _addressOutside = _addressOutside || !_insideCircle(target);
+        }
+      } else if (inside) {
+        ask = _backToCircleAddress();
+      } else {
         _addressIsStale = true;
       }
     });
+    unawaited(_checkUsedBefore());
     // A new place gets its own spots; a spot keeps the row it came from.
     if (spot == null) _scheduleSpots();
     if (!kIsWeb) {
@@ -764,13 +852,14 @@ class _SetPickupPageState extends State<SetPickupPage>
     // Owner 2026-12-15: a jump (My location, a spot, a search) checks the
     // airport again: outside one, the 300 m circle is back, around here.
     unawaited(_checkAirport(from: target));
+    if (address == null && ask) unawaited(_resolveAddress());
     if (inside) return;
-    if (address == null) unawaited(_resolveAddress());
     unawaited(_requote());
   }
 
   Future<void> _useSpot(PickupSpot spot) async {
     if (_selectedSpot?.id == spot.id) return;
+    _spotBackInCircle(spot);
     final street = _spotStreet.isNotEmpty
         ? _spotStreet
         : pickupSpotStreet(_address);
@@ -849,6 +938,8 @@ class _SetPickupPageState extends State<SetPickupPage>
       );
       return;
     }
+    // A place looked up: shown as used before when it was.
+    _choosing = false;
     await _glideTo(found.position, address: found.address ?? text);
   }
 
@@ -895,7 +986,7 @@ class _SetPickupPageState extends State<SetPickupPage>
     final seenFare = _fare;
     // Fable research M1: the card hold the rider saw when tapping (none
     // while the price was being updated); a higher real hold is refused.
-    final seenHold = _requoting || _requoteFailed ? null : _cardHoldShown;
+    final seenHold = _requoting || _requoteFailed ? null : _cardHoldOnScreen;
     // rider-u140: mid-glide the pin's street and fare are still the old
     // point's; only the idle marks them stale and asks again. Wait for it.
     if (_moving || _isAwayFrom(_center, _routeStart)) {
@@ -973,7 +1064,7 @@ class _SetPickupPageState extends State<SetPickupPage>
       fareTotalKr: _fare.totalKr,
       fareQuoteId: _fare.quoteId,
       keptQuote: _insideLock(_center),
-      cardHoldShown: seenHold ?? _cardHoldShown,
+      cardHoldShown: seenHold ?? _cardHoldOnScreen,
     );
     final held = widget.onHeldConfirm;
     if (held != null) {
@@ -1046,16 +1137,19 @@ class _SetPickupPageState extends State<SetPickupPage>
     final pinY = height * SetPickupPage.pinFraction;
     // The map fills the screen like every other map screen, on every
     // platform. The pin sits a third of the way down, so the pickup is the
-    // point that far above the camera centre (plain map maths, no map
-    // padding, no map drawn larger than the screen: the oversized map
-    // crashed the live web app in Safari on touch). The sheet never
-    // resizes the map, so the map never moves on its own.
-    _pinAboveCentrePx = height / 2 - pinY;
+    // point that far above the camera centre (plain map maths; on the web
+    // no map drawn larger than the screen: the oversized map crashed the
+    // live web app in Safari on touch). The sheet never resizes the map, so
+    // the map never moves on its own.
+    // Point 18, phones: the map runs on above the screen ([_mapAbove]).
+    _mapAbove = LogoOverSheet.roomAbove(height, height * _maxSheetPart);
+    _pinAboveCentrePx = (height - _mapAbove) / 2 - pinY;
     return Scaffold(
       backgroundColor: Colors.white,
       body: Stack(
         children: [
           Positioned.fill(
+            top: -_mapAbove,
             child: _mapReady
                 ? _liveMap()
                 : const ColoredBox(color: Color(0xFFE9EEF1)),
@@ -1078,29 +1172,37 @@ class _SetPickupPageState extends State<SetPickupPage>
               ),
             ),
           ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Row(
-                children: [
-                  Expanded(child: _topBar()),
-                  const SizedBox(width: 10),
-                  PointerInterceptor(
-                    child: MoveraIconButton.round(
-                      key: const ValueKey('set-pickup-layers'),
-                      icon: Icons.layers_outlined,
-                      onPressed: () => setState(() => _satellite = !_satellite),
-                      label: context.l10n.setPickupMapLayers,
-                      iconSize: 20,
+          if (_spotLook) ...[
+            _pickupLabel(media, pinY),
+            _backButton(media),
+            if (!_staged) _globeButton(media),
+          ] else
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Row(
+                  children: [
+                    Expanded(child: _topBar()),
+                    const SizedBox(width: 10),
+                    PointerInterceptor(
+                      child: MoveraIconButton.round(
+                        key: const ValueKey('set-pickup-layers'),
+                        icon: Icons.layers_outlined,
+                        onPressed: () =>
+                            setState(() => _satellite = !_satellite),
+                        label: context.l10n.setPickupMapLayers,
+                        iconSize: 20,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
           Align(
             alignment: Alignment.bottomCenter,
-            child: _bookingSheet(_sheetView(media)),
+            child: _bookingSheet(
+              _spotLook ? _spotSheetView(media) : _sheetView(media),
+            ),
           ),
           // Held while the ride is booked: the pickup handed over can no
           // longer be changed under the spinner (last, so nothing above
@@ -1119,6 +1221,7 @@ class _SetPickupPageState extends State<SetPickupPage>
               key: const ValueKey('set-pickup-booking-stage'),
               child: SetPickupBookingOverlay(
                 stage: stage,
+                covers: _covers,
                 pinY: pinY,
                 onZoomOut: _zoomOutForBooking,
               ),
@@ -1168,104 +1271,60 @@ class _SetPickupPageState extends State<SetPickupPage>
     final map = _map;
     if (map == null) return;
     await Future.wait<void>([
-      map.animateCamera(CameraUpdate.zoomBy(by)),
+      map.animateCamera(_bookingCamera(by), duration: D15Timing.searchZoom),
       Future<void>.delayed(D15Timing.searchZoom),
     ]);
   }
 
   Widget _liveMap() {
-    return CustomGoogleMap(
-      key: const ValueKey('set-pickup-map'),
-      initialPosition: CameraPosition(target: _cameraFor(_center), zoom: _zoom),
-      // The pin sits above the centre and its ground point is worked out
-      // with flat-map maths, which a tilted camera would throw off.
-      tiltWithZoom: false,
-      // P2-1 (finder 2026-11-07): the same flat-map maths takes "up on
-      // screen" as north (setPickupPointAbove never sees the bearing), so a
-      // rotated map saved a pickup 28-164 m away from the pin. Set pickup
-      // stays north-up.
-      rotateGesturesEnabled: false,
-      mapType: _satellite ? MapType.hybrid : MapType.normal,
-      // Only the map and the pin: the route and the times live in the sheet.
-      myLocationEnabled: true,
-      onMapCreated: (controller) {
-        _map = controller;
-        AppScope.instance.maps.attach(controller, owner: MapOwners.pickup);
-      },
-      onCameraMoveStarted: _onMoveStarted,
-      onCameraMove: (position) {
-        if (!_moving) _onMoveStarted();
-        _zoom = position.zoom;
-        _center = setPickupPointAbove(
-          position.target,
-          position.zoom,
-          _pinAboveCentrePx,
-        );
-      },
-      onCameraIdle: _onCameraIdle,
-      // PICKUP-CIRCLE-300: none at an airport, nor before its price is known.
-      circles: _airport != null || _relockOnQuote
-          ? const <Circle>{}
-          : setPickupCircles(_lockCenter, _lockFare.lockMeters),
-    );
-  }
-
-  Widget _topBar() {
-    return PointerInterceptor(
-      child: Material(
-        color: Colors.white,
-        elevation: 0,
-        borderRadius: BorderRadius.circular(22),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.only(left: 4, right: 16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x1411181D),
-                blurRadius: 16,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: () {
-                  if (!_held) Navigator.pop(context);
-                },
-                tooltip: context.l10n.back,
-                icon: const Icon(Icons.arrow_back_rounded, color: _ink),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      // B4: no trailing country (owner 2026-11-01), as on
-                      // Select ride and Finding.
-                      L10n.place(widget.destinationAddress),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _text(16, weight: FontWeight.w500),
-                    ),
-                    if (viaStopsLine(widget.stops) case final via?)
-                      Text(
-                        via,
-                        key: const ValueKey('set-pickup-via-stops'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _text(12.5, color: _muted),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+    return LogoOverSheet(
+      height: MediaQuery.sizeOf(context).height + _mapAbove,
+      covers: _covers,
+      // The logo's place in the owner's picture; the same on the right, so
+      // the map's middle stays.
+      beside: _spotLook ? _logoLeft - LogoOverSheet.ownLeft : 0,
+      // The still pin reads the ground under it.
+      fixedLift: 0,
+      builder: (context, padding) => CustomGoogleMap(
+        key: const ValueKey('set-pickup-map'),
+        livePadding: padding,
+        initialPosition: CameraPosition(
+          target: _cameraFor(_center),
+          zoom: _zoom,
         ),
+        // The pin sits above the centre and its ground point is worked out
+        // with flat-map maths, which a tilted camera would throw off.
+        tiltWithZoom: false,
+        // P2-1 (finder 2026-11-07): the same flat-map maths takes "up on
+        // screen" as north (setPickupPointAbove never sees the bearing), so a
+        // rotated map saved a pickup 28-164 m away from the pin. Set pickup
+        // stays north-up.
+        rotateGesturesEnabled: false,
+        mapType: _satellite ? MapType.hybrid : MapType.normal,
+        // Only the map and the pin: the route and the times live in the sheet.
+        myLocationEnabled: true,
+        onMapCreated: (controller) {
+          _map = controller;
+          AppScope.instance.maps.attach(controller, owner: MapOwners.pickup);
+          _comeCloserSoon();
+        },
+        onCameraMoveStarted: _onMoveStarted,
+        onCameraMove: (position) {
+          if (!_moving) _onMoveStarted();
+          _zoom = position.zoom;
+          _center = setPickupPointAbove(
+            position.target,
+            position.zoom,
+            _pinAboveCentrePx,
+          );
+          _spotMapMoves();
+        },
+        onCameraIdle: _onCameraIdle,
+        polylines: _walkLines,
+        // PICKUP-CIRCLE-300: none at an airport, nor before its price is known.
+        circles: _airport != null || _relockOnQuote
+            ? const <Circle>{}
+            : setPickupCircles(_lockCenter, _lockFare.lockMeters),
       ),
     );
   }
@@ -1277,7 +1336,12 @@ class _SetPickupPageState extends State<SetPickupPage>
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(0, 0, 16, 12),
+            padding: EdgeInsets.fromLTRB(
+              0,
+              0,
+              16,
+              12 + LogoOverSheet.legalRoom,
+            ),
             child: MoveraIconButton.round(
               icon: Icons.my_location_rounded,
               onPressed: _useCurrentLocation,
@@ -1291,121 +1355,122 @@ class _SetPickupPageState extends State<SetPickupPage>
             onVerticalDragUpdate: _onSheetDrag,
             onVerticalDragEnd: _onSheetDragEnd,
             onVerticalDragCancel: () => _sheetDragging = false,
-            child: Container(
-              key: const ValueKey('set-pickup-sheet'),
-              width: double.infinity,
-              constraints: BoxConstraints(maxHeight: media.size.height * 0.72),
-              // D-6 (picture Bs): in Option A the hairlines run to the
-              // sheet's right edge, so the right inset is on each row.
-              padding: EdgeInsets.fromLTRB(
-                20,
-                10,
-                SetPickupPage.optionA ? 0 : 20,
-                16 + media.padding.bottom,
-              ),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Color(0x1411181D),
-                    blurRadius: 24,
-                    offset: Offset(0, -4),
-                  ),
-                ],
-              ),
-              // rider-u141: Confirm is a pinned footer. Only the sections
-              // above it fold into the height cap, so opening the sheet can
-              // no longer clip Confirm off the screen.
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: SingleChildScrollView(
-                      // Large text (job C2, session A 15:05): from text 1.6
-                      // what does not fit above Confirm scrolls, never cut
-                      // away. Below, it does not scroll, as before.
-                      physics: media.textScaler.scale(1) >= _largeTextFromA
-                          ? const ClampingScrollPhysics()
-                          : const NeverScrollableScrollPhysics(),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _handleInsetA(
-                            Center(
-                              child: GestureDetector(
-                                key: const ValueKey('set-pickup-handle'),
-                                onTap: () => _settleSheet(_sheet.value < 0.5),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 6,
-                                    horizontal: 24,
-                                  ),
-                                  color: Colors.transparent,
+            child: MapCover(
+              covers: _covers,
+              child: Container(
+                key: const ValueKey('set-pickup-sheet'),
+                width: double.infinity,
+                constraints: BoxConstraints(
+                  maxHeight: media.size.height * _maxSheetPart,
+                ),
+                // D-6 (picture Bs): in Option A the hairlines run to the
+                // sheet's right edge, so the right inset is on each row.
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  10,
+                  SetPickupPage.optionA ? 0 : 20,
+                  16 + media.padding.bottom,
+                ),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Color(0x1411181D),
+                      blurRadius: 24,
+                      offset: Offset(0, -4),
+                    ),
+                  ],
+                ),
+                // rider-u141: Confirm is a pinned footer. Only the sections
+                // above it fold into the height cap, so opening the sheet can
+                // no longer clip Confirm off the screen.
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: SingleChildScrollView(
+                        // Large text (job C2, session A 15:05): from text 1.6
+                        // what does not fit above Confirm scrolls, never cut
+                        // away. Below, it does not scroll, as before.
+                        physics: media.textScaler.scale(1) >= _largeTextFromA
+                            ? const ClampingScrollPhysics()
+                            : const NeverScrollableScrollPhysics(),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _handleInsetA(
+                              Center(
+                                child: GestureDetector(
+                                  key: const ValueKey('set-pickup-handle'),
+                                  onTap: () => _settleSheet(_sheet.value < 0.5),
                                   child: Container(
-                                    width: 40,
-                                    height: 4,
-                                    decoration: BoxDecoration(
-                                      color: _line,
-                                      borderRadius: BorderRadius.circular(8),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 6,
+                                      horizontal: 24,
+                                    ),
+                                    color: Colors.transparent,
+                                    child: Container(
+                                      width: 40,
+                                      height: 4,
+                                      decoration: BoxDecoration(
+                                        color: _line,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                          if (SetPickupPage.optionA)
-                            ..._sheetListA()
-                          else ...[
-                            _reveal(0.0, 0.55, _rideHeader()),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    context.l10n.pickupSpot,
-                                    style: _text(
-                                      13.5,
-                                      weight: FontWeight.w600,
-                                      color: _muted,
+                            if (SetPickupPage.optionA)
+                              ..._sheetListA()
+                            else ...[
+                              _reveal(0.0, 0.55, _rideHeader()),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      context.l10n.pickupSpot,
+                                      style: _text(
+                                        13.5,
+                                        weight: FontWeight.w600,
+                                        color: _muted,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                _shortBagsChip(),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            _pickupCard(),
-                            _spotChips(),
-                            _reveal(0.25, 0.85, _bagsRow()),
-                            _reveal(0.35, 0.95, _priceBox()),
-                            _reveal(0.45, 1.0, _paymentLine()),
+                                  _shortBagsChip(),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              _pickupCard(),
+                              _spotChips(),
+                              _reveal(0.25, 0.85, _bagsRow()),
+                              _reveal(0.35, 0.95, _priceBox()),
+                              _reveal(0.45, 1.0, _paymentLine()),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  if (SetPickupPage.optionA)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _priceNoticeA(),
-                          ..._cardHoldLine(),
-                          _confirmButtonA(),
-                        ],
-                      ),
-                    )
-                  else ...[
-                    ..._cardHoldLine(),
-                    _confirmButton(),
+                    const SizedBox(height: 14),
+                    if (SetPickupPage.optionA)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [_priceNoticeA(), _confirmButtonA()],
+                        ),
+                      )
+                    else ...[
+                      ..._cardHoldLine(),
+                      _confirmButton(),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -1422,18 +1487,4 @@ class _SetPickupPageState extends State<SetPickupPage>
   };
 
   static const Color _walletGreen = Color(0xFF079A60);
-}
-
-/// Refuses every back gesture while Set pickup is held (see
-/// [SetPickupPage.onHeldConfirm]); the caller closes the page itself.
-class _HeldPopEntry extends PopEntry<Object?> {
-  final ValueNotifier<bool> _canPop = ValueNotifier<bool>(false);
-
-  @override
-  ValueListenable<bool> get canPopNotifier => _canPop;
-
-  @override
-  void onPopInvokedWithResult(bool didPop, Object? result) {}
-
-  void dispose() => _canPop.dispose();
 }

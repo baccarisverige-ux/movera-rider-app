@@ -43,6 +43,9 @@ class FakeMapsPlatform extends GoogleMapsFlutterPlatform {
     MapObjects mapObjects = const MapObjects(),
   }) {
     lastConfiguration = mapConfiguration;
+    if (!_created.contains(creationId)) {
+      paddingOf[creationId] = mapConfiguration.padding ?? EdgeInsets.zero;
+    }
     // A view is created once, however often its widget rebuilds.
     if (createsView && _created.add(creationId)) {
       WidgetsBinding.instance.addPostFrameCallback(
@@ -59,7 +62,14 @@ class FakeMapsPlatform extends GoogleMapsFlutterPlatform {
   Future<void> updateMapConfiguration(
     MapConfiguration update, {
     required int mapId,
-  }) async {}
+  }) async {
+    final padding = update.padding;
+    if (padding != null) paddingOf[mapId] = padding;
+  }
+
+  /// The padding each map was last told (it draws its logo in the bottom
+  /// left corner of the padded map).
+  final Map<int, EdgeInsets> paddingOf = <int, EdgeInsets>{};
 
   @override
   Future<void> updateMarkers(

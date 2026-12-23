@@ -27,7 +27,7 @@ extension _SelectRideMapFollow on _SelectRideState {
       !selectRideMapFollowsSheet
       ? 0
       : SheetMapRule.lift(
-          _mapRise(media, sheet),
+          _mapRise(media, sheet) + LogoOverSheet.under,
           room: media.size.height - _minSheet(media),
         );
 
@@ -36,7 +36,7 @@ extension _SelectRideMapFollow on _SelectRideState {
   EdgeInsets _mapLogoPadding(MediaQueryData media) {
     if (!selectRideMapFollowsSheet) return EdgeInsets.zero;
     final px = media.devicePixelRatio;
-    final rise = _mapRise(media) - _mapBoxLift(media);
+    final rise = _mapRise(media) + LogoOverSheet.under - _mapBoxLift(media);
     return EdgeInsets.symmetric(vertical: (rise * px).roundToDouble() / px);
   }
 

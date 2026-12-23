@@ -84,9 +84,10 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     if (!mounted || _leaving) return;
     if (tripId.isNotEmpty) unawaited(UpgradePopupMemory.markShown(tripId));
     _popupSeconds = seconds;
-    setState(
-      () => _popupUntil = DateTime.now().add(Duration(seconds: seconds)),
-    );
+    setState(() {
+      _popupUntil = DateTime.now().add(Duration(seconds: seconds));
+      _sheetAway = true;
+    });
     _popupTimer?.cancel();
     _popupTimer = Timer(Duration(seconds: seconds), _closeUpgradePopup);
     if (quote.popupSound) unawaited(AppTones.playUpgradeOffer());

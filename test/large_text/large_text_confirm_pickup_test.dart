@@ -176,9 +176,17 @@ void main() {
   }
 
   // At 1.0 a long address ends in "…" by design (nothing changes there).
-  for (final text in textScales.where((t) => t > 1)) {
-    testWidgets('2-confirm-pickup: ride name and pickup address reachable '
+  // Owner 2026-12-23: the ride's name is only on the look an airport keeps;
+  // the new look has the street and the town.
+  for (final (text, look) in [
+    for (final t in textScales.where((t) => t > 1))
+      for (final look in [false, true]) (t, look),
+  ]) {
+    testWidgets('2-confirm-pickup${look ? ', new look' : ''}: '
+        '${look ? '' : 'ride name and '}pickup address reachable '
         'at text $text', (t) async {
+      SetPickupPage.spotLook = look;
+      addTearDown(() => SetPickupPage.spotLook = true);
       final faults = <String>[];
       try {
         for (final language in const ['en', 'sv', 'fr']) {
@@ -193,9 +201,12 @@ void main() {
                 language,
               );
               // Session A (15:05): they may scroll, never be cut away.
-              for (final shown in const [
-                'Movera',
-                'Sergels torg 1, 111 57 Stockholm',
+              for (final shown in [
+                if (!look) ...['Movera', 'Sergels torg 1, 111 57 Stockholm'],
+                if (look) ...[
+                  L10n.current.pickupNearPlace('Sergels torg 1'),
+                  'Stockholm',
+                ],
               ]) {
                 final finder = find.text(shown).first;
                 final seen = await swipeUntil(

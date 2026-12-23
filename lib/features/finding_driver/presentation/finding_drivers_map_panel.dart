@@ -205,6 +205,39 @@ extension _FindingDriversMapPanel on _FindingDriversState {
       !_editingPickup &&
       !_mapParked;
 
+  /// Point 18: how much of the map's lower edge the sheet covers now (the
+  /// cards that stand there while it is away: [_covers]).
+  double _coveredBelow(MediaQueryData media) {
+    if ((_editingPickup || _sheetAway) && _covers.any) return 0;
+    final sheet = _sheetController.hasClient
+        ? _sheetController.metrics?.offset
+        : null;
+    return sheet ?? _smallSheet(media);
+  }
+
+  /// The note stands over Google's logo and its free space, never on it.
+  Widget _approximateBadge(MediaQueryData media, double rest) =>
+      ListenableBuilder(
+        listenable: Listenable.merge([_sheetController, _covers]),
+        builder: (_, child) => Positioned(
+          left: 12,
+          bottom: math.max(
+            rest,
+            math.max(_coveredBelow(media), _covers.covered) +
+                LogoOverSheet.under +
+                LogoOverSheet.logoHeight +
+                LogoOverSheet.around,
+          ),
+          child: child!,
+        ),
+        child: const ApproximateRouteBadge(),
+      );
+
+  /// The upgrade popup is gone and the sheet stands in its place again.
+  void _sheetIsBack() {
+    if (mounted && !_popupOn && _sheetAway) setState(() => _sheetAway = false);
+  }
+
   /// Owner 2026-11-30 ("Keep map zoom like that by default"): the whole
   /// route above the sheet and below the top buttons; again after the map
   /// size changed (popup shown or closed).
@@ -234,11 +267,14 @@ extension _FindingDriversMapPanel on _FindingDriversState {
           : math.min(sheetNow ?? _smallSheet(media), media.size.height * 0.75);
       debugRouteFits++;
       debugLastFitBottom = bottom;
+      final lift = LogoOverSheet.lift(bottom, mapHeight);
       final fit = findingRouteFit(
         points: points,
         viewportHeight: mapHeight,
-        topObstruction: media.padding.top + 64,
-        bottomObstruction: bottom,
+        // Over a high sheet the map box stands up by [lift]: the same place
+        // on the screen.
+        topObstruction: media.padding.top + 64 + lift,
+        bottomObstruction: bottom - lift,
       );
       // Owner build 52 ("the zoom in/out is not perfect"): one eased move of
       // a fixed 400 ms (reference: ~350-400 ms ease) instead of the

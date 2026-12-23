@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -59,6 +60,21 @@ class HeldDeclined extends HeldBookingStage {
   final Completer<DeclinedChoice> choice;
 }
 
+/// The zoom Set pickup opens with.
+abstract final class SetPickupZoom {
+  static const opened = 16.2;
+
+  /// The new look (owner's picture 2026-12-23): close enough to see the
+  /// streets and the houses. An airport keeps [opened].
+  static const near = 17.7;
+
+  /// A phone's map opens at [opened] and comes to [near] after this: at
+  /// 17.7 a new map had no streets yet (owner's iPhone, 2026-12-23), while
+  /// those of 16.2 are in the phone from the screen before.
+  static const closerAfter = Duration(milliseconds: 900);
+  static const closerIn = Duration(milliseconds: 700);
+}
+
 /// The timing of the approved video (D15 v2): the veil and spinner at
 /// once, the zoom-out and loading line after [toLine], the Confirming
 /// sheet after [toSheet].
@@ -69,9 +85,14 @@ abstract final class D15Timing {
   /// D15-b: the zoom-out while "Confirming your ride".
   static const confirmZoomBy = -1.5;
 
-  /// Owner 2026-12-21: the Searching zoom-out (about two levels wider,
-  /// still on the pickup) before any payment sheet.
-  static const searchZoomBy = -2.0;
+  /// Owner 2026-12-21: the Searching zoom-out (still on the pickup) before
+  /// any payment sheet. Owner 2026-12-23 ("Zoom out more before showing the
+  /// Apple Pay"): three levels, it was two.
+  static const searchZoomBy = -3.0;
+
+  /// Where it ends at the latest, also when the rider had come closer: one
+  /// level wider than it ended before from the zoom Set pickup opens with.
+  static const searchZoomEnd = SetPickupZoom.opened + searchZoomBy;
 
   /// The camera move's length; the sheet waits for it.
   static const searchZoom = Duration(milliseconds: 650);
@@ -89,11 +110,15 @@ class SetPickupBookingOverlay extends StatefulWidget {
     super.key,
     required this.stage,
     required this.pinY,
+    this.covers,
     required this.onZoomOut,
   });
 
   final ValueListenable<HeldBookingStage?> stage;
   final double pinY;
+
+  /// Point 18: the panels here stand over the map's lower edge.
+  final MapCovers? covers;
   final FutureOr<void> Function(double by) onZoomOut;
 
   @override
@@ -208,9 +233,9 @@ class _SetPickupBookingOverlayState extends State<SetPickupBookingOverlay> {
             child: const Center(child: _LoadingLine()),
           ),
         if (declined == null && _phase == _Phase.sheet)
-          const Align(
+          Align(
             alignment: Alignment.bottomCenter,
-            child: ConfirmingRideSheet(),
+            child: _cover(const ConfirmingRideSheet()),
           ),
         if (declined != null) _declinedSheet(declined),
       ],
@@ -219,13 +244,20 @@ class _SetPickupBookingOverlayState extends State<SetPickupBookingOverlay> {
 
   Widget _declinedSheet(HeldDeclined declined) => Align(
     alignment: Alignment.bottomCenter,
-    child: DeclinedSheet(
-      card: declined.card,
-      onChoice: (choice) {
-        if (!declined.choice.isCompleted) declined.choice.complete(choice);
-      },
+    child: _cover(
+      DeclinedSheet(
+        card: declined.card,
+        onChoice: (choice) {
+          if (!declined.choice.isCompleted) declined.choice.complete(choice);
+        },
+      ),
     ),
   );
+
+  Widget _cover(Widget panel) {
+    final covers = widget.covers;
+    return covers == null ? panel : MapCover(covers: covers, child: panel);
+  }
 
   /// The Searching look over the zoomed-out map; the declined sheet over it
   /// when the payment failed.
@@ -233,9 +265,9 @@ class _SetPickupBookingOverlayState extends State<SetPickupBookingOverlay> {
     key: const ValueKey('held-searching'),
     children: [
       const Positioned.fill(child: AbsorbPointer(child: SizedBox.expand())),
-      const Align(
+      Align(
         alignment: Alignment.bottomCenter,
-        child: HeldSearchingPanel(),
+        child: _cover(const HeldSearchingPanel()),
       ),
       if (declined != null) ...[
         const Positioned.fill(

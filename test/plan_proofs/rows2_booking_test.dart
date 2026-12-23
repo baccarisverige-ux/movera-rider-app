@@ -400,20 +400,16 @@ void main() {
   final reserve = find.byKey(const ValueKey('card-hold-shown'));
 
   group('row 5: Movera credit covers the whole price, a card is chosen', () {
-    testWidgets('control, no credit: the hold is said and sent', (
-      tester,
-    ) async {
+    testWidgets('control, no credit: no hold is said (owner 2026-12-23), so '
+        'none is sent', (tester) async {
       await _onPhone(TargetPlatform.iOS, () async {
         final (_, server) = await toSetPickup(tester);
         final said = reserve.evaluate().length;
         await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
         await settle(tester, 30);
         await close(tester);
-        expect(said, 1);
-        expect(server.tripBodies.first['cardHoldShown'], {
-          'amountMinor': 9516,
-          'currency': 'EUR',
-        });
+        expect(said, 0);
+        expect(server.tripBodies.first.containsKey('cardHoldShown'), isFalse);
       });
     });
 
@@ -427,8 +423,7 @@ void main() {
         expect(body['paymentMethod'], 'card');
         expect(body['paymentMethodId'], 'demo-visa-4242');
         expect(body['walletFirst'], isTrue);
-        // The rider was told of no hold: a hold is asked again, not taken.
-        expect(body['cardHoldShown'], {'amountMinor': 0, 'currency': 'EUR'});
+        expect(body.containsKey('cardHoldShown'), isFalse);
       });
     });
 
@@ -442,7 +437,7 @@ void main() {
         final instead = texts(tester).contains(L10n.current.cardHoldCredit);
         await close(tester);
         expect(said, 0);
-        expect(instead, isTrue, reason: 'contract holdShownCredit');
+        expect(instead, isFalse, reason: 'owner 2026-12-23: no line here');
       });
     });
 
@@ -490,12 +485,14 @@ void main() {
       });
     }
 
-    testWidgets('credit covers a part: the hold is still said', (tester) async {
+    testWidgets('credit covers a part: no hold line on Set pickup', (
+      tester,
+    ) async {
       await _onPhone(TargetPlatform.iOS, () async {
         await toSetPickup(tester, credit: 10);
         final said = reserve.evaluate().length;
         await close(tester);
-        expect(said, 1);
+        expect(said, 0);
       });
     });
   });

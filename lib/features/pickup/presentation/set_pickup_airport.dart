@@ -43,6 +43,9 @@ extension _SetPickupAirport on _SetPickupPageState {
         _airport = airport;
         if (left) _relockAt(at, _requoting || _requoteFailed ? null : _fare);
       });
+      // Found only after the map had opened: an airport is seen from the
+      // height it always was.
+      if (airport != null && _zoomAsOpened) _zoomTo(SetPickupZoom.opened);
     }
     final found = airport;
     if (found == null) return;

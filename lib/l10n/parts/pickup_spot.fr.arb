@@ -1,0 +1,8 @@
+{
+  "pickupLabelAt": "Prise en charge : {place}",
+  "pickupChooseOnTheMap": "Choisir sur la carte",
+  "pickupDragMapToMovePin": "Déplacez la carte pour positionner le repère",
+  "pickupNearPlace": "À proximité : {place}",
+  "pickupWalkMinutes": "{minutes} min",
+  "pickupWalkSpoken": "{minutes} min à pied jusqu’à la prise en charge"
+}
