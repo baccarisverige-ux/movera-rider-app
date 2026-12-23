@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/ride_selection/domain/booking_mode.dart';
@@ -11,7 +9,8 @@ import 'package:movera_rider/features/ride_selection/application/ride_selection_
 /// card hold (quote.cardHold), not the hold less the part Movera credit
 /// pays, as Book now and the line above Confirm show it
 /// (L-CREDIT-PART-HOLD-TEXT: ceil((total - credit) x 115 %), 0 when the
-/// credit pays all). Both popups now ask with the same hold.
+/// credit pays all). Both popups now ask with the same hold; the real
+/// Book later screens prove it in test/plan_proofs/later_payment_test.dart.
 void main() {
   RideQuote quote() => RideQuote(
     id: 'q_hold',
@@ -48,17 +47,5 @@ void main() {
     );
     addTearDown(selection.dispose);
     expect(selection.holdToAsk('cash', quote()), isNull);
-  });
-
-  test('Book later and Book now ask with the same hold', () {
-    for (final file in [
-      'lib/features/ride_selection/presentation/select_ride_book_scheduled.dart',
-      'lib/features/ride_selection/presentation/select_ride_book_now.dart',
-    ]) {
-      final source = File(file).readAsStringSync();
-      // The raw quote hold is never what a popup shows.
-      expect(source, isNot(contains('CardHold.shownFor(')), reason: file);
-      expect(source, contains('_selection.holdToAsk('), reason: file);
-    }
   });
 }
