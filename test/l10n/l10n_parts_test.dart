@@ -316,17 +316,19 @@ void main() {
     // its @ note, fr and sv 2292 -> 2293; hashes recomputed.
     // Decision 237 (pickup_spot): + 1 text: en 3263 -> 3265 with its @ note,
     // fr and sv 2293 -> 2294; hashes recomputed.
+    // Decisions 243 to 247 (the cancel question of the long search): en 3265 ->
+    // 3268, fr and sv stay 2294; hashes recomputed.
     const before = {
       'en': (
-        'a8ab363c650a255ed88633534c834c8134207b61536c00c499c9b600f6acd2f7',
-        3265,
+        '589ff5988b420f8347f7fde1547205f23866091a76c41416fa557b58469e2db9',
+        3268,
       ),
       'fr': (
-        '0c7b479736832e33be7e00f096b224a0c6ad6c1a3d1f93330afdba9f42934f3e',
+        'cd54225bd4c6532e573c25910a2d4088ce09bacab66557af942658b3676b6beb',
         2294,
       ),
       'sv': (
-        'e49ee55b59a9defe5b416407ca62fb3b72d4e8c87651326ff80aad8115fc88b6',
+        '993149f15f91bd00c8eef1b7b1ce9b364bbd0fa4ed9587481202d58eb14eab27',
         2294,
       ),
     };

@@ -345,7 +345,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
                     key: const ValueKey('search-step-stop'),
                     onPressed: _match.keepWaitingInFlight
                         ? null
-                        : () => _answerStep(wait: false),
+                        : _confirmCancel,
                     child: Text(l10n.searchStepStop),
                   ),
                 ),
@@ -353,9 +353,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
                 Expanded(
                   child: FilledButton(
                     key: const ValueKey('search-step-wait'),
-                    onPressed: _match.keepWaitingInFlight
-                        ? null
-                        : () => _answerStep(wait: true),
+                    onPressed: _match.keepWaitingInFlight ? null : _answerStep,
                     child: Text(l10n.keepWaiting),
                   ),
                 ),
@@ -367,12 +365,11 @@ extension _FindingDriversMapPanel on _FindingDriversState {
     );
   }
 
-  /// Decision 96: the step's answer from the late words, as "Cancel free"
-  /// and "Keep waiting" answered it. The sheet redraws at once (the words
-  /// wait while the answer is on its way, and go when it is in), not on
-  /// its next tick.
-  void _answerLate({required bool wait}) {
-    final answer = _answerStep(wait: wait);
+  /// Decision 96: "Keep searching" of the late words answers the step. The
+  /// sheet redraws at once (the words wait while the answer is on its way,
+  /// and go when it is in), not on its next tick.
+  void _keepLate() {
+    final answer = _answerStep();
     _panelRev.value++;
     unawaited(
       answer.whenComplete(() {
@@ -434,18 +431,16 @@ extension _FindingDriversMapPanel on _FindingDriversState {
                   // short sentence.
                   _ => l10n.lateSearchShort,
                 },
-                onCancel: switch (step) {
-                  _LateSearch(step: _?) =>
-                    _match.keepWaitingInFlight
-                        ? null
-                        : () => _answerLate(wait: false),
-                  _ => _confirmCancel,
-                },
+                // Decisions 239 and 243 (owner 2026-12-23): Cancel asks first
+                // in its own small question; only its yes cancels. The
+                // server's step needs no answer then: "stop" is the same
+                // normal rider cancel there.
+                onCancel: _match.keepWaitingInFlight
+                    ? null
+                    : () => _confirmCancel(late: true),
                 onKeep: switch (step) {
                   _LateSearch(step: _?) =>
-                    _match.keepWaitingInFlight
-                        ? null
-                        : () => _answerLate(wait: true),
+                    _match.keepWaitingInFlight ? null : _keepLate,
                   _ => () {
                     _match.keepSearching();
                     _panelRev.value++;

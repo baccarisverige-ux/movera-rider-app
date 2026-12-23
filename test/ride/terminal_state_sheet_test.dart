@@ -53,9 +53,13 @@ void main() {
     });
   }
 
-  test('non-operational terminal status gets a safe fallback', () {
-    final spec = RideTerminalStateSpec.fromStatus(RideStatus.cancelledByRider);
-    expect(spec.title, 'This ride is no longer active');
-    expect(spec.primaryLabel, 'Back to home');
+  // Decision 245 (owner 2026-12-23: "And the other pop-up, remove it.
+  // Totally, okay?"): the text "This ride is no longer active" is gone.
+  test('no status says "This ride is no longer active"', () {
+    for (final status in RideStatus.values) {
+      final spec = RideTerminalStateSpec.fromStatus(status);
+      expect(spec.title, isNot(contains('no longer active')));
+      expect(spec.message, isNot(contains('terminal state')));
+    }
   });
 }
