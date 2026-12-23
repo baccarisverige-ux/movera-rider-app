@@ -213,7 +213,8 @@ class NativeGlassTabBar extends StatefulWidget {
   State<NativeGlassTabBar> createState() => _NativeGlassTabBarState();
 }
 
-class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
+class _NativeGlassTabBarState extends State<NativeGlassTabBar>
+    with WidgetsBindingObserver {
   MethodChannel? _channel;
   Map<String, Object?>? _params;
   Timer? _timeout;
@@ -222,9 +223,50 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
   bool _failed = NativeGlassTabBar._failedThisSession;
   bool _ready = false;
 
+  /// FOLLOWING-A-PLAN point 14 (B17): Apple's bar was seen drawn wrong (the
+  /// chosen tab empty, the others blue and doubled) after long use; a
+  /// restart repaired it. When the rider comes back to the app after it was
+  /// in the background, the bar is made again: a new view (new key), today's
+  /// bar covering the slot until it is measured, the same look. Only
+  /// inactive (Control Center, a call banner) does not count.
+  int _generation = 0;
+  bool _wentAway = false;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.hidden || AppLifecycleState.paused:
+        _wentAway = true;
+      case AppLifecycleState.resumed:
+        if (_wentAway) {
+          _wentAway = false;
+          _rebuildView();
+        }
+      case AppLifecycleState.inactive || AppLifecycleState.detached:
+        break;
+    }
+  }
+
+  void _rebuildView() {
+    if (!mounted || _failed || _params == null) return;
+    AppLog.info('glass_tab_bar.rebuild_on_resume');
+    _timeout?.cancel();
+    _hardTimeout?.cancel();
+    _channel?.setMethodCallHandler(null);
+    _channel = null;
+    setState(() {
+      _generation++;
+      _ready = false;
+      _timerArmed = false;
+      // The tab chosen now (the old view's may be stale).
+      _params = {..._params!, 'selected': widget.selectedIndex};
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _buildParams().catchError((Object _) => _fail());
   }
 
@@ -289,6 +331,7 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timeout?.cancel();
     _hardTimeout?.cancel();
     _channel?.setMethodCallHandler(null);
@@ -488,7 +531,9 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
       container: true,
       explicitChildNodes: true,
       child: UiKitView(
-        key: const ValueKey('native-glass-tab-bar'),
+        key: _generation == 0
+            ? const ValueKey('native-glass-tab-bar')
+            : ValueKey('native-glass-tab-bar-$_generation'),
         viewType: 'movera/glass_tab_bar',
         creationParams: p,
         creationParamsCodec: const StandardMessageCodec(),

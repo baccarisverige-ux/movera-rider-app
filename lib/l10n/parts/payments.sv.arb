@@ -99,6 +99,7 @@
   "receiptRiderEnded": "Du avslutade resan i förtid.",
   "receiptDebtIncluded": "Tidigare obetald avgift",
   "receiptTip": "Dricks",
+  "receiptNotPaidYet": "Inte betalt än",
   "receiptRefunded": "Återbetalt",
   "priceIncludesUnpaidFee": "Inklusive {amount} i obetald avgift från en tidigare resa",
   "priceUnpaidFeeShort": "+{amount} obetald avgift",

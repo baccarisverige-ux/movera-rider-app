@@ -310,18 +310,21 @@ void main() {
     // L-REFUND-SAME-METHOD H4 (contract 0.18.258
     // refundDestinationCardRow.method.title): + cardRefundRowTitleMethod:
     // en 3217 -> 3219, fr and sv 2270 -> 2271; hashes recomputed.
+    // Joined with rider main dbd86556 (+ receiptNotPaidYet, 0.18.247
+    // Receipt.cardOpen): en 3217 + 2 + 2 = 3221, fr and sv 2270 + 1 + 1 =
+    // 2272; hashes recomputed on the merged files.
     const before = {
       'en': (
-        'bb281a57950a38a2fb54b1b602483451b4119fa320e5689397228b72d2da17d2',
-        3219,
+        '609c440805ff20a3ba603f5b8b9cf8c05e2b40e9110f67f095f800f156461e1c',
+        3221,
       ),
       'fr': (
-        'b9586ada050bb335a910e5472daba918bf83834301c1bf1f3efab6fca34e0652',
-        2271,
+        '12da659ed994afb7459aa130e1261450fb3dbcbfd1567c3c216352fa05dd1961',
+        2272,
       ),
       'sv': (
-        '2ee43e3846086be873705d9cf509f02b0f05a2eb304a6e0336e0da2848f98c97',
-        2271,
+        '7c9a2e524c95d0231cda845e003c723ff648b39d9b5b31f0b6f919882159e166',
+        2272,
       ),
     };
     for (final lang in _langs) {

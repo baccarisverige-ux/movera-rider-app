@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/features/ride_complete/presentation/not_paid_yet_row.dart';
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
@@ -11,6 +12,7 @@ class ServerReceiptLines extends StatefulWidget {
     super.key,
     required this.rideId,
     this.loader,
+    this.reload,
     this.showEndedEarly = true,
     this.showTotal = false,
   });
@@ -21,6 +23,10 @@ class ServerReceiptLines extends StatefulWidget {
 
   final String rideId;
   final Future<ServerReceipt?> Function(String rideId)? loader;
+
+  /// After Wallet: reads the receipt again where [loader] only hands over
+  /// one that was read before. Null: [loader] itself.
+  final VoidCallback? reload;
 
   /// False when the details already say the trip ended early.
   final bool showEndedEarly;
@@ -56,9 +62,10 @@ class _ServerReceiptLinesState extends State<ServerReceiptLines> {
     final l10n = context.l10n;
     final total = receipt.total;
     // Plan job 3: on a card ride the last row is what the card paid.
-    final card = receipt.cardPaid;
-    final paid = card ?? receipt.cashPaid;
-    if (total == null || paid == null) return const [];
+    // Nothing when the server says that the card paid nothing.
+    final byCard = receipt.cardPart != null;
+    final paid = byCard ? receipt.cardAmount : receipt.cashPaid;
+    if (total == null || (paid == null && !byCard)) return const [];
     final wallet = receipt.walletPaid;
     const green = Color(0xFF1E7F4F);
     return [
@@ -79,16 +86,18 @@ class _ServerReceiptLinesState extends State<ServerReceiptLines> {
           '−${formatMoney(wallet)}',
           key: const ValueKey('receipt-wallet-paid'),
         ),
-      _line(
-        card == null
-            ? l10n.receiptPaidToDriver
-            : cardMethodLabel(receipt.paymentMethod),
-        formatMoney(paid),
-        key: ValueKey(
-          card == null ? 'receipt-paid-to-driver' : 'receipt-paid-by-card',
+      if (paid != null)
+        _line(
+          byCard
+              ? cardMethodLabel(receipt.paymentMethod)
+              : l10n.receiptPaidToDriver,
+          formatMoney(paid),
+          key: ValueKey(
+            byCard ? 'receipt-paid-by-card' : 'receipt-paid-to-driver',
+          ),
+          strong: true,
         ),
-        strong: true,
-      ),
+      ..._notPaidYet(receipt),
       Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Text(
@@ -100,31 +109,46 @@ class _ServerReceiptLinesState extends State<ServerReceiptLines> {
     ];
   }
 
-  /// No promotion: the wallet part, and what the card or the car paid when
-  /// the server's parts add up to the total.
+  /// No promotion: the wallet part, what the card or the car paid and what
+  /// is not paid yet.
   List<Widget> _paidParts(ServerReceipt receipt) {
     final wallet = receipt.walletPart;
-    if (wallet == null) return const [];
+    final car = wallet == null ? null : receipt.carPaid;
     return [
-      _line(
-        context.l10n.moveraWallet,
-        formatMoney(wallet),
-        key: const ValueKey('receipt-wallet-paid'),
-      ),
-      if (receipt.cardPaid case final card?)
+      if (wallet != null)
+        _line(
+          context.l10n.moveraWallet,
+          formatMoney(wallet),
+          key: const ValueKey('receipt-wallet-paid'),
+        ),
+      if (receipt.cardRow case final card?)
         _line(
           cardMethodLabel(receipt.paymentMethod),
           formatMoney(card),
           key: const ValueKey('receipt-paid-by-card'),
         ),
-      if (receipt.carPaid case final car?)
+      if (car != null)
         _line(
           context.l10n.receiptPaidToDriver,
           formatMoney(car),
           key: const ValueKey('receipt-paid-to-driver'),
         ),
+      ..._notPaidYet(receipt),
     ];
   }
+
+  List<Widget> _notPaidYet(ServerReceipt receipt) => [
+    if (receipt.cardOpen case final open?)
+      NotPaidYetRow(
+        onReturn: widget.reload ?? _load,
+        child: _line(
+          context.l10n.receiptNotPaidYet,
+          formatMoney(open),
+          key: const ValueKey('receipt-not-paid'),
+          strong: true,
+        ),
+      ),
+  ];
 
   Widget _line(
     String label,

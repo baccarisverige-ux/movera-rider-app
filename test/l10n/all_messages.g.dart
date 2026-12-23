@@ -1141,6 +1141,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'receiptRiderEnded': l.receiptRiderEnded,
   'receiptDebtIncluded': l.receiptDebtIncluded,
   'receiptTip': l.receiptTip,
+  'receiptNotPaidYet': l.receiptNotPaidYet,
   'receiptRefunded': l.receiptRefunded,
   'priceIncludesUnpaidFee': l.priceIncludesUnpaidFee('<amount>'),
   'priceUnpaidFeeShort': l.priceUnpaidFeeShort('<amount>'),
@@ -4926,6 +4927,8 @@ class _Exhaustive implements AppLocalizations {
   String get receiptDebtIncluded => '';
   @override
   String get receiptTip => '';
+  @override
+  String get receiptNotPaidYet => '';
   @override
   String get receiptRefunded => '';
   @override
