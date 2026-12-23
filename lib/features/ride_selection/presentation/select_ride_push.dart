@@ -41,7 +41,9 @@ extension _SelectRidePush on _SelectRideState {
 
     final px = _sheetController.pixels;
     final low = _minSheet(media);
-    final full = _maxSheet(media);
+    // Without a status bar (the web) the full stop is counted 4 pt higher than
+    // the screen: the sheet is full when it fills the screen.
+    final full = math.min(_maxSheet(media), media.size.height);
     if (full <= low) return;
 
     // Room under the view: a row whose own place is under the sheet's lower
@@ -273,7 +275,10 @@ extension _SelectRidePush on _SelectRideState {
         push.chain.hold *
         math.min(
           ((px - _minSheet(media)) / 24).clamp(0.0, 1.0),
-          ((_maxSheet(media) - px) / 8).clamp(0.0, 1.0),
+          ((math.min(_maxSheet(media), media.size.height) - px) / 8).clamp(
+            0.0,
+            1.0,
+          ),
         );
     if (_fingerOnSheet) {
       push.lifted = null;

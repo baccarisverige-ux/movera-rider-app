@@ -834,7 +834,7 @@ class _SelectRideState extends State<SelectRide>
         ? 1
         : slide;
     if (_r5.middle != null &&
-        (_sheetSlide.value == 0 || _sheetSlide.value == 1)) {
+        (_sheetSlide.value == 0 || _sheetSlide.value > 0.98)) {
       // At another stop: the middle one is counted anew.
       _r5.middle = null;
       WidgetsBinding.instance.addPostFrameCallback((_) {

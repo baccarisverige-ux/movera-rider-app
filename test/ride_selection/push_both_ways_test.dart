@@ -594,6 +594,35 @@ void main() {
     });
   }
 
+  testWidgets('a screen without a status bar (the web): at full the list '
+      'scrolls and stays, and the push works', (t) async {
+    await pumpV38(
+      t,
+      ids: _ids,
+      size: const Size(390, 700),
+      top: 0,
+      bottom: 0,
+      quotes: R5Quotes(fallbackEta: 6, tripSeconds: 20 * 60),
+    );
+    await v38JumpTo(t, 'full');
+    final list = t
+        .widget<ListView>(find.byKey(const ValueKey('select-ride-list')))
+        .controller!;
+    await t.dragFrom(Offset(200, _listTop(t) + 200), const Offset(0, -140));
+    await v38Frames(t, 20);
+    expect(list.offset, greaterThan(60));
+    final at = list.offset;
+    await v38Frames(t, 20);
+    expect(list.offset, at, reason: 'it does not jump back');
+    list.jumpTo(0);
+    await v38Frames(t, 2);
+    await t.tapAt(_rect(t, 'select-ride-tile-c').center);
+    await v38Frames(t, 20);
+    await v38JumpTo(t, 'low');
+    expect(v38RowsSeen(t), ['c']);
+    await v38Close(t);
+  });
+
   testWidgets('two cars only', (t) async {
     await _open(t, choose: 'b', ids: const ['a', 'b']);
     await v38JumpTo(t, 'low');
