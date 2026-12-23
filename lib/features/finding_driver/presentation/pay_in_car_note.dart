@@ -9,6 +9,7 @@ import 'package:pointer_interceptor/pointer_interceptor.dart';
 class PayInCarSlide {
   const PayInCarSlide({
     required this.photo,
+    required this.onWhite,
     required this.at,
     required this.title,
     required this.text,
@@ -16,63 +17,74 @@ class PayInCarSlide {
 
   final ImageProvider photo;
 
+  /// The same photo melting into pure white, for [PayInCarLook.white].
+  final ImageProvider onWhite;
+
   /// Which part of the photo stays when it does not fit.
   final Alignment at;
   final String Function(AppLocalizations l10n) title;
   final String Function(AppLocalizations l10n) text;
 }
 
-/// Every colour of the card. The owner chooses between [dark] and [white];
+/// Everything in which the two looks differ. The owner chooses between [dark] and [white];
 /// [PayInCarNote.look] is the one line that switches.
 class PayInCarLook {
   const PayInCarLook({
     required this.card,
-    required this.clear,
-    required this.fadeFrom,
+    required this.melted,
+    required this.balanced,
     required this.title,
     required this.text,
     required this.button,
     required this.buttonText,
     required this.edge,
     required this.shadow,
+    required this.shadowBlur,
+    required this.shadowDown,
   });
 
   final Color card;
 
-  /// [card] without any strength: where the photo's fade starts.
-  final Color clear;
+  /// The photos melt into the card themselves; else the app draws the fade.
+  final bool melted;
 
-  /// The part of the photo's height at which the fade starts.
-  final double fadeFrom;
+  /// The lines of the text are about equally long.
+  final bool balanced;
   final Color title;
   final Color text;
   final Color button;
   final Color buttonText;
   final Color edge;
   final Color shadow;
+  final double shadowBlur;
+  final double shadowDown;
 
   static const dark = PayInCarLook(
     card: Color(0xFF0D0E12),
-    clear: Color(0x000D0E12),
-    fadeFrom: .58,
+    melted: false,
+    balanced: false,
     title: Colors.white,
     text: Color(0xC7FFFFFF),
     button: Colors.white,
     buttonText: Color(0xFF111111),
     edge: Color(0x38FFFFFF),
     shadow: Color(0x80000000),
+    shadowBlur: 50,
+    shadowDown: 22,
   );
 
   static const white = PayInCarLook(
     card: Colors.white,
-    clear: Color(0x00FFFFFF),
-    fadeFrom: .8,
+    melted: true,
+    balanced: true,
     title: Color(0xFF111111),
     text: Color(0xFF5B5F66),
     button: Color(0xFF111111),
     buttonText: Colors.white,
     edge: Color(0x00FFFFFF),
-    shadow: Color(0x59000000),
+    shadow: Color(0x38000000),
+    shadowBlur: 40,
+    shadowDown: 12,
   );
 }
 
@@ -98,12 +110,14 @@ class PayInCarNote extends StatefulWidget {
   static const List<PayInCarSlide> story = [
     PayInCarSlide(
       photo: AssetImage('assets/images/pay_in_car_photo.webp'),
+      onWhite: AssetImage('assets/images/pay_in_car_photo_white.webp'),
       at: Alignment.topCenter,
       title: _payTitle,
       text: _payText,
     ),
     PayInCarSlide(
       photo: AssetImage('assets/images/searching/card_safety.jpg'),
+      onWhite: AssetImage('assets/images/pay_in_car_plate_white.webp'),
       at: Alignment(-.46, 0),
       title: _plateTitle,
       text: _plateText,
@@ -121,9 +135,12 @@ class PayInCarNote extends StatefulWidget {
   /// Reads the pictures beforehand, so the card never comes without them.
   static void prepare(BuildContext context) {
     for (final slide in story) {
-      precacheImage(slide.photo, context, onError: (_, _) {});
+      precacheImage(photoOf(slide), context, onError: (_, _) {});
     }
   }
+
+  static ImageProvider photoOf(PayInCarSlide slide) =>
+      look.melted ? slide.onWhite : slide.photo;
 
   static const PayInCarLook look = PayInCarLook.dark;
 
@@ -414,8 +431,8 @@ class _PayInCarNoteState extends State<PayInCarNote>
           boxShadow: [
             BoxShadow(
               color: PayInCarNote.look.shadow,
-              blurRadius: 50,
-              offset: const Offset(0, 22),
+              blurRadius: PayInCarNote.look.shadowBlur,
+              offset: Offset(0, PayInCarNote.look.shadowDown),
             ),
           ],
         ),
@@ -526,12 +543,17 @@ class _PayInCarNoteState extends State<PayInCarNote>
         position: DecorationPosition.foreground,
         // It goes softly into the card.
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: [PayInCarNote.look.fadeFrom, 1],
-            colors: [PayInCarNote.look.clear, PayInCarNote.look.card],
-          ),
+          gradient: PayInCarNote.look.melted
+              ? null
+              : LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [.58, 1],
+                  colors: [
+                    PayInCarNote.look.card.withValues(alpha: 0),
+                    PayInCarNote.look.card,
+                  ],
+                ),
         ),
         child: DecoratedBox(
           position: DecorationPosition.foreground,
@@ -545,9 +567,12 @@ class _PayInCarNoteState extends State<PayInCarNote>
             ),
           ),
           child: Image(
-            image: slide.photo,
+            image: PayInCarNote.photoOf(slide),
             fit: BoxFit.cover,
-            alignment: slide.at,
+            // The melted edge at the bottom is never cut off.
+            alignment: PayInCarNote.look.melted
+                ? Alignment.bottomCenter
+                : slide.at,
             filterQuality: FilterQuality.medium,
             gaplessPlayback: true,
             errorBuilder: (_, _, _) => const SizedBox.shrink(),
@@ -579,6 +604,33 @@ class _PayInCarNoteState extends State<PayInCarNote>
   /// Large text: a long word needs the card's width.
   static double _side(BuildContext context) =>
       MediaQuery.textScalerOf(context).scale(1) >= 1.6 ? 14 : 32;
+
+  /// The smallest width at which [text] takes no more lines.
+  double _balanced(BuildContext context, String text, double width) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: DefaultTextStyle.of(context).style.merge(_textStyle),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: width);
+    final tall = painter.height;
+    // Never narrower than the longest word.
+    var low = math.min(width, painter.minIntrinsicWidth);
+    var high = width;
+    while (high - low > 1) {
+      final middle = (low + high) / 2;
+      painter.layout(maxWidth: middle);
+      if (painter.height > tall) {
+        low = middle;
+      } else {
+        high = middle;
+      }
+    }
+    painter.dispose();
+    return math.min(width, high.ceilToDouble());
+  }
 
   /// What stands under the photo: the longest words and the button.
   double _wordsHeight(BuildContext context, double width) {
@@ -633,10 +685,19 @@ class _PayInCarNoteState extends State<PayInCarNote>
         padding: EdgeInsets.symmetric(horizontal: _side(context)),
         child: Semantics(
           liveRegion: true,
-          child: Text(
-            slide.text(context.l10n),
-            textAlign: TextAlign.center,
-            style: _textStyle,
+          child: LayoutBuilder(
+            builder: (context, box) => Center(
+              child: SizedBox(
+                width: PayInCarNote.look.balanced
+                    ? _balanced(context, slide.text(context.l10n), box.maxWidth)
+                    : box.maxWidth,
+                child: Text(
+                  slide.text(context.l10n),
+                  textAlign: TextAlign.center,
+                  style: _textStyle,
+                ),
+              ),
+            ),
           ),
         ),
       ),
