@@ -972,7 +972,7 @@
   "longRideEndTitle": "Terminer le trajet ici ?",
   "longRideEndText": "Le chauffeur s'arrêtera au prochain endroit sûr.",
   "longRideGoBack": "Retour",
-  "longRideEndContinueText": "Ou continuez au prix que vous avez accepté : {agreed}.",
+  "longRideEndContinueText": "Ou continuez au prix que vous avez accepté : {agreed}.",
   "longRideEndContinue": "Continuer",
   "longRideBankSaidNo": "Votre banque n'a pas accepté le montant plus élevé. Votre prix reste {agreed}.",
   "longRideClosed": "Cette question est fermée. Votre prix reste {agreed}.",
