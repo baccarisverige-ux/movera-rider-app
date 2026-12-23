@@ -171,7 +171,11 @@ extension _SelectRidePush on _SelectRideState {
       at: px,
     );
     if (under.by > 0) {
-      final way = ((under.at - px) / (under.by * 1.2 + 30)).clamp(0.0, 1.0);
+      // A ride scrolled far below the view is in view at the middle stop.
+      final toMiddle = under.at - _midSheet(media);
+      final soft = under.by * 1.2 + 30;
+      final span = toMiddle > 24 ? math.min(soft, toMiddle) : soft;
+      final way = ((under.at - px) / span).clamp(0.0, 1.0);
       stuck -= under.by * (1 - Curves.easeInOut.transform(way));
     }
     push.chain.move(

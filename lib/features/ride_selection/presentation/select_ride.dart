@@ -696,6 +696,8 @@ class _SelectRideState extends State<SelectRide>
     _sheetController.removeListener(_syncSheetSlide);
     _sheetController.dispose();
     _sheetSlide.dispose();
+    // The rows' elements hold the whole screen: a booked ride keeps none.
+    _r5.push.slots.clear();
     _mapController = null;
     setWebOverlayOpen(false);
     AppScope.instance.maps.detach(owner: MapOwners.selectRide);

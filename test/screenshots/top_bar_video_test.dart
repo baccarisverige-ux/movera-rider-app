@@ -201,10 +201,8 @@ void main() {
             ),
           )
           .bottom,
-      closeTo(
-        tester.getRect(find.byKey(const ValueKey('select-ride-payment'))).top,
-        1,
-      ),
+      // Decision 197: the frame stands on the payment line.
+      closeTo(v38FrameLine(tester), 1),
     );
     // Up to MIDDLE: the chosen row stays framed in view.
     await slide(-200, 18);
@@ -416,7 +414,7 @@ void main() {
       // To LOW: alone on the pay card.
       await slide(mid - low + 4, 50);
       expect(v38SheetPixels(tester), closeTo(low, 1));
-      expect(card(fifth).bottom, closeTo(tester.getRect(pay).top, 1));
+      expect(card(fifth).bottom, closeTo(v38FrameLine(tester), 1));
       // Back to MIDDLE, then HIGH.
       await slide(-(mid - low) - 4, 50);
       expect(v38SheetPixels(tester), closeTo(mid, 1));
