@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
+import 'package:movera_rider/features/finding_driver/presentation/cancel_look.dart';
 import 'package:movera_rider/features/finding_driver/presentation/upgrade_offer.dart';
 import 'package:movera_rider/features/ride_booking/application/sheet_coordinator.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -37,6 +38,7 @@ Future<bool> showLateCancelQuestion(
   final committed = await MoveraSheet.show<bool>(
     context: context,
     barrierColor: const Color(0x6B000000),
+    radius: CancelSheetLook.sheetRadius,
     builder: (_) => LateCancelQuestion(
       note: note,
       commit: commit,

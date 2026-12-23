@@ -188,7 +188,8 @@ void main() {
   );
 
   testWidgets(
-    'taking long: the upgrade card with Valid 0:30 first, then the optional reasons',
+    'taking long: the upgrade card over the optional reasons, on one page '
+    '(decision 302; before, the offer had its own page first)',
     (tester) async {
       await phone(tester);
       final reason = ValueNotifier<String?>(null);
@@ -212,7 +213,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text('It is taking longer than usual'), findsOneWidget);
+      expect(find.text('Cancel ride?'), findsOneWidget);
       expect(find.textContaining('Switch to Priority for +80'), findsOneWidget);
       expect(find.text('Valid 0:30'), findsOneWidget);
       // Owner 2026-11-29: blue frame and bolt square (the app's pin blue).
@@ -270,10 +271,12 @@ void main() {
           matching: find.byType(Text),
         ),
       );
-      expect(avboka.style!.color, const Color(0xFFB42318));
-      await tester.tap(find.byKey(const ValueKey('cancel-ride-confirm')));
+      // Decision 303: the red of the approved picture.
+      expect(avboka.style!.color, const Color(0xFFC9211E));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('cancel-reason-wait_too_long')),
+      );
       await tester.pump();
-      expect(find.text('REASON · OPTIONAL'), findsOneWidget);
       await tester.tap(
         find.byKey(const ValueKey('cancel-reason-wait_too_long')),
       );
@@ -308,7 +311,7 @@ void main() {
       );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
-      expect(find.text('Driver or car is not suitable'), findsOneWidget);
+      expect(find.text('Driver or car'), findsOneWidget);
       expect(find.text('SERVER FEE LINE'), findsOneWidget);
       await tester.ensureVisible(
         find.byKey(const ValueKey('cancel-reason-submit')),

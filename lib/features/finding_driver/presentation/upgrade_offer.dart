@@ -8,6 +8,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_look.dart';
+import 'package:movera_rider/features/finding_driver/presentation/cancel_reason_icons.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_top_actions.dart';
@@ -367,62 +368,21 @@ class _UpgradeCountdownCardState extends State<UpgradeCountdownCard> {
     );
   }
 
-  /// Bug 2026-11-30 (owner v3 look, upgrade-popup-v3-en.png): the cancel
-  /// sheet's card is compact: a plain blue bolt (no filled tile), the
-  /// offer line, then the new price with Switch on the same row; no timer.
+  /// Decision 302 (cancel-ride/d1.png): the cancel sheet's box: a plain blue
+  /// bolt, the offer, the new price and Switch; no timer (owner 2026-11-30).
   Widget _compact(BuildContext context, UpgradeQuote q, String price) {
     final l10n = context.l10n;
-    return Container(
+    return CancelSheetBox(
       key: const ValueKey('upgrade-countdown-card'),
-      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: upgradeBlue, width: 1.5),
+      icon: const _CalmPulse(
+        key: ValueKey('upgrade-bolt'),
+        child: CancelBolt(key: ValueKey('upgrade-bolt-plain')),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          const _CalmPulse(
-            key: ValueKey('upgrade-bolt'),
-            child: Icon(
-              Icons.bolt_rounded,
-              key: ValueKey('upgrade-bolt-plain'),
-              size: 24,
-              color: upgradeBlue,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  l10n.scTakingLongUpgrade(
-                    widget.categoryName,
-                    _plus(q.difference!),
-                  ),
-                  style: moveraFont(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    height: 1.3,
-                    color: CancelLook.ink,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  q.etaMinutes == null
-                      ? l10n.scTakingLongNewPriceNoEta(price)
-                      : l10n.scTakingLongNewPrice(price, '${q.etaMinutes}'),
-                  style: moveraFont(fontSize: 12.5, color: CancelLook.grey),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          _SwitchPill(onTap: widget.onSwitch),
-        ],
-      ),
+      title: l10n.cancelBoxUpgrade(widget.categoryName),
+      line: l10n.cancelBoxUpgradePrice(_plus(q.difference!), price),
+      action: l10n.scUpgradeSwitch,
+      actionKey: const ValueKey('upgrade-switch'),
+      onTap: widget.onSwitch,
     );
   }
 }

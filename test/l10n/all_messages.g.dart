@@ -321,6 +321,11 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cancelledNoFee': l.cancelledNoFee,
   'freeRuleHours': l.freeRuleHours(37),
   'cancelFreeChained': l.cancelFreeChained,
+  'cancelFreeTellWhy': l.cancelFreeTellWhy,
+  'cancelSheetConfirm': l.cancelSheetConfirm,
+  'cancelBoxKeep': l.cancelBoxKeep,
+  'cancelBoxUpgrade': l.cancelBoxUpgrade('<category>'),
+  'cancelBoxUpgradePrice': l.cancelBoxUpgradePrice('<difference>', '<price>'),
   'cardDebtWalletRow': l.cardDebtWalletRow('<date>'),
   'cardDebtPayNow': l.cardDebtPayNow,
   'cardDebtQuoteLine': l.cardDebtQuoteLine('<amount>'),
@@ -2392,6 +2397,8 @@ const messagePlaceholders = <String, List<String>>{
   'cancelledFeeCharged': ['amount'],
   'cancelledNoShowFee': ['amount'],
   'freeRuleHours': [],
+  'cancelBoxUpgrade': ['category'],
+  'cancelBoxUpgradePrice': ['difference', 'price'],
   'cardDebtWalletRow': ['date'],
   'cardDebtQuoteLine': ['amount'],
   'cardDebtEntryPaid': ['date'],
@@ -3328,6 +3335,16 @@ class _Exhaustive implements AppLocalizations {
   String freeRuleHours(int count) => '';
   @override
   String get cancelFreeChained => '';
+  @override
+  String get cancelFreeTellWhy => '';
+  @override
+  String get cancelSheetConfirm => '';
+  @override
+  String get cancelBoxKeep => '';
+  @override
+  String cancelBoxUpgrade(String category) => '';
+  @override
+  String cancelBoxUpgradePrice(String difference, String price) => '';
   @override
   String cardDebtWalletRow(String date) => '';
   @override

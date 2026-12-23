@@ -221,9 +221,9 @@ void main() {
       await openCancelViaMenu(tester);
       await tester.pumpAndSettle();
       // v0.18.186: one sheet with a driver.
-      await tester.ensureVisible(find.text('Driver or car is not suitable'));
+      await tester.ensureVisible(find.text('Driver or car'));
       await tester.pump();
-      await tester.tap(find.text('Driver or car is not suitable'));
+      await tester.tap(find.text('Driver or car'));
       await tester.pump();
       await tester.ensureVisible(
         find.byKey(const ValueKey('cancel-reason-submit')),

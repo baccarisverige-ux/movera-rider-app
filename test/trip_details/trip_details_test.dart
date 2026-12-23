@@ -636,7 +636,8 @@ void main() {
       final line = t.widget<Text>(
         find.byKey(const ValueKey('trip-cancel-reason')),
       );
-      expect(line.data, endsWith('Changement de programme'));
+      // Decision 301: the reason's short words.
+      expect(line.data, endsWith('Plans changés'));
     });
 
     for (final raw in ['Changed my mind', 'some_new_code']) {

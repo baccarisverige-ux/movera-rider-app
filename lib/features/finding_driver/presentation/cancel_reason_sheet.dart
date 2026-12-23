@@ -1,7 +1,7 @@
-import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/finding_driver/domain/cancellation_reason.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_look.dart';
+import 'package:movera_rider/features/finding_driver/presentation/cancel_reason_icons.dart';
 import 'package:movera_rider/features/ride_booking/application/sheet_coordinator.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -30,6 +30,9 @@ Future<CancelOutcome> showCancelReasonSheet(
   SheetCoordinator.instance.open(RideSheet.cancelReason);
   final result = await MoveraSheet.show<CancelOutcome>(
     context: context,
+    barrierColor: CancelSheetLook.shade,
+    radius: CancelSheetLook.sheetRadius,
+    lightPull: true,
     builder: (_) => CancelReasonSheet(
       phase: phase,
       committed: committed,
@@ -99,7 +102,6 @@ class _CancelReasonSheetState extends State<CancelReasonSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final inset = MediaQuery.paddingOf(context).bottom;
     final reasons = CancellationReason.forPhase(
       widget.phase,
       published: widget.publishedReasons,
@@ -124,179 +126,89 @@ class _CancelReasonSheetState extends State<CancelReasonSheet> {
             : phase == CancelPhase.inTrip
             ? l10n.cancelWhyInTrip
             : l10n.cancelWhyMatching);
-    String label(CancellationReason r) =>
-        phase == CancelPhase.matched &&
-            r.id == CancellationReason.driverNotSuitable.id
-        ? l10n.scReasonDriverOrCarNotSuitable
-        : r.label;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + inset),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CancelSheetHeader(
-              title: title,
-              subtitle: subtitle,
-              onClose: () => Navigator.pop(
-                context,
-                committed
-                    ? const CancelOutcome.cancel()
-                    : const CancelOutcome.keep(),
-              ),
-            ),
-            if (widget.header != null) ...[
-              const SizedBox(height: 14),
-              widget.header!,
-            ],
-            CancelReasonList(
-              reasons: [for (final r in reasons) (r.id, label(r))],
-              selected: _selected,
-              onSelect: (code) => setState(() => _selected = code),
-            ),
-            if (widget.offerDestinationChange &&
-                !committed &&
-                _selected == CancellationReason.destinationChange.id)
-              CancelInsteadOffer(
-                boxKey: const ValueKey('cancel-change-destination-offer'),
-                buttonKey: const ValueKey('cancel-change-destination'),
-                question: l10n.changeDestinationInstead,
-                action: l10n.changeDestination,
-                onTap: () => Navigator.pop(
-                  context,
-                  const CancelOutcome.changeDestination(),
-                ),
-              ),
-            if (widget.offerPickupAdjust &&
-                !committed &&
-                _selected == CancellationReason.pickupIncorrect.id)
-              CancelInsteadOffer(
-                boxKey: const ValueKey('cancel-adjust-pickup-offer'),
-                buttonKey: const ValueKey('cancel-adjust-pickup'),
-                question: l10n.adjustPickupInstead,
-                action: l10n.liveAdjustPickupButton,
-                onTap: () =>
-                    Navigator.pop(context, const CancelOutcome.adjustPickup()),
-              ),
-            if (widget.note != null) ...[
-              const SizedBox(height: 12),
-              CancelNote(
-                text: widget.note!,
-                noteKey: const ValueKey('cancel-reason-note'),
-              ),
-            ],
-            const SizedBox(height: 16),
-            if (committed) ...[
-              CancelMainButton(
+    void out(CancelOutcome outcome) => Navigator.pop(context, outcome);
+    Widget change(String title, String key, CancelOutcome outcome) =>
+        CancelSheetBox(
+          key: ValueKey('$key-offer'),
+          icon: CancelReasonIcon(_selected!, detail: false),
+          title: title,
+          line: l10n.cancelBoxKeep,
+          action: l10n.change,
+          actionKey: ValueKey(key),
+          onTap: () => out(outcome),
+        );
+    final box = committed
+        ? null
+        : widget.offerDestinationChange &&
+              _selected == CancellationReason.destinationChange.id
+        ? change(
+            l10n.changeDestinationInstead,
+            'cancel-change-destination',
+            const CancelOutcome.changeDestination(),
+          )
+        : widget.offerPickupAdjust &&
+              _selected == CancellationReason.pickupIncorrect.id
+        ? change(
+            l10n.adjustPickupInstead,
+            'cancel-adjust-pickup',
+            const CancelOutcome.adjustPickup(),
+          )
+        : null;
+    return CancelSheetFrame(
+      scrollKey: const ValueKey('cancel-reason-sheet-scroll'),
+      // The server's fee sentence, with the case's own line before it.
+      top: CancelSheetTop(
+        title: title,
+        line: subtitle,
+        note: widget.note,
+        noteKey: const ValueKey('cancel-reason-note'),
+      ),
+      middle: [
+        if (widget.header case final header?) ...[
+          const SizedBox(height: 14),
+          header,
+        ],
+        CancelSheetMiddle(
+          box: box,
+          reasons: [for (final r in reasons) (r.id, r.label)],
+          selected: _selected,
+          onSelect: (code) => setState(() => _selected = code),
+        ),
+      ],
+      buttons: committed
+          ? [
+              CancelSheetKeep(
                 key: const ValueKey('cancel-reason-submit'),
                 label: l10n.send,
                 onPressed: _selected == null
                     ? null
-                    : () => Navigator.pop(
-                        context,
-                        CancelOutcome.cancel(reasonId: _selected),
-                      ),
+                    : () => out(CancelOutcome.cancel(reasonId: _selected)),
               ),
-              const SizedBox(height: 4),
-              CancelTextButton(
+              const SizedBox(height: CancelSheetLook.cancelGap),
+              CancelSheetWords(
                 key: const ValueKey('cancel-reason-skip'),
                 label: l10n.skip,
-                onPressed: () =>
-                    Navigator.pop(context, const CancelOutcome.cancel()),
+                color: CancelSheetLook.ink,
+                onPressed: () => out(const CancelOutcome.cancel()),
               ),
-            ] else ...[
-              CancelMainButton(
+            ]
+          : [
+              CancelSheetKeep(
                 key: const ValueKey('cancel-reason-keep'),
                 label: l10n.keepRide,
-                onPressed: () =>
-                    Navigator.pop(context, const CancelOutcome.keep()),
+                onPressed: () => out(const CancelOutcome.keep()),
               ),
-              const SizedBox(height: 4),
-              CancelTextButton(
+              const SizedBox(height: CancelSheetLook.cancelGap),
+              CancelSheetWords(
                 key: const ValueKey('cancel-reason-submit'),
-                destructive: true,
                 label:
                     widget.confirmLabel ??
                     (phase == CancelPhase.inTrip
                         ? l10n.endTrip
-                        : l10n.cancelTrip),
-                onPressed: () => Navigator.pop(
-                  context,
-                  CancelOutcome.cancel(reasonId: _selected),
-                ),
+                        : l10n.cancelSheetConfirm),
+                onPressed: () => out(CancelOutcome.cancel(reasonId: _selected)),
               ),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Q2: "Change destination instead?" (and, owner 2026-11-30, "Adjust pickup
-/// instead?") with a button into that flow.
-class CancelInsteadOffer extends StatelessWidget {
-  const CancelInsteadOffer({
-    super.key,
-    required this.boxKey,
-    required this.buttonKey,
-    required this.question,
-    required this.action,
-    required this.onTap,
-  });
-
-  final Key boxKey;
-  final Key buttonKey;
-  final String question;
-  final String action;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: boxKey,
-      width: double.infinity,
-      margin: const EdgeInsets.only(top: 4, bottom: 4),
-      padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEAF2F8),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              question,
-              style: moveraFont(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF1D252C),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          FilledButton(
-            key: buttonKey,
-            onPressed: onTap,
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF11181D),
-              minimumSize: const Size(0, 44),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: Text(
-              action,
-              style: moveraFont(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -1,11 +1,11 @@
 {
   "cancelRide": "Avbryt resan",
-  "cancelReasonPickupIncorrect": "Upphämtningsplatsen är fel",
-  "cancelReasonWrongRideOption": "Jag valde fel resealternativ",
-  "cancelReasonByMistake": "Jag beställde resan av misstag",
-  "cancelReasonWaitTooLong": "Väntan tar för lång tid",
-  "cancelReasonDestinationChange": "Destinationen behöver ändras",
-  "cancelReasonDriverNotSuitable": "Föraren eller resans detaljer passar inte",
+  "cancelReasonPickupIncorrect": "Fel hämtplats",
+  "cancelReasonWrongRideOption": "Fel bil",
+  "cancelReasonByMistake": "Av misstag",
+  "cancelReasonWaitTooLong": "Lång väntan",
+  "cancelReasonDestinationChange": "Fel adress",
+  "cancelReasonDriverNotSuitable": "Förare eller bil",
   "cancelReasonPlansChanged": "Ändrade planer",
   "cancelReasonSomethingElse": "Något annat",
   "cancelOfflineQueued": "Vi kunde inte nå Movera. Vi avbryter din resa så fort du är online igen.",
@@ -62,5 +62,10 @@
   "cancelledNoShowFee": "Avgift för utebliven kund {amount}",
   "cancelledNoFee": "Ingen avgift",
   "freeRuleHours": "{count, plural, =1{1 timme} other{{count} timmar}}",
-  "cancelFreeChained": "Avboka gratis: din förare avslutar en annan resa först"
+  "cancelFreeChained": "Avboka gratis: din förare avslutar en annan resa först",
+  "cancelFreeTellWhy": "Gratis nu. Berätta gärna varför.",
+  "cancelSheetConfirm": "Avboka resan",
+  "cancelBoxKeep": "Du behåller din resa",
+  "cancelBoxUpgrade": "Hämtas snabbare med {category}",
+  "cancelBoxUpgradePrice": "{difference} · nytt pris {price}"
 }

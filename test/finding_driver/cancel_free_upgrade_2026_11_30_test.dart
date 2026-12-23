@@ -285,7 +285,8 @@ void main() {
     final quote = server.calls.where((c) => c.endsWith('/upgrade-quote'));
     expect(quote, isNotEmpty);
     expect(server.quoteBodies.any((b) => b.contains('cancel_sheet')), isTrue);
-    expect(find.textContaining('Switch to Priority'), findsOneWidget);
+    // Decision 302: the offer's words in the box over the reasons.
+    expect(find.text('Faster pickup with Priority'), findsOneWidget);
   });
 
   // Decision 246 (owner 2026-12-23: "I want you to add like switch to

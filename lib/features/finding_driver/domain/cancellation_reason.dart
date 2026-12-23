@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:movera_rider/core/contracts/cancel_reasons.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 enum CancelPhase { searching, matched, inTrip, reservation }
@@ -72,17 +74,26 @@ class CancellationReason {
       for (final code in published.toSet())
         if (byId[code] != null) byId[code]!,
     ];
-    return offered.isEmpty ? shipped : offered;
+    if (offered.isEmpty) return shipped;
+    // The registry's own order means that nobody chose one: his picture's.
+    final registry = [
+      for (final code in CancelReasonCodes.rider)
+        if (byId.containsKey(code)) code,
+    ];
+    return listEquals([for (final r in offered) r.id], registry)
+        ? shipped
+        : offered;
   }
 
   static List<CancellationReason> _shipped(CancelPhase phase) {
     switch (phase) {
       case CancelPhase.searching:
         return const [
+          // The owner's picture (decision 301), row by row.
           pickupIncorrect,
+          waitTooLong,
           wrongRideOption,
           requestedByMistake,
-          waitTooLong,
           destinationChange,
           plansChanged,
           somethingElse,

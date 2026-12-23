@@ -1,12 +1,12 @@
 {
   "cancelRide": "Annuler la course",
-  "cancelReasonPickupIncorrect": "Le lieu de prise en charge est incorrect",
-  "cancelReasonWrongRideOption": "J’ai choisi la mauvaise option de course",
-  "cancelReasonByMistake": "J’ai demandé la course par erreur",
-  "cancelReasonWaitTooLong": "L’attente est trop longue",
-  "cancelReasonDestinationChange": "La destination doit être modifiée",
-  "cancelReasonDriverNotSuitable": "Le chauffeur ou la course ne conviennent pas",
-  "cancelReasonPlansChanged": "Changement de programme",
+  "cancelReasonPickupIncorrect": "Mauvais départ",
+  "cancelReasonWrongRideOption": "Voiture erronée",
+  "cancelReasonByMistake": "Par erreur",
+  "cancelReasonWaitTooLong": "Attente longue",
+  "cancelReasonDestinationChange": "Fausse adresse",
+  "cancelReasonDriverNotSuitable": "Chauffeur ou voiture",
+  "cancelReasonPlansChanged": "Plans changés",
   "cancelReasonSomethingElse": "Autre chose",
   "cancelOfflineQueued": "Nous ne pouvons pas joindre Movera. Votre course sera annulée dès le retour de votre connexion.",
   "cancelNoLonger": "Cette course ne peut plus être annulée.",
@@ -62,5 +62,10 @@
   "cancelledNoShowFee": "Frais de non-présentation du passager : {amount}",
   "cancelledNoFee": "Pas de frais",
   "freeRuleHours": "{count, plural, =1{1 heure} other{{count} heures}}",
-  "cancelFreeChained": "Annulation gratuite : votre chauffeur termine d'abord une autre course"
+  "cancelFreeChained": "Annulation gratuite : votre chauffeur termine d'abord une autre course",
+  "cancelFreeTellWhy": "Gratuit maintenant. Dites-nous pourquoi.",
+  "cancelSheetConfirm": "Annuler la course",
+  "cancelBoxKeep": "Vous gardez votre course",
+  "cancelBoxUpgrade": "Plus rapide avec {category}",
+  "cancelBoxUpgradePrice": "{difference} · nouveau prix {price}"
 }

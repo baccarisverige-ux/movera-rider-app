@@ -55,13 +55,13 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(offer, findsNothing);
-    await pick(tester, 'Pickup point is incorrect');
-    expect(find.text('Adjust pickup instead?'), findsOneWidget);
-    expect(find.text('Adjust pickup'), findsOneWidget);
+    await pick(tester, 'Wrong pickup');
+    expect(find.text('Change the pickup instead?'), findsOneWidget);
+    expect(find.text('Change'), findsOneWidget);
     // Another reason hides it again.
     await pick(tester, 'Plans changed');
     expect(offer, findsNothing);
-    await pick(tester, 'Pickup point is incorrect');
+    await pick(tester, 'Wrong pickup');
     await tester.ensureVisible(button);
     await tester.tap(button);
     await tester.pumpAndSettle();
@@ -87,7 +87,7 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    await pick(tester, 'Pickup point is incorrect');
+    await pick(tester, 'Wrong pickup');
     expect(offer, findsNothing);
   });
 
@@ -116,8 +116,8 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(offer, findsNothing);
-    await pick(tester, 'Pickup point is incorrect');
-    expect(find.text('Adjust pickup instead?'), findsOneWidget);
+    await pick(tester, 'Wrong pickup');
+    expect(find.text('Change the pickup instead?'), findsOneWidget);
     await tester.ensureVisible(button);
     await tester.tap(button);
     await tester.pumpAndSettle();

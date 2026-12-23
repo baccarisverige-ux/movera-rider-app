@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/finding_driver/presentation/cancel_look.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/finding_driver/domain/cancellation_reason.dart';
@@ -18,6 +19,7 @@ Future<CancelOutcome> showCancelReservationFlow(
 }) async {
   final confirmed = await MoveraSheet.show<bool>(
     context: context,
+    radius: CancelSheetLook.sheetRadius,
     builder: (sheetContext) {
       final inset = MediaQuery.paddingOf(sheetContext).bottom;
       return Padding(

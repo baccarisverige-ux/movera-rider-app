@@ -246,7 +246,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.close_rounded).first);
       await wait(tester);
       expect(
-        find.textContaining('Switch to Priority'),
+        find.text('Faster pickup with Priority'),
         blocked ? findsNothing : findsOneWidget,
       );
       // L-CANCEL-REASON-BLOCKED: the reason is sent after the cancel, when

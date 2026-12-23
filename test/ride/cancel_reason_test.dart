@@ -59,7 +59,11 @@ void main() {
         home: Scaffold(body: CancelReasonSheet(phase: CancelPhase.searching)),
       ),
     );
-    expect(find.text('REASON · OPTIONAL'), findsOneWidget);
+    // Decision 301: the reasons are tiles, without the small heading.
+    expect(
+      find.byKey(const ValueKey('cancel-reason-plans_changed')),
+      findsOneWidget,
+    );
     final cancel = find.descendant(
       of: find.byKey(const ValueKey('cancel-reason-submit')),
       matching: find.byType(TextButton),
@@ -120,11 +124,11 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     // v0.18.186 (mockup "driver on the way"): the matched wording.
-    expect(find.text('Driver or car is not suitable'), findsOneWidget);
-    expect(find.text('The wait is taking too long'), findsNothing);
-    await tester.ensureVisible(find.text('Driver or car is not suitable'));
+    expect(find.text('Driver or car'), findsOneWidget);
+    expect(find.text('Long wait'), findsNothing);
+    await tester.ensureVisible(find.text('Driver or car'));
     await tester.pump();
-    await tester.tap(find.text('Driver or car is not suitable'));
+    await tester.tap(find.text('Driver or car'));
     await tester.pump();
     await tester.ensureVisible(
       find.byKey(const ValueKey('cancel-reason-submit')),
@@ -211,7 +215,11 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.text('REASON · OPTIONAL'), findsOneWidget);
+    // Decision 301: the reasons are tiles, without the small heading.
+    expect(
+      find.byKey(const ValueKey('cancel-reason-plans_changed')),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('cancel-ride-confirm')));
     await tester.pumpAndSettle();
     expect(find.text('Why are you cancelling?'), findsNothing);

@@ -52,15 +52,15 @@ void main() {
   ) async {
     final outcome = await open(tester);
     expect(offer, findsNothing);
-    await tester.tap(find.text('Destination needs to be changed'));
+    await tester.tap(find.text('Wrong address'));
     await tester.pump();
-    expect(find.text('Change destination instead?'), findsOneWidget);
+    expect(find.text('Change the address instead?'), findsOneWidget);
     // Another reason hides the offer again.
     await tester.tap(find.text('Plans changed'));
     await tester.pump();
     expect(offer, findsNothing);
 
-    await tester.tap(find.text('Destination needs to be changed'));
+    await tester.tap(find.text('Wrong address'));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('cancel-change-destination')));
     await tester.pumpAndSettle();
@@ -70,7 +70,7 @@ void main() {
 
   testWidgets('the rider can still cancel for that reason', (tester) async {
     final outcome = await open(tester);
-    await tester.tap(find.text('Destination needs to be changed'));
+    await tester.tap(find.text('Wrong address'));
     await tester.pump();
     await tester.ensureVisible(
       find.byKey(const ValueKey('cancel-reason-submit')),
@@ -85,7 +85,7 @@ void main() {
 
   testWidgets('no offer where the ride cannot change any more', (tester) async {
     await open(tester, offer: false);
-    await tester.tap(find.text('Destination needs to be changed'));
+    await tester.tap(find.text('Wrong address'));
     await tester.pump();
     expect(offer, findsNothing);
   });
@@ -117,9 +117,9 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
       // v0.18.186: one sheet with a driver.
-      await tester.ensureVisible(find.text('Destination needs to be changed'));
+      await tester.ensureVisible(find.text('Wrong address'));
       await tester.pump();
-      await tester.tap(find.text('Destination needs to be changed'));
+      await tester.tap(find.text('Wrong address'));
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('cancel-change-destination')));
       await tester.pumpAndSettle();

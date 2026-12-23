@@ -41,14 +41,17 @@ class MoveraSheetMotion {
   // pushed "Where to?" under the status bar and opened a band under the nav.
   static final SheetPhysics physics = MoveraSheetPhysics();
 
-  static SheetDecoration decoration({Color color = Colors.white}) {
+  static SheetDecoration decoration({
+    Color color = Colors.white,
+    double? radius,
+  }) {
     return MaterialSheetDecoration(
       size: SheetSize.fit,
       color: color,
       elevation: 0,
       clipBehavior: Clip.antiAlias,
-      borderRadius: const BorderRadius.vertical(
-        top: Radius.circular(MoveraTokens.radiusSheet),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(radius ?? MoveraTokens.radiusSheet),
       ),
     );
   }
@@ -79,6 +82,7 @@ class MoveraModalSheetRoute<T> extends ModalSheetRoute<T> {
     required this.closeDuration,
     super.barrierDismissible,
     super.swipeDismissible,
+    super.swipeDismissSensitivity,
     super.barrierColor,
     super.barrierLabel,
     super.settings,

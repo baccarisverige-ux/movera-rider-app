@@ -164,7 +164,7 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
       return;
     }
     if (late) _cancelReason.value = null;
-    var adjustPickup = false;
+    RouteChangeEntry? change;
     final upgrade = _upgrade?.paying(_match.moveraDiscountMinor);
     Future<bool> commit() async {
       // A long search's cancel says "waited too long", as the step's "stop"
@@ -228,14 +228,21 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
         // Owner 2026-11-30: "Pickup point is incorrect" offers the existing
         // pickup change (route screen, pickup field) instead of the cancel.
         onAdjustPickup: _match.matchCount == 0 && !RiderModeration.noRideChanges
-            ? () => adjustPickup = true
+            ? () => change = RouteChangeEntry.pickup
             : null,
+        // Decision 302: "Wrong address" the same way, as the three dots do.
+        onChangeDestination: RiderModeration.noRideChanges
+            ? null
+            : () => change = RouteChangeEntry.destination,
+        // A booked ride without the server's preview: nothing says free.
+        free: !_match.booked,
         commit: commit,
       );
     }
-    if (adjustPickup && request == null && mounted) {
+    final entry = change;
+    if (entry != null && request == null && mounted) {
       _cancelSheetOpen = false;
-      await _changeRoute(null, RouteChangeEntry.pickup);
+      await _changeRoute(null, entry);
       return;
     }
     // A system back can close the sheet while the request is still out;
