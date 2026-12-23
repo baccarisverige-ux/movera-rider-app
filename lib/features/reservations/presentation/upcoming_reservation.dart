@@ -119,7 +119,11 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
       final read =
           widget.pickupZoneConfig ?? AppScope.instance.riderConfig.forPickup;
       final config = await read(ride.pickup.lat, ride.pickup.lng);
-      cash = methodOfferIn(config, 'cash') == MethodOffer.available;
+      cash = switch (methodOfferIn(config, 'cash')) {
+        MethodOffer.available => true,
+        MethodOffer.unknown => null,
+        _ => false,
+      };
     } catch (_) {
       cash = null;
     }
