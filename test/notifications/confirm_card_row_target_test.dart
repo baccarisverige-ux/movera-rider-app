@@ -46,4 +46,15 @@ void main() {
       );
     }
   });
+
+  test('with the row\'s kind: card_confirm_needed opens its trip', () {
+    expect(
+      notificationRideTarget(
+        rideId: null,
+        deepLink: 'movera-rider://trips/trp_1',
+        kind: 'card_confirm_needed',
+      ),
+      'trp_1',
+    );
+  });
 }

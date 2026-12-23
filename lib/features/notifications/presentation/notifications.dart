@@ -177,6 +177,7 @@ class NotificationScreen extends StatelessWidget {
                             final rideId = notificationRideTarget(
                               rideId: notification.rideId,
                               deepLink: notification.deepLink,
+                              kind: notification.kind,
                             );
                             if (rideId == null) return;
                             await openNotificationRide(

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/core/notifications/push_payload.dart';
 import 'package:movera_rider/core/auth/token_store.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 
@@ -282,17 +283,29 @@ Future<void> openNotificationRide(
   }
 }
 
-String? notificationRideTarget({String? rideId, String? deepLink}) {
+String? notificationRideTarget({
+  String? rideId,
+  String? deepLink,
+  String? kind,
+}) {
   final direct = rideId?.trim();
   if (direct?.isNotEmpty == true) return direct;
 
   final link = deepLink?.trim();
   if (link == null || link.isEmpty) return null;
   final uri = Uri.tryParse(link);
-  if (uri == null || uri.scheme != 'movera' || uri.host != 'ride') {
-    return null;
+  if (uri != null && uri.scheme == 'movera' && uri.host == 'ride') {
+    if (uri.pathSegments.length != 1) return null;
+    final id = uri.pathSegments.single.trim();
+    return id.isEmpty ? null : id;
   }
-  if (uri.pathSegments.length != 1) return null;
-  final id = uri.pathSegments.single.trim();
-  return id.isEmpty ? null : id;
+  // The contract's trip link (movera://trips/{tripId}, movera-rider://
+  // trips/{tripId}; 0.18.49 Q9), read as the tapped push reads it: a row
+  // without its own tripId, like "Confirm your card" (rideCard.ts:624),
+  // opens its ride from the row too.
+  final type = kind?.trim();
+  return PushPayload.fromMap({
+    'kind': type == null || type.isEmpty ? 'notice' : type,
+    'deepLink': link,
+  }).routedRideId;
 }
