@@ -314,18 +314,26 @@ void main() {
     // texts: en 3233 -> 3245, fr and sv 2278 -> 2284; hashes recomputed.
     // Decision 295: searchPayInCarLine became searchPaymentLine (no price);
     // the same counts, hashes recomputed.
+    // L-REFUND-SAME-METHOD H4 (contract 0.18.258
+    // refundDestinationCardRow.method.title): + cardRefundRowTitleMethod:
+    // en 3217 -> 3219, fr and sv 2270 -> 2271; hashes recomputed.
+    // Joined with rider main dbd86556 (+ receiptNotPaidYet, 0.18.247
+    // Receipt.cardOpen): en 3217 + 2 + 2 = 3221, fr and sv 2270 + 1 + 1 =
+    // 2272; hashes recomputed on the merged files.
+    // Joined with the new texts above: en 3247, fr and sv 2285;
+    // hashes recomputed on the merged files.
     const before = {
       'en': (
-        'f77335fe595e2649ea8a8fb4df7f70d6f820a0d96ef22c7cc1ab3a775cab5b21',
-        3245,
+        'c3866cba9b143b0bd0b2697448db7d4ab9c40822db31c8d07b51975780f03aa2',
+        3247,
       ),
       'fr': (
-        '983289aebe42d09a2e94d0dcda924b44631709593ef1083cfd4dca7422fe36f9',
-        2284,
+        '71bc6f0dc37e9aee278133d7d605b793e3c020aa2abfef245c7125633d0f4d60',
+        2285,
       ),
       'sv': (
-        '8dbd27c794d43820877a7eb8596c342b51445484758fe6e4d9c0c32b8bc4685f',
-        2284,
+        '22d57ffc404304745f56f6ff4b34c46117178e0d16ffea6151818dd5a378a96e',
+        2285,
       ),
     };
     for (final lang in _langs) {
