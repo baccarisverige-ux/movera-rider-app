@@ -204,13 +204,16 @@ extension _SelectRidePush on _SelectRideState {
       push.seen = rows;
       push.foot = _r5.foot.value;
       push.looks = 40;
+      push.still = 0;
+    } else {
+      push.still++;
     }
     if (!again || push.looks > 0) {
       if (push.looks > 0) push.looks--;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         _pushSelected(again: true);
-        if (_r5.push.looks <= 1) _measureListEnd();
+        if (_r5.push.looks <= 1 || _r5.push.still == 3) _measureListEnd();
       });
     }
   }
@@ -415,6 +418,9 @@ class _PushState {
 
   /// How many more frames the rows are read again after another choice.
   int looks = 0;
+
+  /// How many looks in a row found every row with the same height.
+  int still = 0;
 
   /// The touches the finger has felt.
   int felt = 0;

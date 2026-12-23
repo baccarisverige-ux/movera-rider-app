@@ -169,7 +169,10 @@ extension _SelectRideSheetControl on _SelectRideState {
         ? now
         : before.chosen == id
         ? old + now - read
-        : math.max(old, now);
+        // Less than a point (another card's rounding) does not move the sheet.
+        : now - old < 1
+        ? old
+        : now;
     final next = (
       list: list,
       chosen: id,
