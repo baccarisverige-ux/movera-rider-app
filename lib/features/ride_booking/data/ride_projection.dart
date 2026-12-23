@@ -1,3 +1,4 @@
+import 'package:movera_rider/core/realtime/trip_calls_on.dart';
 import 'package:movera_rider/core/contracts/category_ids.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/core/contracts/matched_driver.dart';
@@ -39,6 +40,8 @@ abstract final class RideProjection {
     final id = _string(ride['tripId'] ?? ride['id'] ?? ride['rideId']);
     // v0.18.205 guest booking R6: memory only, never in the snapshot.
     GuestNames.instance.readTrip(ride);
+    // 0.18.252 inAppCalls.callsOn: memory only, like the guest names.
+    TripCallsOn.observe(ride);
     final status = RideStatusWire.fromProjection(ride);
     final pickup = _place(ride, 'pickup');
     // rider-r4-1: openapi TripProjection names it `dropoff: Place`;

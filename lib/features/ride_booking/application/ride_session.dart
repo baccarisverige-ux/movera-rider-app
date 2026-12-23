@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:movera_rider/core/realtime/trip_calls_on.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/observability/restart_watch.dart';
 import 'package:movera_rider/core/utils/stale_guard.dart';
@@ -88,6 +89,8 @@ class RideSession {
   /// bare contract projection, `{projection}` or the pre-v0.3 `{ride}`.
   void observeProjection(Object? response) {
     if (response is! Map) return;
+    // 0.18.252 inAppCalls.callsOn: every projection a command answers.
+    TripCallsOn.observe(response);
     final ride = response['projection'] ?? response['ride'] ?? response;
     if (ride is! Map) return;
     observeProjectionVersion(

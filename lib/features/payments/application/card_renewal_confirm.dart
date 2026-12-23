@@ -52,7 +52,7 @@ class CardRenewalConfirm {
     } on PaymentSwitchException catch (error) {
       return error.failure == PaymentSwitchFailure.cancelled
           ? null
-          : error.message(l10n);
+          : error.message(l10n, keepsMethod: false);
     }
   }
 }

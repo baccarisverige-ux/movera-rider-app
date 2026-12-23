@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/features/calls/domain/call_connect_rules.dart';
 import 'package:movera_rider/features/calls/domain/call_engine.dart';
 
@@ -279,9 +280,34 @@ class TripCallSession extends ChangeNotifier {
       if (_state == TripCallState.connecting && _guard == null) {
         _startGuard(connectTimeout);
       }
+    } on ApiError catch (error) {
+      if (error.reason == notLiveReason) return _endNotLive();
+      await _fail();
     } catch (_) {
       await _fail();
     }
+  }
+
+  /// Contract 0.18.253 (inAppCalls.push.when): the server answers 409
+  /// invalid_transition with this reason to Answer on a call that no
+  /// longer rings. The server decides, never this phone's clock.
+  static const notLiveReason = 'call_not_live';
+
+  /// True once Answer met [notLiveReason]: the call was over before the
+  /// rider answered. The sheet closes at once, without 'Call failed' and
+  /// without a sound.
+  bool get notLive => _notLive;
+  bool _notLive = false;
+
+  /// The call is already over on the server: nothing is ended from here.
+  Future<void> _endNotLive() async {
+    if (over) return;
+    _stopGuard();
+    _notLive = true;
+    _state = TripCallState.ended;
+    notifyListeners();
+    if (!_ready.isCompleted) _ready.complete();
+    await _closeEngine();
   }
 
   Future<void> decline() => _endWith('declined', TripCallState.ended);

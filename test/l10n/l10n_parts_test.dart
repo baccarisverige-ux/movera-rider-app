@@ -304,18 +304,21 @@ void main() {
     // recomputed.
     // Both together on rider main: en 3193 + 10 + 12 = 3215, fr and sv
     // 2258 + 5 + 6 = 2269; hashes recomputed on the merged files.
+    // Q48 on #909: + paymentSwitchKeepsMethod (0.18.252 switchDeclined) and
+    // the new paymentSwitchLocked words (0.18.253): en 3215 -> 3217, fr and sv
+    // 2269 -> 2270; hashes recomputed.
     const before = {
       'en': (
-        '84f19d4ee82901be136f1ed94e36a70149f0b73af777bb843016552e3b7b2049',
-        3215,
+        '712e1aeafab1248c80d66eddcfbe2a51f6ebc7936820ead1cd90e90d491bc66d',
+        3217,
       ),
       'fr': (
-        'dd79c1e6461ee803ac4bb34b2de0828616b7940817b478e9ff438646ebe9f84f',
-        2269,
+        '2c7c0bb716ada8b6180b68ad7b88356cbb1c34574d01b568928cc2ff142e2339',
+        2270,
       ),
       'sv': (
-        '3496d0c1e0a27ae2bfb90850efe8019c28956bed4bfc19fd15cee094030911e2',
-        2269,
+        '739e84ca6ad0a0670cc1226ddb21453ffdf714be677d1cc4114067d8f18e29a4',
+        2270,
       ),
     };
     for (final lang in _langs) {

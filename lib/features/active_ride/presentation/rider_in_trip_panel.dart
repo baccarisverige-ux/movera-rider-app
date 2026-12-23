@@ -34,7 +34,7 @@ class RiderInTripPanel extends StatelessWidget {
     this.status = RideStatus.tripInProgress,
     this.headline,
     required this.onOpenProfile,
-    required this.onCall,
+    this.onCall,
     this.onMore,
     required this.onCancel,
     this.stopNote,
@@ -108,7 +108,9 @@ class RiderInTripPanel extends StatelessWidget {
   /// stage name is shown.
   final String? headline;
   final VoidCallback onOpenProfile;
-  final VoidCallback onCall;
+
+  /// Null: calls are off in the trip's zone (0.18.252 callsOn), no button.
+  final VoidCallback? onCall;
 
   /// Null where the route cannot change (rider-u55).
   final VoidCallback? onMore;
