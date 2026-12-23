@@ -5,6 +5,7 @@ import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/payments/data/platform_pay_sheet.dart';
+import 'package:movera_rider/features/payments/domain/card_hold.dart';
 import 'package:movera_rider/features/payments/domain/payment_default.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -31,6 +32,10 @@ enum PaymentSwitchFailure {
   /// 409 `payment_switch_limit` (contract `cardPayments.switchLimit`).
   limit,
 
+  /// 409 `card_hold_changed` (contract 0.18.247): the hold would be higher
+  /// than she saw; nothing is held.
+  holdChanged,
+
   /// 409 `trip_ended` / `invalid_transition`: the ride has ended.
   ended,
 
@@ -49,12 +54,19 @@ enum PaymentSwitchFailure {
 }
 
 class PaymentSwitchException implements Exception {
-  const PaymentSwitchException(this.failure, {this.paymentIntentId});
+  const PaymentSwitchException(
+    this.failure, {
+    this.paymentIntentId,
+    this.holdMinor,
+  });
 
   final PaymentSwitchFailure failure;
 
   /// With [PaymentSwitchFailure.bankCheck]: the intent to confirm.
   final String? paymentIntentId;
+
+  /// With [PaymentSwitchFailure.holdChanged]: the new hold, minor units.
+  final int? holdMinor;
 
   /// The words shown on the list (contract `errorTexts`). [keepsMethod]
   /// false: a card renewal's confirm, where a refusal can move the ride to
@@ -72,6 +84,7 @@ class PaymentSwitchException implements Exception {
           '${l10n.paymentSwitchDeclined} ${l10n.paymentSwitchKeepsMethod}',
         PaymentSwitchFailure.bankCheck => l10n.paymentSwitchBankCheck,
         PaymentSwitchFailure.limit => l10n.paymentSwitchLimit,
+        PaymentSwitchFailure.holdChanged => l10n.cardHoldChanged,
         PaymentSwitchFailure.ended => l10n.notificationRideEnded,
         PaymentSwitchFailure.stale ||
         PaymentSwitchFailure.cancelled ||
@@ -115,10 +128,13 @@ class PaymentSwitchController {
     int? expectedVersion,
     required String paymentMethod,
     String? paymentMethodId,
+    Money? cardHoldShown,
   }) => {
     'expectedVersion': ?expectedVersion,
     'paymentMethod': paymentMethod,
     'paymentMethodId': ?paymentMethodId,
+    // Only when the ride named the amount she saw (contract 0.18.247).
+    'cardHoldShown': ?cardHoldShown?.toJson(),
   };
 
   /// Sends the switch and returns the new projection. Throws
@@ -128,10 +144,11 @@ class PaymentSwitchController {
     required String tripId,
     required String paymentMethod,
     String? paymentMethodId,
+    Money? cardHoldShown,
   }) {
     final running = _inFlight;
     if (running != null) return running;
-    final call = _send(tripId, paymentMethod, paymentMethodId);
+    final call = _send(tripId, paymentMethod, paymentMethodId, cardHoldShown);
     _inFlight = call;
     return call.whenComplete(() => _inFlight = null);
   }
@@ -143,6 +160,7 @@ class PaymentSwitchController {
     required String tripId,
     required String brand,
     Money? price,
+    Money? cardHoldShown,
   }) async {
     final value = PaymentDefault.fromBrand(brand);
     var id = value.paymentMethodId;
@@ -153,6 +171,7 @@ class PaymentSwitchController {
       tripId: tripId,
       paymentMethod: value.method,
       paymentMethodId: id,
+      cardHoldShown: CardHold.shownFor(brand, cardHoldShown),
     );
   }
 
@@ -185,9 +204,10 @@ class PaymentSwitchController {
     String tripId,
     String paymentMethod,
     String? paymentMethodId,
+    Money? shown,
   ) async {
     try {
-      return await _patch(tripId, paymentMethod, paymentMethodId);
+      return await _patch(tripId, paymentMethod, paymentMethodId, shown);
     } on PaymentSwitchException catch (error) {
       final confirmer = _confirmer;
       final intent = error.paymentIntentId;
@@ -206,7 +226,7 @@ class PaymentSwitchController {
       switch (result) {
         case CardActionSucceeded():
           // Once more, with the confirmed intent (no third try).
-          return _patch(tripId, paymentMethod, intent);
+          return _patch(tripId, paymentMethod, intent, shown);
         case CardActionFailed():
           throw const PaymentSwitchException(PaymentSwitchFailure.declined);
         case CardActionCancelledByRider():
@@ -221,6 +241,7 @@ class PaymentSwitchController {
     String tripId,
     String paymentMethod,
     String? paymentMethodId,
+    Money? shown,
   ) async {
     final version = _session?.projectionVersionOf(tripId);
     try {
@@ -230,6 +251,7 @@ class PaymentSwitchController {
           expectedVersion: version,
           paymentMethod: paymentMethod,
           paymentMethodId: paymentMethodId,
+          cardHoldShown: shown,
         ),
       );
       _session?.observeProjection(response);
@@ -257,6 +279,7 @@ class PaymentSwitchController {
       'payment_declined' => PaymentSwitchFailure.declined,
       'payment_action_required' => PaymentSwitchFailure.bankCheck,
       'payment_switch_limit' => PaymentSwitchFailure.limit,
+      'card_hold_changed' => PaymentSwitchFailure.holdChanged,
       'trip_ended' || 'invalid_transition' => PaymentSwitchFailure.ended,
       _ => PaymentSwitchFailure.unknown,
     };
@@ -274,7 +297,18 @@ class PaymentSwitchController {
         }
       }
     }
-    return PaymentSwitchException(failure, paymentIntentId: intent);
+    int? hold;
+    if (failure == PaymentSwitchFailure.holdChanged) {
+      for (final line in error.details ?? const <String>[]) {
+        final found = RegExp(r'^cardHold[:=](\d+)$').firstMatch(line.trim());
+        if (found != null) hold = int.tryParse(found.group(1)!);
+      }
+    }
+    return PaymentSwitchException(
+      failure,
+      paymentIntentId: intent,
+      holdMinor: hold,
+    );
   }
 }
 

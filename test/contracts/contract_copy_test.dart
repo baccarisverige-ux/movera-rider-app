@@ -37,9 +37,13 @@ void main() {
     expect(onDisk, listed, reason: 'files added or removed without a re-sync');
   });
 
-  test('the copy is contract v0.18.253 and the app claims 0.18.253', () {
+  test('the copy is contract v0.18.259 and the app claims 0.18.253', () {
     expect(contract['contract'], 'movera');
-    expect(contract['version'], '0.18.253');
+    expect(contract['version'], '0.18.259');
+    // 0.18.259 frozen 2026-12-23 (movera-contracts 5e7fd96a), copied by
+    // tool/sync_contract.sh for the cleaning fee page (session E, not
+    // linked). The claim stays 0.18.253: the cleaning claims routes are new
+    // and depend on no claim, so nothing the server does changes.
     // 0.18.253 on 2026-12-23 (contracts #275, tag v0.18.253), copied by
     // tool/sync_contract.sh. No server answer depends on a claim of 0.18.252
     // or later, so the claim changes nothing the server does. 0.18.252 the

@@ -309,16 +309,16 @@ void main() {
     // 2269 -> 2270; hashes recomputed.
     const before = {
       'en': (
-        'fd236e62b519a34d7023241fd79303293cb123c288a4101a6c32ed7cc8efb96f',
-        3249,
+        '631ba9256391fb5752d961e8b21e51e01e530f9d69ea053446c476b13d040144',
+        3251,
       ),
       'fr': (
-        '97216f5e6eb221d047ee250773e8756ee3654263b0ba9eb210e18e918340f6e3',
-        2286,
+        '5664ce24e05a5cac44d8e44ab552bb4c1baca009f27d50acb90350fe345eb3e6',
+        2287,
       ),
       'sv': (
-        '6ea012f7671a8a3613a2a17f6f685cd1a84ff9132e546c876cc1de11024e7057',
-        2286,
+        '64143671980135a631dc34e82f43545babfd6955326094ae1bbf8eab83165565',
+        2287,
       ),
     };
     for (final lang in _langs) {

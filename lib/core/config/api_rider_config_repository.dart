@@ -17,6 +17,7 @@ import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/realtime/stream_connected_rule.dart';
+import 'package:movera_rider/core/realtime/quiet_cancel.dart';
 import 'package:movera_rider/core/storage/preferences_store.dart';
 
 /// The last good RiderAppConfig per zone, kept on the device as the raw
@@ -394,7 +395,7 @@ class ApiRiderConfigRepository extends ChangeNotifier
       );
       if (!_current(generation, zoneId)) {
         // Stopped, moved or disposed while opening: close it, touch nothing.
-        unawaited(lines.listen((_) {}).cancel());
+        unawaited(lines.listen((_) {}).cancelQuietly());
         return;
       }
       _renewTried = false;
@@ -414,7 +415,7 @@ class ApiRiderConfigRepository extends ChangeNotifier
       // Never overwrite a live subscription.
       final previous = _stream;
       _stream = null;
-      if (previous != null) unawaited(previous.cancel());
+      if (previous != null) unawaited(previous.cancelQuietly());
       _stream = lines.listen(
         (line) {
           if (generation != _connectGeneration) return;
@@ -507,7 +508,7 @@ class ApiRiderConfigRepository extends ChangeNotifier
       _connectGeneration++;
       _stream = null;
       _setUp(false);
-      unawaited(old.cancel());
+      unawaited(old.cancelQuietly());
     }
     unawaited(refresh(zoneId));
     await _connect(zoneId);
@@ -537,7 +538,7 @@ class ApiRiderConfigRepository extends ChangeNotifier
     final stream = _stream;
     _stream = null;
     _setUp(false);
-    await stream?.cancel();
+    await stream?.cancelQuietly();
   }
 
   @override
