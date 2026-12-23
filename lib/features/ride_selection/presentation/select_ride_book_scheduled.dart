@@ -174,7 +174,10 @@ extension _SelectRideBookScheduled on _SelectRideState {
           }
           await hold?.close();
           if (mounted) {
-            MoveraToast.show(context, reservationErrorMessage(error, action));
+            MoveraToast.show(
+              context,
+              reservationErrorMessage(error, action, paidWith: payment.brand),
+            );
           }
         }
 

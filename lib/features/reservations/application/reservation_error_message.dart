@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/payments/domain/wallet_agreement.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_errors.dart';
@@ -61,6 +62,11 @@ String reservationErrorMessage(
         return L10n.current.resErrEditCardCheck;
       case 'payment_declined':
         return L10n.current.resErrEditCardDeclined;
+      // L-402-WALLET-WORDS (contract 0.18.245 errorTexts): an Apple Pay /
+      // Google Pay ride without a saved agreement cannot take a higher
+      // price; the rider chooses another method first.
+      case 'wallet_no_higher_price':
+        return L10n.current.walletNoHigherPrice(walletNameOf(paidWith));
     }
   }
   final kind = riderErrorKind(error);
