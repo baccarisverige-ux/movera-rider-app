@@ -10,13 +10,20 @@ only. test/l10n/rider_date_data_test.dart compares each with Flutter's.
 """
 import os
 import re
+import shutil
 import sys
 
 KEYS = ['en', 'en_US', 'fr', 'sv']
 
 
 def main():
-    root = sys.argv[1] if len(sys.argv) > 1 else os.environ.get('FLUTTER_ROOT', '/opt/flutter')
+    root = sys.argv[1] if len(sys.argv) > 1 else os.environ.get('FLUTTER_ROOT')
+    if not root:
+        flutter = shutil.which('flutter')
+        if not flutter:
+            sys.exit('Give FLUTTER_ROOT, or put flutter on the PATH.')
+        # <root>/bin/flutter
+        root = os.path.dirname(os.path.dirname(os.path.realpath(flutter)))
     src = open(os.path.join(root, 'packages/flutter_localizations/lib/src/l10n/generated_date_localizations.dart')).read().split('\n')
 
     def blocks(start, end):
@@ -52,7 +59,8 @@ def main():
     for k in KEYS:
         o += pat[k]
     o += ['};', '']
-    open('lib/core/l10n/rider_date_data.g.dart', 'w').write('\n'.join(o))
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    open(os.path.join(here, 'lib/core/l10n/rider_date_data.g.dart'), 'w').write('\n'.join(o))
 
 
 if __name__ == '__main__':
