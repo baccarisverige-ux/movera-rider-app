@@ -204,7 +204,9 @@ extension _SelectRidePush on _SelectRideState {
     if (!again || push.looks > 0) {
       if (push.looks > 0) push.looks--;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _pushSelected(again: true);
+        if (!mounted) return;
+        _pushSelected(again: true);
+        if (_r5.push.looks <= 1) _measureListEnd();
       });
     }
   }

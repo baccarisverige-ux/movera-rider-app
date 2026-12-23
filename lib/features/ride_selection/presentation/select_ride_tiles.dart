@@ -14,7 +14,11 @@ extension _SelectRideTiles on _SelectRideState {
     // 0 at the middle → 1 at full: descriptions and badges.
     final detail = _sheetSlide.drive(_DetailReveal(mid));
     // Owner 2026-12-10: the HIGH-only top (chips, shadow, dimmed bar).
-    final high = _sheetSlide.drive(const _HighReveal());
+    // A list shorter than the sheet: they open over the whole way from the
+    // middle, as the sheet does, so no empty space opens under the list.
+    final high = _sheetSlide.drive(
+      _listIsShort(media) ? _HighReveal(mid) : const _HighReveal(),
+    );
     final selectedRide = _selectedRideOrNull;
     // Owner v38 (IMG_9651): no "Rides for you" / "Premium" headings.
     // Exact-v2 mockup: one heading, "More options", before the fourth ride
@@ -97,7 +101,13 @@ extension _SelectRideTiles on _SelectRideState {
                 key: const ValueKey('select-ride-sort-reveal'),
                 sizeFactor: high,
                 alignment: Alignment.topCenter,
-                child: FadeTransition(opacity: high, child: _sortChips()),
+                child: FadeTransition(
+                  opacity: high,
+                  child: _BarHeightProbe(
+                    onHeight: (h) => _r5.chips = h,
+                    child: _sortChips(),
+                  ),
+                ),
               ),
             ],
           ),
@@ -276,6 +286,26 @@ extension _SelectRideTiles on _SelectRideState {
                           selectedRide,
                           detail: const AlwaysStoppedAnimation<double>(0),
                           lowCard: true,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              if (selectedRide != null)
+                // The same card as it is at full, never shown: where a short
+                // list ends there ([_shortListHeight]).
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  child: Offstage(
+                    child: _BarHeightProbe(
+                      onHeight: (h) => _r5.fullCard = h,
+                      child: SizedBox(
+                        width: media.size.width - 2 * _v38Inset,
+                        child: _rideTile(
+                          selectedRide,
+                          detail: const AlwaysStoppedAnimation<double>(1),
+                          badgeSlot: items.first.ride?.id != selectedRide.id,
                         ),
                       ),
                     ),
@@ -1457,8 +1487,11 @@ enum _RideSort { recommended, delivery, fastest }
 /// Owner 2026-12-10: 0 until the last 15% of the way to HIGH, 1 at HIGH:
 /// the HIGH-only top (chips, shadow, dimmed address bar).
 class _HighReveal extends Animatable<double> {
-  const _HighReveal();
+  const _HighReveal([this.from = 0.85]);
+
+  final double from;
 
   @override
-  double transform(double t) => ((t - 0.85) / 0.15).clamp(0.0, 1.0);
+  double transform(double t) =>
+      from >= 1 ? 1 : ((t - from) / (1 - from)).clamp(0.0, 1.0);
 }
