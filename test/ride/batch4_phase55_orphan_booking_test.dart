@@ -333,12 +333,11 @@ void main() {
       // A second physical tap while the first mutation is pending must not
       // create a second backend ride or a second Finding presentation.
       // Owner decision "Confirm and search" (2026-11-07): Set pickup stays
-      // on screen, so the second tap lands on its spinning button.
+      // on screen. Owner 2026-12-23 (decision 248): under the searching look,
+      // so the second tap lands where the button stood.
       expect(find.byType(SetPickupPage), findsOneWidget);
-      await tester.tap(
-        find.byKey(const ValueKey('set-pickup-confirm')),
-        warnIfMissed: false,
-      );
+      expect(find.byKey(const ValueKey('set-pickup-confirm')), findsNothing);
+      await tester.tapAt(const Offset(195, 790));
       await tester.pump();
       expect(transport.rideCreateCalls, 1);
 

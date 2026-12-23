@@ -6,6 +6,26 @@ part of 'finding_drivers.dart';
 // [FindingDrivers] (Rule 25 split from finding_drivers.dart: moved word for
 // word, no change in behaviour).
 extension _FindingDriversDetails on _FindingDriversState {
+  /// The phone's back closes the "Pay in the car" story first.
+  bool _closePayNote() {
+    final open = _payNote.value;
+    _payNote.value = false;
+    return open;
+  }
+
+  /// What must be seen is seen: another price, a question about the search,
+  /// an offer that runs out, or the end takes the story away.
+  void _syncPayNote() {
+    if (!_payNote.value) return;
+    final price = _match.currentPrice;
+    if ((price > 0 && price != widget.price) ||
+        _match.searchStep != null ||
+        _match.cancelled ||
+        _popupOn) {
+      _payNote.value = false;
+    }
+  }
+
   Future<void> _raiseOffer(Future<bool> raise) async {
     final updated = await raise;
     if (!mounted) return;

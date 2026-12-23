@@ -248,7 +248,12 @@ void main() {
       isEmpty,
       reason: 'a route fit reached the held Set pickup map',
     );
-    expect(platform.echoed, isEmpty, reason: 'the Set pickup camera moved');
+    // Owner 2026-12-23 (decision 248): the one move is the zoom-out.
+    expect(
+      platform.echoed.length,
+      lessThanOrEqualTo(1),
+      reason: 'the Set pickup camera moved',
+    );
     expect(
       findingAddress,
       findingAddressBefore,

@@ -58,7 +58,7 @@ void main() {
       final badge = tester.getRect(find.text('Previously used'));
       expect(badge.right, 402 - 16 - 3 - 10 - 7);
       expect(find.text('Choose on the map'), findsOneWidget);
-      expect(find.text('Confirm and pay'), findsOneWidget);
+      expect(find.text('Confirm'), findsOneWidget);
       expect(
         tester.getRect(_key('confirm')),
         const Rect.fromLTRB(16, 783, 386, 839),
@@ -190,11 +190,11 @@ void main() {
       expect(confirm(tester).onPressed, isNotNull);
       expect(find.text('Near Klockarvägen 47'), findsOneWidget);
       expect(find.text('Pickup at Klockarvägen 47'), findsOneWidget);
-      expect(find.text('Confirm and pay'), findsOneWidget);
-      expect(find.text(' · 245 kr'), findsOneWidget);
+      expect(find.text('Confirm'), findsOneWidget);
+      expect(find.text(' · 245,00 kr'), findsOneWidget);
       await stand.settle(45);
-      expect(find.text('Confirm and pay'), findsOneWidget);
-      expect(find.text(' · 245 kr'), findsNothing);
+      expect(find.text('Confirm'), findsOneWidget);
+      expect(find.text(' · 245,00 kr'), findsNothing);
       await stand.close();
     });
 
@@ -227,7 +227,7 @@ void main() {
       await stand.endDrag();
       expect(stand.repriced, isEmpty);
       expect(stand.geocoder.reverseCalls, 0);
-      expect(find.text('Confirm and pay'), findsOneWidget);
+      expect(find.text('Confirm'), findsOneWidget);
       await stand.close();
     });
 

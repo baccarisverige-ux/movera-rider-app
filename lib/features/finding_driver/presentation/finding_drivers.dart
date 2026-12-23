@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/config/searching_sheet_settings.dart';
+import 'package:movera_rider/features/finding_driver/presentation/pay_in_car_note.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/drive_games/movera_race.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
@@ -149,6 +150,7 @@ class FindingDrivers extends StatefulWidget {
     this.searchStartedAt,
     this.createdAt,
     this.routePolyline,
+    this.showPayInCarNote = false,
     @visibleForTesting this.controller,
     @visibleForTesting this.booking,
     @visibleForTesting this.riderLocation,
@@ -178,6 +180,10 @@ class FindingDrivers extends StatefulWidget {
   /// first after a reopen. Null: the quote's kept line, then the road
   /// request.
   final String? routePolyline;
+
+  /// Only a booking just made and paid in the car asks for it
+  /// (`showsPayInCarNote`); never a restored or repeated search.
+  final bool showPayInCarNote;
 
   /// Test seam for "Try again" after no driver was found (RIDE-19).
   final BookingController? booking;
@@ -273,6 +279,9 @@ class _FindingDriversState extends State<FindingDrivers>
   /// Waiting at "driver found", taken back after a driver drop).
   final RideStageSeat _mapSeat = RideStageSeat();
   bool _leaving = false;
+
+  /// The "Pay in the car" story is over this screen.
+  late final _payNote = ValueNotifier<bool>(widget.showPayInCarNote);
 
   /// W2 switch: the ride's current method (server projection; app brand).
   late final RidePaymentMethod _payment = RidePaymentMethod(
@@ -537,6 +546,7 @@ class _FindingDriversState extends State<FindingDrivers>
       onTick: (_) {
         if (!mounted) return;
         _syncRaise();
+        _syncPayNote();
         _nearbyOnTick();
         // job-rider-sheet-drag: the tick no longer rebuilds the whole screen
         // (one hitch per second while dragging); the panel body listens to
@@ -574,6 +584,7 @@ class _FindingDriversState extends State<FindingDrivers>
       },
       onMatched: () {
         if (!mounted || _leaving) return;
+        _payNote.value = false;
         _matchedPending = true;
         _driverMatched.value = true;
         _syncRaise();
@@ -581,12 +592,14 @@ class _FindingDriversState extends State<FindingDrivers>
       },
       onTerminal: (status) {
         if (!mounted || _leaving) return;
+        _payNote.value = false;
         _terminalPending = status;
         _syncRaise();
         _drainDeferredNavigation();
       },
       onCompleted: (status) {
         if (!mounted || _leaving) return;
+        _payNote.value = false;
         _completedPending = status;
         _syncRaise();
         _drainDeferredNavigation();
@@ -615,6 +628,7 @@ class _FindingDriversState extends State<FindingDrivers>
     // after the current push/pop has fully committed.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (!_routeIsCurrent) _payNote.value = false;
       _drainDeferredNavigation();
     });
   }
@@ -998,6 +1012,7 @@ class _FindingDriversState extends State<FindingDrivers>
     _routeFitTimer?.cancel();
     _covers.dispose();
     _tick.dispose();
+    _payNote.dispose();
     _panelRev.dispose();
     _mapBits.dispose();
     _sheetExpanded.dispose();
@@ -1060,7 +1075,7 @@ class _FindingDriversState extends State<FindingDrivers>
     return PopScope(
       canPop: _leaving && !_rebooking,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _confirmCancel();
+        if (!didPop && !_closePayNote()) _confirmCancel();
       },
       child: Scaffold(
         backgroundColor: const Color(0xFFF6F5F1),
@@ -1416,6 +1431,7 @@ class _FindingDriversState extends State<FindingDrivers>
                   ),
                 ),
               ),
+            if (widget.showPayInCarNote) PayInCarNote(open: _payNote),
           ],
         ),
       ),

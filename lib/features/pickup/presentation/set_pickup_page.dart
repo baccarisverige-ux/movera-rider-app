@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/payments/domain/paid_in_car.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
 import 'dart:math' as math;

@@ -1,3 +1,5 @@
+import 'package:movera_rider/features/finding_driver/presentation/pay_in_car_note.dart';
+import 'package:movera_rider/features/payments/domain/paid_in_car.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/features/payments/application/profile_default_payment_store.dart';

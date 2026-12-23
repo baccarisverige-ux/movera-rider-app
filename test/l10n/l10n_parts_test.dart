@@ -310,18 +310,20 @@ void main() {
     // Owner 2026-12-23, the new Set pickup (pickup_spot area): + 7 texts: en
     // 3219 -> 3233 (each with its @ note), fr and sv 2271 -> 2278; hashes
     // recomputed.
+    // Owner 2026-12-23, the pay in the car story (searching_sheet area): + 3
+    // texts: en 3233 -> 3239, fr and sv 2278 -> 2281; hashes recomputed.
     const before = {
       'en': (
-        'ebac60538365db7457ac41c051a9b00a3e196495862f5d86e7de959af605e046',
-        3233,
+        '31e4d8b81904d0434e736dcc49220948fed04bf4f7eda148061fd9f90095ae94',
+        3239,
       ),
       'fr': (
-        '1806e04243b619c7b26757cd44c2f88befadf61ed04355b928df94e1dff8ce27',
-        2278,
+        '495233cd099d11f8d3b2c6dc55f8c14ae5974002d2c75fb9b97d88112f44f4fc',
+        2281,
       ),
       'sv': (
-        '89beea55ae42fbaa2b5708b2ecda4334cb9729206c2b31df83ed9cc0e4e1e447',
-        2278,
+        'e9fa8abd55728be685da9090a404eab8ee65b730cf92b6ab5bffb21480ad414f',
+        2281,
       ),
     };
     for (final lang in _langs) {
