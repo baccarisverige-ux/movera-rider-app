@@ -21,15 +21,35 @@ class ApiCleaningFeeRepository implements CleaningFeeRepository {
 
   static const path = '/api/v1/rider/cleaning-claims';
 
+  /// GET /rider/cleaning-claims?cursor&limit → CleaningClaimList { items,
+  /// nextCursor? }: every page, to the last (at most [maxPages]).
   @override
   Future<List<CleaningFeeClaim>> claims() async {
-    final body = await _api.get(path);
-    final items = body['items'];
-    return [
-      if (items is List)
-        for (final j in items) ?CleaningFeeClaim.fromWire(j),
-    ];
+    final all = <CleaningFeeClaim>[];
+    String? cursor;
+    for (var page = 0; page < maxPages; page++) {
+      final body = await _api.get(
+        cursor == null
+            ? '$path?limit=$pageSize'
+            : '$path?limit=$pageSize&cursor=${Uri.encodeQueryComponent(cursor)}',
+      );
+      final items = body['items'];
+      if (items is List) {
+        for (final j in items) {
+          if (CleaningFeeClaim.fromWire(j) case final c?) all.add(c);
+        }
+      }
+      final next = body['nextCursor'];
+      if (next is! String || next.isEmpty || next == cursor) break;
+      cursor = next;
+    }
+    return all;
   }
+
+  static const pageSize = 50;
+
+  /// A guard against a server that never ends the list.
+  static const maxPages = 20;
 
   /// (1) A photo url is an origin-relative path starting /api/v1/ (as
   /// TripProjection.driver.photoUrl): read at the server origin with the

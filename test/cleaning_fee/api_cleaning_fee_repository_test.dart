@@ -97,6 +97,38 @@ void main() {
     expect(claims.single.claimId, 'cl_1');
   });
 
+  test('the list follows nextCursor to the last page', () async {
+    final asked = <Uri>[];
+    final r = ApiCleaningFeeRepository(
+      api: ApiClient(
+        env: env,
+        client: MockClient((request) async {
+          asked.add(request.url);
+          final cursor = request.url.queryParameters['cursor'];
+          final body = cursor == null
+              ? {
+                  'items': [claimJson],
+                  'nextCursor': 'c2',
+                }
+              : {
+                  'items': [
+                    {...claimJson, 'claimId': 'cl_2'},
+                  ],
+                };
+          return http.Response(
+            jsonEncode(body),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      ),
+    );
+    final claims = await r.claims();
+    expect(claims.map((c) => c.claimId), ['cl_1', 'cl_2']);
+    expect(asked, hasLength(2));
+    expect(asked[1].queryParameters['cursor'], 'c2');
+  });
+
   test('(1) a photo path is read at the server origin', () async {
     final r = repo([]);
     final bytes = await r.photoBytes(
