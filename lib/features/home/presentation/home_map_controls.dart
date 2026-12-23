@@ -433,16 +433,52 @@ extension _HomeLowStopMap on _HomeState {
     );
   }
 
-  /// Owner 2026-12-23: the promotion tab never moves and nothing of it may
-  /// touch Google's logo. Tucked: the logo stands beside it, the same at
-  /// every position of the sheet. As the card slides out the logo gives way
-  /// to the right; the left room is given on the right too, so the map's
-  /// centre stays. Phones: that leaves no width beside the open card, so on
-  /// the same way the logo also goes up and stands over the card ([up]).
+  /// The logo's lower edge over the sheet's, as the map draws it here.
+  double get _logoGap => LogoOverSheet.under + LogoOverSheet.ownUnder;
+
+  /// How far before the tab the logo starts to give way.
+  static const double _logoEaseWay = 56;
+
+  /// Down, the sheet's lowest stop.
+  double get _sheetDownPixels => _sheetLowPixels ?? _sheetMinPixels;
+
+  /// The logo's upper edge over a sheet of [sheet].
+  double _logoTop(double sheet, double mapHeight) =>
+      mapHeight - sheet - _logoGap - LogoOverSheet.logoHeight;
+
+  /// Owner 2026-12-23: the logo stands at its own place at the left, the
+  /// card tucked, opening or open. Only where the sheet brings it as high as
+  /// the tab or card does it give way to the right, eased over the sheet's
+  /// own way before it, for nothing of the card may touch Google's logo. The
+  /// left room is given on the right too, so the map's centre stays. Phones:
+  /// that leaves no width beside the open card, so the logo also goes up and
+  /// stands over the card ([up]).
   ({double left, double up}) _logoBeside(double stop, double mapHeight) {
     if (!PromoTab.enabled || !_logoFollows) return (left: 0, up: 0);
     const free = LogoOverSheet.around;
     final card = PromoTab.place.value;
+    // How far the logo stands under the card, or over it.
+    double below(double sheet) =>
+        _logoTop(sheet, mapHeight) - card.bottom - free;
+    double above(double sheet) =>
+        card.top - free - _logoTop(sheet, mapHeight) - LogoOverSheet.logoHeight;
+    // Eased before the card and after it: over [way] of the sheet's own way.
+    double share(double apart, double way) => apart <= 0
+        ? 1
+        : apart >= way
+        ? 0
+        : 1 - Curves.easeInOut.transform(apart / way);
+    // With the sheet down the logo is always at its own place; pulled up to
+    // the next stop too, where that one stands well clear of the card.
+    final over = above(_sheetMinPixels);
+    final beside = math.min(
+      share(below(stop), math.min(_logoEaseWay, below(_sheetDownPixels))),
+      share(
+        above(stop),
+        over > 30 ? math.min(_logoEaseWay, over) : _logoEaseWay,
+      ),
+    );
+    if (beside == 0) return (left: 0, up: 0);
     const tucked = PromoTab.reach + free;
     final wanted = math.max(tucked, card.right + free);
     final most = LogoOverSheet.web
@@ -454,23 +490,17 @@ extension _HomeLowStopMap on _HomeState {
                     LogoOverSheet.logoWidth) /
                 2,
           );
-    if (wanted <= tucked) return (left: tucked, up: 0);
     final left = math.min(wanted, most);
-    if (LogoOverSheet.web) return (left: left, up: 0);
-    final edge = mapHeight - stop - LogoOverSheet.under;
-    final over = edge - (card.top - free);
-    // Under the card's height the logo has nothing to give way to. A sheet
-    // dragged up under an open card takes the logo over it in one step:
-    // there is no free way past the card.
-    final under =
-        edge - LogoOverSheet.ownUnder - LogoOverSheet.logoHeight >=
-        card.bottom + free;
-    if (over <= 0 || under) return (left: left, up: 0);
-    // Up there before the card is where the logo can no longer give way.
-    final way = most <= tucked ? 1.0 : (left - tucked) / (most - tucked);
+    if (LogoOverSheet.web || wanted <= tucked || beside < 1) {
+      return (left: left * beside, up: 0);
+    }
+    // Up there before the card is where the logo can no longer give way. A
+    // sheet dragged up under an open card takes the logo over it in one
+    // step: there is no free way past the card.
+    final gone = most <= tucked ? 1.0 : (left - tucked) / (most - tucked);
     return (
       left: left,
-      up: over * Curves.easeInOut.transform(way.clamp(0.0, 1.0)),
+      up: -above(stop) * Curves.easeInOut.transform(gone.clamp(0.0, 1.0)),
     );
   }
 

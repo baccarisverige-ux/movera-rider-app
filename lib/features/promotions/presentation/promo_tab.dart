@@ -47,6 +47,10 @@ class PromoTab extends StatefulWidget {
   /// buttons). Null: the safe area top.
   final double? topLimit;
 
+  /// Owner 2026-12-23 ("2 millimeters down"): the tab and its card stand
+  /// this far under the middle of the screen.
+  static const double lower = 12;
+
   /// Where the rider left the tucked tab, in points above its default
   /// (lowest) place; kept for the app run, not across restarts.
   static double sessionLift = 0;
@@ -316,14 +320,15 @@ class PromoTabState extends State<PromoTab> with TickerProviderStateMixin {
         final angle = -(1 - c) * PromoTab.tiltDegrees * math.pi / 180;
         // The tucked tab's top at the default place; it rises at most to
         // [PromoTab.topLimit].
-        final restTop = height / 2 - PromoTab.tabHeight / 2;
+        final middle = height / 2 + PromoTab.lower;
+        final restTop = middle - PromoTab.tabHeight / 2;
         final limit = widget.topLimit ?? MediaQuery.paddingOf(context).top;
         _maxLift = math.max(0, restTop - limit);
         final lift = _lift.value.clamp(0.0, _maxLift);
         final textIn = Curves.easeOut.transform(
           ((c - 0.72) / 0.28).clamp(0.0, 1.0),
         );
-        final top = height / 2 - h / 2 - lift;
+        final top = middle - h / 2 - lift;
         final (sin, cos) = (math.sin(angle).abs(), math.cos(angle));
         PromoTab.place.value = Rect.fromCenter(
           center: Offset(left + w / 2, top + h / 2),
