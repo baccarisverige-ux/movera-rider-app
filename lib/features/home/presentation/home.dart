@@ -1128,7 +1128,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                           location: _locationCtl,
                                           parked: _mapParked,
                                           padding: _framePadding(mapHeight),
-                                          sheet: _homeSheetController,
+                                          sheet: _logoMoves,
                                           paddingNow: _livePadding(mapHeight),
                                           initialPosition: _startCamera!,
                                           birthCamera: () {
@@ -1149,10 +1149,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               _followSheet(
                                 (bottom) => Positioned(
                                   right: ResSize.w * 18,
-                                  bottom:
-                                      bottom +
-                                      ResSize.h * 14 +
-                                      LogoOverSheet.legalRoom,
+                                  bottom: _recenterBottom(bottom),
                                   child: PointerInterceptor(
                                     child: Tooltip(
                                       message: context.l10n.homeRecenterMap,

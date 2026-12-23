@@ -34,6 +34,20 @@ void main() {
     }
   });
 
+  test('the numbers of the logo per platform', () {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      expect(LogoOverSheet.under + LogoOverSheet.ownUnder, 6);
+      expect(LogoOverSheet.ownLeft, 5);
+      expect(LogoOverSheet.logoMiddle, closeTo(16.65, 0.001));
+      expect(LogoOverSheet.padding(200, 844).bottom, 200);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+    LogoOverSheet.web = true;
+    expect(LogoOverSheet.logoMiddle, 18);
+  });
+
   test('the web: the box never moves', () {
     LogoOverSheet.web = true;
     expect(LogoOverSheet.lift(700, 844), 0);

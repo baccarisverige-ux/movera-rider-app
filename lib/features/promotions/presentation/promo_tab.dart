@@ -77,6 +77,10 @@ class PromoTab extends StatefulWidget {
   /// How far the tucked tab reaches into the screen at most: 32 out, 6.4 for
   /// its tilt, 14 while it peeks.
   static const double reach = peekOut + 6.4 + 14;
+
+  /// Where the tab or its card stands now on its layer, tilt and all: Home
+  /// keeps the map's logo clear of it.
+  static final ValueNotifier<Rect> place = ValueNotifier(Rect.zero);
   static const double tiltDegrees = 7;
   static const double radius = 26;
   static const double cardWidth = 156;
@@ -328,12 +332,19 @@ class PromoTabState extends State<PromoTab> with TickerProviderStateMixin {
         final textIn = Curves.easeOut.transform(
           ((c - 0.72) / 0.28).clamp(0.0, 1.0),
         );
+        final top = height / 2 - h / 2 - lift;
+        final (sin, cos) = (math.sin(angle).abs(), math.cos(angle));
+        PromoTab.place.value = Rect.fromCenter(
+          center: Offset(left + w / 2, top + h / 2),
+          width: w * cos + h * sin,
+          height: h * cos + w * sin,
+        );
         return Stack(
           children: [
             Positioned(
               key: const ValueKey('promo-tab'),
               left: left,
-              top: height / 2 - h / 2 - lift,
+              top: top,
               width: w,
               height: h,
               child: Transform.rotate(
