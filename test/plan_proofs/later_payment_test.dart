@@ -12,6 +12,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/booking/domain/later_ride_methods.dart';
 import 'package:movera_rider/features/booking/domain/trip_payment_fields.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
+import 'package:movera_rider/features/payments/presentation/card_hold_notice.dart';
 import 'package:movera_rider/features/reservations/application/reservation_error_message.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/core/contracts/money.dart';
@@ -47,6 +48,9 @@ const cent = 7931; // 79,31 € (+1 cent)
 /// movera-server stand-in. Every quote costs [price] (EUR) and lives [ttl].
 class _Server {
   int price = first;
+
+  /// L-LATER-POPUP-HOLD: quotes carry the server's card hold (115 %).
+  bool holds = false;
   Duration ttl = const Duration(minutes: 5);
   final List<Map<String, dynamic>> quoteBodies = [];
   final List<Map<String, dynamic>> tripBodies = [];
@@ -103,6 +107,13 @@ class _Server {
                 'categoryId': category,
                 'total': {'amountMinor': total, 'currency': 'EUR'},
                 'fareLines': <Object>[],
+                if (holds)
+                  'cardHold': {
+                    'amount': {
+                      'amountMinor': (total * 115 + 99) ~/ 100,
+                      'currency': 'EUR',
+                    },
+                  },
                 'expiresAt': DateTime.now().toUtc().add(ttl).toIso8601String(),
                 'pickup': body['pickup'],
                 'dropoff': body['dropoff'],
@@ -446,6 +457,39 @@ void main() {
     await tester.tap(find.text(L10n.current.confirmAndSchedule));
     await settle(tester, 15);
     return (app, server);
+  }
+
+  // L-LATER-POPUP-HOLD: on the real Book later screens, with a card and
+  // Movera credit, a higher price asks with the hold of the part the card
+  // pays (ceil((81,50 - 50,00) x 115 %) = 36,23 €), not the full hold
+  // (93,73 €), as Book now and the line above Confirm say it.
+  for (final (credit, hold) in [(0.0, 9373), (50.0, 3623)]) {
+    testWidgets('Book later, card, credit $credit: the price-rise popup '
+        'asks with a hold of $hold', (tester) async {
+      LaterRideMethods.debugAllOn = true;
+      final server = _Server()..holds = true;
+      final app = await _pumpSelect(tester, server, scheduledFor: tomorrow());
+      await _pay(tester, app, 'card:demo-visa-4242');
+      app.selection
+        ..useWalletFirst = credit > 0
+        ..setWalletBalance(credit);
+      server.price = rise;
+      await settle(tester, 3);
+      await tester.tap(find.text(L10n.current.ctaSchedule('Movera')));
+      await settle(tester, 30);
+      await tester.tap(find.text(L10n.current.confirmAndSchedule));
+      await settle(tester, 15);
+      final shown = find.descendant(
+        of: find.byKey(const ValueKey('select-ride-price-updated')),
+        matching: find.byKey(const ValueKey('card-hold-shown')),
+      );
+      expect(shown, findsOneWidget, reason: 'the popup names the hold');
+      expect(
+        tester.widget<Text>(shown).data,
+        CardHoldNotice.textFor(L10n.current, Money(hold, 'EUR')),
+      );
+      await close(tester);
+    });
   }
 
   for (final (brand, method, id, platform, shown) in [
