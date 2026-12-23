@@ -29,7 +29,7 @@ List<SearchingCardSettings> rideCards(
     if (card.id != 'payment')
       card
     else if (withPayCard)
-      method == null
+      method == null || method.trim().isEmpty
           ? card
           : SearchingCardSettings(
               id: card.id,
