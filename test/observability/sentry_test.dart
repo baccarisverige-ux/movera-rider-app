@@ -296,21 +296,34 @@ void main() {
     expect(scrubSentryText('a' * 9000), '[truncated]');
     final cut = scrubSentryText('${'w ' * 4094}anna@example.se');
     expect(cut.endsWith('[truncated]') && !cut.contains('anna'), isTrue);
-    final slashes = Stopwatch()..start();
-    scrubSentryText('${'/' * 65536}?q=Anna');
-    expect(slashes.elapsedMilliseconds, lessThan(50));
-    // The best of three tries: a busy test machine can slow one down (238 ms
-    // once in CI, about 110 normally), a slow scrub is slow every time.
-    int best(String text) => [
-      for (var i = 0; i < 3; i++)
-        () {
-          final watch = Stopwatch()..start();
-          scrubSentryText(text);
-          return watch.elapsedMilliseconds;
-        }(),
-    ].reduce((a, b) => a < b ? a : b);
+    // L-FLAKY-SENTRY-SCRUB-TIMING: a busy test machine slows every scrub,
+    // so the hostile texts are timed against plain words of the same length
+    // in the same run (best of five, taken in turns): load slows both. A
+    // slow (backtracking) scrub is hundreds of times slower and fails both
+    // the ratio and the plain ceiling. Today: about 10x at most (one 8 KB
+    // word, 130 ms against 14 ms for plain words).
+    int micros(String text) {
+      final watch = Stopwatch()..start();
+      scrubSentryText(text);
+      return watch.elapsedMicroseconds;
+    }
+
+    void fast(String hostile) {
+      final plain = 'hej ' * (hostile.length ~/ 4);
+      var h = 1 << 62, p = 1 << 62;
+      for (var i = 0; i < 5; i++) {
+        final a = micros(hostile), b = micros(plain);
+        if (a < h) h = a;
+        if (b < p) p = b;
+      }
+      final why = '${hostile.substring(0, 4)}…: $h µs, plain $p µs';
+      expect(h, lessThan(40 * p + 20000), reason: why);
+      expect(h, lessThan(2000000), reason: why);
+    }
+
+    fast('${'/' * 65536}?q=Anna');
     for (final s in ['a' * 8192, '0-' * 4096, 'a: ' * 2730, 'aaa.' * 2048]) {
-      expect(best(s), lessThan(200));
+      fast(s);
     }
   });
 
