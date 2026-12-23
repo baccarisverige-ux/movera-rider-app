@@ -7,6 +7,7 @@ import 'package:movera_rider/features/reservations/presentation/reservation_form
 import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/height_share.dart';
 
 class ReviewChangesPage extends StatelessWidget {
   const ReviewChangesPage({
@@ -36,25 +37,36 @@ class ReviewChangesPage extends StatelessWidget {
       body: Column(
         children: [
           SizedBox(height: top + 4),
-          Row(
-            children: [
-              IconButton(
-                onPressed: () => Navigator.pop(context, false),
-                icon: const Icon(
-                  Icons.arrow_back_rounded,
-                  color: kReservationInk,
+          // 3B job 3: at the largest text on a small phone the title and the
+          // two buttons are taller than the screen; each keeps a share of
+          // the height and scrolls inside it.
+          HeightShare(
+            share: 0.25,
+            child: Row(
+              children: [
+                IconButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  icon: const Icon(
+                    Icons.arrow_back_rounded,
+                    color: kReservationInk,
+                  ),
+                  tooltip: context.l10n.back,
                 ),
-                tooltip: context.l10n.back,
-              ),
-              Expanded(
-                child: Text(
-                  context.l10n.resReviewChanges,
-                  textAlign: TextAlign.center,
-                  style: reservationText(16, weight: FontWeight.w600),
+                Expanded(
+                  // A title word is never broken in two: at most twice the
+                  // size, as the other screen titles that clamp.
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 2,
+                    child: Text(
+                      context.l10n.resReviewChanges,
+                      textAlign: TextAlign.center,
+                      style: reservationText(16, weight: FontWeight.w600),
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 48),
-            ],
+                const SizedBox(width: 48),
+              ],
+            ),
           ),
           Expanded(
             child: ListView(
@@ -127,53 +139,56 @@ class ReviewChangesPage extends StatelessWidget {
               ],
             ),
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(22, 8, 22, 16 + bottom),
-            child: Column(
-              children: [
-                ButtonMinHeight(
-                  width: double.infinity,
-                  height: 54,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: kReservationInk,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
+          HeightShare(
+            share: 0.45,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(22, 8, 22, 16 + bottom),
+              child: Column(
+                children: [
+                  ButtonMinHeight(
+                    width: double.infinity,
+                    height: 54,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: kReservationInk,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      context.l10n.resConfirmChanges,
-                      style: reservationText(
-                        15,
-                        weight: FontWeight.w600,
-                        color: Colors.white,
+                      child: Text(
+                        context.l10n.resConfirmChanges,
+                        style: reservationText(
+                          15,
+                          weight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                ButtonMinHeight(
-                  width: double.infinity,
-                  height: 54,
-                  child: TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    style: TextButton.styleFrom(
-                      backgroundColor: kReservationSoft,
-                      foregroundColor: kReservationInk,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                  const SizedBox(height: 10),
+                  ButtonMinHeight(
+                    width: double.infinity,
+                    height: 54,
+                    child: TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      style: TextButton.styleFrom(
+                        backgroundColor: kReservationSoft,
+                        foregroundColor: kReservationInk,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: Text(
+                        context.l10n.resKeepCurrent,
+                        style: reservationText(15, weight: FontWeight.w600),
                       ),
                     ),
-                    child: Text(
-                      context.l10n.resKeepCurrent,
-                      style: reservationText(15, weight: FontWeight.w600),
-                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],

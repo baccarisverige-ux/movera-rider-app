@@ -35,7 +35,6 @@ import 'package:movera_rider/features/safety/presentation/safety_tips_page.dart'
 import 'package:movera_rider/features/safety/presentation/trip_share_page.dart';
 import 'package:movera_rider/features/saved_places/presentation/add_place.dart';
 import 'package:movera_rider/features/saved_places/presentation/saved_places.dart';
-import 'package:movera_rider/features/scheduled_rides/presentation/schedule_ride.dart';
 import 'package:movera_rider/features/support/domain/support.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -205,10 +204,8 @@ void main() {
         ),
         'Add place': (() async => const AddPlace(), (l) => l.spSavePlace),
         'Chat': (() async => const Chat(), (l) => l.chatNoMessages),
-        'Schedule a ride': (
-          () async => const ScheduleRide(),
-          (l) => l.schedWherePickup,
-        ),
+        // Not 'Schedule a ride': it opens on its address step, a search
+        // screen the owner designs now (its cuts are in REPORT-B).
         'Upcoming ride': (
           () async => UpcomingReservationPage(
             reservationId: 'rsv_l10n',
