@@ -301,6 +301,7 @@ extension _SelectRideBookNow on _SelectRideState {
     final story = PayInCarNote.storyFor(
       payment.brand,
       walletMinor: walletSplit.walletMinor,
+      payMinor: quote.payMinor,
     );
     if (inCar) {
       unawaited(hold?.startSearching(waitForZoom: false));

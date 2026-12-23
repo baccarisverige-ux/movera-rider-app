@@ -5638,6 +5638,14 @@
   "@payInCarNoteBody": {
     "description": "The Pay in the car story over the searching screen: slide 1, its text."
   },
+  "payInAppTitle": "You're all set",
+  "@payInAppTitle": {
+    "description": "The story over a search just booked and paid in the app (card, wallets): slide 1, its title."
+  },
+  "payInAppBody": "Everything is done in the app.\nJust step out when you arrive.",
+  "@payInAppBody": {
+    "description": "The same slide, its text in two lines. No word about paying in the car."
+  },
   "payInCarPlateTitle": "Check the plate",
   "@payInCarPlateTitle": {
     "description": "The same story, slide 2 about safety: its title."

@@ -103,6 +103,73 @@ void main() {
     }
   });
 
+  group('which pictures', () {
+    List<String> titles(String? method, {int wallet = 0, int pay = 25900}) => [
+      for (final slide in PayInCarNote.storyFor(
+        method,
+        walletMinor: wallet,
+        payMinor: pay,
+      ))
+        slide.title(lookupAppLocalizations(const Locale('en'))),
+    ];
+    const plate = 'Check the plate';
+    const ready = "You're all set";
+    const app = [
+      'card:pm_visa',
+      'cards',
+      'apple',
+      'google',
+      'wallet',
+      'klarna',
+      'revolut_pay',
+      'link',
+    ];
+
+    test('by how the ride is paid', () {
+      expect(titles('cash'), ['Pay in the car', plate]);
+      for (final method in app) {
+        expect(titles(method), [ready, plate], reason: method);
+      }
+      expect(titles('cash', wallet: 25900), [ready, plate]);
+      // A part by the wallet, the rest to the driver: neither is true.
+      expect(titles('cash', wallet: 5000), [plate]);
+      expect(titles('cash', pay: 0), [plate]);
+      expect(titles('apple', pay: 0), [plate]);
+      expect(titles(null), [plate]);
+      expect(titles('something new'), [plate]);
+    });
+
+    test('paid in the app: never a word about paying in the car', () {
+      for (final lang in ['en', 'sv', 'fr']) {
+        final l10n = lookupAppLocalizations(Locale(lang));
+        for (final method in app) {
+          for (final slide in PayInCarNote.storyFor(method, payMinor: 25900)) {
+            final said = '${slide.title(l10n)} ${slide.text(l10n)}';
+            for (final words in [
+              l10n.payInCarInfoTitle,
+              l10n.payCash,
+              l10n.payInCarNoteBody,
+            ]) {
+              expect(said, isNot(contains(words)), reason: '$lang $method');
+            }
+            expect(
+              said,
+              isNot(
+                matches(
+                  RegExp(
+                    r"\bpay|\bpaid|in the car|betala|i bilen|pay(er|ez)|à bord|espèces|kontant|\bcash",
+                    caseSensitive: false,
+                  ),
+                ),
+              ),
+              reason: '$lang $method',
+            );
+          }
+        }
+      }
+    });
+  });
+
   Future<void> book(
     WidgetTester tester,
     WalletBooking booking, {
@@ -217,7 +284,7 @@ void main() {
     }
   }
 
-  testWidgets('Apple Pay: only the plate, once the ride is searching', (
+  testWidgets('Apple Pay: its own two pictures, once the ride is searching', (
     tester,
   ) async {
     await onIphone(() async {
@@ -230,6 +297,7 @@ void main() {
       await settle(tester, 20);
       expect(find.byType(FindingDrivers), findsOneWidget);
       expect(_note, findsOneWidget);
+      expect(find.text("You're all set"), findsOneWidget);
       expect(find.text('Check the plate'), findsOneWidget);
       expect(find.text(_pay), findsNothing);
       await tester.tap(_go);
@@ -300,7 +368,9 @@ void main() {
             paymentMethodId: 'cash',
             controller: match,
             realtime: live,
-            story: note ? PayInCarNote.storyFor(method) : const [],
+            story: note
+                ? PayInCarNote.storyFor(method, payMinor: 25900)
+                : const [],
           ),
         ),
       );
@@ -454,9 +524,15 @@ void main() {
       ('402', Size(402, 874), 1.0, 'en'),
       ('320', Size(320, 568), 1.0, 'en'),
       ('large_text', Size(402, 874), 2.0, 'sv'),
+      ('app', Size(402, 874), 1.0, 'en'),
+      ('app_320', Size(320, 568), 1.0, 'fr'),
     ]) {
       testWidgets('as the picture: $name', (tester) async {
         L10n.use(lang);
+        final story = PayInCarNote.storyFor(
+          name.startsWith('app') ? 'card:pm_visa' : 'cash',
+          payMinor: 25900,
+        );
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
@@ -478,15 +554,12 @@ void main() {
             ),
             home: Scaffold(
               backgroundColor: const Color(0xFFF0F2EF),
-              body: PayInCarNote(
-                open: ValueNotifier(true),
-                slides: PayInCarNote.storyFor('cash'),
-              ),
+              body: PayInCarNote(open: ValueNotifier(true), slides: story),
             ),
           ),
         );
         await tester.runAsync(() async {
-          for (final slide in PayInCarNote.storyFor('cash')) {
+          for (final slide in story) {
             await precacheImage(slide.photo, tester.element(_note));
           }
         });
@@ -522,10 +595,10 @@ void main() {
       });
     }
 
-    testWidgets('another way to pay: only the plate, one bar, 3 seconds', (
+    testWidgets('an unknown way to pay: only the plate, one bar, 3 seconds', (
       tester,
     ) async {
-      await open(tester, method: 'apple');
+      await open(tester, method: 'something new');
       expect(seen(tester, plate), 1);
       expect(find.text(nothing), findsNothing);
       expect(
