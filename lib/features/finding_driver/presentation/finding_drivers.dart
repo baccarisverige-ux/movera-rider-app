@@ -1185,33 +1185,25 @@ class _FindingDriversState extends State<FindingDrivers>
                       PointerInterceptor(
                         child: Row(
                           children: [
-                            // AUD-3: cancelling has its own labelled control; the
-                            // chevron only ever collapses the sheet.
-                            MoveraIconButton.round(
-                              icon: Icons.close_rounded,
-                              onPressed: _confirmCancel,
-                              label: context.l10n.cancelRequest,
-                            ),
+                            // Owner 2026-12-23 (decision 293): no X here;
+                            // cancelling is behind the ride card's three
+                            // points. The chevron only collapses the sheet
+                            // (AUD-3).
                             ValueListenableBuilder<bool>(
                               valueListenable: _sheetExpanded,
                               builder: (context, expanded, _) {
                                 if (!expanded) return const SizedBox.shrink();
-                                return Padding(
-                                  padding: const EdgeInsets.only(left: 8),
-                                  child: MoveraIconButton.round(
-                                    icon: Icons.keyboard_arrow_down_rounded,
-                                    onPressed: () {
-                                      if (!_sheetController.hasClient) return;
-                                      _sheetController.animateTo(
-                                        SheetOffset.absolute(
-                                          _smallSheet(media),
-                                        ),
-                                        duration: MoveraDurations.large,
-                                        curve: MoveraCurves.close,
-                                      );
-                                    },
-                                    label: context.l10n.collapse,
-                                  ),
+                                return MoveraIconButton.round(
+                                  icon: Icons.keyboard_arrow_down_rounded,
+                                  onPressed: () {
+                                    if (!_sheetController.hasClient) return;
+                                    _sheetController.animateTo(
+                                      SheetOffset.absolute(_smallSheet(media)),
+                                      duration: MoveraDurations.large,
+                                      curve: MoveraCurves.close,
+                                    );
+                                  },
+                                  label: context.l10n.collapse,
                                 );
                               },
                             ),

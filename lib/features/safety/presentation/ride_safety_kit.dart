@@ -57,7 +57,14 @@ class SafetyKitMapButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.shield_outlined, size: 18, color: _icon),
+                  // The owner's own shield (2026-12-23, decision 292).
+                  const ExcludeSemantics(
+                    child: Image(
+                      image: AssetImage('assets/images/safety_kit_shield.png'),
+                      width: 20,
+                      height: 24,
+                    ),
+                  ),
                   const SizedBox(width: 8),
                   // L-SEARCH-LARGE-CUTS: the pill keeps its one line; a name
                   // too long for it is written just small enough, no "…".

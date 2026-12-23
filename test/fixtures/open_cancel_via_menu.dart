@@ -4,13 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// Owner 2026-11-23: on screens 2 and 3 the top-left ✕ is gone; cancelling
 /// (before pickup) and ending (on board) are the last red row of the ⋯
 /// menu (the driver card's, else the ride card's). Opens that row the way
-/// a rider does. On the searching screen, which keeps its ✕, the ✕.
+/// a rider does. Owner 2026-12-23 (decision 293): so on the searching
+/// screen too, which has no ✕ any more.
 Future<void> openCancelViaMenu(WidgetTester tester) async {
-  final close = find.byIcon(Icons.close_rounded);
-  if (close.evaluate().isNotEmpty) {
-    await tester.tap(close.first);
-    return;
-  }
   // A driver-arrived popup still open is closed first (as the rider does).
   final arrived = find.byKey(const ValueKey('driver-arrived-on-way'));
   if (arrived.evaluate().isNotEmpty) {

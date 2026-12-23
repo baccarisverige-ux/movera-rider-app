@@ -19,6 +19,8 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../fixtures/open_cancel_via_menu.dart';
+
 /// Contract v0.18.152 (`bookedRideSeen.searchSeen.riderApp`; owner
 /// 2026-11-21 15:00 (A)): a booked ride whose search started and that no
 /// list driver ever held opens the normal Finding driver screen. There the
@@ -147,7 +149,7 @@ void main() {
   }
 
   Future<void> openCancel(WidgetTester tester) async {
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await openCancelViaMenu(tester);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Cancel ride?'), findsOneWidget);

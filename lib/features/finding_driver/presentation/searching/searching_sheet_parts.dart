@@ -420,6 +420,7 @@ class SearchAddressCard extends StatelessWidget {
                       Semantics(
                         button: true,
                         label: l10n.addStop,
+                        onTap: onAddStop,
                         excludeSemantics: true,
                         child: InkWell(
                           key: const ValueKey('search-add-stop-chip'),
@@ -458,6 +459,8 @@ class SearchAddressCard extends StatelessWidget {
           Semantics(
             button: true,
             label: l10n.searchMoreMenu,
+            // The way to Cancel: a screen reader can press it too.
+            onTap: onMenu,
             excludeSemantics: true,
             child: InkWell(
               key: const ValueKey('search-more-menu'),

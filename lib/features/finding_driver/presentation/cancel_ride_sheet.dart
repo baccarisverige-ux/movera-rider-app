@@ -291,24 +291,36 @@ class _CancelRideSheetState extends State<CancelRideSheet> {
         ? view.padding.top
         : view.viewPadding.top;
     final maxHeight = (view.size.height - top - 20).clamp(0.0, double.infinity);
+    // Large text: header and buttons may be taller than the phone, so all of
+    // it scrolls; the red Cancel is always reached.
+    final large = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
+    Widget whole(Widget child) =>
+        large ? SingleChildScrollView(child: child) : child;
+    Widget part(Widget child) => large
+        ? child
+        : Flexible(
+            child: SingleChildScrollView(
+              key: const ValueKey('cancel-ride-sheet-scroll'),
+              child: child,
+            ),
+          );
     return ConstrainedBox(
       key: const ValueKey('cancel-ride-sheet-body'),
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: Padding(
         padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + inset),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CancelSheetHeader(
-              title: title,
-              subtitle: body,
-              onClose: _busy ? null : () => _close(false),
-            ),
-            Flexible(
-              child: SingleChildScrollView(
-                key: const ValueKey('cancel-ride-sheet-scroll'),
-                child: Column(
+        child: whole(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CancelSheetHeader(
+                title: title,
+                subtitle: body,
+                onClose: _busy ? null : () => _close(false),
+              ),
+              part(
+                Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -352,25 +364,25 @@ class _CancelRideSheetState extends State<CancelRideSheet> {
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: 18),
-            CancelMainButton(
-              key: const ValueKey('cancel-ride-keep'),
-              label: keepLabel,
-              onPressed: _busy ? null : () => _close(false),
-            ),
-            const SizedBox(height: 4),
-            CancelTextButton(
-              key: const ValueKey('cancel-ride-confirm'),
-              destructive: true,
-              label: cancelLabel,
-              busy: _busy,
-              busyLabel: inTrip ? l10n.endingTrip : l10n.cancelling,
-              onPressed: upgradeFirst
-                  ? () => setState(() => _showReasons = true)
-                  : _confirmWithReason,
-            ),
-          ],
+              const SizedBox(height: 18),
+              CancelMainButton(
+                key: const ValueKey('cancel-ride-keep'),
+                label: keepLabel,
+                onPressed: _busy ? null : () => _close(false),
+              ),
+              const SizedBox(height: 4),
+              CancelTextButton(
+                key: const ValueKey('cancel-ride-confirm'),
+                destructive: true,
+                label: cancelLabel,
+                busy: _busy,
+                busyLabel: inTrip ? l10n.endingTrip : l10n.cancelling,
+                onPressed: upgradeFirst
+                    ? () => setState(() => _showReasons = true)
+                    : _confirmWithReason,
+              ),
+            ],
+          ),
         ),
       ),
     );

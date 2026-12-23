@@ -24,6 +24,7 @@ import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smooth_sheets/smooth_sheets.dart';
 
+import '../fixtures/open_cancel_via_menu.dart';
 import '../fixtures/fake_maps_platform.dart';
 import '../fixtures/logo_probe.dart';
 
@@ -259,7 +260,7 @@ void main() {
       'cf-2',
       api: ApiClient(client: server, env: staging),
     );
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await openCancelViaMenu(tester);
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
