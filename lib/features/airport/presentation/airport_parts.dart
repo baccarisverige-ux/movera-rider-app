@@ -407,9 +407,8 @@ class AirportConfirmButton extends StatelessWidget {
   final bool busy;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    height: 52,
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 52),
     child: FilledButton(
       style: FilledButton.styleFrom(
         backgroundColor: airportCta,

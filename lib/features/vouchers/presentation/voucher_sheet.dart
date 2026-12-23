@@ -188,8 +188,8 @@ class _VoucherSheetState extends State<VoucherSheet> {
                 ),
               ),
             const SizedBox(height: 16),
-            SizedBox(
-              height: 52,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 52),
               child: FilledButton(
                 key: const ValueKey('voucher-add'),
                 onPressed: _c.canSubmit ? _c.submit : null,

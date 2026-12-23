@@ -230,8 +230,8 @@ class _CardSetupPageState extends State<CardSetupPage> {
     final l10n = context.l10n;
     final enabled = _c.canSubmit;
     final busy = _c.busy && _c.stage != AddCardStage.starting;
-    return SizedBox(
-      height: 54,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 54),
       child: FilledButton(
         key: const ValueKey('add-card-submit'),
         onPressed: enabled ? _submit : null,

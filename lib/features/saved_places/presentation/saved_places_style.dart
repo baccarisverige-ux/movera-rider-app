@@ -92,9 +92,8 @@ abstract final class SpStyle {
     Key? key,
     required String label,
     required VoidCallback? onPressed,
-  }) => SizedBox(
-    width: double.infinity,
-    height: 56,
+  }) => ConstrainedBox(
+    constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 56),
     child: ElevatedButton(
       key: key,
       onPressed: onPressed,

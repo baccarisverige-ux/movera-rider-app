@@ -217,8 +217,8 @@ class _PinVerificationPageState extends State<PinVerificationPage> {
                 style: SafetyUi.text(14, color: SafetyUi.muted),
               ),
             const SizedBox(height: 18),
-            SizedBox(
-              height: 52,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 52),
               child: OutlinedButton(
                 onPressed: _confirmRotate,
                 style: OutlinedButton.styleFrom(

@@ -254,9 +254,11 @@ class PromotionDetailsSheet extends StatelessWidget {
                 ),
             ],
             const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: double.infinity,
+                minHeight: 52,
+              ),
               child: FilledButton(
                 key: const ValueKey('promotion-details-close'),
                 style: FilledButton.styleFrom(

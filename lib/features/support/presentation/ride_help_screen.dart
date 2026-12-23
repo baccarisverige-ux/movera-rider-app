@@ -266,9 +266,11 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: SizedBox(
-                width: double.infinity,
-                height: 54,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: double.infinity,
+                  minHeight: 54,
+                ),
                 child: ElevatedButton(
                   key: const ValueKey('ride-help-send'),
                   onPressed: _sent

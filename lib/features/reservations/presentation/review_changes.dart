@@ -130,9 +130,11 @@ class ReviewChangesPage extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(22, 8, 22, 16 + bottom),
             child: Column(
               children: [
-                SizedBox(
-                  width: double.infinity,
-                  height: 54,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: double.infinity,
+                    minHeight: 54,
+                  ),
                   child: ElevatedButton(
                     onPressed: () => Navigator.pop(context, true),
                     style: ElevatedButton.styleFrom(
@@ -154,9 +156,11 @@ class ReviewChangesPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  height: 54,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: double.infinity,
+                    minHeight: 54,
+                  ),
                   child: TextButton(
                     onPressed: () => Navigator.pop(context, false),
                     style: TextButton.styleFrom(

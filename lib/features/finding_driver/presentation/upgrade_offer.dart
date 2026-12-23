@@ -517,8 +517,8 @@ class _SwitchPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 38,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 38),
       child: FilledButton(
         key: const ValueKey('upgrade-switch'),
         onPressed: onTap,
@@ -952,8 +952,8 @@ class _UpgradePopupCardState extends State<UpgradePopupCard> {
                       ),
                     ),
                     const Spacer(),
-                    SizedBox(
-                      height: 40,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 40),
                       child: FilledButton(
                         key: const ValueKey('upgrade-popup-switch'),
                         onPressed: widget.onSwitch,

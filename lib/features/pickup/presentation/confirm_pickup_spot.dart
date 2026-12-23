@@ -562,9 +562,11 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
                 ),
                 const SizedBox(height: 16),
                 PointerInterceptor(
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 54,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: double.infinity,
+                      minHeight: 54,
+                    ),
                     child: FilledButton(
                       onPressed: _hasUsablePickupCoordinates
                           ? _confirmPosition

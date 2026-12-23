@@ -504,9 +504,11 @@ class HelpArticle extends StatelessWidget {
           children: [
             Text(body, style: SupportHome.text(15, height: 1.5)),
             const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: double.infinity,
+                minHeight: 52,
+              ),
               child: FilledButton(
                 onPressed: () => guardedPush(
                   context,
@@ -1104,9 +1106,11 @@ class _SupportChatState extends State<SupportChat> {
   }
 
   Widget _wideButton({required String label, required VoidCallback onPressed}) {
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minWidth: double.infinity,
+        minHeight: 52,
+      ),
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(

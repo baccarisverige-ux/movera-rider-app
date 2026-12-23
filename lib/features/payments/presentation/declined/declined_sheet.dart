@@ -72,8 +72,8 @@ class DeclinedSheet extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 24),
-              SizedBox(
-                height: 52,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 52),
                 child: FilledButton(
                   key: const ValueKey('declined-change'),
                   onPressed: () => onChoice(DeclinedChoice.changeMethod),

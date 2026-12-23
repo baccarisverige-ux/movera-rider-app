@@ -333,9 +333,11 @@ class _RideHistoryState extends State<RideHistory> {
                 style: _text(14, color: _muted, height: 1.45),
               ),
               const SizedBox(height: 22),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: double.infinity,
+                  minHeight: 52,
+                ),
                 child: FilledButton(
                   onPressed: () => Navigator.pop(context, true),
                   style: FilledButton.styleFrom(
@@ -501,9 +503,11 @@ class _RideHistoryState extends State<RideHistory> {
     return Column(
       children: [
         const SizedBox(height: 8),
-        SizedBox(
-          width: double.infinity,
-          height: 54,
+        ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: double.infinity,
+            minHeight: 54,
+          ),
           child: OutlinedButton(
             onPressed: _openSchedule,
             style: OutlinedButton.styleFrom(
@@ -578,9 +582,11 @@ class _RideHistoryState extends State<RideHistory> {
               ),
             ),
           ),
-          SizedBox(
-            width: double.infinity,
-            height: 56,
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: double.infinity,
+              minHeight: 56,
+            ),
             child: FilledButton(
               onPressed: _openSchedule,
               style: FilledButton.styleFrom(

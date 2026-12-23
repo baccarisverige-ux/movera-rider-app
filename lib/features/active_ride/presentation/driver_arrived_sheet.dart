@@ -210,7 +210,13 @@ class DriverArrivedSheet extends StatelessWidget {
                 child: onWayButton,
               )
             else
-              SizedBox(width: double.infinity, height: 46, child: onWayButton),
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: double.infinity,
+                  minHeight: 46,
+                ),
+                child: onWayButton,
+              ),
           ],
         ),
       ),
