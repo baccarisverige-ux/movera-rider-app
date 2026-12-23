@@ -28,9 +28,9 @@ extension _SetPickupLock on _SetPickupPageState {
     if (!_addressOutside && !_addressIsStale) return false;
     final own = _circleAddress;
     if (own == null) {
-      final ask = _addressOutside || !_resolving;
+      // Also while a lookup runs: it is for a place the pin has left.
       _addressIsStale = true;
-      return ask;
+      return true;
     }
     _selectedSpot = null;
     _spotStreet = pickupSpotStreet(own);
@@ -41,6 +41,17 @@ extension _SetPickupLock on _SetPickupPageState {
     _resolveGeneration += 1;
     _resolving = false;
     return false;
+  }
+
+  /// A spot inside the circle, chosen while the pin stands outside: it is
+  /// named with the circle's street, not with the one outside.
+  void _spotBackInCircle(PickupSpot spot) {
+    final own = _circleAddress;
+    if (own == null || !_addressOutside || !_insideCircle(spot.position)) {
+      return;
+    }
+    _spotStreet = pickupSpotStreet(own);
+    _addressOutside = false;
   }
 
   /// The pin left an airport (where there is no circle): the circle is

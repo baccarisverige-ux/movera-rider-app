@@ -759,7 +759,8 @@ class _SetPickupPageState extends State<SetPickupPage>
         if (spot == null) {
           _noteAddressAt(target);
         } else {
-          _addressOutside = false;
+          // The spot's label carries the street: one from outside stays one.
+          _addressOutside = _addressOutside || !_insideCircle(target);
         }
       } else if (inside) {
         ask = _backToCircleAddress();
@@ -789,6 +790,7 @@ class _SetPickupPageState extends State<SetPickupPage>
 
   Future<void> _useSpot(PickupSpot spot) async {
     if (_selectedSpot?.id == spot.id) return;
+    _spotBackInCircle(spot);
     final street = _spotStreet.isNotEmpty
         ? _spotStreet
         : pickupSpotStreet(_address);
