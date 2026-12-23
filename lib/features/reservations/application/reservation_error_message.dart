@@ -47,6 +47,18 @@ String reservationErrorMessage(Object error, ReservationAction action) {
       error.detail == 'account_suspended') {
     return L10n.current.accountSuspended;
   }
+  // L-RESCHEDULE-402-WORDS: a change of a booked card ride refused with
+  // HTTP 402 names the card; nothing changed and no money moved.
+  if (action == ReservationAction.edit &&
+      error is ApiError &&
+      error.statusCode == 402) {
+    switch (error.detail) {
+      case 'payment_action_required':
+        return L10n.current.resErrEditCardCheck;
+      case 'payment_declined':
+        return L10n.current.resErrEditCardDeclined;
+    }
+  }
   final kind = riderErrorKind(error);
   final l = L10n.current;
   return switch (action) {

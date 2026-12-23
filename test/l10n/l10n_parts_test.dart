@@ -290,18 +290,22 @@ void main() {
     // recomputed.
     // L-PAY-REFUSAL-WORDS: joined after the receipt train; hashes
     // recomputed on the merged files.
+    // L-RESCHEDULE-402-WORDS: + resErrEditCardCheck, resErrEditCardDeclined:
+    // en 3141 -> 3145, fr and sv 2232 -> 2234; hashes recomputed.
+    // L-RESCHEDULE-402-WORDS: joined after the receipt train; hashes
+    // recomputed on the merged files.
     const before = {
       'en': (
-        'eb261cea00088cfd94d9b483a125a47a47b099cb6a9d298111aceae0dff0e59a',
-        3187,
+        'd5cd5ab147c2b1ebdd19395ef36408eca08d5b9d2a6dba8aba17d79186f3954f',
+        3191,
       ),
       'fr': (
-        'a7baff0c1f2f513b1f1ea4077b1b210a25b086d69250db6ece87284bee073dfd',
-        2255,
+        'bc5e9b2ab86cfe626c350873461e1119854c94671ddbf87f88133cbc0bd75dec',
+        2257,
       ),
       'sv': (
-        '580a2bb95166366b70d3d9f621a04b19f11efb96d4eb6c8494f29f586fbb1a2e',
-        2255,
+        '23f1cce0ac69de14dde411a50d82d0502770104c43ee9cd971387209b30c55e1',
+        2257,
       ),
     };
     for (final lang in _langs) {
