@@ -14,6 +14,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/maps/map_camera_motion.dart';
 import 'package:movera_rider/core/maps/sheet_camera_link.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../fixtures/fake_maps_platform.dart';
@@ -236,8 +237,10 @@ void main() {
           )
           .padding;
       expect(pad.top, pad.bottom);
+      // Point 18 (owner 2026-12-22: the Google logo "must move with the sheet
+      // like smoothly, like it's one part"): the logo's own free space.
       expect(
-        box.bottom - pad.bottom,
+        box.bottom - pad.bottom + LogoOverSheet.under,
         closeTo(_top(t), 1),
         reason: 'logo on the edge, $when',
       );
