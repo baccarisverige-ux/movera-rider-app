@@ -343,6 +343,9 @@ class RideLocationToolsState extends State<RideLocationTools>
   /// one after an await gives up, so overlapping taps leave one sender.
   int _shareGen = 0;
 
+  /// The last turn-on found location not allowed: the card says so.
+  bool _notAllowed = false;
+
   /// The live sender (tests).
   @visibleForTesting
   LiveLocationSender? get sender => _sender;
@@ -373,7 +376,11 @@ class RideLocationToolsState extends State<RideLocationTools>
         _sender = null;
         await old?.stop();
         if (gen != _shareGen || !mounted) return;
-        setState(() => _sharing = false);
+        setState(() {
+          _sharing = false;
+          // The switch jumped back: say why (only for the permission).
+          _notAllowed = !allowed && !_away;
+        });
         _arm();
         return;
       }
@@ -389,6 +396,7 @@ class RideLocationToolsState extends State<RideLocationTools>
         return;
       }
       setState(() {
+        _notAllowed = false;
         if (first != null) {
           _fix = first;
           _fixAt = DateTime.now();
@@ -449,6 +457,7 @@ class RideLocationToolsState extends State<RideLocationTools>
           ShareLocationCard(
             on: _sharing,
             driverName: widget.driverName,
+            notAllowed: _notAllowed && !_sharing,
             onChanged: _switch,
           ),
           const SizedBox(height: 12),
@@ -465,10 +474,14 @@ class ShareLocationCard extends StatelessWidget {
     required this.on,
     required this.onChanged,
     this.driverName,
+    this.notAllowed = false,
   });
 
   final bool on;
   final String? driverName;
+
+  /// A turn-on found location not allowed: one line says so.
+  final bool notAllowed;
   final ValueChanged<bool> onChanged;
 
   @override
@@ -509,6 +522,15 @@ class ShareLocationCard extends StatelessWidget {
                     color: MoveraTokens.subtle,
                   ),
                 ),
+                if (notAllowed)
+                  Text(
+                    l10n.locOffTitle,
+                    key: const Key('share-location-not-allowed'),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: MoveraTokens.ink,
+                    ),
+                  ),
               ],
             ),
           ),
