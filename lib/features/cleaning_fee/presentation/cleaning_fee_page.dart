@@ -244,7 +244,7 @@ class _CleaningFeePageState extends State<CleaningFeePage> {
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toLanguageTag();
     final now = widget.now();
-    final ride = widget.ride;
+    final ride = c.ride ?? widget.ride;
     String? body;
     if (ride != null) {
       final ended = ride.endedAt.toLocal();

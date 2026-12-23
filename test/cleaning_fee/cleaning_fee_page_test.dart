@@ -241,6 +241,35 @@ void main() {
     expect(repo.payCalls, 0);
   });
 
+  testWidgets('0.18.259: the sentence from the claim itself', (t) async {
+    await t.pumpWidget(const SizedBox());
+    final repo = FakeCleaningFeeRepository([
+      {
+        ...wire(),
+        'rideEndedAt': '2026-12-23T13:52:00',
+        'driverFirstName': 'Sara',
+      },
+    ]);
+    L10n.use('en');
+    await t.pumpWidget(
+      MaterialApp(
+        home: CleaningFeePage(
+          claimId: 'c1',
+          repository: repo,
+          now: () => now,
+          photo: (_) => const _Blank(),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(
+      find.text(
+        'The car had to be cleaned after your ride today at 13:52 with Sara.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   test('CleaningClaim read from the wire (0.18.258 names)', () {
     final c = CleaningFeeClaim.fromWire(wire())!;
     expect(c.claimId, 'c1');

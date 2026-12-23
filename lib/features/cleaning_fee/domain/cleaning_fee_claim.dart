@@ -60,7 +60,9 @@ class CleaningFeePhoto {
 
 /// The ride the claim is about, for the page's sentence ("after your ride
 /// today at 13:52 with Ahmed"). NOT in `CleaningClaim`: read from the trip
-/// ([CleaningFeeClaim.tripId]); without it the sentence is left out.
+/// Contract 0.18.259 (not frozen) adds rideEndedAt and driverFirstName to
+/// the claim ([CleaningFeeClaim.ride]); without them the sentence is left
+/// out.
 class CleaningFeeRide {
   const CleaningFeeRide({required this.endedAt, required this.driverFirstName});
 
@@ -83,6 +85,7 @@ class CleaningFeeClaim {
     this.paidAt,
     this.canPay,
     this.canDisagree,
+    this.ride,
   });
 
   final String claimId;
@@ -110,6 +113,9 @@ class CleaningFeeClaim {
   /// The server's own word on the two buttons (null = by [state]).
   final bool? canPay;
   final bool? canDisagree;
+
+  /// 0.18.259: rideEndedAt + driverFirstName (both, else null).
+  final CleaningFeeRide? ride;
 
   /// What the rider is asked to pay: support's amount, else the driver's.
   Money get amount => amountApproved ?? amountAsked;
@@ -147,6 +153,14 @@ class CleaningFeeClaim {
       paidAt: DateTime.tryParse('${j['paidAt']}'),
       canPay: j['canPay'] is bool ? j['canPay'] as bool : null,
       canDisagree: j['canDisagree'] is bool ? j['canDisagree'] as bool : null,
+      ride: switch ((
+        DateTime.tryParse('${j['rideEndedAt']}'),
+        j['driverFirstName'],
+      )) {
+        (final DateTime at, final String name) when name.isNotEmpty =>
+          CleaningFeeRide(endedAt: at, driverFirstName: name),
+        _ => null,
+      },
     );
   }
 
