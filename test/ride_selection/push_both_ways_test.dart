@@ -312,6 +312,12 @@ void main() {
   testWidgets('a fast swipe, a tap on the grab line: the same end, never an '
       'overlap', (t) async {
     await _open(t);
+    // From the list's top, so that a is seen too.
+    t
+        .widget<ListView>(find.byKey(const ValueKey('select-ride-list')))
+        .controller!
+        .jumpTo(0);
+    await v38Frames(t, 2);
     final handle = find.byKey(_handle);
     Future<void> watch(String when) async {
       for (var i = 0; i < 40; i++) {
