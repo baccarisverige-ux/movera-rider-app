@@ -37,6 +37,7 @@ import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../price_updated/shots.dart';
+import '../ride_selection/real_fonts.dart';
 
 const _pickup = LatLng(48.8566, 2.3522);
 const _dropoff = LatLng(49.3106, 2.3522);
@@ -48,6 +49,10 @@ const cent = 7931; // 79,31 € (+1 cent)
 /// movera-server stand-in. Every quote costs [price] (EUR) and lives [ttl].
 class _Server {
   int price = first;
+
+  /// L-LATER-DOUBLE (server #483): a booking without anotherCar is the same
+  /// later ride as one booked minutes ago: 200 with that ride, not 201.
+  bool sameBooked = false;
 
   /// L-LATER-POPUP-HOLD: quotes carry the server's card hold (115 %).
   bool holds = false;
@@ -173,7 +178,7 @@ class _Server {
           'pi_check1' => 'demo-visa-4242',
           final id => id,
         },
-      }, 201);
+      }, sameBooked && body['anotherCar'] != true ? 200 : 201);
     }
     if (request.method == 'POST' && path.endsWith('/reschedule')) {
       final body = jsonDecode(request.body) as Map<String, dynamic>;
@@ -491,6 +496,84 @@ void main() {
       await close(tester);
     });
   }
+
+  // L-LATER-DOUBLE (contract 0.18.247 bookLater.sameBooked): the same later
+  // ride again within 2 minutes is answered 200 with the ride already
+  // booked. The rider sees the contract's line in the price popup's frame;
+  // "Book one more car" books exactly one more with anotherCar: true;
+  // "View booked ride" opens that ride and books nothing.
+  Future<_Server> sameAgain(WidgetTester tester) async {
+    LaterRideMethods.debugAllOn = true;
+    // The app language of the run, for the line too (as in the app).
+    L10n.use(testLang);
+    addTearDown(() => L10n.use('en'));
+    // Pictures (OUT given): the real fonts, as the app draws them.
+    if (shotDir.isNotEmpty) await tester.runAsync(loadRealFonts);
+    final server = _Server()..sameBooked = true;
+    final app = await _pumpSelect(tester, server, scheduledFor: tomorrow());
+    await _pay(tester, app, 'cash');
+    await tester.tap(find.text(L10n.current.ctaSchedule('Movera')));
+    await settle(tester, 30);
+    await tester.tap(find.text(L10n.current.confirmAndSchedule));
+    await settle(tester, 15);
+    return server;
+  }
+
+  final sameDialog = find.byKey(const ValueKey('later-same-booked'));
+
+  testWidgets('the same later ride again: the line and two buttons', (
+    tester,
+  ) async {
+    final server = await sameAgain(tester);
+    expect(server.tripBodies, hasLength(1));
+    expect(server.tripBodies.single.containsKey('anotherCar'), isFalse);
+    expect(sameDialog, findsOneWidget);
+    final line = tester.widget<Text>(
+      find.byKey(const ValueKey('later-same-booked-line')),
+    );
+    final lead = L10n.current.laterSameBookedLine('@', '@').split('@').first;
+    expect(line.data, startsWith(lead));
+    expect(line.data, isNot(L10n.current.laterSameBookedLineNoTime));
+    expect(find.text(L10n.current.laterSameBookedView), findsOneWidget);
+    expect(find.text(L10n.current.laterSameBookedOneMore), findsOneWidget);
+    expect(find.text(L10n.current.laterSameBookedOneMoreNote), findsOneWidget);
+    await shot(tester, 'later-same-booked');
+    await close(tester);
+  });
+
+  testWidgets('Book one more car: exactly one more, with anotherCar', (
+    tester,
+  ) async {
+    final server = await sameAgain(tester);
+    await tester.tap(find.byKey(const ValueKey('later-same-booked-one-more')));
+    await settle(tester, 30);
+    expect(server.tripBodies, hasLength(2));
+    expect(server.tripBodies[1]['anotherCar'], isTrue);
+    expect(
+      server.tripBodies[1]['quoteId'],
+      isNot(server.tripBodies[0]['quoteId']),
+    );
+    expect(sameDialog, findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('View booked ride: nothing more is booked', (tester) async {
+    final server = await sameAgain(tester);
+    await tester.tap(find.byKey(const ValueKey('later-same-booked-view')));
+    await settle(tester, 30);
+    expect(server.tripBodies, hasLength(1));
+    expect(sameDialog, findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('the ✕: nothing more is booked', (tester) async {
+    final server = await sameAgain(tester);
+    await tester.tap(find.byKey(const ValueKey('later-same-booked-close')));
+    await settle(tester, 15);
+    expect(server.tripBodies, hasLength(1));
+    expect(sameDialog, findsNothing);
+    await close(tester);
+  });
 
   for (final (brand, method, id, platform, shown) in [
     ('cash', 'cash', null, TargetPlatform.iOS, 'Cash'),

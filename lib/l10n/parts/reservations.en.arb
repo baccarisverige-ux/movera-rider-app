@@ -330,5 +330,15 @@
   "rideCardExpand": "Show ride details",
   "@rideCardExpand": {"description": "RIDES-EXPAND (owner 2026-12-10): the expandable ride card in Activity > Rides."},
   "rideCardCollapse": "Hide ride details",
-  "@rideCardCollapse": {"description": "RIDES-EXPAND (owner 2026-12-10): the expandable ride card in Activity > Rides."}
+  "@rideCardCollapse": {"description": "RIDES-EXPAND (owner 2026-12-10): the expandable ride card in Activity > Rides."},
+  "laterSameBookedLine": "You already booked this ride for {date} at {time}.",
+  "@laterSameBookedLine": {"description": "L-LATER-DOUBLE, contract 0.18.247 bookLater.sameBooked.texts.line: the same later ride booked again within 2 minutes; the server answered with the ride already booked.", "placeholders": {"date": {"type": "String"}, "time": {"type": "String"}}},
+  "laterSameBookedLineNoTime": "You already booked this ride.",
+  "@laterSameBookedLineNoTime": {"description": "Contract 0.18.247 bookLater.sameBooked.texts.lineNoTime: as laterSameBookedLine when the answer has no time."},
+  "laterSameBookedView": "View booked ride",
+  "@laterSameBookedView": {"description": "Contract 0.18.247 bookLater.sameBooked.texts.viewBooked: the highlighted button; opens the ride already booked."},
+  "laterSameBookedOneMore": "Book one more car",
+  "@laterSameBookedOneMore": {"description": "Contract 0.18.247 bookLater.sameBooked.texts.oneMore: the plain button; books one more car (anotherCar: true)."},
+  "laterSameBookedOneMoreNote": "A second car is a second ride. You pay for both.",
+  "@laterSameBookedOneMoreNote": {"description": "Contract 0.18.247 bookLater.sameBooked.texts.oneMoreNote: beside the plain button."}
 }

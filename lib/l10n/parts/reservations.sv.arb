@@ -127,5 +127,10 @@
   "rideCardGetHelp": "Få hjälp",
   "rideCardFinishedAt": "Avslutades vid {place}",
   "rideCardExpand": "Visa resans detaljer",
-  "rideCardCollapse": "Dölj resans detaljer"
+  "rideCardCollapse": "Dölj resans detaljer",
+  "laterSameBookedLine": "Du har redan bokat den här resan till {date} kl. {time}.",
+  "laterSameBookedLineNoTime": "Du har redan bokat den här resan.",
+  "laterSameBookedView": "Visa bokad resa",
+  "laterSameBookedOneMore": "Boka en bil till",
+  "laterSameBookedOneMoreNote": "En bil till är en resa till. Du betalar för båda."
 }

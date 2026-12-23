@@ -591,7 +591,12 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'completeRateBody': l.completeRateBody,
   'readyForFeedback': l.readyForFeedback,
   'completeDefaultBody': l.completeDefaultBody,
-  'droppedPinLabel': l.droppedPinLabel('<lat>', '<latSide>', '<lng>', '<lngSide>'),
+  'droppedPinLabel': l.droppedPinLabel(
+    '<lat>',
+    '<latSide>',
+    '<lng>',
+    '<lngSide>',
+  ),
   'compassNorth': l.compassNorth,
   'compassSouth': l.compassSouth,
   'compassEast': l.compassEast,
@@ -1318,6 +1323,11 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rideCardFinishedAt': l.rideCardFinishedAt('<place>'),
   'rideCardExpand': l.rideCardExpand,
   'rideCardCollapse': l.rideCardCollapse,
+  'laterSameBookedLine': l.laterSameBookedLine('<date>', '<time>'),
+  'laterSameBookedLineNoTime': l.laterSameBookedLineNoTime,
+  'laterSameBookedView': l.laterSameBookedView,
+  'laterSameBookedOneMore': l.laterSameBookedOneMore,
+  'laterSameBookedOneMoreNote': l.laterSameBookedOneMoreNote,
   'findingDriver': l.findingDriver,
   'findingYourAddress': l.findingYourAddress,
   'destinationLabel': l.destinationLabel('<address>'),
@@ -2013,14 +2023,21 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'scSearchingEdit': l.scSearchingEdit,
   'scSearchingCancel': l.scSearchingCancel,
   'scUpgradeCardTitle': l.scUpgradeCardTitle,
-  'scUpgradeCardLine': l.scUpgradeCardLine('<category>', '<price>', '<minutes>'),
+  'scUpgradeCardLine': l.scUpgradeCardLine(
+    '<category>',
+    '<price>',
+    '<minutes>',
+  ),
   'scUpgradeCardLineNoEta': l.scUpgradeCardLineNoEta('<category>', '<price>'),
   'scUpgradeSwitch': l.scUpgradeSwitch,
   'scUpgradeConfirmTitle': l.scUpgradeConfirmTitle('<category>'),
   'scUpgradeConfirmBody': l.scUpgradeConfirmBody,
   'scUpgradeDifference': l.scUpgradeDifference,
   'scUpgradePickupLine': l.scUpgradePickupLine('<minutes>'),
-  'scUpgradePickupLineMethod': l.scUpgradePickupLineMethod('<minutes>', '<method>'),
+  'scUpgradePickupLineMethod': l.scUpgradePickupLineMethod(
+    '<minutes>',
+    '<method>',
+  ),
   'scUpgradePickupLineNoEta': l.scUpgradePickupLineNoEta,
   'scUpgradeConfirmButton': l.scUpgradeConfirmButton('<category>'),
   'scUpgradeKeep': l.scUpgradeKeep,
@@ -2178,7 +2195,10 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'supportExit': l.supportExit,
   'supportFailed': l.supportFailed,
   'supportPriceCancelled': l.supportPriceCancelled('<price>'),
-  'supportPriceCancelledExtra': l.supportPriceCancelledExtra('<price>', '<extra>'),
+  'supportPriceCancelledExtra': l.supportPriceCancelledExtra(
+    '<price>',
+    '<extra>',
+  ),
   'supportIssueAck': l.supportIssueAck,
   'supportFollowUp': l.supportFollowUp,
   'supportWelcomeRide': l.supportWelcomeRide,
@@ -2490,6 +2510,7 @@ const messagePlaceholders = <String, List<String>>{
   'bookingFreeRule': ['time'],
   'bookingCancelCosts': ['min', 'fee'],
   'rideCardFinishedAt': ['place'],
+  'laterSameBookedLine': ['date', 'time'],
   'destinationLabel': ['address'],
   'stopNumber': ['number'],
   'routeSetFavourite': ['place'],
@@ -3811,7 +3832,12 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get completeDefaultBody => '';
   @override
-  String droppedPinLabel(String lat, String latSide, String lng, String lngSide) => '';
+  String droppedPinLabel(
+    String lat,
+    String latSide,
+    String lng,
+    String lngSide,
+  ) => '';
   @override
   String get compassNorth => '';
   @override
@@ -5264,6 +5290,16 @@ class _Exhaustive implements AppLocalizations {
   String get rideCardExpand => '';
   @override
   String get rideCardCollapse => '';
+  @override
+  String laterSameBookedLine(String date, String time) => '';
+  @override
+  String get laterSameBookedLineNoTime => '';
+  @override
+  String get laterSameBookedView => '';
+  @override
+  String get laterSameBookedOneMore => '';
+  @override
+  String get laterSameBookedOneMoreNote => '';
   @override
   String get findingDriver => '';
   @override

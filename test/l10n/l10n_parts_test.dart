@@ -297,22 +297,24 @@ void main() {
     // + promotionOfferMethod and the new promotionOfferEnded words (J3
     // 83a02722 on main 29341040): en 3191 -> 3193, fr and sv 2257 -> 2258;
     // hashes recomputed.
-    // 0.18.253 (4): the payment_method_locked words name every method
-    // paid in the app (paymentSwitchLocked); counts unchanged, hashes new.
-    // + paymentSwitchKeepsMethod (0.18.252 switchDeclined): en 3193 -> 3195,
-    // fr and sv 2258 -> 2259.
+    // L-LATER-DOUBLE (contract 0.18.247 bookLater.sameBooked.texts): +
+    // laterSameBooked* (5): en 3193 -> 3203, fr and sv 2258 -> 2263; hashes
+    // recomputed.
+    // Q48 on #911: + paymentSwitchKeepsMethod (0.18.252 switchDeclined) and
+    // the new paymentSwitchLocked words (0.18.253): en 3203 -> 3205, fr and sv
+    // 2263 -> 2264; hashes recomputed.
     const before = {
       'en': (
-        '90300d8305c9bd664f374384b0c38c766fe1bbaffc9c404702b72ca8da33c7c2',
-        3195,
+        '911e9bb9d0a55c702e0ab17c9dd315e57c02e016cd8a274c17883d1a9b456f97',
+        3205,
       ),
       'fr': (
-        'f1202820cddd88d6d9de1801158ab39ccb62d3e08e4eb8b0152fd8c0f3b33383',
-        2259,
+        '4407fe11b5c99ee6aa4b7e3d7f9ce8d9c5f2fc52768e5c5e6f24877321e9afc0',
+        2264,
       ),
       'sv': (
-        '7c0cad340daf1f372d7b7b77bedd40b8e0278e984e746eeb4e274d94e7f226bf',
-        2259,
+        'd383f71d84bd2e787332570ded236b53dd482088a28f80d07dd8544e7c870d6d',
+        2264,
       ),
     };
     for (final lang in _langs) {
