@@ -1125,6 +1125,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'paymentMethodOff': l.paymentMethodOff,
   'paymentMethodComingSoon': l.paymentMethodComingSoon,
   'paymentMethodNotAvailable': l.paymentMethodNotAvailable,
+  'paymentMethodComingSoonOther': l.paymentMethodComingSoonOther,
+  'paymentCardRemoved': l.paymentCardRemoved,
   'tipCustomAmount': l.tipCustomAmount,
   'tipCustomAmountLabel': l.tipCustomAmountLabel,
   'tipMax': l.tipMax('<amount>'),
@@ -1237,6 +1239,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'resErrEditRate': l.resErrEditRate('<retry>'),
   'resErrEditServer': l.resErrEditServer,
   'resErrEditRefused': l.resErrEditRefused,
+  'resErrEditCardCheck': l.resErrEditCardCheck,
+  'resErrEditCardDeclined': l.resErrEditCardDeclined,
   'resErrEditUnknown': l.resErrEditUnknown,
   'resNoChangeCharge': l.resNoChangeCharge,
   'resNotFound': l.resNotFound,
@@ -4873,6 +4877,10 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get paymentMethodNotAvailable => '';
   @override
+  String get paymentMethodComingSoonOther => '';
+  @override
+  String get paymentCardRemoved => '';
+  @override
   String get tipCustomAmount => '';
   @override
   String get tipCustomAmountLabel => '';
@@ -5096,6 +5104,10 @@ class _Exhaustive implements AppLocalizations {
   String get resErrEditServer => '';
   @override
   String get resErrEditRefused => '';
+  @override
+  String get resErrEditCardCheck => '';
+  @override
+  String get resErrEditCardDeclined => '';
   @override
   String get resErrEditUnknown => '';
   @override

@@ -418,14 +418,21 @@ extension _FindingDriversMapPanel on _FindingDriversState {
               ),
             )
           else ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                headline,
-                style: moveraFont(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF111111),
+            // L-SEARCH-LARGE-CUTS: at text 3.12 the 22 pt French headline
+            // was taller than the sheet at its highest (588 pt on 320 x 568)
+            // and was never seen whole. A title grows to twice its size at
+            // most; the words under it grow as the rider asks.
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 2,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  headline,
+                  style: moveraFont(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF111111),
+                  ),
                 ),
               ),
             ),

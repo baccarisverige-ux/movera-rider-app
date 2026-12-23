@@ -127,10 +127,45 @@ class RidePaymentMethod extends ValueNotifier<String> {
     ).brand;
   }
 
-  /// Takes the projection's method; true when it said one.
+  /// The highest projection version whose method was taken; null while no
+  /// answer said one.
+  int? _version;
+
+  /// The ride [_version] belongs to; null while no answer named one.
+  String? _versionRide;
+
+  /// The ride id of [response] (`tripId`), null when it does not say.
+  static String? rideOf(Object? response) {
+    if (response is! Map) return null;
+    final ride = response['projection'] ?? response['ride'] ?? response;
+    final id = ride is Map ? ride['tripId'] : null;
+    return id is String && id.isNotEmpty ? id : null;
+  }
+
+  /// The projection version of [response], null when it does not say.
+  static int? versionOf(Object? response) {
+    if (response is! Map) return null;
+    final ride = response['projection'] ?? response['ride'] ?? response;
+    final version = ride is Map ? ride['version'] : null;
+    return version is num ? version.toInt() : null;
+  }
+
+  /// Takes the projection's method; true when it said one. An answer older
+  /// than the one taken before is refused (L-METHOD-NEWS-CASH, H).
   bool observeProjection(Object? response) {
     final brand = brandOf(response);
     if (brand == null) return false;
+    final version = versionOf(response);
+    // The kept version is one ride's: after Search again the new ride's
+    // versions start low again.
+    final ride = rideOf(response);
+    if (ride != null && ride != _versionRide) {
+      _versionRide = ride;
+      _version = null;
+    }
+    final known = _version;
+    if (version != null && known != null && version < known) return false;
+    if (version != null) _version = version;
     value = brand;
     return true;
   }
@@ -142,8 +177,20 @@ class RidePaymentMethod extends ValueNotifier<String> {
         payment['paymentMethod'] == PaymentDefault.fromBrand(value).method) {
       return;
     }
+    // L-METHOD-NEWS-CASH: a ride paid by card, Apple Pay or Google Pay never
+    // goes back to Pay in the car on news (news without a version passes
+    // the order check); the read of the ride ([reread]) stays the truth.
+    if (isCardRide(value) && brandOf(payment) == 'cash') return;
     observeProjection(payment);
   }
+
+  /// A ride whose card is held: Pay in the car is locked for it (the same
+  /// methods as the payment switch's lock).
+  static bool isCardRide(String brand) =>
+      brand == 'apple' ||
+      brand == 'apple_pay' ||
+      brand == 'google_pay' ||
+      brand.startsWith('card:');
 
   /// After a stale or network answer: reads the ride again
   /// (`GET /trips/{id}`) and takes its method and version. A failed read

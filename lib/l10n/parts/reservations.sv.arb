@@ -50,6 +50,8 @@
   "resErrEditRate": "För många försök, så ändringarna bekräftades inte. {retry}.",
   "resErrEditServer": "Movera har problem just nu, så ändringarna bekräftades inte. Kontrollera resans detaljer innan du försöker igen.",
   "resErrEditRefused": "Den här resan kan inte ändras just nu.",
+  "resErrEditCardCheck": "Din bank vill att du bekräftar ditt kort för den här ändringen. Inget ändrades: resan är kvar som den bokades.",
+  "resErrEditCardDeclined": "Ditt kort nekades för den här ändringen. Inget ändrades: resan är kvar som den bokades.",
   "resErrEditUnknown": "Det gick inte att spara ändringarna. Kontrollera resans detaljer innan du försöker igen.",
   "resNoChangeCharge": "Ingen extra ändringsavgift",
   "resNotFound": "Bokningen hittades inte",

@@ -1038,6 +1038,11 @@ class ApiRideRealtime implements RideRealtime {
                 'appPaymentMethod',
               ])
                 if (ride[key] is String) key: ride[key],
+              // L-METHOD-NEWS-CASH (H): the news keeps its version, so the
+              // ride's method can refuse an older one.
+              'version': ?version,
+              // The version is the ride's own: Search again starts another.
+              'tripId': poll.id,
             },
           // Contract v0.4.0: when the driver accepted (Q12) and when the
           // waiting clock started (Q42), as the server stamped them.

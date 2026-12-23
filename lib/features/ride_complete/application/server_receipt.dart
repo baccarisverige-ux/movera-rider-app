@@ -81,15 +81,15 @@ class ServerReceipt {
   }
 
   /// The wallet's part of [total], to name beside the rest: null when it
-  /// paid nothing, and on a ride paid by the wallet alone.
+  /// paid nothing, on a ride paid by the wallet alone, and when it does not
+  /// fit in [total] beside [moveraCredit] (L-RECEIPT-WALLET-ROW).
   Money? get walletPart {
-    final wallet = walletPaid;
-    return wallet != null &&
-            wallet.isPositive &&
-            wallet.currency == total?.currency &&
-            paymentMethod != 'wallet'
-        ? wallet
-        : null;
+    final (wallet, total) = (walletPaid, this.total);
+    if (wallet == null || total == null) return null;
+    if (!wallet.isPositive || wallet.currency != total.currency) return null;
+    if (paymentMethod == 'wallet') return null;
+    final used = wallet.amountMinor + (moveraCredit?.amountMinor ?? 0);
+    return used <= total.amountMinor ? wallet : null;
   }
 
   /// [debtIncluded], an old unpaid fee paid with this ride: it is inside

@@ -456,15 +456,21 @@ class SearchingCardStackState extends State<SearchingCardStack>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  card.titleIn(widget.lang),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: moveraFont(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.3,
-                    color: Colors.white,
+                // L-SEARCH-LARGE-CUTS: the card keeps its size and its one
+                // title line; a title too long for it ("Enregistrez vos
+                // adresses" on 320) is written just small enough, no "…".
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    card.titleIn(widget.lang),
+                    maxLines: 1,
+                    style: moveraFont(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),

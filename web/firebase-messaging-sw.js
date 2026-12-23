@@ -57,13 +57,22 @@ function moveraRiderWindows(clients) {
   });
 }
 
+// L-WEB-NOTICE-OLD-MOMENT: the server's ride pushes carry only
+// notificationId, kind and deepLink (no tripId), so the ride is read from
+// the link, movera://trips/{tripId}[/...][?...]. Without it each moment was
+// its own notice and an old "Driver found" stayed beside a cancellation.
+function moveraTripOfLink(link) {
+  var match = /^movera:\/\/trips\/([^\/?#]+)/.exec(String(link || ''));
+  return match ? match[1] : undefined;
+}
+
 self.addEventListener('push', function(event) {
   var payload = moveraReadPush(event);
   var data = payload && typeof payload === 'object' && payload.data && typeof payload.data === 'object'
     ? payload.data
     : {};
   var shown = moveraNotice(payload);
-  var trip = data.tripId || data.rideId;
+  var trip = data.tripId || data.rideId || moveraTripOfLink(data.deepLink);
   event.waitUntil(
     self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(function(clients) {
       var rider = moveraRiderWindows(clients);

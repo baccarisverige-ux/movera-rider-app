@@ -3222,6 +3222,14 @@
   "@paymentMethodNotAvailable": {
     "description": "Rider G8 (contract 0.18.10 finish)"
   },
+  "paymentMethodComingSoonOther": "This payment method is coming soon. Choose another one.",
+  "@paymentMethodComingSoonOther": {
+    "description": "L-PAY-REFUSAL-WORDS: 400 payment_method_coming_soon where the zone offers no Pay in car"
+  },
+  "paymentCardRemoved": "This card is no longer saved on your account. Choose another way to pay.",
+  "@paymentCardRemoved": {
+    "description": "L-PAY-REFUSAL-WORDS: 400 card_not_found when booking (the card was removed, e.g. on another phone)"
+  },
   "tipCustomAmount": "Other amount",
   "@tipCustomAmount": {
     "description": "Rider G8 (contract 0.18.10 finish)"
@@ -3563,6 +3571,14 @@
   },
   "resErrEditServer": "Movera is having trouble right now, so your changes weren't confirmed. Check your ride's details before trying again.",
   "resErrEditRefused": "This ride can't be changed right now.",
+  "resErrEditCardCheck": "Your bank wants to confirm your card for this change. Nothing was changed: your ride stays as booked.",
+  "@resErrEditCardCheck": {
+    "description": "L-RESCHEDULE-402-WORDS: the change of a booked card ride was refused with 402 payment_action_required"
+  },
+  "resErrEditCardDeclined": "Your card was declined for this change. Nothing was changed: your ride stays as booked.",
+  "@resErrEditCardDeclined": {
+    "description": "L-RESCHEDULE-402-WORDS: the change of a booked card ride was refused with 402 payment_declined"
+  },
   "resErrEditUnknown": "Couldn't save your changes. Check your ride's details before trying again.",
   "resNoChangeCharge": "No additional change charge",
   "resNotFound": "Reservation not found",
