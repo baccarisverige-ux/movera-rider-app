@@ -2085,6 +2085,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'payInCarNoteBody': l.payInCarNoteBody,
   'payInCarPlateTitle': l.payInCarPlateTitle,
   'payInCarPlateBody': l.payInCarPlateBody,
+  'payInCarNoteOk': l.payInCarNoteOk,
   'payInCarInfoOk': l.payInCarInfoOk,
   'waitRowFree': l.waitRowFree('<time>'),
   'waitRowPaid': l.waitRowPaid('<time>', '<price>'),
@@ -6831,6 +6832,8 @@ class _Exhaustive implements AppLocalizations {
   String get payInCarPlateTitle => '';
   @override
   String get payInCarPlateBody => '';
+  @override
+  String get payInCarNoteOk => '';
   @override
   String get payInCarInfoOk => '';
   @override

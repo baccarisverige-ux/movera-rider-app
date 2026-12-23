@@ -5586,7 +5586,7 @@
   "@payInCarInfoBody": {
     "description": "Pay in the car info sheet text."
   },
-  "payInCarNoteBody": "Nothing to pay now. When the ride is over, you pay the driver with card, phone or cash.",
+  "payInCarNoteBody": "Pay the driver after the ride, with card, phone or cash.",
   "@payInCarNoteBody": {
     "description": "The Pay in the car story over the searching screen: slide 1, its text."
   },
@@ -5594,9 +5594,13 @@
   "@payInCarPlateTitle": {
     "description": "The same story, slide 2 about safety: its title."
   },
-  "payInCarPlateBody": "Before you get in, check that the number plate is the same as in the app.",
+  "payInCarPlateBody": "Make sure the number plate is the same as in the app.",
   "@payInCarPlateBody": {
     "description": "The same story, slide 2: its text."
+  },
+  "payInCarNoteOk": "I understand",
+  "@payInCarNoteOk": {
+    "description": "The button of the same story: takes it away."
   },
   "payInCarInfoOk": "OK",
   "@payInCarInfoOk": {

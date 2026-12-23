@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
+import 'package:movera_rider/features/payments/domain/paid_in_car.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
@@ -9,7 +10,6 @@ import 'package:pointer_interceptor/pointer_interceptor.dart';
 class PayInCarSlide {
   const PayInCarSlide({
     required this.photo,
-    required this.onWhite,
     required this.at,
     required this.title,
     required this.text,
@@ -17,112 +17,61 @@ class PayInCarSlide {
 
   final ImageProvider photo;
 
-  /// The same photo melting into pure white, for [PayInCarLook.white].
-  final ImageProvider onWhite;
-
   /// Which part of the photo stays when it does not fit.
   final Alignment at;
   final String Function(AppLocalizations l10n) title;
   final String Function(AppLocalizations l10n) text;
 }
 
-/// Everything in which the two looks differ. The owner chooses between [dark] and [white];
-/// [PayInCarNote.look] is the one line that switches.
-class PayInCarLook {
-  const PayInCarLook({
-    required this.card,
-    required this.melted,
-    required this.balanced,
-    required this.title,
-    required this.text,
-    required this.button,
-    required this.buttonText,
-    required this.edge,
-    required this.shadow,
-    required this.shadowBlur,
-    required this.shadowDown,
-  });
+/// The card's colours (decision of 2026-12-23: the black story,
+/// pay-story/story-black-2.png).
+const Color _card = Color(0xFF0D0E12);
+const Color _titleInk = Colors.white;
+const Color _textInk = Color(0xC7FFFFFF);
+const Color _buttonFill = Colors.white;
+const Color _buttonInk = Color(0xFF111111);
+const Color _edge = Color(0x38FFFFFF);
+const Color _behind = Color(0x9E14161A);
 
-  final Color card;
-
-  /// The photos melt into the card themselves; else the app draws the fade.
-  final bool melted;
-
-  /// The lines of the text are about equally long.
-  final bool balanced;
-  final Color title;
-  final Color text;
-  final Color button;
-  final Color buttonText;
-  final Color edge;
-  final Color shadow;
-  final double shadowBlur;
-  final double shadowDown;
-
-  static const dark = PayInCarLook(
-    card: Color(0xFF0D0E12),
-    melted: false,
-    balanced: false,
-    title: Colors.white,
-    text: Color(0xC7FFFFFF),
-    button: Colors.white,
-    buttonText: Color(0xFF111111),
-    edge: Color(0x38FFFFFF),
-    shadow: Color(0x80000000),
-    shadowBlur: 50,
-    shadowDown: 22,
-  );
-
-  static const white = PayInCarLook(
-    card: Colors.white,
-    melted: true,
-    balanced: true,
-    title: Color(0xFF111111),
-    text: Color(0xFF5B5F66),
-    button: Color(0xFF111111),
-    buttonText: Colors.white,
-    edge: Color(0x00FFFFFF),
-    shadow: Color(0x38000000),
-    shadowBlur: 40,
-    shadowDown: 12,
-  );
-}
-
-/// How a ride is paid in the car (owner 2026-12-23, decisions 248 to 253;
+/// What the rider must know while the search runs: how a ride is paid in the
+/// car, and to check the number plate (owner 2026-12-23, decisions 248 to 253;
 /// his own picture owner-pay-in-car-popup-2026-12-23.png and pay-story/, all
 /// sizes from there, in points for a screen of 402): a floating card
 /// over the searching screen.
 ///
 /// A very short story: bars at the top fill up, the [slides] follow each
-/// other, and after the last one it goes by itself. "Continue" takes all of
+/// other, and after the last one it goes by itself. "I understand" takes all of
 /// it away at once; a tap on the right half goes on, on the left half back,
 /// a finger held down stops the clock; a swipe or a tap outside closes it.
 ///
 /// It holds nothing up: the search runs under it. [open] true shows it; the
 /// screen sets it to false when something else must be seen.
 class PayInCarNote extends StatefulWidget {
-  const PayInCarNote({super.key, required this.open, this.slides = story});
+  const PayInCarNote({super.key, required this.open, required this.slides});
 
   final ValueNotifier<bool> open;
   final List<PayInCarSlide> slides;
 
-  /// The story. Another picture is one more entry here.
-  static const List<PayInCarSlide> story = [
-    PayInCarSlide(
-      photo: AssetImage('assets/images/pay_in_car_photo.webp'),
-      onWhite: AssetImage('assets/images/pay_in_car_photo_white.webp'),
-      at: Alignment.topCenter,
-      title: _payTitle,
-      text: _payText,
-    ),
-    PayInCarSlide(
-      photo: AssetImage('assets/images/searching/card_safety.jpg'),
-      onWhite: AssetImage('assets/images/pay_in_car_plate_white.webp'),
-      at: Alignment(-.46, 0),
-      title: _plateTitle,
-      text: _plateText,
-    ),
-  ];
+  static const _pay = PayInCarSlide(
+    photo: AssetImage('assets/images/pay_in_car_photo.webp'),
+    at: Alignment.topCenter,
+    title: _payTitle,
+    text: _payText,
+  );
+  static const _plate = PayInCarSlide(
+    photo: AssetImage('assets/images/searching/card_safety.jpg'),
+    at: Alignment(-.46, 0),
+    title: _plateTitle,
+    text: _plateText,
+  );
+
+  /// THE RULE, in this one place: every ride just booked for now shows the
+  /// story; paid in the car both pictures, with any other way to pay only
+  /// the number plate (owner 2026-12-23).
+  static List<PayInCarSlide> storyFor(String? method, {int walletMinor = 0}) =>
+      paidInCar(method, walletMinor: walletMinor)
+      ? const [_pay, _plate]
+      : const [_plate];
 
   static String _payTitle(AppLocalizations l10n) => l10n.payInCarInfoTitle;
   static String _payText(AppLocalizations l10n) => l10n.payInCarNoteBody;
@@ -133,16 +82,11 @@ class PayInCarNote extends StatefulWidget {
   static const Duration slideTime = Duration(seconds: 3);
 
   /// Reads the pictures beforehand, so the card never comes without them.
-  static void prepare(BuildContext context) {
-    for (final slide in story) {
-      precacheImage(photoOf(slide), context, onError: (_, _) {});
+  static void prepare(BuildContext context, List<PayInCarSlide> slides) {
+    for (final slide in slides) {
+      precacheImage(slide.photo, context, onError: (_, _) {});
     }
   }
-
-  static ImageProvider photoOf(PayInCarSlide slide) =>
-      look.melted ? slide.onWhite : slide.photo;
-
-  static const PayInCarLook look = PayInCarLook.dark;
 
   @override
   State<PayInCarNote> createState() => _PayInCarNoteState();
@@ -338,7 +282,7 @@ class _PayInCarNoteState extends State<PayInCarNote>
                     onVerticalDragEnd: (_) => _close(),
                     child: FadeTransition(
                       opacity: _shown,
-                      child: const ColoredBox(color: Color(0x8C14161A)),
+                      child: const ColoredBox(color: _behind),
                     ),
                   ),
                 ),
@@ -352,55 +296,47 @@ class _PayInCarNoteState extends State<PayInCarNote>
   }
 
   Widget _place(BuildContext context) {
-    final media = MediaQuery.of(context);
-    // The card stands in the middle of the screen, as in the picture.
-    final room = math.max(media.padding.top, media.padding.bottom) + 12;
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 24.5, vertical: room),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 400),
-          child: FadeTransition(
-            opacity: _shown,
-            child: AnimatedBuilder(
-              animation: _shown,
-              builder: (context, child) => Transform.translate(
-                offset: Offset(0, 60 * (1 - _shown.value)),
-                child: Transform.scale(
-                  scale: .96 + .04 * _shown.value,
-                  child: child,
-                ),
-              ),
-              child: TweenAnimationBuilder<double>(
-                tween: Tween<double>(end: _still ? 0 : _drag),
-                duration: _dragging
-                    ? Duration.zero
-                    : const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
-                builder: (context, y, child) =>
-                    Transform.translate(offset: Offset(0, y), child: child),
-                child: LayoutBuilder(
-                  builder: (context, box) => Listener(
-                    onPointerDown: _onPointerDown,
-                    onPointerUp: _onPointerUp,
-                    onPointerCancel: _onPointerUp,
-                    child: GestureDetector(
-                      excludeFromSemantics: true,
-                      onTapUp: (d) => _onTapUp(d, box.maxWidth),
-                      onVerticalDragStart: (_) {
-                        _dragging = true;
-                        _run();
-                      },
-                      onVerticalDragUpdate: (d) =>
-                          setState(() => _drag += d.primaryDelta ?? 0),
-                      onVerticalDragEnd: _onDragEnd,
-                      onVerticalDragCancel: () {
-                        _dragging = false;
-                        _run();
-                      },
-                      child: _card(context, box),
-                    ),
-                  ),
+    return CustomSingleChildLayout(
+      delegate: _NotePlace(MediaQuery.paddingOf(context)),
+      child: FadeTransition(
+        opacity: _shown,
+        child: AnimatedBuilder(
+          animation: _shown,
+          builder: (context, child) => Transform.translate(
+            offset: Offset(0, 60 * (1 - _shown.value)),
+            child: Transform.scale(
+              scale: .96 + .04 * _shown.value,
+              child: child,
+            ),
+          ),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(end: _still ? 0 : _drag),
+            duration: _dragging
+                ? Duration.zero
+                : const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            builder: (context, y, child) =>
+                Transform.translate(offset: Offset(0, y), child: child),
+            child: LayoutBuilder(
+              builder: (context, box) => Listener(
+                onPointerDown: _onPointerDown,
+                onPointerUp: _onPointerUp,
+                onPointerCancel: _onPointerUp,
+                child: GestureDetector(
+                  excludeFromSemantics: true,
+                  onTapUp: (d) => _onTapUp(d, box.maxWidth),
+                  onVerticalDragStart: (_) {
+                    _dragging = true;
+                    _run();
+                  },
+                  onVerticalDragUpdate: (d) =>
+                      setState(() => _drag += d.primaryDelta ?? 0),
+                  onVerticalDragEnd: _onDragEnd,
+                  onVerticalDragCancel: () {
+                    _dragging = false;
+                    _run();
+                  },
+                  child: _cardView(context, box),
                 ),
               ),
             ),
@@ -412,8 +348,8 @@ class _PayInCarNoteState extends State<PayInCarNote>
 
   static const BorderRadius _round = BorderRadius.all(Radius.circular(32));
 
-  Widget _card(BuildContext context, BoxConstraints box) {
-    // The photo is 353 x 430 in the picture. On a small screen, and with
+  Widget _cardView(BuildContext context, BoxConstraints box) {
+    // The photo is 353 x 430 in the picture, the card 640. On a small screen, and with
     // large text, it gives way before the words have to scroll.
     final whole = box.maxWidth * 430 / 353;
     final room = box.maxHeight - _wordsHeight(context, box.maxWidth);
@@ -426,13 +362,13 @@ class _PayInCarNoteState extends State<PayInCarNote>
       child: DecoratedBox(
         key: const ValueKey('pay-in-car-note'),
         decoration: BoxDecoration(
-          color: PayInCarNote.look.card,
+          color: _card,
           borderRadius: _round,
           boxShadow: [
             BoxShadow(
-              color: PayInCarNote.look.shadow,
-              blurRadius: PayInCarNote.look.shadowBlur,
-              offset: Offset(0, PayInCarNote.look.shadowDown),
+              color: const Color(0x80000000),
+              blurRadius: 50,
+              offset: const Offset(0, 22),
             ),
           ],
         ),
@@ -440,7 +376,7 @@ class _PayInCarNoteState extends State<PayInCarNote>
           position: DecorationPosition.foreground,
           decoration: BoxDecoration(
             borderRadius: _round,
-            border: Border.all(color: PayInCarNote.look.edge),
+            border: Border.all(color: _edge),
           ),
           child: ClipRRect(
             borderRadius: _round,
@@ -542,18 +478,13 @@ class _PayInCarNoteState extends State<PayInCarNote>
       child: DecoratedBox(
         position: DecorationPosition.foreground,
         // It goes softly into the card.
-        decoration: BoxDecoration(
-          gradient: PayInCarNote.look.melted
-              ? null
-              : LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: const [.58, 1],
-                  colors: [
-                    PayInCarNote.look.card.withValues(alpha: 0),
-                    PayInCarNote.look.card,
-                  ],
-                ),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: [.58, 1],
+            colors: [Color(0x000D0E12), _card],
+          ),
         ),
         child: DecoratedBox(
           position: DecorationPosition.foreground,
@@ -567,12 +498,9 @@ class _PayInCarNoteState extends State<PayInCarNote>
             ),
           ),
           child: Image(
-            image: PayInCarNote.photoOf(slide),
+            image: slide.photo,
             fit: BoxFit.cover,
-            // The melted edge at the bottom is never cut off.
-            alignment: PayInCarNote.look.melted
-                ? Alignment.bottomCenter
-                : slide.at,
+            alignment: slide.at,
             filterQuality: FilterQuality.medium,
             gaplessPlayback: true,
             errorBuilder: (_, _, _) => const SizedBox.shrink(),
@@ -585,20 +513,20 @@ class _PayInCarNoteState extends State<PayInCarNote>
   static final TextStyle _titleStyle = moveraFont(
     fontSize: 29,
     fontWeight: FontWeight.w700,
-    color: PayInCarNote.look.title,
+    color: _titleInk,
     height: 35 / 29,
     letterSpacing: -.6,
   );
   static final TextStyle _textStyle = moveraFont(
     fontSize: 16.5,
-    color: PayInCarNote.look.text,
+    color: _textInk,
     height: 24 / 16.5,
     letterSpacing: 0,
   );
   static final TextStyle _buttonStyle = moveraFont(
     fontSize: 16.5,
     fontWeight: FontWeight.w600,
-    color: PayInCarNote.look.buttonText,
+    color: _buttonInk,
   );
 
   /// Large text: a long word needs the card's width.
@@ -662,7 +590,7 @@ class _PayInCarNoteState extends State<PayInCarNote>
       words = math.max(words, 7 + title + 13 + text + 13);
     }
     final button = tall(
-      context.l10n.continueLabel,
+      context.l10n.payInCarNoteOk,
       _buttonStyle,
       43,
       scaler.clamp(maxScaleFactor: 2),
@@ -688,9 +616,11 @@ class _PayInCarNoteState extends State<PayInCarNote>
           child: LayoutBuilder(
             builder: (context, box) => Center(
               child: SizedBox(
-                width: PayInCarNote.look.balanced
-                    ? _balanced(context, slide.text(context.l10n), box.maxWidth)
-                    : box.maxWidth,
+                width: _balanced(
+                  context,
+                  slide.text(context.l10n),
+                  box.maxWidth,
+                ),
                 child: Text(
                   slide.text(context.l10n),
                   textAlign: TextAlign.center,
@@ -715,14 +645,14 @@ class _PayInCarNoteState extends State<PayInCarNote>
           key: const ValueKey('pay-in-car-note-continue'),
           onPressed: _close,
           style: FilledButton.styleFrom(
-            backgroundColor: PayInCarNote.look.button,
-            foregroundColor: PayInCarNote.look.buttonText,
+            backgroundColor: _buttonFill,
+            foregroundColor: _buttonInk,
             shape: const StadiumBorder(),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
           ),
           child: Text(
-            context.l10n.continueLabel,
+            context.l10n.payInCarNoteOk,
             textAlign: TextAlign.center,
             style: _buttonStyle,
           ),
@@ -730,4 +660,36 @@ class _PayInCarNoteState extends State<PayInCarNote>
       ),
     ),
   );
+}
+
+/// Where the card stands: 24.5 from the sides, under Close and Safety Kit
+/// (134 of 874 in the picture) and in the middle of a taller screen. On a
+/// small phone it takes the room it needs and stands higher.
+class _NotePlace extends SingleChildLayoutDelegate {
+  const _NotePlace(this.padding);
+
+  final EdgeInsets padding;
+
+  /// The row with Close and Safety Kit: 8 + 48, and 16 free.
+  static const double _underButtons = 72;
+  static const double _room = 12;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints box) => BoxConstraints(
+    maxWidth: math.min(400, box.maxWidth - 49),
+    maxHeight: box.maxHeight - padding.vertical - 2 * _room,
+  );
+
+  @override
+  Offset getPositionForChild(Size size, Size child) {
+    final wished = math.max(
+      padding.top + _underButtons,
+      (size.height - child.height) / 2,
+    );
+    final lowest = size.height - padding.bottom - _room - child.height;
+    return Offset((size.width - child.width) / 2, math.min(wished, lowest));
+  }
+
+  @override
+  bool shouldRelayout(_NotePlace old) => old.padding != padding;
 }
