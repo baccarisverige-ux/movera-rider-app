@@ -2290,6 +2290,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'walletEntryFee': l.walletEntryFee,
   'walletEntryDebtPaid': l.walletEntryDebtPaid,
   'walletEntryOther': l.walletEntryOther,
+  'walletDebtLeftRemains': l.walletDebtLeftRemains,
   'walletTabTitle': l.walletTabTitle,
   'walletTabSubtitle': l.walletTabSubtitle,
   'walletGiftHint': l.walletGiftHint,
@@ -7251,6 +7252,8 @@ class _Exhaustive implements AppLocalizations {
   String get walletEntryDebtPaid => '';
   @override
   String get walletEntryOther => '';
+  @override
+  String get walletDebtLeftRemains => '';
   @override
   String get walletTabTitle => '';
   @override

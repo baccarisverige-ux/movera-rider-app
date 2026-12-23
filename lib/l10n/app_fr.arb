@@ -2284,6 +2284,7 @@
   "walletEntryFee": "Frais impayés",
   "walletEntryDebtPaid": "Frais impayés réglés",
   "walletEntryOther": "Mouvement du portefeuille",
+  "walletDebtLeftRemains": "Des frais impayés restent dus",
   "walletTabTitle": "Votre portefeuille",
   "walletTabSubtitle": "Crédit et bons pour vos courses Movera.",
   "walletGiftHint": "Les cartes cadeaux et remboursements sont ajoutés ici.",

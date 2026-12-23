@@ -6099,6 +6099,10 @@
   "@walletEntryOther": {
     "description": "BQ-V41: a WalletEntry kind this app version does not know yet."
   },
+  "walletDebtLeftRemains": "Unpaid fees remain",
+  "@walletDebtLeftRemains": {
+    "description": "Q81 (contract 0.18.263 debtModel.debtLeft; L's words, leading 2026-12-23): RED DRAFT, the owner names it: under a debt_paid / card_debt_paid wallet row whose own debtLeft is above 0 (unpaid fees are still open after it)."
+  },
   "walletTabTitle": "Your wallet",
   "@walletTabTitle": {
     "description": "Wave 2 (e) Wallet tab heading (picture e-wallet)"
