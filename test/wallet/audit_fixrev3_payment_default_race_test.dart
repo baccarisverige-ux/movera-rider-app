@@ -169,7 +169,13 @@ void main() {
     final store = _SlowDefaultStore('cash');
     await tester.pumpWidget(paymentsTab(store));
     await tester.pumpAndSettle();
-    expect(defaultOn('cash'), findsOneWidget, reason: 'nothing loaded yet');
+    // Job C9 (owner 2026-12-22): while the default is not known, no
+    // mark at all (before: a stand-in mark on Pay in car).
+    expect(
+      find.byKey(const ValueKey('payment-row-selected')),
+      findsNothing,
+      reason: 'nothing loaded yet',
+    );
 
     await tester.tap(tile('apple'));
     await tester.pumpAndSettle();
@@ -211,7 +217,13 @@ void main() {
       );
       await tester.pumpWidget(paymentsTab(legacy, server: server));
       await tester.pumpAndSettle();
-      expect(defaultOn('cash'), findsOneWidget, reason: 'nothing loaded yet');
+      // Job C9 (owner 2026-12-22): while the default is not known, no
+      // mark at all (before: a stand-in mark on Pay in car).
+      expect(
+        find.byKey(const ValueKey('payment-row-selected')),
+        findsNothing,
+        reason: 'nothing loaded yet',
+      );
 
       await tester.tap(tile('apple'));
       await tester.pumpAndSettle();

@@ -5,6 +5,7 @@ import 'package:movera_rider/features/payments/domain/payment_default.dart';
 import 'package:movera_rider/features/payments/presentation/brand_marks/brand_mark.dart';
 import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/movera_balance_section.dart';
+import 'package:movera_rider/features/payments/presentation/payment_screen/payment_quiet_blocks.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/paying_as_card.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -108,6 +109,8 @@ class PaymentMethodsBody extends StatelessWidget {
               ],
               MoveraBalanceSection(
                 balance: c.balance,
+                // Job C9: an amount not known yet is a quiet block.
+                amountUnknown: !c.balanceKnown && c.balanceUnknownQuiet,
                 walletFirst: walletFirst,
                 onWalletFirstChanged: onWalletFirstChanged,
                 refunds: refunds,
@@ -134,6 +137,13 @@ class PaymentMethodsBody extends StatelessWidget {
                 ),
               const SizedBox(height: 4),
               for (final row in c.rows) _row(context, row),
+              // Job C9: methods not known yet keep their room, quiet.
+              if (c.rows.isEmpty && !c.loaded && c.balanceUnknownQuiet)
+                for (var i = 0; i < 3; i++)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 16),
+                    child: PaymentQuietBlock(height: 48),
+                  ),
               if (c.saveFailed)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
