@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/config/api_rider_config_repository.dart';
 import 'package:movera_rider/core/realtime/api_ride_realtime.dart';
 
 /// Streams like the browser's: one read is always waiting, and the line's
@@ -30,7 +31,8 @@ class _Browser extends http.BaseClient {
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    if (request.url.path.endsWith('/events')) {
+    final path = request.url.path;
+    if (path.endsWith('/events') || path.endsWith('/stream')) {
       await holdStream?.future;
       return http.StreamedResponse(_body(), 200);
     }
@@ -133,4 +135,89 @@ void main() {
       isEmpty,
     );
   });
+
+  // The settings stream (GET /rider/config/stream), as the driver's.
+  group('the settings stream', () {
+    ApiRiderConfigRepository config(_Browser browser) =>
+        ApiRiderConfigRepository(
+          api: ApiClient(client: browser, env: _env),
+          cache: _NoCache(),
+          retryAfter: const Duration(hours: 1),
+          retryMax: const Duration(hours: 1),
+        );
+
+    test('closed when the app goes (dispose)', () async {
+      expect(
+        await _uncaught((browser) async {
+          final repo = config(browser);
+          unawaited(repo.watch('se-sto'));
+          await _turns();
+          expect(browser.reads, hasLength(1));
+          repo.dispose();
+          browser.lineGoes();
+        }),
+        isEmpty,
+      );
+    });
+
+    test('closed when the zone changes', () async {
+      expect(
+        await _uncaught((browser) async {
+          final repo = config(browser);
+          unawaited(repo.watch('se-sto'));
+          await _turns();
+          expect(browser.reads, hasLength(1));
+          final moved = repo.watch('fr-par');
+          browser.lineGoes();
+          await moved;
+          await _turns();
+          repo.dispose();
+          browser.lineGoes();
+        }),
+        isEmpty,
+      );
+    });
+
+    test('closed and opened again when the app comes back', () async {
+      expect(
+        await _uncaught((browser) async {
+          final repo = config(browser);
+          unawaited(repo.watch('se-sto'));
+          await _turns();
+          expect(browser.reads, hasLength(1));
+          unawaited(repo.resumeWatch());
+          await _turns();
+          browser.lineGoes();
+          await _turns();
+          repo.dispose();
+          browser.lineGoes();
+        }),
+        isEmpty,
+      );
+    });
+
+    test('a stream that opens after the app went is closed quietly', () async {
+      expect(
+        await _uncaught((browser) async {
+          browser.holdStream = Completer<void>();
+          final repo = config(browser);
+          unawaited(repo.watch('se-sto'));
+          await _turns();
+          repo.dispose();
+          browser.holdStream!.complete();
+          await _turns();
+          browser.lineGoes();
+        }),
+        isEmpty,
+      );
+    });
+  });
+}
+
+class _NoCache implements RiderConfigCache {
+  @override
+  Future<Map<String, Object?>?> read(String zoneId) async => null;
+
+  @override
+  Future<void> write(String zoneId, Map<String, Object?> document) async {}
 }
