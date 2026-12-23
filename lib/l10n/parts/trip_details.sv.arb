@@ -15,5 +15,6 @@
   "tripInvoiceDownload": "Ladda ner faktura",
   "tripInvoiceNone": "Den här resan har ingen faktura.",
   "tripInvoiceNotYet": "Fakturan kan inte göras ännu. Försök igen senare.",
+  "tripInvoiceReceiptNotReady": "Ditt kvitto är inte klart än. Försök igen om några minuter.",
   "tripInvoiceFailed": "Fakturan kunde inte hämtas. Försök igen."
 }

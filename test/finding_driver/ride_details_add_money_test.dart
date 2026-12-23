@@ -337,16 +337,26 @@ void main() {
       expect(match.searchStep?.kind, 'alert_admin', reason: 'setup');
       expect(step, findsNothing);
       expect(find.text("The admin's words"), findsNothing);
-      for (final kind in ['keep_waiting', 'busy']) {
-        news(kind);
-        await wait(tester, 15);
-        expect(match.searchStep?.kind, kind, reason: 'setup');
-        expect(step, findsOneWidget, reason: kind);
-        expect(
-          tester.getTopLeft(step).dy,
-          greaterThan(tester.getBottomLeft(box).dy),
-        );
-      }
+      // Decision 96: keep_waiting is the late heading (the admin's words
+      // under "Still looking", no card); other news stays a card under
+      // the box.
+      news('keep_waiting');
+      await wait(tester, 15);
+      expect(match.searchStep?.kind, 'keep_waiting', reason: 'setup');
+      expect(step, findsNothing);
+      expect(find.text("The admin's words"), findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.text("The admin's words")).dy,
+        lessThan(tester.getTopLeft(box).dy),
+      );
+      news('busy');
+      await wait(tester, 15);
+      expect(match.searchStep?.kind, 'busy', reason: 'setup');
+      expect(step, findsOneWidget, reason: 'busy');
+      expect(
+        tester.getTopLeft(step).dy,
+        greaterThan(tester.getBottomLeft(box).dy),
+      );
     });
   });
 

@@ -1236,6 +1236,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'resPlanReturnBody': l.resPlanReturnBody,
   'resThingsToKnow': l.resThingsToKnow,
   'resPausedCancel': l.resPausedCancel,
+  'resBlockedCancel': l.resBlockedCancel,
   'resViewTerms': l.resViewTerms,
   'resYourDriverName': l.resYourDriverName('<name>'),
   'resPlateLabel': l.resPlateLabel('<plate>'),
@@ -1569,6 +1570,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'payRowTapToChange': l.payRowTapToChange,
   'payRowMoveraCredit': l.payRowMoveraCredit,
   'payRowCreditFirst': l.payRowCreditFirst('<amount>', '<method>'),
+  'rtNoConnection': l.rtNoConnection,
   'rcYes': l.rcYes,
   'rcNo': l.rcNo,
   'rcNotSure': l.rcNotSure,
@@ -1975,6 +1977,9 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'searchStepNoDriverFound': l.searchStepNoDriverFound,
   'dropoffTooClose': l.dropoffTooClose,
   'chooseOnMapBar': l.chooseOnMapBar,
+  'lateSearchHeading': l.lateSearchHeading,
+  'lateSearchKeep': l.lateSearchKeep,
+  'lateSearchShort': l.lateSearchShort,
   'scSearchingTitle': l.scSearchingTitle,
   'scSearchingSub': l.scSearchingSub,
   'scSearchingEdit': l.scSearchingEdit,
@@ -2038,6 +2043,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'dmReplyOneTap': l.dmReplyOneTap,
   'arrivedTitle': l.arrivedTitle,
   'arrivedSubtitle': l.arrivedSubtitle('<name>'),
+  'payCardInApp': l.payCardInApp,
   'swTripStatusDraft': l.swTripStatusDraft,
   'swTripStatusQuoted': l.swTripStatusQuoted,
   'swTripStatusRequested': l.swTripStatusRequested,
@@ -2208,6 +2214,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'tripInvoiceDownload': l.tripInvoiceDownload,
   'tripInvoiceNone': l.tripInvoiceNone,
   'tripInvoiceNotYet': l.tripInvoiceNotYet,
+  'tripInvoiceReceiptNotReady': l.tripInvoiceReceiptNotReady,
   'tripInvoiceFailed': l.tripInvoiceFailed,
   'walletHistoryTitle': l.walletHistoryTitle,
   'walletHistoryEmpty': l.walletHistoryEmpty,
@@ -5060,6 +5067,8 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get resPausedCancel => '';
   @override
+  String get resBlockedCancel => '';
+  @override
   String get resViewTerms => '';
   @override
   String resYourDriverName(String name) => '';
@@ -5725,6 +5734,8 @@ class _Exhaustive implements AppLocalizations {
   String get payRowMoveraCredit => '';
   @override
   String payRowCreditFirst(String amount, String method) => '';
+  @override
+  String get rtNoConnection => '';
   @override
   String get rcYes => '';
   @override
@@ -6538,6 +6549,12 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get chooseOnMapBar => '';
   @override
+  String get lateSearchHeading => '';
+  @override
+  String get lateSearchKeep => '';
+  @override
+  String get lateSearchShort => '';
+  @override
   String get scSearchingTitle => '';
   @override
   String get scSearchingSub => '';
@@ -6663,6 +6680,8 @@ class _Exhaustive implements AppLocalizations {
   String get arrivedTitle => '';
   @override
   String arrivedSubtitle(String name) => '';
+  @override
+  String get payCardInApp => '';
   @override
   String get swTripStatusDraft => '';
   @override
@@ -7003,6 +7022,8 @@ class _Exhaustive implements AppLocalizations {
   String get tripInvoiceNone => '';
   @override
   String get tripInvoiceNotYet => '';
+  @override
+  String get tripInvoiceReceiptNotReady => '';
   @override
   String get tripInvoiceFailed => '';
   @override

@@ -351,32 +351,29 @@ void main() {
     }
 
     testWidgets('ARCH-3: "Still looking" offers Keep searching and Cancel '
-        'request while the server keeps searching', (tester) async {
+        'while the server keeps searching (decision 96: plain words beside '
+        'the heading, no card)', (tester) async {
       setUpBackend();
       final rideId = seedRide('to-still-looking');
       await openFinding(
         tester,
         searchStartedAt: DateTime.now().subtract(const Duration(minutes: 4)),
       );
-      await pumpUntil(
-        tester,
-        () => find.text('Keep searching').evaluate().isNotEmpty,
-      );
+      final keep = find.byKey(const ValueKey('late-search-keep'));
+      final cancel = find.byKey(const ValueKey('late-search-cancel'));
+      await pumpUntil(tester, () => keep.evaluate().isNotEmpty);
 
-      expect(find.text('Still looking for a driver'), findsWidgets);
-      expect(find.text('Keep searching'), findsOneWidget);
+      expect(find.text('Still looking'), findsOneWidget);
+      expect(find.byKey(const ValueKey('finding-still-looking')), findsNothing);
+      expect(keep, findsOneWidget);
       expect(find.byType(FindingDrivers), findsOneWidget);
       expect(backend.rideGets, greaterThanOrEqualTo(1));
       expect(backend.cancelPosts, 0);
       expect(AppScope.instance.ride.status.isTerminal, isFalse);
       expect(server.rides[rideId]!['status'], 'findingDriver');
 
-      // Cancel request goes through the normal (server-first) cancel sheet.
-      await tester.ensureVisible(
-        find.widgetWithText(OutlinedButton, 'Cancel request'),
-      );
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel request'));
+      // Cancel goes through the normal (server-first) cancel sheet.
+      await tester.tap(cancel);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Cancel ride?'), findsOneWidget);
@@ -386,9 +383,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Cancel ride?'), findsNothing);
 
-      await tester.tap(find.text('Keep searching'));
+      await tester.tap(keep);
       await tester.pump();
-      expect(find.text('Keep searching'), findsNothing);
+      expect(keep, findsNothing);
       expect(find.byType(FindingDrivers), findsOneWidget);
       expect(backend.cancelPosts, 0);
     });

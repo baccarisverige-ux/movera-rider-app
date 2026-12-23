@@ -414,6 +414,10 @@ extension _SelectRideTiles on _SelectRideState {
         if (e.ride != null) e,
     ];
     final shown = _rideSortShown(rides);
+    // Large text (job C7, session A 18:45): from text 1.6 a chip grows with
+    // its word (36 pt is its smallest height), never "…" or cut. Below 1.6
+    // the chips are exactly as before.
+    final large = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
     Widget chip(_RideSort value, String label, String? icon) {
       final selected = shown == value;
       return Semantics(
@@ -428,8 +432,11 @@ extension _SelectRideTiles on _SelectRideState {
             setState(() => _r5.sort = value);
           },
           child: Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            height: large ? null : 36,
+            constraints: large ? const BoxConstraints(minHeight: 36) : null,
+            padding: large
+                ? const EdgeInsets.symmetric(horizontal: 14, vertical: 4)
+                : const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
               color: selected ? Colors.white : _v38ScheduleFill,
               borderRadius: BorderRadius.circular(10),

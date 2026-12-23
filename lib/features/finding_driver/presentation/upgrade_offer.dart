@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:movera_rider/app/theme/app_font.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
@@ -550,6 +551,7 @@ Future<bool> showUpgradeConfirmSheet(
   required String toName,
   required Money currentFare,
   String? paymentName,
+  ValueListenable<String?>? paymentNames,
 }) async {
   final ok = await MoveraSheet.show<bool>(
     context: context,
@@ -559,6 +561,7 @@ Future<bool> showUpgradeConfirmSheet(
       toName: toName,
       currentFare: currentFare,
       paymentName: paymentName,
+      paymentNames: paymentNames,
     ),
   );
   return ok == true;
@@ -572,6 +575,7 @@ class UpgradeConfirmSheet extends StatelessWidget {
     required this.toName,
     required this.currentFare,
     this.paymentName,
+    this.paymentNames,
   });
 
   final UpgradeQuote quote;
@@ -582,8 +586,21 @@ class UpgradeConfirmSheet extends StatelessWidget {
   /// Plan job 2: the ride's payment method; null = Pay in the car.
   final String? paymentName;
 
+  /// Row L-CATEGORY-SHEET-OLD-METHOD: the method's name as it changes
+  /// while the sheet is open (another phone); wins over [paymentName].
+  final ValueListenable<String?>? paymentNames;
+
   @override
   Widget build(BuildContext context) {
+    final names = paymentNames;
+    if (names == null) return _build(context, paymentName);
+    return ValueListenableBuilder<String?>(
+      valueListenable: names,
+      builder: (context, name, _) => _build(context, name),
+    );
+  }
+
+  Widget _build(BuildContext context, String? paymentName) {
     final l10n = context.l10n;
     final inset = MediaQuery.paddingOf(context).bottom;
     Widget row(

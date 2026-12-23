@@ -6,9 +6,26 @@ abstract class TokenStore {
   Future<void> clear();
 }
 
-class MemoryTokenStore implements TokenStore {
+/// G12 (K on G10): how many sign-outs ([TokenStore.clear]) this store has
+/// seen in this app run. A token refresh reads it before it sends and saves
+/// its answer only if no sign-out came in between: a refresh that began
+/// before a sign-out never signs the rider in again.
+abstract interface class SignOutCount {
+  int get signOuts;
+}
+
+/// [store]'s sign-out count, or null when it keeps none.
+int? signOutsOf(TokenStore? store) => switch (store) {
+  SignOutCount(:final signOuts) => signOuts,
+  _ => null,
+};
+
+class MemoryTokenStore implements TokenStore, SignOutCount {
   String? _access;
   String? _refresh;
+
+  @override
+  int signOuts = 0;
 
   @override
   Future<void> save({required String access, required String refresh}) async {
@@ -24,7 +41,23 @@ class MemoryTokenStore implements TokenStore {
 
   @override
   Future<void> clear() async {
+    signOuts++;
     _access = null;
     _refresh = null;
   }
+}
+
+/// RIDER-KEYCHAIN (2026-12-12): a store that can tell "no session" from "the
+/// session cannot be read right now" (the iOS Keychain before the first
+/// unlock after a restart). An unreadable store is never a sign-out: no
+/// tokens are cleared, no Sign in is shown for it, nothing is dropped.
+abstract interface class TokenReadability {
+  /// True after a read that could not reach the store, until one that can.
+  bool get unreadable;
+}
+
+/// Whether [tokens] last failed to read (see [TokenReadability]).
+bool tokensUnreadable(TokenStore? tokens) {
+  final store = tokens;
+  return store is TokenReadability && (store as TokenReadability).unreadable;
 }

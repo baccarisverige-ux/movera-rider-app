@@ -51,10 +51,11 @@ class World:
         self.artifacts = [{'id': 5, 'name': mp.ARTIFACT, 'expired': False}]
         self.artifact = zipped(f'{TESTED} {TREE}\n')
         self.broken = None  # a path whose call fails
+        self.checked_out = None  # the commit git has checked out, when it is not the run's commit
 
     def git(self, *args):
         if args == ('rev-list', '--parents', '-n', '1', 'HEAD'):
-            return ' '.join([self.sha, *self.parents])
+            return ' '.join([self.checked_out or self.sha, *self.parents])
         if args[0] == 'rev-parse':
             return self.trees[args[1].replace('^{tree}', '').replace('HEAD', self.sha)]
         raise AssertionError(args)
@@ -249,6 +250,31 @@ class Proof(unittest.TestCase):
     def test_a_git_error(self):
         w = World()
         w.trees.pop(HEAD)
+        self.none(w)
+
+    # E7: the three conditions that had no test of their own
+    def test_a_run_of_another_repository(self):
+        w = World()
+        w.run['repository'] = {'full_name': 'stranger/app'}
+        self.none(w)
+
+    def test_a_run_with_100_jobs_or_more(self):
+        for count in (100, 101, 250):
+            with self.subTest(count=count):
+                w = World()
+                w.jobs = w.jobs + [{'name': f'job {i}', 'status': 'completed', 'conclusion': 'success'}
+                                   for i in range(count - len(w.jobs))]
+                self.none(w)
+
+    def test_99_jobs_are_still_seen_whole(self):
+        w = World()
+        w.jobs = w.jobs + [{'name': f'job {i}', 'status': 'completed', 'conclusion': 'success'}
+                           for i in range(99 - len(w.jobs))]
+        self.assertEqual(w.proof()[0], '77')
+
+    def test_head_is_not_the_commit_of_the_run(self):
+        w = World()
+        w.checked_out = 'e' * 40
         self.none(w)
 
     def test_an_older_good_run_is_found_after_a_newer_red_one(self):

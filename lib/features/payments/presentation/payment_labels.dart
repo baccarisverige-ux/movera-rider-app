@@ -34,7 +34,10 @@ String paymentLabelFor(String stored) {
   if (app != null) return app;
   return switch (value) {
     'Cash' || 'cash' => L10n.current.payCash,
-    'Card' || 'cards' => L10n.current.payCard,
+    'Card' || 'card' || 'cards' => L10n.current.payCard,
+    // The server's words and the app's own brand for the same method.
+    'apple' || 'apple_pay' => 'Apple Pay',
+    'google' || 'google_pay' => 'Google Pay',
     'Movera Wallet' || 'wallet' => L10n.current.moveraWallet,
     _ => stored,
   };

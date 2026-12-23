@@ -252,23 +252,44 @@ void main() {
     // supportTicketLimit, supportMessageLimit,
     // supportStatusSolved, - supportCommentSend;
     // supportCommentHint as in the approved picture.
+    // 2026-12-22 (job 16): fdAdjustPill = "Adjust location" (searching_screen).
+    // 2026-12-22 (owner: the same selected payment method): + payCardInApp
+    // (searching_sheet area): en 3119 -> 3121, fr and sv 2221 -> 2222.
+    // Row L-SUPPORT-RIDER-SMALL (session G, G4): + resBlockedCancel
+    // (reservations area), supportTicketClosedNote new words: en 3121 ->
+    // 3123, fr and sv 2222 -> 2223.
+    // Rider train 7 (E8, D17): fr resPausedCancel keeps main's "programmée"
+    // next to resBlockedCancel, with G11's new words; fr hash recomputed.
     // 2026-12-22 (job 13, B8): + cardRefundRowTitle, cardRefundRowDays,
     // cardRefundRowRest (payments). Merged onto the support head (C8):
     // en 3119 -> 3125, fr and sv 2221 -> 2224, hashes recomputed.
     // Decision 98 (owner 2026-12-22): fr whereTo is "Où allez-vous ?", one
     // line on a small phone; fr hash recomputed, counts unchanged.
+    // Rider train 8 (D, 2026-12-22): train 7 and main 79424e46 (#897) both
+    // add words: en 3125 + 6 = 3131, fr and sv 2224 + 3 = 2227; hashes
+    // recomputed on the merged files.
+    // Decision 96 (late-search words): + lateSearchHeading, lateSearchKeep
+    // (search): en 3125 -> 3129, fr and sv 2224 -> 2226; merged with
+    // decision 98, fr hash recomputed. ANSWERS-G 21:12: + lateSearchShort:
+    // en 3129 -> 3131, fr and sv 2226 -> 2227. ANSWERS-G 21:26: sv
+    // lateSearchKeep "Fortsätt" (as fr "Continuer"); sv hash recomputed.
+    // Rider train 8: + decision 96 (9992a6f2) on train 7 and #897: en 3131
+    // + 6 = 3139, fr and sv 2227 + 3 = 2230; hashes recomputed on the merged
+    // files.
+    // + rtNoConnection (M18 short banner 65fff9a1): en +2, fr and sv +1;
+    // hashes recomputed on the merged files (train 10).
     const before = {
       'en': (
-        '08f818418a2edac043586cd07f56c02baf833333fe8d3bc9485a4bd54fa4e8ae',
-        3125,
+        'e0cf7e56e87c60c8b4dca962bd4bb282ba23fb2ad44bb555704084296d5aef64',
+        3139,
       ),
       'fr': (
-        '936d5dd00b3712341457990969f22efca0e30c67fbaef9597e5c09021f8a0e12',
-        2224,
+        '9bc9813f74c22c558b20ebfee52b95e45bf87f0e9c263e4ea417869ea18e4c5c',
+        2231,
       ),
       'sv': (
-        'dd64aa5ae4acd567fc9485ffe884f52ea3c68deef5ef4c4dcbc655112a3b6c53',
-        2224,
+        'e4aadb625d0a88018b4ca1e5b86f13568c28467c41c9682e5cf7868e0776a6ec',
+        2231,
       ),
     };
     for (final lang in _langs) {

@@ -55,7 +55,7 @@ class Split(unittest.TestCase):
 
 
 class Join(unittest.TestCase):
-    files = [f'test/{c}_test.dart' for c in 'abcdefgh'[:tp.PARTS]]  # one file per part
+    files = [f'test/{c}_test.dart' for c in 'abcdefghijkl'[:tp.PARTS]]  # one file per part
 
     def check(self, **change):
         reports = {n: report([f]) for n, f in enumerate(self.files, 1)}
@@ -63,6 +63,7 @@ class Join(unittest.TestCase):
         return tp.problems(self.files, {n: r for n, r in reports.items() if r})
 
     def test_all_parts_green(self):
+        self.assertEqual(len(self.files), tp.PARTS)  # the fixture has a file for every part
         self.assertEqual(self.check(), [])
 
     def test_a_lost_file(self):
@@ -106,9 +107,10 @@ class Workflow(unittest.TestCase):
         self.assertEqual(re.findall(r'part: \[(.*?)\]', self.text), [', '.join(str(n) for n in range(1, tp.PARTS + 1))])
         self.assertIn('python3 tool/test_parts.py join', self.text)
 
-    def test_six_parts(self):
-        """L-CI-DOUBLE-RUNS choice 1 (2026-12-22): 4 parts took 14 min until green (13 runs); 6 bring it to ~10."""
-        self.assertEqual(tp.PARTS, 6)
+    def test_twelve_parts(self):
+        """L-CI-DOUBLE-RUNS choice 1 (2026-12-22): 4 parts took 14 min until green (13 runs); 6 brought it to ~10.
+        L-CI-MORE-PARTS (2026-12-22): 12, so the slowest part has half the measured test time of 6."""
+        self.assertEqual(tp.PARTS, 12)
         self.assertIn('part ${{ matrix.part }} of %d' % tp.PARTS, self.text)
 
     def test_the_gate_waits_for_the_parts_and_the_join(self):

@@ -317,7 +317,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
           ),
           child: Column(
             children: [
-              _kv(context.l10n.paymentMethod, paymentMethod),
+              _kv(context.l10n.paymentMethod, paymentLabelFor(paymentMethod)),
               const SizedBox(height: 8),
               _kv(context.l10n.bookedPrice, _kr(quote.oldPriceKr)),
               const SizedBox(height: 8),
@@ -346,7 +346,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
           _refundOption(
             RefundDestination.originalMethod,
             key: const ValueKey('refund-to-original'),
-            title: paymentMethod,
+            title: paymentLabelFor(paymentMethod),
             subtitle: context.l10n.refundOriginalBody,
             icon: Icons.credit_card_outlined,
           ),
@@ -361,7 +361,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
               ? context.l10n.confirmAndPay(_kr(diff))
               : _refundTo == RefundDestination.wallet
               ? context.l10n.confirmRefundWallet
-              : context.l10n.confirmRefundTo(paymentMethod),
+              : context.l10n.confirmRefundTo(paymentLabelFor(paymentMethod)),
           onPressed: _confirmPayment,
         ),
         const SizedBox(height: 8),
