@@ -14,7 +14,7 @@ import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
-import 'package:movera_rider/features/ride_booking/data/share_location_memory.dart';
+import 'package:movera_rider/features/ride_booking/application/share_location_memory.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 
 class RideSnapshot {
