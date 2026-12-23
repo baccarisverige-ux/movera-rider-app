@@ -1192,6 +1192,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cardRenewalPayInCarBody': l.cardRenewalPayInCarBody,
   'cardRenewalConfirmLine': l.cardRenewalConfirmLine('<time>'),
   'cardRenewalConfirmButton': l.cardRenewalConfirmButton,
+  'cardRefundRowTitleMethod': l.cardRefundRowTitleMethod('<amount>', '<method>'),
   'pickupLabelAt': l.pickupLabelAt('<place>'),
   'pickupChooseOnTheMap': l.pickupChooseOnTheMap,
   'pickupDragMapToMovePin': l.pickupDragMapToMovePin,
@@ -2493,6 +2494,7 @@ const messagePlaceholders = <String, List<String>>{
   'bookCategoryForPrice': ['category', 'price'],
   'cardRenewalRefusedBody': ['time'],
   'cardRenewalConfirmLine': ['time'],
+  'cardRefundRowTitleMethod': ['amount', 'method'],
   'pickupLabelAt': ['place'],
   'pickupNearPlace': ['place'],
   'pickupWalkMinutes': [],
@@ -5048,6 +5050,8 @@ class _Exhaustive implements AppLocalizations {
   String cardRenewalConfirmLine(String time) => '';
   @override
   String get cardRenewalConfirmButton => '';
+  @override
+  String cardRefundRowTitleMethod(String amount, String method) => '';
   @override
   String pickupLabelAt(String place) => '';
   @override

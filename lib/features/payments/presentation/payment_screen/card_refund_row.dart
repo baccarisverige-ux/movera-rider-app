@@ -13,6 +13,7 @@ class CardRefundRow extends StatelessWidget {
     super.key,
     required this.amount,
     this.loweredDebt = false,
+    this.methodName,
   });
 
   /// What went back to the card, with its currency's decimals.
@@ -21,6 +22,10 @@ class CardRefundRow extends StatelessWidget {
   /// The rest of the refund lowered what was owed for the ride: one more
   /// grey line says so.
   final bool loweredDebt;
+
+  /// Contract v0.18.258 (refundDestinationCardRow.method): Apple Pay or
+  /// Google Pay names itself; null keeps "your card".
+  final String? methodName;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +53,12 @@ class CardRefundRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      l10n.cardRefundRowTitle(formatMoneyFull(amount)),
+                      methodName == null
+                          ? l10n.cardRefundRowTitle(formatMoneyFull(amount))
+                          : l10n.cardRefundRowTitleMethod(
+                              formatMoneyFull(amount),
+                              methodName!,
+                            ),
                       style: paymentText(13.5),
                     ),
                     const SizedBox(height: 2),

@@ -307,23 +307,27 @@ void main() {
     // Q48 on #909: + paymentSwitchKeepsMethod (0.18.252 switchDeclined) and
     // the new paymentSwitchLocked words (0.18.253): en 3215 -> 3217, fr and sv
     // 2269 -> 2270; hashes recomputed.
-    // Owner 2026-12-23, the new Set pickup (pickup_spot area): + 7 texts: en
-    // 3219 -> 3233 (each with its @ note), fr and sv 2271 -> 2278; hashes
-    // recomputed.
-    // Owner 2026-12-23, the pay in the car story (searching_sheet area): + 6
-    // texts: en 3233 -> 3245, fr and sv 2278 -> 2284; hashes recomputed.
+    // L-REFUND-SAME-METHOD H4 (contract 0.18.258
+    // refundDestinationCardRow.method.title): + cardRefundRowTitleMethod:
+    // en 3217 -> 3219, fr and sv 2270 -> 2271; hashes recomputed.
+    // Joined with rider main dbd86556 (+ receiptNotPaidYet, 0.18.247
+    // Receipt.cardOpen): en 3217 + 2 + 2 = 3221, fr and sv 2270 + 1 + 1 =
+    // 2272; hashes recomputed on the merged files.
+    // Join of the Impeller branch (base e516147a: pickup_spot and
+    // searching_sheet words) with main 8c5d47df: en 3221 -> 3247, fr and sv
+    // 2272 -> 2285; hashes recomputed.
     const before = {
       'en': (
-        '99813bfc57a8cbb57c43025713caf0bbe2682ef7e6dac0087f0ac46f0970aeb4',
-        3245,
+        '1594855c557d501ec3d29c926f5c996adafbac40351a306e9c7e22b667973c98',
+        3247,
       ),
       'fr': (
-        'a90e9f6998a9f93d3e644d8f52d9cc99adfdf7ad181dca2f5cfe299e242bf5a2',
-        2284,
+        'd407497b6bb39524f06011f30436a0dea9a89a2799f63ffea857bf9f5e18677d',
+        2285,
       ),
       'sv': (
-        '0ec2511de42be6668a3941562e93a61f271e15ed2cc1df483d9b52ad79fbe56c',
-        2284,
+        'b1466edda2f305529551d3f5da81901c8f1d314266315a65b0e61597e056f7c9',
+        2285,
       ),
     };
     for (final lang in _langs) {
