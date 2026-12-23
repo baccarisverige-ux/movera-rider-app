@@ -11,7 +11,6 @@ import 'package:movera_rider/features/reservations/application/reservation_contr
 import 'package:movera_rider/features/reservations/application/reservation_error_message.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
-import 'package:movera_rider/features/reservations/presentation/paused_booking_note.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_live_ride.dart';
 import 'package:movera_rider/features/reservations/presentation/upcoming_reservation.dart';
@@ -543,11 +542,11 @@ class _NoDriverFoundSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            if (RiderModeration.noRideChanges)
-              const PausedBookingNote()
-            else ...[
+            // 0.18.246 limitedSession.bookedRide: a blocked rider may cancel
+            // the booked ride, never book a new one.
+            ...[
               Text(
-                canRebook
+                canRebook && !RiderModeration.noRideChanges
                     ? context.l10n.chronoNoDriverRebook
                     : context.l10n.chronoNoDriverCancel,
                 style: moveraFont(
@@ -557,7 +556,7 @@ class _NoDriverFoundSheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              if (canRebook) ...[
+              if (canRebook && !RiderModeration.noRideChanges) ...[
                 FilledButton(
                   key: const Key('reservation-no-driver-rebook'),
                   style: FilledButton.styleFrom(
