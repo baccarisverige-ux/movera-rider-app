@@ -172,7 +172,8 @@ class FindingDriverController {
   /// Bad net: one upgrade offer is one request. After a lost answer the
   /// next tap sends the same key and the same body again (the server uses
   /// an offer once: a new key would get 409 upgrade_quote_used for an
-  /// upgrade that was done). Keyed by upgradeQuoteId.
+  /// upgrade that was done). Kept only while the answer is lost (no
+  /// network, timeout, 5xx); a real answer drops it. Keyed by upgradeQuoteId.
   final Map<String, (String, Map<String, dynamic>)> _upgradeSends = {};
   bool _delayedLogged = false;
   bool _bumpDismissed = false;

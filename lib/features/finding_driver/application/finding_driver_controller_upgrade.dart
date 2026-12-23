@@ -71,10 +71,18 @@ extension FindingDriverUpgrade on FindingDriverController {
         body: body,
         idempotencyKey: key,
       );
+      _upgradeSends.remove(upgradeQuoteId);
       ride.observeProjection(response);
       await _adoptUpgradedPrice(id, response);
       return const UpgradeConfirmed();
     } on ApiError catch (error) {
+      // A real answer (4xx) ends the request: the next tap is a new one
+      // with the version the app sees then. Only a lost answer (no status,
+      // or 5xx) keeps it, to be sent again unchanged.
+      final status = error.statusCode;
+      if (status != null && status < 500) {
+        _upgradeSends.remove(upgradeQuoteId);
+      }
       if (error.reason == 'upgrade_quote_expired') {
         return UpgradeExpired(await fetchUpgradeQuote());
       }

@@ -144,4 +144,58 @@ void main() {
     expect(await c.confirmUpgrade('upq_1'), isA<UpgradeConfirmed>());
     expect(keys.toSet(), hasLength(1), reason: 'one upgrade, one key');
   });
+
+  // L 2026-12-23 20:42: a REAL refusal is an answer, not a lost one. The
+  // next tap is a new request with the version the app sees now.
+  test(
+    'a real 409 (another change first), then the app sees version 3: '
+    'the second tap sends version 3 under a new key and is confirmed',
+    () async {
+      final sent = <(String, Object?)>[];
+      late RideSession session;
+      final s = _Server((request) {
+        if (request.method == 'POST' && request.url.path.endsWith('/upgrade')) {
+          final key =
+              request.headers['Idempotency-Key'] ??
+              request.headers['idempotency-key'] ??
+              '';
+          final version =
+              (jsonDecode((request as http.Request).body)
+                  as Map)['expectedVersion'];
+          sent.add((key, version));
+          if (version == 2) {
+            return _json({
+              'code': 'version_conflict',
+              'message': 'moved on',
+            }, 409);
+          }
+          return _json(_trip(30000));
+        }
+        return null;
+      });
+      final rt = MockRideRealtime(assignAfter: const Duration(days: 1));
+      addTearDown(rt.dispose);
+      session = RideSession()..rideId = _id;
+      session.observeProjectionVersion(_id, 2);
+      final c = FindingDriverController(
+        realtime: rt,
+        ride: session,
+        store: FindingDriverRepository(),
+        api: ApiClient(client: s),
+        delayedAfter: Duration.zero,
+        priceBumpAfter: Duration.zero,
+      );
+      addTearDown(c.dispose);
+      c.start(
+        snapshot: _ride(discountMinor: 0),
+        onTick: (_) {},
+        onMatched: () {},
+      );
+      expect(await c.confirmUpgrade('upq_1'), isA<UpgradeFailed>());
+      session.observeProjectionVersion(_id, 3);
+      expect(await c.confirmUpgrade('upq_1'), isA<UpgradeConfirmed>());
+      expect([for (final (_, v) in sent) v], [2, 3]);
+      expect(sent[0].$1, isNot(sent[1].$1));
+    },
+  );
 }
