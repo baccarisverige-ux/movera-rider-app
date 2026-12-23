@@ -127,10 +127,27 @@ class RidePaymentMethod extends ValueNotifier<String> {
     ).brand;
   }
 
-  /// Takes the projection's method; true when it said one.
+  /// The highest projection version whose method was taken; null while no
+  /// answer said one.
+  int? _version;
+
+  /// The projection version of [response], null when it does not say.
+  static int? versionOf(Object? response) {
+    if (response is! Map) return null;
+    final ride = response['projection'] ?? response['ride'] ?? response;
+    final version = ride is Map ? ride['version'] : null;
+    return version is num ? version.toInt() : null;
+  }
+
+  /// Takes the projection's method; true when it said one. An answer older
+  /// than the one taken before is refused (L-METHOD-NEWS-CASH, H).
   bool observeProjection(Object? response) {
     final brand = brandOf(response);
     if (brand == null) return false;
+    final version = versionOf(response);
+    final known = _version;
+    if (version != null && known != null && version < known) return false;
+    if (version != null) _version = version;
     value = brand;
     return true;
   }

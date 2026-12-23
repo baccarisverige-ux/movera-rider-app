@@ -1,4 +1,15 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:movera_rider/app/config/env.dart';
+import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/realtime/api_ride_realtime.dart';
+import 'package:movera_rider/core/realtime/ride_realtime.dart';
+import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
 
 /// Fable L 2026-12-23, two live payment faults in the ride's method
@@ -59,6 +70,73 @@ void main() {
       expect(method.value, 'apple');
       method.observeLive({'paymentMethod': 'card', 'paymentMethodId': 'pm_2'});
       expect(method.value, 'card:pm_2');
+    });
+  });
+
+  group('L-METHOD-NEWS-CASH (H: older news by its version)', () {
+    test('the method keeps the version it took: older news is refused', () {
+      final method = RidePaymentMethod(label: 'Visa', id: 'card:pm_visa');
+      method.observeLive({
+        'paymentMethod': 'card',
+        'paymentMethodId': 'pm_2',
+        'version': 5,
+      });
+      expect(method.value, 'card:pm_2');
+      method.observeLive({'paymentMethod': 'apple_pay', 'version': 4});
+      expect(method.value, 'card:pm_2', reason: 'version 4 is older than 5');
+      method.observeLive({'paymentMethod': 'apple_pay', 'version': 6});
+      expect(method.value, 'apple');
+    });
+
+    test('a read of the ride with its version counts too', () {
+      final method = RidePaymentMethod(label: 'Cash');
+      method.observeProjection({
+        'projection': {'paymentMethod': 'google_pay', 'version': 9},
+      });
+      expect(
+        method.observeProjection({
+          'projection': {'paymentMethod': 'apple_pay', 'version': 8},
+        }),
+        isFalse,
+      );
+      expect(method.value, 'google_pay');
+    });
+
+    testWidgets('the live feed keeps the version in ridePayment', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      AppScope.instance.ride
+        ..rideId = null
+        ..status = RideStatus.idle
+        ..authoritativeVersion = null;
+      final rt = ApiRideRealtime(
+        api: ApiClient(
+          client: MockClient(
+            (_) async => http.Response(
+              jsonEncode({
+                'tripId': 'trp_v',
+                'status': 'completed',
+                'version': 12,
+                'updatedAt': '2026-11-12T18:00:00Z',
+                'paymentMethod': 'card',
+                'paymentMethodId': 'pm_visa',
+              }),
+              200,
+            ),
+          ),
+          env: AppEnv.current,
+        ),
+        pollInterval: const Duration(seconds: 2),
+      );
+      addTearDown(rt.dispose);
+      final events = <RideRealtimeEvent>[];
+      final sub = rt.subscribe('trp_v').listen(events.add);
+      addTearDown(sub.cancel);
+      await t.pump();
+      await rt.reconnectAndResync('trp_v');
+      await t.pump();
+      final payment = events.lastWhere((e) => e.ridePayment != null);
+      expect(payment.ridePayment!['version'], 12);
+      rt.dispose();
     });
   });
 }
