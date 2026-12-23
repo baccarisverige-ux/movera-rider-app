@@ -14,6 +14,10 @@ extension _SetPickupCardHold on _SetPickupPageState {
     creditPaysAll: _fare.split.paidByWallet,
   );
 
+  /// Owner 2026-12-23: outside an airport the line is not on this screen.
+  /// Then nothing was seen, and no amount is told to the server as seen.
+  Money? get _cardHoldOnScreen => _spotLook ? null : _cardHoldShown;
+
   /// The line, or nothing at all (the sheet's tree is unchanged without it).
   List<Widget> _cardHoldLine() {
     final hold = _cardHoldShown;

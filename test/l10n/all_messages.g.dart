@@ -1191,6 +1191,12 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cardRenewalPayInCarBody': l.cardRenewalPayInCarBody,
   'cardRenewalConfirmLine': l.cardRenewalConfirmLine('<time>'),
   'cardRenewalConfirmButton': l.cardRenewalConfirmButton,
+  'pickupLabelAt': l.pickupLabelAt('<place>'),
+  'pickupChooseOnTheMap': l.pickupChooseOnTheMap,
+  'pickupDragMapToMovePin': l.pickupDragMapToMovePin,
+  'pickupNearPlace': l.pickupNearPlace('<place>'),
+  'pickupWalkMinutes': l.pickupWalkMinutes(37),
+  'pickupWalkSpoken': l.pickupWalkSpoken(37),
   'walletSheetLabel': l.walletSheetLabel,
   'ridePriceNowWas': l.ridePriceNowWas('<price>', '<oldPrice>'),
   'promotionOfferEnded': l.promotionOfferEnded,
@@ -2285,6 +2291,8 @@ Map<String, String> allMessagesWithOne(AppLocalizations l) => {
   'retrySeconds': l.retrySeconds(1),
   'retryMinutes': l.retryMinutes(1),
   'promoTabRidesLeft': l.promoTabRidesLeft(1),
+  'pickupWalkMinutes': l.pickupWalkMinutes(1),
+  'pickupWalkSpoken': l.pickupWalkSpoken(1),
   'resSeatsPayment': l.resSeatsPayment(1, '<payment>'),
   'resErrTooSoon': l.resErrTooSoon(1),
   'resErrTooFar': l.resErrTooFar(1),
@@ -2477,6 +2485,10 @@ const messagePlaceholders = <String, List<String>>{
   'bookCategoryForPrice': ['category', 'price'],
   'cardRenewalRefusedBody': ['time'],
   'cardRenewalConfirmLine': ['time'],
+  'pickupLabelAt': ['place'],
+  'pickupNearPlace': ['place'],
+  'pickupWalkMinutes': [],
+  'pickupWalkSpoken': [],
   'ridePriceNowWas': ['price', 'oldPrice'],
   'bookForPrice': ['price'],
   'resCancelledFee': ['amount'],
@@ -2627,6 +2639,8 @@ const messageCounts = <String, List<String>>{
   'retrySeconds': ['count'],
   'retryMinutes': ['count'],
   'promoTabRidesLeft': ['count'],
+  'pickupWalkMinutes': ['minutes'],
+  'pickupWalkSpoken': ['minutes'],
   'resSeatsPayment': ['count'],
   'resErrTooSoon': ['minutes'],
   'resErrTooFar': ['days'],
@@ -5024,6 +5038,18 @@ class _Exhaustive implements AppLocalizations {
   String cardRenewalConfirmLine(String time) => '';
   @override
   String get cardRenewalConfirmButton => '';
+  @override
+  String pickupLabelAt(String place) => '';
+  @override
+  String get pickupChooseOnTheMap => '';
+  @override
+  String get pickupDragMapToMovePin => '';
+  @override
+  String pickupNearPlace(String place) => '';
+  @override
+  String pickupWalkMinutes(int minutes) => '';
+  @override
+  String pickupWalkSpoken(int minutes) => '';
   @override
   String get walletSheetLabel => '';
   @override
