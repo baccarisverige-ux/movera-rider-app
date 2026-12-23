@@ -167,6 +167,46 @@ jobs:
             // Round 4: the app speaks the zone's language (sv in Stockholm); these
             // checks read the English copy, so pin the rider's choice to English.
             await context.addInitScript(() => localStorage.setItem('flutter.movera_app_language', '"en"'));
+            // L-RIDER-SAFARI-START (print only, never softer): what the
+            // page's uncaught error really is. dart2js keeps the thrown Dart
+            // object on the JS error as dartException; its text, JS type and
+            // (minified) class name go into the evidence. The error itself
+            // still fails this check through 'pageerror' below.
+            await context.addInitScript(() => {
+              window.__moveraUncaught = [];
+              const describe = (value) => {
+                const dart = value && typeof value === 'object' && 'dartException' in value
+                  ? value.dartException
+                  : undefined;
+                const target = dart === undefined ? value : dart;
+                let text = '';
+                try { text = String(target); } catch (e) { text = '<String() threw ' + e + '>'; }
+                let ctor = null;
+                try { ctor = target && target.constructor ? target.constructor.name : null; } catch (_) {}
+                let keys = [];
+                try { keys = target && typeof target === 'object' ? Object.keys(target).slice(0, 12) : []; } catch (_) {}
+                return {
+                  hasDartException: dart !== undefined,
+                  text,
+                  jsType: Object.prototype.toString.call(target),
+                  className: ctor,
+                  ownKeys: keys,
+                  jsMessage: value && value.message !== undefined ? String(value.message) : null,
+                };
+              };
+              window.addEventListener('error', event => {
+                window.__moveraUncaught.push({
+                  kind: 'error',
+                  file: event.filename || null,
+                  line: event.lineno || null,
+                  column: event.colno || null,
+                  ...describe(event.error),
+                });
+              });
+              window.addEventListener('unhandledrejection', event => {
+                window.__moveraUncaught.push({ kind: 'unhandledrejection', ...describe(event.reason) });
+              });
+            });
             const page = await context.newPage();
             const errors = [];
             page.on('pageerror', error => errors.push({
@@ -278,6 +318,9 @@ jobs:
                   });
                 }
               }
+              record.uncaught = await page
+                .evaluate(() => window.__moveraUncaught || [])
+                .catch(error => [{ readFailed: String(error) }]);
               record.mainScript = mainScript;
               record.bundleSnippets = snippets;
               fs.writeFileSync(
@@ -287,7 +330,7 @@ jobs:
               console.error(
                 'PHASE85_BROWSER_ERRORS ' +
                 family + ' ' + width + 'x' + height + ' ' +
-                JSON.stringify({ errors, mainScript, snippets }),
+                JSON.stringify({ errors, uncaught: record.uncaught, mainScript, snippets }),
               );
               await context.close();
               throw new Error(
