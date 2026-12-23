@@ -356,6 +356,11 @@ class _SetPickupPageState extends State<SetPickupPage>
   /// centre and is the circle's.
   bool _lockPriceDue = false;
 
+  /// The address of the circle's own place, and whether [_address] is one
+  /// from outside it.
+  String? _circleAddress;
+  bool _addressOutside = false;
+
   /// Bug 3 (owner 2026-12-14): the enabled airport under the pin; there is
   /// no circle there, the rider picks the terminal.
   late AirportPickup? _airport = widget.initialAirport;
@@ -405,6 +410,7 @@ class _SetPickupPageState extends State<SetPickupPage>
   @override
   void initState() {
     super.initState();
+    _circleAddress = _addressIsStale ? null : _address;
     widget.bookingStage?.addListener(_bookingStageChanged);
     setWebOverlayOpen(false);
     _mapTouch = watchMapTouch(onDown: _onMapFingerDown, onUp: _onMapFingerUp);
@@ -583,14 +589,17 @@ class _SetPickupPageState extends State<SetPickupPage>
       // moves freely: the address text and the price stay, no quote and
       // no address lookup (no Google call).
       HapticFeedback.lightImpact();
+      var ask = false;
       setState(() {
         _keepLockFare();
+        ask = _backToCircleAddress();
         _routeStart = _center;
         _usable = true;
         _atCurrentLocation =
             widget.initialIsCurrentLocation &&
             !_isAwayFrom(_center, widget.initialPosition);
       });
+      if (ask) unawaited(_resolveAddress());
     } else if (_isAwayFrom(_center, _routeStart)) {
       HapticFeedback.lightImpact();
       setState(() {
@@ -699,6 +708,7 @@ class _SetPickupPageState extends State<SetPickupPage>
         _address = droppedPinPickupAddress(at);
         _addressIsStale = false;
       }
+      if (!_addressIsStale) _noteAddressAt(at);
       if (_selectedSpot == null) _spotStreet = pickupSpotStreet(_address);
     });
   }
@@ -728,6 +738,7 @@ class _SetPickupPageState extends State<SetPickupPage>
     // PICKUP-CIRCLE-300: a spot or My location inside the circle keeps the
     // price and the address text (no quote, no lookup).
     final inside = _insideLock(target);
+    var ask = !inside;
     setState(() {
       if (inside) _keepLockFare();
       _center = target;
@@ -745,7 +756,14 @@ class _SetPickupPageState extends State<SetPickupPage>
         // A lookup still running for an earlier point must not replace it.
         _resolveGeneration += 1;
         _resolving = false;
-      } else if (!inside) {
+        if (spot == null) {
+          _noteAddressAt(target);
+        } else {
+          _addressOutside = false;
+        }
+      } else if (inside) {
+        ask = _backToCircleAddress();
+      } else {
         _addressIsStale = true;
       }
     });
@@ -764,8 +782,8 @@ class _SetPickupPageState extends State<SetPickupPage>
     // Owner 2026-12-15: a jump (My location, a spot, a search) checks the
     // airport again: outside one, the 300 m circle is back, around here.
     unawaited(_checkAirport(from: target));
+    if (address == null && ask) unawaited(_resolveAddress());
     if (inside) return;
-    if (address == null) unawaited(_resolveAddress());
     unawaited(_requote());
   }
 
