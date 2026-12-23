@@ -35,6 +35,21 @@ class Judge(unittest.TestCase):
         )
         self.assertEqual(imp.judge(log, 1), 0)
 
+    def test_a_run_where_no_test_passed_is_red(self):
+        # L 2026-12-23: a file that does not exist tested nothing.
+        log = (
+            "00:00 +0 -1: loading /w/test/nope_test.dart [E]\n"
+            "  Error: Test file not found\n"
+            "00:00 +0 -1: Some tests failed.\n"
+        )
+        self.assertEqual(imp.judge(log, 1), 1)
+        self.assertEqual(imp.judge("", 0), 1)
+        self.assertEqual(imp.judge("No tests ran.", 0), 1)
+
+    def test_passed_is_the_last_count(self):
+        log = "00:01 +3: a\n00:02 +7 -1: b [E]\n00:03 +9 -1: Some tests failed.\n"
+        self.assertEqual(imp.passed(log), 9)
+
     def test_green_is_green(self):
         self.assertEqual(imp.judge("00:03 +9: All tests passed!", 0), 0)
 
