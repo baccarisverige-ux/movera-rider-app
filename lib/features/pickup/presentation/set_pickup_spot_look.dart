@@ -273,8 +273,8 @@ extension _SetPickupSpotLook on _SetPickupPageState {
   );
 
   /// The satellite button: the globe at the top right, on the back arrow's
-  /// line, its right edge 16 points from the screen's (owner 2026-12-23,
-  /// decision 218); 44 to touch.
+  /// line, its middle straight above the middle of the location button (owner
+  /// 2026-12-23, decision 288); 44 to touch.
   Widget _globeButton(MediaQueryData media) => Positioned(
     top: _backTop(media) + (_backSize - _touch) / 2,
     right: _touchRight,
@@ -290,19 +290,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
           onTap: () => setState(() => _satellite = !_satellite),
           child: SizedBox.square(
             dimension: _touch,
-            child: Stack(
-              children: [
-                Positioned(
-                  left:
-                      _touch -
-                      (16 - _touchRight) -
-                      SmallGlobe.earthDiameter -
-                      SmallGlobe.earthLeft,
-                  bottom: (_touch - SmallGlobe.pictureSize) / 2,
-                  child: SmallGlobe(still: _globeStill),
-                ),
-              ],
-            ),
+            child: Center(child: SmallGlobe(still: _globeStill)),
           ),
         ),
       ),
@@ -311,7 +299,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
 
   /// The area one can touch of the globe, and where it ends.
   static const double _touch = 44;
-  static const double _touchRight = 4;
+  static const double _touchRight = _hereRoom + (_hereCircle - _touch) / 2;
 
   /// My location (owner 2026-12-23, decision 228): the very button of the
   /// searching screen, 16 points from the edge and over the sheet.
