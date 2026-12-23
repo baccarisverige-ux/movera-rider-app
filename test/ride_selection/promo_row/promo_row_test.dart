@@ -276,6 +276,9 @@ void main() {
     expect(selection.selectedRideId, 'c');
     await v38JumpTo(t, 'low');
     final pay = t.getRect(find.byKey(kPay)).top;
+    final listTop = t
+        .getRect(find.byKey(const ValueKey('select-ride-list-stack')))
+        .top;
     expect(v38ListTileRect(t, 'c').bottom, closeTo(pay - 8, 0.5));
     // Under it only the next row's empty top edge, none of its content.
     for (final id in ['a', 'b']) {
@@ -285,7 +288,13 @@ void main() {
       );
       for (final e in name.evaluate()) {
         final r = t.getRect(find.byElementPredicate((x) => x == e));
-        expect(r.top, greaterThan(pay), reason: '$id is not seen');
+        // Under the pay row, or (the push, owner 2026-12-23) over the list's
+        // top edge.
+        expect(
+          r.top > pay || r.bottom <= listTop,
+          isTrue,
+          reason: '$id is not seen',
+        );
       }
     }
     await v38Close(t);

@@ -34,7 +34,7 @@ class TopRatedRow extends StatelessWidget {
                 ),
               ),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(1, 14, 5, 12),
+                padding: const EdgeInsets.fromLTRB(1, 14, 3.7, 12),
                 child: Row(
                   children: [
                     Expanded(
