@@ -86,7 +86,7 @@
   "paymentMethodComingSoonOther": "Ce moyen de paiement arrive bientôt. Choisissez-en un autre.",
   "paymentCardRemoved": "Cette carte n’est plus enregistrée sur votre compte. Choisissez un autre moyen de paiement.",
   "tipCustomAmount": "Autre montant",
-  "tipCustomAmountLabel": "Pourboire : autre montant",
+  "tipCustomAmountLabel": "Pourboire : autre montant",
   "tipMax": "{amount} maximum",
   "tipAmountNotAllowed": "Choisissez un des montants.",
   "tipAboveMax": "Le montant est trop élevé.",

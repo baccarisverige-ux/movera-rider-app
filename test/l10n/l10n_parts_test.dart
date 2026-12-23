@@ -307,13 +307,15 @@ void main() {
     // Q48 on #909: + paymentSwitchKeepsMethod (0.18.252 switchDeclined) and
     // the new paymentSwitchLocked words (0.18.253): en 3215 -> 3217, fr and sv
     // 2269 -> 2270; hashes recomputed.
+    // L-SMALL-WORDS (3B, 2026-12-23): two French colons of the app's own
+    // words get the no-break space; fr count unchanged, its hash recomputed.
     const before = {
       'en': (
         '6340c9ca0ac0c113159626bf6e688846082755513b2bb93d8434020dd1f0815b',
         3219,
       ),
       'fr': (
-        '448fed7fd6c0b6b658f9359c8fc507f3a7b275fc465c3d0887b5e09b1670f3c0',
+        '50c2e358b1cee1a335130ea8de6e8598412818e803a291aabc766dac2dc4504a',
         2271,
       ),
       'sv': (
