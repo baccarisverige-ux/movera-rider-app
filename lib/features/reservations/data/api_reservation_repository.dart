@@ -270,11 +270,22 @@ class ApiReservationRepository
         ...priceChangeAskBody(draft.agreedQuoteId, draft.priceAccepted),
         if (draft.guestName != null) 'guestName': draft.guestName,
         if (rideProfile != null) 'rideProfile': rideProfile,
+        // v0.18.247 bookLater.sameBooked: one more car on purpose.
+        if (draft.anotherCar) 'anotherCar': true,
       },
     );
     _booking = sent;
     final trip = await _refusals(() => _send(sent));
-    return _booked(sent, trip);
+    final ride = _booked(sent, trip);
+    // L-LATER-DOUBLE: 200 is the same later ride booked minutes ago; the
+    // server booked nothing new.
+    if (sent.status == 200) {
+      throw SameRideBookedException(
+        ride,
+        hasTime: WireTime.tryParse(trip['scheduledAt']) != null,
+      );
+    }
+    return ride;
   }
 
   /// The booking whose answer never came, and the changes (by ride): sent
@@ -317,6 +328,7 @@ class ApiReservationRepository
     [draft.price, draft.moveraDiscountMinor, draft.currency],
     [brand, draft.walletFirst, draft.cardHoldShown?.toJson()],
     [draft.note?.trim() ?? '', draft.guestName, rideProfile],
+    draft.anotherCar,
   ]);
 
   static List<Object?> _placesIntent(List<ReservationPlace> places) => [
@@ -328,11 +340,16 @@ class ApiReservationRepository
   /// server answers clearly: a refusal forgets it here, a success once its
   /// ride is read ([_forget]).
   Future<Map<String, dynamic>> _send(_Sent sent) async {
-    Future<Map<String, dynamic>> post() => _api.post(
-      sent.path,
-      body: sent.body,
-      idempotencyKey: sent.attempt.idempotencyKey,
-    );
+    Future<Map<String, dynamic>> post() async {
+      final answer = await _api.postWithStatus(
+        sent.path,
+        body: sent.body,
+        idempotencyKey: sent.attempt.idempotencyKey,
+      );
+      sent.status = answer.status;
+      return answer.body;
+    }
+
     try {
       try {
         return await post();
@@ -778,6 +795,10 @@ class _Sent {
 
   /// The server refused once to show the ride it booked.
   bool readRefused = false;
+
+  /// The HTTP status of the last answer (200: the same later ride already
+  /// booked, contract 0.18.247 bookLater.sameBooked).
+  int? status;
 
   bool isOf(String? now) => account != null && account == now;
 

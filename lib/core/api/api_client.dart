@@ -323,6 +323,25 @@ class ApiClient {
     );
   }
 
+  /// As [post], and the HTTP status of the answer (contract 0.18.247
+  /// bookLater.sameBooked: 200 is the later ride already booked, 201 a new
+  /// one; the bodies have the same shape).
+  Future<({int status, Map<String, dynamic> body})> postWithStatus(
+    String path, {
+    Map<String, dynamic>? body,
+    String? idempotencyKey,
+  }) async {
+    var status = 0;
+    final answer = await _send(
+      'POST',
+      path,
+      body: body,
+      idempotencyKey: idempotencyKey,
+      onStatus: (code) => status = code,
+    );
+    return (status: status, body: answer);
+  }
+
   Future<Map<String, dynamic>> patch(
     String path, {
     Map<String, dynamic>? body,
@@ -396,6 +415,7 @@ class ApiClient {
     Map<String, dynamic>? body,
     String? idempotencyKey,
     String? accessToken,
+    void Function(int status)? onStatus,
   }) async {
     if (_preview.active && method != 'GET') {
       PreviewMode.blocked.value++;
@@ -509,6 +529,7 @@ class ApiClient {
           used,
         );
       }
+      onStatus?.call(response.statusCode);
       if (response.body.isEmpty) return {'requestId': requestId};
       final decoded = jsonDecode(response.body);
       if (decoded is Map<String, dynamic>) return decoded;

@@ -91,6 +91,8 @@ class ScheduledRideCheckout {
     String? cardCheck,
     String? walletMethodId,
     Money? cardHoldShown,
+    // v0.18.247 bookLater.sameBooked: one more car on purpose.
+    bool anotherCar = false,
     // Before the "You're booked" box: closes Set pickup when it stayed.
     Future<void> Function()? onBooked,
   }) async {
@@ -173,6 +175,7 @@ class ScheduledRideCheckout {
       cardCheck: cardCheck,
       walletMethodId: walletMethodId,
       cardHoldShown: cardHoldShown,
+      anotherCar: anotherCar,
     );
     await onBooked?.call();
     if (context.mounted) {

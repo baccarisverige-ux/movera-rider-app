@@ -64,6 +64,8 @@ class ScheduledRideBooking {
     String? cardCheck,
     String? walletMethodId,
     Money? cardHoldShown,
+    // v0.18.247 bookLater.sameBooked: one more car on purpose.
+    bool anotherCar = false,
   }) {
     if (selection.entersFindingDriver || !selection.createsReservation) {
       throw StateError('scheduled booking cannot enter Finding Driver');
@@ -158,6 +160,7 @@ class ScheduledRideBooking {
         priceAccepted: priceAccepted,
         // v0.18.205 guest booking: this booking's guest only.
         guestName: GuestRiderDraft.instance.nameToSend,
+        anotherCar: anotherCar,
       ),
     );
   }

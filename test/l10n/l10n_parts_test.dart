@@ -297,18 +297,21 @@ void main() {
     // + promotionOfferMethod and the new promotionOfferEnded words (J3
     // 83a02722 on main 29341040): en 3191 -> 3193, fr and sv 2257 -> 2258;
     // hashes recomputed.
+    // L-LATER-DOUBLE (contract 0.18.247 bookLater.sameBooked.texts): +
+    // laterSameBooked* (5): en 3193 -> 3203, fr and sv 2258 -> 2263; hashes
+    // recomputed.
     const before = {
       'en': (
-        '4130ac84049937edde2995c0e4e567c743aee4decc327127cfb89d772467abe3',
-        3193,
+        '95ecbe8ee2f6924977a46c15117a94bb891baf7d7ce76eddbd1d0363e0eec7bb',
+        3203,
       ),
       'fr': (
-        '13e61e1e0b658427b170376b9ee5a30c77559bde67852e8d6ed3b847dcd6ca1c',
-        2258,
+        'bb5e88805dc60ac16c8ca864184fa6cd7ee9ff22de567891fe9731208a86860d',
+        2263,
       ),
       'sv': (
-        '32eb0fc02a3e20bebc0d0c3ccb847311fd33a0c6c17786124c5f5f90a3b38f17',
-        2258,
+        '23cf0eecda829b109c8c462d35cbcf873a9eaf3049397c4183f74888b830a657',
+        2263,
       ),
     };
     for (final lang in _langs) {

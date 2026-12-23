@@ -70,9 +70,12 @@ class EarlierRideBookedException implements Exception {
 /// same later ride was booked again within 2 minutes; the server answered
 /// 200 with [ride], the one already booked, and booked nothing new.
 class SameRideBookedException implements Exception {
-  const SameRideBookedException(this.ride);
+  const SameRideBookedException(this.ride, {this.hasTime = true});
 
   final Reservation ride;
+
+  /// False when the answer had no pickup time (texts.lineNoTime).
+  final bool hasTime;
 
   @override
   String toString() => 'SameRideBookedException(${ride.reservationId})';
