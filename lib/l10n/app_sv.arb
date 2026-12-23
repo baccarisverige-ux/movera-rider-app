@@ -2077,6 +2077,8 @@
   "payInCarInfoTitle": "Betala i bilen",
   "payInCarInfoBody": "Du betalar föraren direkt när resan är klar: kort, mobil eller kontant. Priset du ser i appen är priset du betalar.",
   "payInCarNoteBody": "Betala föraren efter resan, med kort, mobil eller kontanter.",
+  "payInAppTitle": "Allt är klart",
+  "payInAppBody": "Allt sköts i appen.\nKliv bara ur när du är framme.",
   "payInCarPlateTitle": "Kontrollera skylten",
   "payInCarPlateBody": "Se till att registreringsnumret är samma som i appen.",
   "payInCarNoteOk": "Jag förstår",

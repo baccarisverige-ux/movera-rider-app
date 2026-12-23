@@ -2077,6 +2077,8 @@
   "payInCarInfoTitle": "Payer à bord",
   "payInCarInfoBody": "Vous payez le chauffeur à la fin de la course : carte, mobile ou espèces. Le prix affiché dans l'appli est le prix que vous payez.",
   "payInCarNoteBody": "Payez le chauffeur après la course, par carte, mobile ou en espèces.",
+  "payInAppTitle": "Tout est prêt",
+  "payInAppBody": "Tout se passe dans l'appli.\nDescendez simplement à l'arrivée.",
   "payInCarPlateTitle": "Vérifiez la plaque",
   "payInCarPlateBody": "Assurez-vous que la plaque est la même que dans l'application.",
   "payInCarNoteOk": "J'ai compris",

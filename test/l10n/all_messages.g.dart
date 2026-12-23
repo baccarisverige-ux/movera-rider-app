@@ -2083,6 +2083,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'payInCarInfoTitle': l.payInCarInfoTitle,
   'payInCarInfoBody': l.payInCarInfoBody,
   'payInCarNoteBody': l.payInCarNoteBody,
+  'payInAppTitle': l.payInAppTitle,
+  'payInAppBody': l.payInAppBody,
   'payInCarPlateTitle': l.payInCarPlateTitle,
   'payInCarPlateBody': l.payInCarPlateBody,
   'payInCarNoteOk': l.payInCarNoteOk,
@@ -6828,6 +6830,10 @@ class _Exhaustive implements AppLocalizations {
   String get payInCarInfoBody => '';
   @override
   String get payInCarNoteBody => '';
+  @override
+  String get payInAppTitle => '';
+  @override
+  String get payInAppBody => '';
   @override
   String get payInCarPlateTitle => '';
   @override

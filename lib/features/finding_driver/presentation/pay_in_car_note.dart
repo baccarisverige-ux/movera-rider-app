@@ -65,16 +65,37 @@ class PayInCarNote extends StatefulWidget {
     text: _plateText,
   );
 
-  /// THE RULE, in this one place: every ride just booked for now shows the
-  /// story; paid in the car both pictures, with any other way to pay only
-  /// the number plate (owner 2026-12-23).
-  static List<PayInCarSlide> storyFor(String? method, {int walletMinor = 0}) =>
-      paidInCar(method, walletMinor: walletMinor)
-      ? const [_pay, _plate]
-      : const [_plate];
+  static const _inApp = PayInCarSlide(
+    photo: AssetImage('assets/images/pay_in_app_photo.webp'),
+    at: Alignment.topCenter,
+    title: _appTitle,
+    text: _appText,
+  );
+
+  /// THE RULE, in this one place (owner 2026-12-23), for a ride just booked
+  /// for now. All paid in the car: how, and the number plate. All paid in
+  /// the app: nothing left to do, and the plate; never a word about paying
+  /// in the car. Only the plate when neither is true: a part from Movera
+  /// Wallet and the rest in the car, nothing to pay, or an unknown method.
+  static List<PayInCarSlide> storyFor(
+    String? method, {
+    int walletMinor = 0,
+    required int payMinor,
+  }) {
+    if (payMinor <= 0) return const [_plate];
+    if (paidInCar(method, walletMinor: walletMinor)) {
+      return const [_pay, _plate];
+    }
+    if (paidInApp(method) || walletMinor >= payMinor) {
+      return const [_inApp, _plate];
+    }
+    return const [_plate];
+  }
 
   static String _payTitle(AppLocalizations l10n) => l10n.payInCarInfoTitle;
   static String _payText(AppLocalizations l10n) => l10n.payInCarNoteBody;
+  static String _appTitle(AppLocalizations l10n) => l10n.payInAppTitle;
+  static String _appText(AppLocalizations l10n) => l10n.payInAppBody;
   static String _plateTitle(AppLocalizations l10n) => l10n.payInCarPlateTitle;
   static String _plateText(AppLocalizations l10n) => l10n.payInCarPlateBody;
 
