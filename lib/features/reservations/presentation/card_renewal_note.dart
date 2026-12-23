@@ -12,13 +12,18 @@ import 'package:movera_rider/shared/widgets/button_min_height.dart';
 class CardRenewalNote extends StatelessWidget {
   const CardRenewalNote({
     super.key,
-    required this.ride,
+    required this.renewal,
+    this.timeZone,
     this.payInCarOffered,
     this.onChange,
     this.onConfirm,
   });
 
-  final Reservation ride;
+  /// The ride's `cardRenewal` (booked ride page and live ride page alike).
+  final CardRenewal renewal;
+
+  /// The pickup zone's IANA time zone; null = the device's.
+  final String? timeZone;
 
   /// Row L-RENEWAL-NOTE-NO-CASH-ZONE: true when the ride's zone offers pay in
   /// the car. Otherwise (no pay in the car, or not known) the server never
@@ -34,8 +39,8 @@ class CardRenewalNote extends StatelessWidget {
   final VoidCallback? onConfirm;
 
   /// `payInCarAt` in the ride's zone time, with the day when not today.
-  static String timeOf(Reservation ride, DateTime at, {DateTime? now}) {
-    final wall = zoneWallTime(at, ride.timeZone);
+  static String timeOf(String? timeZone, DateTime at, {DateTime? now}) {
+    final wall = zoneWallTime(at, timeZone);
     final clock = now ?? DateTime.now();
     final today =
         wall.year == clock.year &&
@@ -47,11 +52,9 @@ class CardRenewalNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final renewal = ride.cardRenewal;
-    if (renewal == null) return const SizedBox.shrink();
     final l10n = context.l10n;
     final at = renewal.payInCarAt;
-    final time = at == null ? null : timeOf(ride, at);
+    final time = at == null ? null : timeOf(timeZone, at);
     final (
       String? title,
       String? body,

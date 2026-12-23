@@ -530,9 +530,10 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                   value: ride.destination.label,
                 ),
                 // Decision 122 (contract 0.18.252): a refused new hold.
-                if (ride.cardRenewal != null)
+                if (ride.cardRenewal case final renewal?)
                   CardRenewalNote(
-                    ride: ride,
+                    renewal: renewal,
+                    timeZone: ride.timeZone,
                     payInCarOffered: _payInCarOffered(ride),
                     onChange: _actionBusy ? null : () => _changeCard(ride),
                     onConfirm: _actionBusy ? null : () => _confirmCard(ride),

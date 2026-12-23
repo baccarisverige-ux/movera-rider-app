@@ -217,6 +217,19 @@ extension _WaitingSheet on _WaitingForDriverState {
             TripPinCard(pin: _tracking.pickupPin!),
             const SizedBox(height: 12),
           ],
+          // Row L-LIVE-CARD-RENEWAL-NOTE: the booked ride's card note.
+          if (_cardRenewal case final renewal?) ...[
+            CardRenewalNote(
+              renewal: renewal,
+              timeZone: widget.timeZone,
+              // Pay in the car here only after the server's move.
+              payInCarOffered: renewal.state == CardRenewal.movedToPayInCar
+                  ? true
+                  : null,
+              onChange: () => _changePayment(context),
+              onConfirm: _confirmRenewalCard,
+            ),
+          ],
           if (_waitingFeeCounter() case final counter?) ...[
             counter,
             const SizedBox(height: 12),

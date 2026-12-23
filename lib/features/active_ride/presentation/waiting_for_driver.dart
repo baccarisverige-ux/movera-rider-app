@@ -90,6 +90,9 @@ import 'package:movera_rider/features/active_ride/presentation/driver_cancelled_
 import 'package:movera_rider/features/active_ride/presentation/ride_terminal_state_sheet.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
 import 'package:movera_rider/features/reservations/application/reservation_error_message.dart';
+import 'package:movera_rider/features/reservations/domain/card_renewal.dart';
+import 'package:movera_rider/features/reservations/presentation/card_renewal_note.dart';
+import 'package:movera_rider/features/payments/application/card_renewal_confirm.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -292,6 +295,39 @@ class _WaitingForDriverState extends State<WaitingForDriver>
         if (mounted) setState(() {});
       });
 
+  /// Row L-LIVE-CARD-RENEWAL-NOTE: the booked ride's card note, from the
+  /// booked ride, then from the live payment news that carries it.
+  late CardRenewal? _cardRenewal = widget.cardRenewal;
+
+  void _observePayment(Map<Object?, Object?> payment) {
+    _payment.observeLive(payment);
+    if (payment.containsKey('cardRenewal')) {
+      final renewal = CardRenewal.fromWire(payment['cardRenewal']);
+      if (renewal != null && mounted) setState(() => _cardRenewal = renewal);
+    }
+  }
+
+  /// Decision 122 on the live page: the same card again (holdReconfirm),
+  /// read first; a failure is told with the switch's own words.
+  Future<void> _confirmRenewalCard() async {
+    final id = _rideId;
+    if (id == null || !_payment.isBrand) return;
+    final l10n = context.l10n;
+    String? failure;
+    try {
+      failure = await CardRenewalConfirm.app().run(
+        tripId: id,
+        label: _payment.label,
+        brand: _payment.value,
+        price: Money.fromLegacyMajor(_price, widget.currency),
+        l10n: l10n,
+      );
+    } catch (_) {
+      failure = l10n.tryAgain;
+    }
+    if (failure != null && mounted) MoveraToast.show(context, failure);
+  }
+
   /// The method's name, also for a card chosen during the ride.
   late final SearchPaymentName _payName = SearchPaymentName(_payment)
     ..addListener(() {
@@ -319,7 +355,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     RiderModeration.current.addListener(_onBlockChanged);
     setWebOverlayOpen(false);
     _tracking.driver = widget.driver;
-    _tracking.onPayment = _payment.observeLive;
+    _tracking.onPayment = _observePayment;
     SafetyController.shared.load();
     final realtime = _realtime;
     if (realtime is MockRideRealtime) {

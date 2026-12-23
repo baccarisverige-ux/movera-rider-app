@@ -35,6 +35,8 @@ class WaitingForDriver extends StatefulWidget {
     required this.price,
     this.moveraDiscountMinor = 0,
     this.cardOffMinor = 0,
+    this.cardRenewal,
+    this.timeZone,
     this.currency = Money.defaultCurrency,
     required this.paymentMethod,
     this.walletAmountMinor = 0,
@@ -85,6 +87,12 @@ class WaitingForDriver extends StatefulWidget {
   /// Plan job 3: what the promotion takes off a card ride on board, as last
   /// read (`RideSnapshot.cardOffMinor`); the live trip replaces it.
   final int cardOffMinor;
+
+  /// Row L-LIVE-CARD-RENEWAL-NOTE (contract 0.18.252): a booked card ride's
+  /// refused new hold, as the booked ride page shows it; the live payment
+  /// news replaces it. [timeZone]: the pickup zone's, for its time.
+  final CardRenewal? cardRenewal;
+  final String? timeZone;
 
   /// Q7: the trip's currency (its pickup's zone).
   final String currency;

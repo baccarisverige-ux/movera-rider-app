@@ -91,6 +91,9 @@ abstract final class ReservationLiveRide {
       price: ride.price,
       moveraDiscountMinor: ride.moveraDiscountMinor,
       cardOffMinor: ride.cardOffMinor,
+      // Row L-LIVE-CARD-RENEWAL-NOTE: the booked ride's card note goes live.
+      cardRenewal: ride.cardRenewal,
+      timeZone: ride.timeZone,
       currency: ride.currency,
       paymentMethod: ride.paymentMethod,
       notes: notesOf(ride),
