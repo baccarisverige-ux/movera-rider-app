@@ -59,13 +59,17 @@ extension FindingDriverUpgrade on FindingDriverController {
     final id = ownedRideId ?? ride.rideId;
     if (id == null || id.isEmpty) return const UpgradeFailed();
     try {
-      final response = await api.post(
-        '/api/v1/trips/${Uri.encodeComponent(id)}/upgrade',
-        body: {
+      final (key, body) = _upgradeSends[upgradeQuoteId] ??= (
+        newIdempotencyKey('upgrade'),
+        {
           'upgradeQuoteId': upgradeQuoteId,
           'expectedVersion': ?ride.projectionVersionOf(id),
         },
-        idempotencyKey: newIdempotencyKey('upgrade'),
+      );
+      final response = await api.post(
+        '/api/v1/trips/${Uri.encodeComponent(id)}/upgrade',
+        body: body,
+        idempotencyKey: key,
       );
       ride.observeProjection(response);
       await _adoptUpgradedPrice(id, response);
