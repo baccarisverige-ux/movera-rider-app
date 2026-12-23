@@ -7,7 +7,7 @@
   "paymentSwitchDeclined": "Votre carte a été refusée. Choisissez une autre carte.",
   "paymentSwitchKeepsMethod": "Votre course garde son moyen de paiement.",
   "paymentSwitchLocked": "Une course payée dans l'application est toujours payée de cette façon.",
-  "paymentSwitchLimit": "Le moyen de paiement d'une course peut être changé 3 fois au maximum.",
+  "paymentSwitchLimit": "Le moyen de paiement de cette course ne peut plus être changé.",
   "paymentSwitchBankCheck": "Votre banque vous demande de confirmer ce paiement.",
   "walletNoHigherPrice": "Le prix de cette course payée avec {wallet} ne peut pas augmenter. Choisissez d'abord un autre moyen de paiement."
 }

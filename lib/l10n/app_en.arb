@@ -4834,7 +4834,7 @@
   "@paymentSwitchLocked": {
     "description": "Method switch refused, 400 payment_method_locked (contract errorTexts.payment_method_locked)"
   },
-  "paymentSwitchLimit": "The payment method of a ride can be changed at most 3 times.",
+  "paymentSwitchLimit": "The payment method of this ride cannot be changed again.",
   "@paymentSwitchLimit": {
     "description": "Method switch refused, 409 payment_switch_limit (contract errorTexts.payment_switch_limit)"
   },
