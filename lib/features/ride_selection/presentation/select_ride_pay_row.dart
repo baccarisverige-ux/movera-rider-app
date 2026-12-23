@@ -119,7 +119,8 @@ class SelectRidePayRow extends StatelessWidget {
     // the lines it needs above 1.0; from 1.6 it stays one line as on main.
     final sublineLines = large ? 1 : (scale > 1 ? null : 2);
     return Material(
-      color: Colors.white,
+      // The footer's white starts at the payment line ([_footer]).
+      type: MaterialType.transparency,
       child: InkWell(
         key: const ValueKey('select-ride-payment'),
         onTap: onTap,

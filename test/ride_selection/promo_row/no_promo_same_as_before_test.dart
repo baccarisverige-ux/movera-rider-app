@@ -17,9 +17,9 @@ import '../choose_ride_v38_step0_goldens_test.dart' show precacheShownImages;
 import '../r5/r5_harness.dart';
 import '../real_fonts.dart';
 
-/// The pixel rows of the screen that differ from [file], without the rows
-/// [skip] (first, past the last).
-Future<List<int>> _differentRows(String file, (int, int) skip) async {
+/// The pixel rows of the screen that differ from [file], without the places
+/// [skip].
+Future<List<int>> _differentRows(String file, List<Rect> skip) async {
   final codec = await ui.instantiateImageCodec(File(file).readAsBytesSync());
   final before = (await codec.getNextFrame()).image;
   final now =
@@ -32,9 +32,12 @@ Future<List<int>> _differentRows(String file, (int, int) skip) async {
   final w = now.width;
   return [
     for (var y = 0; y < now.height; y++)
-      if (y < skip.$1 || y >= skip.$2)
-        if (Iterable<int>.generate(w).any((x) => a[y * w + x] != b[y * w + x]))
-          y,
+      if (Iterable<int>.generate(w).any(
+        (x) =>
+            a[y * w + x] != b[y * w + x] &&
+            !skip.any((r) => r.contains(Offset(x + 0.5, y + 0.5))),
+      ))
+        y,
   ];
 }
 
@@ -68,7 +71,9 @@ void main() {
         language: language,
         quotes: R5Quotes(fallbackEta: 6, tripSeconds: 20 * 60),
       );
-      for (final stop in ['low', 'middle', 'full']) {
+      // Not LOW any more: owner 2026-12-23 (decision 197), the whole sheet
+      // stands 8 pt lower there, its frame on the line (pay_line_test.dart).
+      for (final stop in ['middle', 'full']) {
         await v38JumpTo(t, stop);
         await precacheShownImages(t);
         // The line and its 5 pt shadow; above LOW also the old shadow, which
@@ -77,7 +82,28 @@ void main() {
             .getRect(find.byKey(const ValueKey('select-ride-pay-line')))
             .bottom
             .ceil();
-        final skip = (line - (stop == 'low' ? 6 : 48), line);
+        // Plan job 11: the map box goes up a little with the sheet. The text
+        // the test shows in place of the map goes with it: left out at its
+        // old place and at its new one.
+        final map = t.getRect(find.byKey(const ValueKey('select-ride-map')));
+        final standIn = t.getRect(
+          find.textContaining('not yet supported by the maps plugin'),
+        );
+        // The chosen car's frame ends inside a pixel. The next row's white
+        // used to lie over the rest of it and made it lighter (111, now the
+        // frame's own 63); the push took that white away.
+        final frame = v38ListTileRect(t, v38ChosenId(t)).bottom.floorToDouble();
+        final skip = [
+          Rect.fromLTRB(0, frame, size.width, frame + 1),
+          Rect.fromLTRB(
+            0,
+            line - (stop == 'low' ? 6 : 48),
+            size.width,
+            line.toDouble(),
+          ),
+          standIn.inflate(1),
+          standIn.shift(-map.topLeft).inflate(1),
+        ];
         final different = await t.runAsync(
           () => _differentRows(
             'test/ride_selection/promo_row/before/no_promo_${name}_$stop.png',

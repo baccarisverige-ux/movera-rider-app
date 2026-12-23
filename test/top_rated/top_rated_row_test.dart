@@ -56,7 +56,9 @@ void main() {
     await _toEnd(t);
     final row = t.getRect(find.byKey(_row));
     expect(row.top, greaterThan(v38ListTileRect(t, 'e').bottom - 0.5));
-    expect(row.bottom, lessThanOrEqualTo(t.getRect(find.byKey(kPay)).top));
+    // Owner 2026-12-23: "Don't leave space between top rated ... and the down
+    // tab": it ends on the payment line.
+    expect(row.bottom, closeTo(v38FrameLine(t), 1.5));
     expect(find.text('Top-rated drivers only').hitTestable(), findsOneWidget);
     expect(find.text('Checked, rated and trusted'), findsOneWidget);
     final line = t.getRect(find.byKey(const ValueKey('top-rated-row-line')));

@@ -67,11 +67,9 @@ void main() {
       // Owner after TestFlight 92 (sheet_close_pins_selected_on_pay_line):
       // the frame sits on the pay row, 8 under the footer's (now clear) top
       // (was 15 above it).
-      final payTop = tester
-          .getRect(find.byKey(const ValueKey('select-ride-payment')))
-          .top;
-      expect(fit.cardBottom, closeTo(payTop, 0.5));
-      expect(fit.cardBottom, closeTo(fit.footerTop + 8, 0.5));
+      // Owner 2026-12-23 (decision 197): on the payment line, 8 lower.
+      expect(fit.cardBottom, closeTo(v38FrameLine(tester), 0.5));
+      expect(fit.cardBottom, closeTo(fit.footerTop + 16, 0.5));
       await v38Close(tester);
     });
   }
@@ -90,7 +88,8 @@ void main() {
   // was 86) and MIDDLE is LOW + 2 x 101 + 25 = LOW + 227 (was + 205).
   // Owner 2026-12-10 (sheet top D): the fixed header is 42 (16 handle row
   // + 26 title block, no line) and the list 10 under it (was 61 and 18).
-  testWidgets('MIDDLE is LOW + 227 at 402x874 (42 pt fixed header; 89.3 pt '
+  // Owner 2026-12-23 (decision 197): LOW is 8 lower, MIDDLE stays.
+  testWidgets('MIDDLE is LOW + 235 at 402x874 (42 pt fixed header; 89.3 pt '
       'LOW card, no badge line)', (tester) async {
     await pumpV38(tester);
     await v38JumpTo(tester, 'low');
@@ -100,10 +99,10 @@ void main() {
     expect(lowCard, closeTo(86 + 3.3, 0.5), reason: 'no description, badge');
     // Owner 2026-12-10 (handle-only top): 13 pt handle row, no title
     // block, the list 10 under it.
-    expect(low, closeTo(13 + 0 + 10 + lowCard - 8 + 142 + 34, 0.5));
+    expect(low, closeTo(13 + 0 + 10 + lowCard - 16 + 142 + 34, 0.5));
     expect(
       v38Sheet(tester).snapSizes!.first * 874,
-      closeTo(low + 2 * 101 + 25, 0.5),
+      closeTo(low + 8 + 2 * 101 + 25, 0.5),
     );
     // Exact-v2: 561 (was 475). Owner after TestFlight 92: 564 (was 561).
     // Owner 2026-12-10 (no badge at LOW): 538 (was 564).
