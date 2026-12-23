@@ -88,7 +88,9 @@ extension _WaitingLive on _WaitingForDriverState {
         '|${_tracking.waitingAwaySince}|${_tracking.waitingFreeUntil}'
         '|${_tracking.stopAway}'
         // On board: a new fare or promotion is shown at once.
-        '|${DriverEta.isInTrip(status) ? _price : ''}';
+        '|${DriverEta.isInTrip(status) ? _price : ''}'
+        // 0.18.252 callsOn: the call button comes or goes at once.
+        '|${TripCallsOn.isOn(_rideId)}';
   }
 
   /// rider-u23: the feed went straight from the dropped driver to the next
