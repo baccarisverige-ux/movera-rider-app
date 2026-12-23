@@ -12,7 +12,11 @@ enum ReservationAction { book, edit, cancel }
 ///
 /// These failures used to be silent: the button stopped spinning and nothing
 /// told the rider whether the ride was booked, changed or still on.
-String reservationErrorMessage(Object error, ReservationAction action) {
+String reservationErrorMessage(
+  Object error,
+  ReservationAction action, {
+  String? paidWith,
+}) {
   if (error is ScheduledQuoteRequiredException) {
     return action == ReservationAction.edit
         ? L10n.current.resErrNoPriceEdit
