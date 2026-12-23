@@ -170,15 +170,30 @@ extension _SelectRideSheetControl on _SelectRideState {
       _sheetController.jumpTo(_fractionOf(pixels, media));
       return;
     }
+    // An animation shows its start for one whole frame: the sheet would
+    // stand still at the lift. Half a frame of the finger's way first.
+    final lead = velocity * 0.008;
+    final left = pixels - _sheetController.pixels;
+    if (lead * left > 0 && lead.abs() < left.abs() / 2) {
+      _sheetController.jumpTo(
+        _fractionOf(_sheetController.pixels + lead, media),
+      );
+    }
+    final run = ++_r5.runs;
+    _r5.running = true;
     unawaited(
-      _sheetController.animateTo(
-        _fractionOf(pixels, media),
-        duration: MoveraMotion.of(context, selectRideSnapDuration),
-        curve: SheetSpringCurve(
-          distance: pixels - _sheetController.pixels,
-          velocity: velocity,
-        ),
-      ),
+      _sheetController
+          .animateTo(
+            _fractionOf(pixels, media),
+            duration: MoveraMotion.of(context, selectRideSnapDuration),
+            curve: SheetSpringCurve(
+              distance: pixels - _sheetController.pixels,
+              velocity: velocity,
+            ),
+          )
+          .whenComplete(() {
+            if (run == _r5.runs) _r5.running = false;
+          }),
     );
   }
 
@@ -304,6 +319,15 @@ extension _SelectRideSheetControl on _SelectRideState {
       event,
     )..addPosition(event.timeStamp, event.position);
     _sheetFingerDown = true;
+    _r5.caught = false;
+    if (_r5.running && _sheetController.isAttached) {
+      // Plan job 11: a finger laid on a sheet that runs stops it, and the map
+      // with it, also a finger that does not move.
+      _r5.runs++;
+      _r5.running = false;
+      _r5.caught = true;
+      _sheetController.jumpTo(_sheetController.size);
+    }
     _snapStartedAtLift = false;
     final slideFit = _slideFitStarted;
     _slideFitStarted = false;
@@ -327,7 +351,18 @@ extension _SelectRideSheetControl on _SelectRideState {
     // event; right after it the screen's move takes over, to the same stop.
     if (_sheetDragging && !_headerDragging) {
       scheduleMicrotask(() => _springAfterListDrag(speed));
+    } else if (_r5.caught && !_headerDragging) {
+      // Caught and let go without a move: on to the nearest stop, unless the
+      // same finger asked for one (a tap on the grab line).
+      scheduleMicrotask(() {
+        final media = _media;
+        if (!mounted || media == null || !_sheetController.isAttached) return;
+        if (_r5.running || _sheetFingerDown) return;
+        final nearest = _nearestStop(_sheetSlide.value, media);
+        if ((nearest - _sheetSlide.value).abs() > 0.001) _snapSheetTo(nearest);
+      });
     }
+    _r5.caught = false;
     _sheetFingerDown = false;
     _liftExtent = _sheetController.isAttached ? _sheetController.size : null;
     if (!_cameraStoppedByFinger) return;
@@ -1040,6 +1075,12 @@ class _SelectRideR5 {
         ? AppScope.instance.maps.placePose(pose)
         : Future<void>.value(),
   );
+
+  /// Plan job 11: the sheet runs to a stop by [runs]' last animation; a
+  /// finger caught it on the way.
+  int runs = 0;
+  bool running = false;
+  bool caught = false;
 
   /// Plan job 11: the finger's speed, for the spring at the lift.
   VelocityTracker? lift;

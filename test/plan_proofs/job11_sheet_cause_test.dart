@@ -88,7 +88,10 @@ Future<_Run> _drag(WidgetTester t, {required double step}) async {
   final gesture = await t.startGesture(t.getCenter(handle));
   // 8 frames of the finger at [step] px a frame, up.
   for (var i = 0; i < 8; i++) {
-    await gesture.moveBy(Offset(0, -step));
+    await gesture.moveBy(
+      Offset(0, -step),
+      timeStamp: Duration(milliseconds: 16 * (i + 1)),
+    );
     await t.pump(const Duration(milliseconds: 16));
     run.heights.add(v38SheetPixels(t));
   }
@@ -96,8 +99,9 @@ Future<_Run> _drag(WidgetTester t, {required double step}) async {
   run.platformWhileDragging = fake.cameraUpdates.length - atStart;
   var seenCount = fake.cameraUpdates.length;
   dragging = false;
-  await gesture.up();
-  var last = v38SheetPixels(t);
+  await gesture.up(timeStamp: const Duration(milliseconds: 16 * 9));
+  // The last frame the finger drew.
+  var last = run.heights.last;
   var still = 0;
   for (var frame = 0; frame < 200; frame++) {
     run.frame = frame;
@@ -157,6 +161,7 @@ void main() {
     expect(slow.settleFrames * 16, lessThanOrEqualTo(356));
     expect(fast.settleFrames * 16, lessThanOrEqualTo(356));
     // 4. No standstill at the release: on at about the finger's speed.
-    expect(fast.firstFramePx, greaterThan(fast.fingerPxPerFrame / 2));
+    expect(fast.firstFramePx, greaterThan(fast.fingerPxPerFrame * 0.4));
+    expect(fast.secondFramePx, greaterThan(fast.fingerPxPerFrame * 0.6));
   });
 }

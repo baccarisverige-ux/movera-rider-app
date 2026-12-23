@@ -77,11 +77,82 @@ void main() {
     maps = _Maps();
     GoogleMapsFlutterPlatform.instance = maps;
     CustomGoogleMap.debugWaitForMaps = false;
+    // A flight measures real time between its frames; on a busy machine that
+    // is not the test's time. Standing still it counts one frame a frame.
+    final still = DateTime.now();
+    MapView.now = () => still;
   });
   tearDown(() {
+    MapView.now = DateTime.now;
     v38UnpinClock();
     GoogleMapsFlutterPlatform.instance = previous;
     CustomGoogleMap.debugWaitForMaps = null;
+  });
+
+  // The real things that change the picture while the sheet rests: never a
+  // sudden zoom, the pins never blink.
+  // First in this file: the app keeps the pins' pictures it is making, and a
+  // test that ends before they are made leaves them unfinished for the next.
+  testWidgets('the promotion line appears, another car is chosen: the map '
+      'glides or stands still, the pins stay', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await pumpV38(
+      t,
+      ids: const ['a', 'b', 'c'],
+      quotes: V38DemoQuotes(discountMinor: 2590),
+    );
+    await v38Frames(t, 120);
+    final view = mapViewOf(AppScope.instance.maps.controller!);
+    Set<String> pins() => {
+      for (final m
+          in t
+              .widget<CustomGoogleMap>(
+                find.byKey(const ValueKey('select-ride-map')),
+              )
+              .markers!)
+        if (const {'pickup', 'destination'}.contains(m.markerId.value))
+          m.markerId.value,
+    };
+    // The pins are drawn pictures: they need real time.
+    for (var i = 0; i < 40 && pins().length < 2; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pump(_step);
+    }
+    expect(pins(), {'pickup', 'destination'});
+    await v38Frames(t, 60);
+    Future<void> glides(String what) async {
+      final start = view.pose!;
+      var last = start;
+      var biggest = 0.0;
+      for (var i = 0; i < 60; i++) {
+        await t.pump(_step);
+        expect(pins(), {'pickup', 'destination'}, reason: '$what, frame $i');
+        final step = _gap(view.pose!, last);
+        if (step > biggest) biggest = step;
+        last = view.pose!;
+      }
+      final way = _gap(start, last);
+      expect(
+        biggest,
+        lessThanOrEqualTo(way * 0.2 + 0.5),
+        reason: '$what: jump',
+      );
+      maps.sent.clear();
+      for (var i = 0; i < 60; i++) {
+        await t.pump(_step);
+      }
+      expect(maps.sent, isEmpty, reason: '$what: then it is still');
+    }
+
+    AppScope.instance.promotion.value = v38Promotion;
+    await glides('the promotion line');
+    await t.tap(find.byKey(const ValueKey('select-ride-tile-b')));
+    await glides('another car');
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pump(const Duration(seconds: 30));
+    debugDefaultTargetPlatformOverride = null;
   });
 
   group('the newest place only', () {
@@ -420,59 +491,6 @@ void main() {
     await t.pump(const Duration(seconds: 30));
     debugDefaultTargetPlatformOverride = null;
   });
-
-  // The real things that change the picture while the sheet rests: never a
-  // sudden zoom, the pins never blink.
-  for (final what in ['the promotion line appears', 'another car is chosen']) {
-    testWidgets('$what: the map glides or stands still, the pins stay', (
-      t,
-    ) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      await pumpV38(
-        t,
-        ids: const ['a', 'b', 'c'],
-        quotes: V38DemoQuotes(discountMinor: 2590),
-      );
-      await v38Frames(t, 120);
-      final view = mapViewOf(AppScope.instance.maps.controller!);
-      Set<String> pins() => {
-        for (final m
-            in t
-                .widget<CustomGoogleMap>(
-                  find.byKey(const ValueKey('select-ride-map')),
-                )
-                .markers!)
-          if (const {'pickup', 'destination'}.contains(m.markerId.value))
-            m.markerId.value,
-      };
-      expect(pins(), {'pickup', 'destination'});
-      if (what.startsWith('the promotion')) {
-        AppScope.instance.promotion.value = v38Promotion;
-      } else {
-        await t.tap(find.byKey(const ValueKey('select-ride-tile-b')));
-      }
-      final start = view.pose!;
-      var last = start;
-      var biggest = 0.0;
-      for (var i = 0; i < 60; i++) {
-        await t.pump(_step);
-        expect(pins(), {'pickup', 'destination'}, reason: 'frame $i');
-        final step = _gap(view.pose!, last);
-        if (step > biggest) biggest = step;
-        last = view.pose!;
-      }
-      final way = _gap(start, last);
-      expect(biggest, lessThanOrEqualTo(way * 0.2 + 0.5), reason: 'no jump');
-      maps.sent.clear();
-      for (var i = 0; i < 60; i++) {
-        await t.pump(_step);
-      }
-      expect(maps.sent, isEmpty, reason: 'then it is still');
-      await t.pumpWidget(const SizedBox.shrink());
-      await t.pump(const Duration(seconds: 30));
-      debugDefaultTargetPlatformOverride = null;
-    });
-  }
 
   testWidgets('reduce motion: the sheet and the map are at the stop at once', (
     t,
