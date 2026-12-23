@@ -37,12 +37,19 @@ void main() {
     expect(onDisk, listed, reason: 'files added or removed without a re-sync');
   });
 
-  test('the copy is contract v0.18.252 and the app claims 0.18.252', () {
+  test('the copy is contract v0.18.253 and the app claims 0.18.253', () {
     expect(contract['contract'], 'movera');
-    expect(contract['version'], '0.18.252');
+    expect(contract['version'], '0.18.253');
+    // 0.18.253 on 2026-12-23 (contracts #275, tag v0.18.253), copied by
+    // tool/sync_contract.sh. No server answer depends on a claim of 0.18.252
+    // or later, so the claim changes nothing the server does. 0.18.252 the
+    // same day (cardPayments.renewalRefused, shown on the booked ride,
+    // session E). Rider items of 0.18.252/0.18.253 built in Q48: callsOn,
+    // reschedule 402, switchDeclined, call_not_live, payment_method_locked
+    // words; voucher_tries_limit leaves with the voucher server (session F).
+    // 0.18.252 (1c) cardHold is read as sent, never added up.
     // Row L-RIDER-CLAIM-250 (session D, 2026-12-22): copy and claim 0.18.250;
-    // 0.18.251 on 2026-12-23, when it was on contracts main; 0.18.252 the
-    // same day (cardPayments.renewalRefused, shown on the booked ride).
+    // 0.18.251 on 2026-12-23, when it was on contracts main.
     // From 0.18.247 a claim of 0.18.247 or later lets the server give the
     // promotion discount on a card price (promotions.everyMethod R14): the
     // app shows the quote's appliedDiscount for every method and holds the
@@ -56,7 +63,7 @@ void main() {
     // purpose. The app claims 0.18.229 (and so is served Klarna, Revolut Pay
     // and Link) only in K5b, when it can list AND book them. Main's claim
     // moved to 0.18.228 (debtWallet) in #822.
-    expect(TripStateMachine.contractVersion, '0.18.252');
+    expect(TripStateMachine.contractVersion, '0.18.253');
     expect(kAppMethodsOpen, isFalse);
   });
 

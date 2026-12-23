@@ -12,7 +12,17 @@ import 'package:movera_rider/features/driver_profile/presentation/driver_on_way_
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 
 class ChatAppBar extends StatelessWidget {
-  const ChatAppBar({super.key, this.driverName, this.onCall, this.driver});
+  const ChatAppBar({
+    super.key,
+    this.driverName,
+    this.onCall,
+    this.driver,
+    this.showCall = true,
+  });
+
+  /// false: calls are off in the trip's zone (0.18.252 callsOn): no call
+  /// button at the top of the chat.
+  final bool showCall;
 
   final String? driverName;
 
@@ -97,38 +107,39 @@ class ChatAppBar extends StatelessWidget {
       ),
       actions: [
         // Owner 2026-11-23 (chat v2): a round outlined phone button.
-        Tooltip(
-          message: context.l10n.chatCall,
-          child: Material(
-            color: Colors.white,
-            shape: const CircleBorder(
-              side: BorderSide(color: Color(0xFFE7EBEE)),
-            ),
-            child: InkWell(
-              key: const ValueKey('chat-call'),
-              customBorder: const CircleBorder(),
-              // Never the driver's real number: the masked call, or a line
-              // saying calls are not available yet.
-              onTap:
-                  onCall ??
-                  () => MoveraToast.show(
-                    context,
-                    context.l10n.chatCallUnavailable,
-                  ),
-              child: SizedBox.square(
-                dimension: 48,
-                child: Center(
-                  child: Image.asset(
-                    AppAssets.phoneOutl,
-                    height: 21,
-                    color: AppColor.navy,
-                    excludeFromSemantics: true,
+        if (showCall)
+          Tooltip(
+            message: context.l10n.chatCall,
+            child: Material(
+              color: Colors.white,
+              shape: const CircleBorder(
+                side: BorderSide(color: Color(0xFFE7EBEE)),
+              ),
+              child: InkWell(
+                key: const ValueKey('chat-call'),
+                customBorder: const CircleBorder(),
+                // Never the driver's real number: the masked call, or a line
+                // saying calls are not available yet.
+                onTap:
+                    onCall ??
+                    () => MoveraToast.show(
+                      context,
+                      context.l10n.chatCallUnavailable,
+                    ),
+                child: SizedBox.square(
+                  dimension: 48,
+                  child: Center(
+                    child: Image.asset(
+                      AppAssets.phoneOutl,
+                      height: 21,
+                      color: AppColor.navy,
+                      excludeFromSemantics: true,
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
         12.width,
       ],
     );

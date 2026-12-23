@@ -57,6 +57,9 @@ class _CallDriverAfterTripState extends State<CallDriverAfterTrip> {
           await (CallDriverAfterTrip.readTrip ?? CallDriverAfterTrip._readLive)(
             _id,
           );
+      // 0.18.252 inAppCalls.callsOn false: no call button (the call
+      // would be 403 calls_off).
+      if (trip?['callsOn'] == false) return;
       final at = trip?['callOpenUntil'];
       until = at is String ? DateTime.tryParse(at) : null;
     } catch (error) {
