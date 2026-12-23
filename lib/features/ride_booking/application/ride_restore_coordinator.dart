@@ -584,6 +584,7 @@ class RideRestoreCoordinator {
           destinationPosition: drop,
           rideType: snapshot.rideType,
           price: snapshot.price,
+          cardOffMinor: snapshot.cardOffMinor,
           moveraDiscountMinor: snapshot.moveraDiscountMinor,
           currency: snapshot.currency,
           paymentMethod: snapshot.paymentMethod,

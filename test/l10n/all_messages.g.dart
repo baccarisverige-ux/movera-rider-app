@@ -963,6 +963,27 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'liveShareSwitch': l.liveShareSwitch,
   'liveRiderShareBody': l.liveRiderShareBody('<driver>'),
   'livePrivacyNote': l.livePrivacyNote,
+  'longRideTitle': l.longRideTitle,
+  'longRideSubtitle': l.longRideSubtitle,
+  'longRideTitleKm': l.longRideTitleKm,
+  'longRideSubtitleKm': l.longRideSubtitleKm,
+  'longRideSubtitleBoth': l.longRideSubtitleBoth,
+  'longRideNow': l.longRideNow,
+  'longRideNewPrice': l.longRideNewPrice,
+  'longRideUpTo': l.longRideUpTo('<max>'),
+  'longRideAccept': l.longRideAccept('<max>'),
+  'longRideContinue': l.longRideContinue,
+  'longRideEnd': l.longRideEnd,
+  'longRideInfo': l.longRideInfo,
+  'longRideEndTitle': l.longRideEndTitle,
+  'longRideEndText': l.longRideEndText,
+  'longRideGoBack': l.longRideGoBack,
+  'longRideEndContinueText': l.longRideEndContinueText('<agreed>'),
+  'longRideEndContinue': l.longRideEndContinue,
+  'longRideBankSaidNo': l.longRideBankSaidNo('<agreed>'),
+  'longRideClosed': l.longRideClosed('<agreed>'),
+  'longRideAccepted': l.longRideAccepted('<max>'),
+  'longRideLine': l.longRideLine,
   'receiptFareInclVat': l.receiptFareInclVat,
   'receiptMoveraPromotion': l.receiptMoveraPromotion,
   'receiptPaidToDriver': l.receiptPaidToDriver,
@@ -2399,6 +2420,12 @@ const messagePlaceholders = <String, List<String>>{
   'termsPickupMove': ['meters'],
   'liveAdjustPickupTitle': ['meters'],
   'liveRiderShareBody': ['driver'],
+  'longRideUpTo': ['max'],
+  'longRideAccept': ['max'],
+  'longRideEndContinueText': ['agreed'],
+  'longRideBankSaidNo': ['agreed'],
+  'longRideClosed': ['agreed'],
+  'longRideAccepted': ['max'],
   'receiptMoveraPromotionNote': ['trip'],
   'moveraCreditAmount': ['amount'],
   'usedFirstRestPaidWith': ['method'],
@@ -4521,6 +4548,48 @@ class _Exhaustive implements AppLocalizations {
   String liveRiderShareBody(String driver) => '';
   @override
   String get livePrivacyNote => '';
+  @override
+  String get longRideTitle => '';
+  @override
+  String get longRideSubtitle => '';
+  @override
+  String get longRideTitleKm => '';
+  @override
+  String get longRideSubtitleKm => '';
+  @override
+  String get longRideSubtitleBoth => '';
+  @override
+  String get longRideNow => '';
+  @override
+  String get longRideNewPrice => '';
+  @override
+  String longRideUpTo(String max) => '';
+  @override
+  String longRideAccept(String max) => '';
+  @override
+  String get longRideContinue => '';
+  @override
+  String get longRideEnd => '';
+  @override
+  String get longRideInfo => '';
+  @override
+  String get longRideEndTitle => '';
+  @override
+  String get longRideEndText => '';
+  @override
+  String get longRideGoBack => '';
+  @override
+  String longRideEndContinueText(String agreed) => '';
+  @override
+  String get longRideEndContinue => '';
+  @override
+  String longRideBankSaidNo(String agreed) => '';
+  @override
+  String longRideClosed(String agreed) => '';
+  @override
+  String longRideAccepted(String max) => '';
+  @override
+  String get longRideLine => '';
   @override
   String get receiptFareInclVat => '';
   @override

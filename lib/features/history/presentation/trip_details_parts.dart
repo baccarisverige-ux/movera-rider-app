@@ -8,6 +8,7 @@ import 'package:movera_rider/features/payments/presentation/payment_labels.dart'
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
+import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -66,6 +67,52 @@ class TripMoneyLine extends StatelessWidget {
     );
   }
 }
+
+/// Under the total: the wallet part, what the card or the car paid (when the
+/// server's parts add up) and the money given back.
+List<Widget> tripPaidRows(AppLocalizations l10n, ServerReceipt? receipt) {
+  final wallet = receipt?.walletPart;
+  final card = receipt?.cardPaid;
+  final car = receipt?.carPaid;
+  return [
+    if (wallet != null) ...[
+      TripMoneyLine(
+        key: const ValueKey('trip-wallet-paid'),
+        label: l10n.moveraWallet,
+        value: TripText.money(wallet),
+      ),
+      if (card != null)
+        TripMoneyLine(
+          key: const ValueKey('trip-card-paid'),
+          label: cardMethodLabel(receipt?.paymentMethod),
+          value: TripText.money(card),
+        ),
+      if (car != null)
+        TripMoneyLine(
+          key: const ValueKey('trip-car-paid'),
+          label: l10n.receiptPaidToDriver,
+          value: TripText.money(car),
+        ),
+    ],
+    if (receipt?.refunded case final back?)
+      TripMoneyLine(
+        key: const ValueKey('trip-refunded'),
+        label: l10n.receiptRefunded,
+        value: TripText.minus(back),
+      ),
+  ];
+}
+
+/// Above the total: an old unpaid fee paid with this ride.
+Widget? tripOldFeeRow(AppLocalizations l10n, ServerReceipt? receipt) =>
+    switch (receipt?.oldFee) {
+      final fee? => TripMoneyLine(
+        key: const ValueKey('trip-old-fee'),
+        label: l10n.receiptDebtIncluded,
+        value: TripText.money(fee),
+      ),
+      _ => null,
+    };
 
 /// Small helpers shared by the details page and the receipt.
 abstract final class TripText {

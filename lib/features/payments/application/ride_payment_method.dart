@@ -116,6 +116,11 @@ class RidePaymentMethod extends ValueNotifier<String> {
     final method = ride['paymentMethod'];
     if (method is! String || method.trim().isEmpty) return null;
     final id = ride['paymentMethodId'];
+    // L-METHOD-CARD-EMPTY-ID: a card without its id names no card to book
+    // with: no brand, the method known here stays.
+    if (method.trim() == 'card' && (id is! String || id.trim().isEmpty)) {
+      return null;
+    }
     return PaymentDefault(
       method: method.trim(),
       paymentMethodId: id is String && id.isNotEmpty ? id : null,

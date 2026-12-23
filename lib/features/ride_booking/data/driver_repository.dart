@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/features/ride_complete/data/last_completed_ride.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -119,7 +120,10 @@ class TripReceiptRepository {
     return TripReceipt(
       pickup: ride.pickupAddress,
       destination: ride.destinationAddress,
-      total: charged != null ? formatMoney(charged) : formatMoney(ride.fare),
+      // Plan job 3: the card pays the fare less Movera's promotion.
+      total: formatMoney(
+        charged ?? TripDiscount.less(ride.fare, ride.cardOffMinor),
+      ),
       method: ride.paymentMethod,
       // The local completion snapshot only knows the booked/quoted amount,
       // unless the server already said what the rider pays (end-early).
