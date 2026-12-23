@@ -63,4 +63,50 @@ void main() {
     expect(events.single.freezeMs, 7000);
     c.stop();
   });
+
+  // Owner's phone, 2026-12-23: the screen froze, he left the app, and
+  // nothing was ever reported: the tick came after "inactive".
+  group('a freeze during which the app leaves the front', () {
+    test('is told at the next resume, once', () {
+      final events = <CrashEvent>[];
+      final c = watch(events);
+      pass(const Duration(seconds: 8));
+      c.lifecycle(AppLifecycleState.inactive);
+      c.checkFreeze();
+      c.lifecycle(AppLifecycleState.paused);
+      expect(events, isEmpty);
+      pass(const Duration(minutes: 3));
+      c.lifecycle(AppLifecycleState.resumed);
+      expect(events.single.kind, CrashReport.kindFreeze);
+      expect(events.single.freezeMs, 7000);
+      expect(events.single.screen, '/finding-driver');
+      c.lifecycle(AppLifecycleState.inactive);
+      c.lifecycle(AppLifecycleState.resumed);
+      expect(events, hasLength(1));
+      c.stop();
+    });
+
+    test('is told at the next start when the app never came back', () {
+      final files = MemoryCrashFiles();
+      final events = <CrashEvent>[];
+      CrashCatcher run() => CrashCatcher(
+        files: files,
+        send: (e) {
+          if (e.kind == CrashReport.kindFreeze) events.add(e);
+        },
+        clock: () => wall,
+        elapsed: () => mono,
+      )..start();
+      final first = run();
+      pass(const Duration(seconds: 8));
+      first.lifecycle(AppLifecycleState.inactive);
+      first.lifecycle(AppLifecycleState.paused);
+      first.stop();
+      expect(events, isEmpty);
+      run().stop();
+      expect(events.single.freezeMs, 7000);
+      run().stop();
+      expect(events, hasLength(1));
+    });
+  });
 }
