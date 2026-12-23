@@ -13,11 +13,19 @@ class CardRenewalNote extends StatelessWidget {
   const CardRenewalNote({
     super.key,
     required this.ride,
+    this.payInCarOffered,
     this.onChange,
     this.onConfirm,
   });
 
   final Reservation ride;
+
+  /// Row L-RENEWAL-NOTE-NO-CASH-ZONE: true when the ride's zone offers pay in
+  /// the car. Otherwise (no pay in the car, or not known) the server never
+  /// moves the ride (contract renewalRefused.noPayInCar), so the refused
+  /// body ("Otherwise you pay in the car") is not shown; the title and the
+  /// choice of another card stay. The contract has no other body text.
+  final bool? payInCarOffered;
 
   /// refused: another card or wallet (the payment choice of the ride).
   final VoidCallback? onChange;
@@ -51,7 +59,7 @@ class CardRenewalNote extends StatelessWidget {
       Key? key,
       onTap,
     ) = switch (renewal.state) {
-      CardRenewal.refused when time != null => (
+      CardRenewal.refused when time != null && payInCarOffered == true => (
         l10n.cardRenewalRefusedTitle,
         l10n.cardRenewalRefusedBody(time),
         l10n.declinedChange,
