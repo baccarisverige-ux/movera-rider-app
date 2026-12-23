@@ -173,7 +173,7 @@ class _PastRideRouteMapState extends State<PastRideRouteMap> {
             ),
           )
         : const <Polyline>{};
-    final bounds = _bounds(extent);
+    final bounds = pastRideBounds(extent);
     final map = _frame(
       CustomGoogleMap(
         key: const ValueKey('history-route-map'),
@@ -227,23 +227,25 @@ class _PastRideRouteMapState extends State<PastRideRouteMap> {
       child: child,
     ),
   );
+}
 
-  static LatLngBounds _bounds(List<GeoPoint> points) {
-    var south = points.first.latitude;
-    var north = south;
-    var west = points.first.longitude;
-    var east = west;
-    for (final p in points) {
-      south = math.min(south, p.latitude);
-      north = math.max(north, p.latitude);
-      west = math.min(west, p.longitude);
-      east = math.max(east, p.longitude);
-    }
-    return LatLngBounds(
-      southwest: LatLng(south, west),
-      northeast: LatLng(north, east),
-    );
+/// The box of a past ride's map.
+@visibleForTesting
+LatLngBounds pastRideBounds(List<GeoPoint> points) {
+  var south = points.first.latitude;
+  var north = south;
+  var west = points.first.longitude;
+  var east = west;
+  for (final p in points) {
+    south = math.min(south, p.latitude);
+    north = math.max(north, p.latitude);
+    west = math.min(west, p.longitude);
+    east = math.max(east, p.longitude);
   }
+  return LatLngBounds(
+    southwest: LatLng(south, west),
+    northeast: LatLng(north, east),
+  );
 }
 
 /// A zoom that fits the box before the map can measure it; never wider
