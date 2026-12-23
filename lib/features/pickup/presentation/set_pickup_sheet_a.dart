@@ -349,10 +349,11 @@ extension _SetPickupSheetA on _SetPickupPageState {
                   key: ValueKey('set-pickup-spot-${spot.id}'),
                 ),
               ),
-            chip(context.l10n.onMap, () {
-              _settleSheet(false);
-              if (_spotLook) _chooseOnMap();
-            }, icon: Icons.add_rounded),
+            chip(
+              context.l10n.onMap,
+              () => _settleSheet(false),
+              icon: Icons.add_rounded,
+            ),
           ],
         ),
       ),

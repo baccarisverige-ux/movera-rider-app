@@ -4,5 +4,6 @@
   "pickupDragMapToMovePin": "Déplacez la carte pour positionner le repère",
   "pickupNearPlace": "À proximité : {place}",
   "pickupWalkMinutes": "{minutes} min",
-  "pickupWalkSpoken": "{minutes} min à pied jusqu’à la prise en charge"
+  "pickupWalkSpoken": "{minutes} min à pied jusqu’à la prise en charge",
+  "pickupTripKind": "Course"
 }

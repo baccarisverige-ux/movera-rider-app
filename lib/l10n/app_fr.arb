@@ -1192,6 +1192,7 @@
   "pickupNearPlace": "À proximité : {place}",
   "pickupWalkMinutes": "{minutes} min",
   "pickupWalkSpoken": "{minutes} min à pied jusqu’à la prise en charge",
+  "pickupTripKind": "Course",
   "walletSheetLabel": "Course Movera (estimation)",
   "ridePriceNowWas": "Maintenant {price}, au lieu de {oldPrice}",
   "promotionOfferEnded": "Cette offre n'est plus disponible. Voici le nouveau prix.",

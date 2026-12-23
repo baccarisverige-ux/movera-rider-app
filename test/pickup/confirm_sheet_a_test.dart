@@ -249,6 +249,10 @@ void main() {
 
   testWidgets('sheet up: bags No / 1–2 / 3+ (a tap chooses), Pay in car '
       'with the green cash note and "⌄" (D-6, picture Bs)', (tester) async {
+    // Owner 2026-12-23 (decision 237): this row is only left at an
+    // airport; elsewhere set_pickup_spot_rows_test.dart.
+    SetPickupPage.spotLook = false;
+    addTearDown(() => SetPickupPage.spotLook = true);
     await _pumpSheet(tester, open: true);
     expect(
       _shown(tester, find.byKey(const ValueKey('set-pickup-bags-row'))),
@@ -299,6 +303,10 @@ void main() {
   });
 
   testWidgets('a card shows its own mark and its detail line', (tester) async {
+    // Owner 2026-12-23 (decision 237): this row is only left at an
+    // airport; elsewhere set_pickup_spot_rows_test.dart.
+    SetPickupPage.spotLook = false;
+    addTearDown(() => SetPickupPage.spotLook = true);
     await _pumpSheet(tester, brand: 'cards', open: true);
     expect(find.byKey(const ValueKey('set-pickup-pay-in-car')), findsNothing);
     expect(find.byIcon(Icons.credit_card_rounded), findsOneWidget);

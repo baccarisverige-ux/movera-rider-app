@@ -10,7 +10,7 @@ part of 'set_pickup_page.dart';
 // 3. While the map moves: as 2, with the blue line and the grey button.
 //
 // At rest nothing else shows; pulled up (or a tap on the title) the sheet
-// also has the destination, the pickup spots, the bags and the payment.
+// also has what set_pickup_spot_rows.dart lists.
 
 const Color _spotGrey = Color(0xFFF3F3F3);
 const Color _spotGreyInk = Color(0xFFA6A6A6);
@@ -723,45 +723,6 @@ extension _SetPickupSpotLook on _SetPickupPageState {
           ),
         ),
       ],
-    );
-  }
-
-  /// What today's sheet shows when it is pulled up, and the destination
-  /// (the bar at the top is a round button now).
-  List<Widget> _pulledUpRows() => [
-    for (final (start, end, row) in [
-      (0.0, 0.5, _destinationRow()),
-      (0.15, 0.75, _insetA(_spotChipsA())),
-      (0.25, 0.85, _hairlineA(indent: _aIconColumn + _aIconGap)),
-      (0.25, 0.85, _insetA(_bagsRowA())),
-      (0.4, 1.0, _hairlineA(indent: _aIconColumn + _aIconGap)),
-      (0.4, 1.0, _insetA(_payRowA())),
-    ])
-      _reveal(
-        start,
-        end,
-        Padding(padding: const EdgeInsets.only(left: 20), child: row),
-      ),
-  ];
-
-  Widget _destinationRow() {
-    final via = viaStopsLine(widget.stops);
-    return _insetA(
-      _rowA(
-        key: const ValueKey('set-pickup-destination'),
-        leading: const Icon(Icons.flag_outlined, size: 21, color: _aInk),
-        title: Text(L10n.place(widget.destinationAddress), style: _a(15.5)),
-        subtitle: via == null
-            ? null
-            : Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Text(
-                  via,
-                  key: const ValueKey('set-pickup-via-stops'),
-                  style: _a(13, color: _aGrey),
-                ),
-              ),
-      ),
     );
   }
 }

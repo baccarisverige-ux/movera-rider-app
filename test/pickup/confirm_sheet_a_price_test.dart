@@ -591,6 +591,10 @@ void main() {
 
   testWidgets('bag buttons: 44 pt tap targets; the track and pill keep their '
       'size', (tester) async {
+    // Owner 2026-12-23 (decision 237): this row is only left at an
+    // airport; elsewhere set_pickup_spot_rows_test.dart.
+    SetPickupPage.spotLook = false;
+    addTearDown(() => SetPickupPage.spotLook = true);
     await _open(tester, onRequote: (_) async => null);
     await _openSheet(tester);
     for (var i = 0; i < 3; i++) {

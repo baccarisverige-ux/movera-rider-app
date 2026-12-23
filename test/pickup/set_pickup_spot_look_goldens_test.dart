@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
+import 'package:movera_rider/features/payments/presentation/ride_profile_chip.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
@@ -73,6 +74,37 @@ void main() {
     await stand.startDrag(north: 25, east: -20);
     await picture(tester, 'moving');
     await stand.close();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('2 new place, pulled up', (tester) async {
+    final enabled = RideProfileChip.enabled;
+    RideProfileChip.enabled = () => true;
+    addTearDown(() => RideProfileChip.enabled = enabled);
+    for (final (name, size, top, bottom, text) in const [
+      ('new_open', Size(402, 874), 62.0, 34.0, 1.0),
+      ('new_open_320', Size(320, 568), 20.0, 0.0, 1.0),
+      ('new_open_large_text', Size(402, 874), 62.0, 34.0, 2.0),
+    ]) {
+      final stand = SpotStand(tester)..maps = (drawn()..dot = pickupHome);
+      await stand.open(
+        size: size,
+        padding: FakeViewPadding(top: top, bottom: bottom),
+        text: text,
+        used: [
+          usedAt(
+            metresFrom(pickupHome, north: 60),
+            'Klockarvägen 41, Södertälje',
+          ),
+        ],
+        entrances: true,
+        destination: 'Klockarvägen 92B, Södertälje',
+        still: true,
+      );
+      await tester.tap(find.byKey(const ValueKey('set-pickup-handle')));
+      await stand.settle(12);
+      await picture(tester, name);
+      await stand.close();
+    }
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('small phone, large text', (tester) async {

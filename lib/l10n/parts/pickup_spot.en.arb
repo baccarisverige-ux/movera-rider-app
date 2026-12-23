@@ -42,5 +42,9 @@
         "type": "int"
       }
     }
+  },
+  "pickupTripKind": "Trip",
+  "@pickupTripKind": {
+    "description": "Set pickup, the word before Personal or Business: what kind of trip it is."
   }
 }
