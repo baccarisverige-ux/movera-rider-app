@@ -99,6 +99,7 @@ class PickupSpotsController {
         PickupSpot(
           id: 'entrance-main',
           title: l10n.pickupSpotApproximate(l10n.pickupSpotMainEntrance),
+          shortTitle: l10n.pickupSpotMainEntrance,
           subtitle: l10n.pickupSpotFrontOfBuilding,
           kind: PickupSpotKind.entrance,
           position: pickupSpotOffset(at, northM: 25),
@@ -106,6 +107,7 @@ class PickupSpotsController {
         PickupSpot(
           id: 'entrance-side',
           title: l10n.pickupSpotApproximate(l10n.pickupSpotSideEntrance),
+          shortTitle: l10n.pickupSpotSideEntrance,
           subtitle: l10n.pickupSpotAroundCorner,
           kind: PickupSpotKind.entrance,
           position: pickupSpotOffset(at, northM: -30),
@@ -113,6 +115,7 @@ class PickupSpotsController {
         PickupSpot(
           id: 'parking',
           title: l10n.pickupSpotApproximate(l10n.pickupSpotParking),
+          shortTitle: l10n.pickupSpotParking,
           subtitle: l10n.pickupSpotShortWalk,
           kind: PickupSpotKind.parking,
           position: pickupSpotOffset(at, eastM: 60),

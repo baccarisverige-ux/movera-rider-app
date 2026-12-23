@@ -449,7 +449,8 @@ void main() {
           final pay = tester.getSize(
             find.byKey(const ValueKey('set-pickup-pay-row')),
           );
-          expect(pay.height, greaterThanOrEqualTo(44));
+          // The new look's row is only to read (decision 237).
+          expect(pay.height, greaterThanOrEqualTo(look ? 38 : 44));
           for (final guideline in [
             iOSTapTargetGuideline,
             labeledTapTargetGuideline,

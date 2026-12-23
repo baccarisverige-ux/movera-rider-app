@@ -1192,6 +1192,7 @@
   "pickupNearPlace": "À proximité : {place}",
   "pickupWalkMinutes": "{minutes} min",
   "pickupWalkSpoken": "{minutes} min à pied jusqu’à la prise en charge",
+  "pickupTripKind": "Course",
   "walletSheetLabel": "Course Movera (estimation)",
   "promoInfoRidesLeft": "{total, plural, =1{{left} sur 1 course restante} other{{left} sur {total} courses restantes}}",
   "promoInfoValidUntil": "Valable jusqu’au {date}",

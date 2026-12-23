@@ -1198,6 +1198,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'pickupNearPlace': l.pickupNearPlace('<place>'),
   'pickupWalkMinutes': l.pickupWalkMinutes(37),
   'pickupWalkSpoken': l.pickupWalkSpoken(37),
+  'pickupTripKind': l.pickupTripKind,
   'walletSheetLabel': l.walletSheetLabel,
   'promoInfoRidesLeft': l.promoInfoRidesLeft('<left>', 37),
   'promoInfoValidUntil': l.promoInfoValidUntil('<date>'),
@@ -5074,6 +5075,8 @@ class _Exhaustive implements AppLocalizations {
   String pickupWalkMinutes(int minutes) => '';
   @override
   String pickupWalkSpoken(int minutes) => '';
+  @override
+  String get pickupTripKind => '';
   @override
   String get walletSheetLabel => '';
   @override

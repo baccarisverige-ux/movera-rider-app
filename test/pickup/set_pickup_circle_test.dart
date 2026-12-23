@@ -315,6 +315,14 @@ void main() {
     },
   );
 
+  /// The tests that use it open with the look below.
+  void lookWithPayment() {
+    // Owner 2026-12-23 (decision 237): the payment opens from here only
+    // at an airport; elsewhere it is only to read.
+    SetPickupPage.spotLook = false;
+    addTearDown(() => SetPickupPage.spotLook = true);
+  }
+
   Future<void> changeMethod(WidgetTester tester) async {
     await tester.drag(
       find.byKey(const ValueKey('set-pickup-confirm')),
@@ -334,6 +342,7 @@ void main() {
     'another method, the pin inside the circle: one new price, asked at the '
     'first pickup; the circle stays and Confirm books the new price',
     (tester) async {
+      lookWithPayment();
       await open(tester);
       await movePinNorth(tester, 100);
       await changeMethod(tester);
@@ -355,6 +364,7 @@ void main() {
     'another method, the pin outside the circle: priced at the pin; back '
     "inside the first price (the other method's) never comes back",
     (tester) async {
+      lookWithPayment();
       await open(tester);
       await movePinNorth(tester, 400);
       expect(quoteCalls, hasLength(1));

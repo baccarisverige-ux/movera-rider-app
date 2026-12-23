@@ -186,3 +186,30 @@ class _RideProfileChipState extends State<RideProfileChip> {
     );
   }
 }
+
+/// The rider's profile as a plain word, only to read (owner 2026-12-23,
+/// decisions 232 and 237: Set pickup). No tap, no arrow, no frame.
+class RideProfileWord extends StatefulWidget {
+  const RideProfileWord({super.key, required this.style});
+
+  final TextStyle style;
+
+  @override
+  State<RideProfileWord> createState() => _RideProfileWordState();
+}
+
+class _RideProfileWordState extends State<RideProfileWord> {
+  late final Future<bool> _business = RideProfileChip.loadBusiness();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<bool>(
+    future: _business,
+    builder: (context, read) => Text(
+      read.data ?? false
+          ? context.l10n.rideProfileBusiness
+          : context.l10n.rideProfilePersonal,
+      textAlign: TextAlign.right,
+      style: widget.style,
+    ),
+  );
+}

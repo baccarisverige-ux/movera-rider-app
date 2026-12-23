@@ -1192,6 +1192,7 @@
   "pickupNearPlace": "Nära {place}",
   "pickupWalkMinutes": "{minutes} min",
   "pickupWalkSpoken": "{minutes} min promenad till upphämtningen",
+  "pickupTripKind": "Resa",
   "walletSheetLabel": "Movera-resa (uppskattat pris)",
   "promoInfoRidesLeft": "{total, plural, =1{{left} av 1 resa kvar} other{{left} av {total} resor kvar}}",
   "promoInfoValidUntil": "Giltig till {date}",

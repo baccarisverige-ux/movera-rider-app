@@ -66,6 +66,7 @@ part 'set_pickup_pin.dart';
 part 'set_pickup_sheet.dart';
 part 'set_pickup_sheet_a.dart';
 part 'set_pickup_spot_look.dart';
+part 'set_pickup_spot_rows.dart';
 part 'set_pickup_top_bar.dart';
 part 'set_pickup_walk_line.dart';
 

@@ -467,6 +467,7 @@ class SpotStand {
   SetPickupFare? Function(LatLng pin)? newPrice;
   SetPickupResult? result;
   bool closed = false;
+  int paymentOpened = 0;
   CameraPosition? camera;
   LatLng? dot;
 
@@ -501,6 +502,8 @@ class SpotStand {
     List<String> stops = const [],
     bool still = false,
     bool hold = false,
+    String destination = 'Hovslagarvägen 5, Södertälje',
+    bool entrances = false,
   }) async {
     tester.view.physicalSize = size * pixels;
     tester.view.devicePixelRatio = pixels;
@@ -542,7 +545,7 @@ class SpotStand {
                   context,
                   initialPosition: at,
                   initialAddress: address,
-                  destinationAddress: 'Hovslagarvägen 5, Södertälje',
+                  destinationAddress: destination,
                   destinationPosition: const LatLng(59.2, 17.63),
                   stops: stops,
                   ride: const SetPickupRide(
@@ -557,7 +560,10 @@ class SpotStand {
                   fare: fare,
                   payment: payment,
                   brandMark: (_) => const Icon(Icons.credit_card_rounded),
-                  onChangePayment: () async => null,
+                  onChangePayment: () async {
+                    paymentOpened++;
+                    return null;
+                  },
                   onRequote: (pin) async {
                     repriced.add(pin);
                     return newPrice?.call(pin);
@@ -566,7 +572,7 @@ class SpotStand {
                   airports: airports ?? _noAirports,
                   spotsController: PickupSpotsController(
                     store: MemoryPickups(used),
-                    entrancesOn: (_) async => false,
+                    entrancesOn: (_) async => entrances,
                   ),
                   walk: walk,
                   initialIsCurrentLocation: here,

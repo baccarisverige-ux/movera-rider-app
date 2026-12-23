@@ -314,18 +314,20 @@ void main() {
     // their @ notes, fr and sv 2270 -> 2274; hashes recomputed.
     // Main 2026-12-23 (the receipt's card line): + 1 text: en 3261 -> 3263 with
     // its @ note, fr and sv 2292 -> 2293; hashes recomputed.
+    // Decision 237 (pickup_spot): + 1 text: en 3263 -> 3265 with its @ note,
+    // fr and sv 2293 -> 2294; hashes recomputed.
     const before = {
       'en': (
-        'b8fca6fa8387bdf3c39243ad0fdac22235a79232ea93dce6f89c208eecec5f8e',
-        3263,
+        'a8ab363c650a255ed88633534c834c8134207b61536c00c499c9b600f6acd2f7',
+        3265,
       ),
       'fr': (
-        'b4b7f42ab09913812810b7f2841a01acac5ab2ea0dbdd315f7cd88a219367265',
-        2293,
+        '0c7b479736832e33be7e00f096b224a0c6ad6c1a3d1f93330afdba9f42934f3e',
+        2294,
       ),
       'sv': (
-        'e6ca3de7f54095c3bf237c6eb266ba2ee03e976a661b62365d0b192feb5b02ef',
-        2293,
+        'e49ee55b59a9defe5b416407ca62fb3b72d4e8c87651326ff80aad8115fc88b6',
+        2294,
       ),
     };
     for (final lang in _langs) {

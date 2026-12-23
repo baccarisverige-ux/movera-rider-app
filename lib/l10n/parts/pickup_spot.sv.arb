@@ -4,5 +4,6 @@
   "pickupDragMapToMovePin": "Dra i kartan för att flytta nålen",
   "pickupNearPlace": "Nära {place}",
   "pickupWalkMinutes": "{minutes} min",
-  "pickupWalkSpoken": "{minutes} min promenad till upphämtningen"
+  "pickupWalkSpoken": "{minutes} min promenad till upphämtningen",
+  "pickupTripKind": "Resa"
 }

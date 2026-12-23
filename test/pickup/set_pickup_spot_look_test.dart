@@ -557,6 +557,7 @@ void main() {
       await stand.open(
         used: [usedAt(pickupHome)],
         stops: const ['Odenplan, Stockholm'],
+        entrances: true,
         fare: const SetPickupFare(
           totalKr: 231,
           discountKr: 20,
@@ -580,7 +581,7 @@ void main() {
       for (final row in ['destination', 'spots', 'bags-row', 'pay-row']) {
         expect(tall(row), greaterThan(20), reason: row);
       }
-      expect(find.text('Hovslagarvägen 5, Södertälje'), findsOneWidget);
+      expect(find.text('Hovslagarvägen 5'), findsOneWidget);
       expect(find.text('via Odenplan'), findsOneWidget);
       expect(_key('promotion'), findsOneWidget);
       await tester.tap(_key('bags-1'));
