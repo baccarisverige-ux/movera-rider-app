@@ -45,28 +45,19 @@ extension _SetPickupWalkLine on _SetPickupPageState {
     final pinY = media.size.height * SetPickupPage.pinFraction;
     // The dot has a ring of 22 points; the globe stands over the sheet.
     const room = 34.0;
-    final right = media.size.width / 2 - room;
+    final side = media.size.width / 2 - room;
     final up = pinY - media.padding.top - 56 - room;
-    final sheet = _covers.covered;
-    // The location button and the logo stand on a line over the sheet.
-    final line = LogoOverSheet.logoMiddle + LogoOverSheet.legalRoom;
-    final down = media.size.height - sheet - line - pinY - room;
-    if (right <= 0 || up <= 0 || down <= 0) return;
-    // The metres one point stands for, at the least.
-    var perPoint = 0.0;
-    for (final p in way) {
-      final north = (p.latitude - _center.latitude) * 111320;
-      final east =
-          (p.longitude - _center.longitude) *
-          111320 *
-          math.cos(_center.latitude * math.pi / 180);
-      perPoint = [
-        perPoint,
-        east.abs() / right,
-        north > 0 ? north / up : -north / down,
-      ].reduce(math.max);
-    }
-    if (perPoint <= 0) return;
+    // The logo stands on a line over the sheet, the location button higher:
+    // the way ends beside the button or over it, whichever is closer.
+    final floor = media.size.height - _covers.covered - pinY - room;
+    final low = floor - LogoOverSheet.logoMiddle - LogoOverSheet.legalRoom;
+    const button =
+        _SetPickupSpotLook._hereCircle + _SetPickupSpotLook._hereRoom;
+    final perPoint = math.min(
+      _metresAPoint(way, side, side - button, up, low),
+      _metresAPoint(way, side, side, up, floor - button),
+    );
+    if (perPoint <= 0 || !perPoint.isFinite) return;
     final fits =
         math.log(
           156543.03392 * math.cos(_center.latitude * math.pi / 180) / perPoint,
@@ -77,6 +68,34 @@ extension _SetPickupWalkLine on _SetPickupPageState {
     // ignore: invalid_use_of_protected_member
     setState(() => _walkZoom = zoom);
     _zoomTo(zoom);
+  }
+
+  /// The metres one point stands for, at the least, so that all of [way]
+  /// fits in this room around the pin.
+  double _metresAPoint(
+    List<LatLng> way,
+    double left,
+    double right,
+    double up,
+    double down,
+  ) {
+    if (left <= 0 || right <= 0 || up <= 0 || down <= 0) {
+      return double.infinity;
+    }
+    var most = 0.0;
+    for (final p in way) {
+      final north = (p.latitude - _center.latitude) * 111320;
+      final east =
+          (p.longitude - _center.longitude) *
+          111320 *
+          math.cos(_center.latitude * math.pi / 180);
+      most = [
+        most,
+        east > 0 ? east / right : -east / left,
+        north > 0 ? north / up : -north / down,
+      ].reduce(math.max);
+    }
+    return most;
   }
 
   Future<void> _loadWalk() async {

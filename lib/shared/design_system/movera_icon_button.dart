@@ -11,6 +11,7 @@ class MoveraIconButton extends StatelessWidget {
     this.color,
     this.elevated = false,
     this.iconSize = 22,
+    this.size = minTap,
   });
 
   factory MoveraIconButton.round({
@@ -20,6 +21,7 @@ class MoveraIconButton extends StatelessWidget {
     required String label,
     Color? color,
     double iconSize = 22,
+    double size = minTap,
   }) {
     return MoveraIconButton(
       key: key,
@@ -29,6 +31,7 @@ class MoveraIconButton extends StatelessWidget {
       color: color,
       elevated: true,
       iconSize: iconSize,
+      size: size,
     );
   }
 
@@ -42,10 +45,22 @@ class MoveraIconButton extends StatelessWidget {
   final bool elevated;
   final double iconSize;
 
+  /// The round button's white circle. Another size than [minTap] is taken to
+  /// whole screen pixels around the icon, so it stands in the exact middle.
+  final double size;
+
+  double _circle(BuildContext context) {
+    if (size == minTap) return size;
+    final pixels = MediaQuery.devicePixelRatioOf(context);
+    final around = ((size - iconSize) / 2 * pixels).round() / pixels;
+    return iconSize + 2 * around;
+  }
+
   @override
   Widget build(BuildContext context) {
     final ink = color ?? MoveraTokens.ink;
     if (elevated) {
+      final circle = _circle(context);
       return Semantics(
         button: true,
         label: label,
@@ -58,8 +73,8 @@ class MoveraIconButton extends StatelessWidget {
             customBorder: const CircleBorder(),
             onTap: onPressed,
             child: SizedBox(
-              width: minTap,
-              height: minTap,
+              width: circle,
+              height: circle,
               child: ExcludeSemantics(
                 child: Icon(icon, size: iconSize, color: ink),
               ),

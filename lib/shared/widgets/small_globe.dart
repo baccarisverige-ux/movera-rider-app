@@ -1,35 +1,33 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/shared/widgets/small_globe_land.dart';
 
-/// Set pickup's satellite button (owner 2026-12-23, decisions 171 to 179): a
-/// small Earth in soft blue and green beside the Google logo. It turns slowly
-/// all the time, one round in about 26 seconds.
+/// Set pickup's satellite button (owner 2026-12-23, decisions 171 to 227): a
+/// small Earth after the owner's own picture. It turns slowly all the time,
+/// one round in about 26 seconds.
 ///
 /// Light on the phone: a timer of [framesPerSecond] (not every screen frame)
 /// tells only the painter, inside its own repaint boundary; nothing is
 /// built again. It stands still with "reduce motion", in the background, when
 /// its screen is covered, and while [still] says so.
 class SmallGlobe extends StatefulWidget {
-  const SmallGlobe({super.key, this.size = pictureSize, this.still});
+  const SmallGlobe({super.key, this.still});
 
-  /// The picture's width and height (its shadow included).
-  static const double pictureSize = 25.65;
-
-  /// The Earth itself in that picture: its width, its left edge, and its
-  /// middle over the picture's lower edge.
-  static const double earthDiameter = pictureSize * 92 / 116;
-  static const double earthLeft = pictureSize * 12 / 116;
-  static const double middleUp = pictureSize * 62 / 116;
+  /// The Earth, and the whole picture around it (its shadow on the ground
+  /// included): 766 of 1024 in the owner's picture, in its middle.
+  static const double earthDiameter = 24.2;
+  static const double pictureSize = earthDiameter * 1024 / 766;
+  static const double earthLeft = (pictureSize - earthDiameter) / 2;
 
   /// Slow enough that a step is less than half a screen pixel.
   static const int framesPerSecond = 20;
   static const double degreesPerSecond = 14;
-
-  final double size;
 
   /// True: the globe waits (on the web while the map moves).
   final ValueListenable<bool>? still;
@@ -51,10 +49,29 @@ class SmallGlobeState extends State<SmallGlobe> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    _pictures = GlobePictures.ready;
+    if (_pictures == null) unawaited(_loadPictures());
     WidgetsBinding.instance.addObserver(this);
     final now = WidgetsBinding.instance.lifecycleState;
     _awake = now == null || now == AppLifecycleState.resumed;
     widget.still?.addListener(_sync);
+  }
+
+  GlobePictures? _pictures;
+  bool _failed = false;
+
+  Future<void> _loadPictures() async {
+    GlobePictures? loaded;
+    try {
+      loaded = await GlobePictures.load();
+    } catch (error) {
+      AppLog.warning('small_globe.pictures_failed', extra: {'error': '$error'});
+    }
+    if (!mounted) return;
+    setState(() {
+      _pictures = loaded;
+      _failed = loaded == null;
+    });
   }
 
   @override
@@ -106,13 +123,182 @@ class SmallGlobeState extends State<SmallGlobe> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => RepaintBoundary(
     child: CustomPaint(
-      size: Size.square(widget.size),
-      painter: SmallGlobePainter(_turn),
+      size: const Size.square(SmallGlobe.pictureSize),
+      painter: _pictures != null
+          ? GlobePainter(_turn, _pictures!)
+          : _failed
+          ? SmallGlobePainter(_turn)
+          : null,
     ),
   );
 }
 
-/// The picture's own numbers: 112 x 116 points, the Earth 46 around 50, 50.
+/// The three pictures of the globe (assets/images, made from the owner's
+/// picture with the recipe in the Rules repo, plan/pictures/pickup-globe):
+/// the sea with the ground's shadow, the land as a flat map, and the shade
+/// that lies over both. Sea and shade stand still, only the land turns.
+class GlobePictures {
+  GlobePictures._(this.sea, this.land, this.shade);
+
+  final ui.Image sea;
+  final ui.Image land;
+  final ui.Image shade;
+
+  /// Kept for the app's life: about 0.7 MB.
+  static GlobePictures? ready;
+  static Future<GlobePictures>? _loading;
+
+  static Future<GlobePictures> load() => _loading ??= _load().then(
+    (all) => ready = all,
+    onError: (Object error, StackTrace stack) {
+      _loading = null;
+      Error.throwWithStackTrace(error, stack);
+    },
+  );
+
+  static Future<GlobePictures> _load() async {
+    Future<ui.Image> read(String name) async {
+      final data = await rootBundle.load('assets/images/globe_$name.png');
+      final codec = await ui.instantiateImageCodec(
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      );
+      final frame = await codec.getNextFrame();
+      codec.dispose();
+      return frame.image;
+    }
+
+    return GlobePictures._(
+      await read('sea'),
+      await read('land'),
+      await read('shade'),
+    );
+  }
+}
+
+/// The sea, the turning land, the shade. The land lies on a net of the half
+/// Earth that is seen; the net is made once and never changes. To turn, only
+/// the flat map under it is moved sideways, so a frame is three drawings.
+class GlobePainter extends CustomPainter {
+  GlobePainter(this.turn, this.pictures) : super(repaint: turn);
+
+  final ValueListenable<double> turn;
+  final GlobePictures pictures;
+
+  /// How the owner's picture looks at the Earth: over 12 east, 24 north,
+  /// leaning 3 degrees.
+  static const double _lng = 12;
+  static const double _lat = 24;
+  static const double _roll = -3;
+
+  static const double _mapWidth = 512;
+  static const double _mapHeight = 256;
+  static const int _step = 10;
+
+  static final ui.Vertices _net = _makeNet();
+
+  /// Points on the ball of radius 1 around 0, with their place on the map.
+  static ui.Vertices _makeNet() {
+    const rad = math.pi / 180;
+    final cp = math.cos(_lat * rad), sp = math.sin(_lat * rad);
+    final cr = math.cos(_roll * rad), sr = math.sin(_roll * rad);
+    const across = 360 ~/ _step + 1;
+    const down = 180 ~/ _step + 1;
+    final places = <Offset>[];
+    final onMap = <Offset>[];
+    final depth = <double>[];
+    for (var row = 0; row < down; row++) {
+      final lat = (90.0 - row * _step) * rad;
+      for (var column = 0; column < across; column++) {
+        final lng = (column * _step - 180.0) * rad;
+        final x = math.cos(lat) * math.sin(lng);
+        final up = math.sin(lat);
+        final z = math.cos(lat) * math.cos(lng);
+        final y = up * cp - z * sp;
+        final near = up * sp + z * cp;
+        // The map's y runs down, the ball leans.
+        var place = Offset(x * cr - y * sr, -(x * sr + y * cr));
+        // Just behind the edge: on the edge, so the land reaches it.
+        if (near < 0) place = place / math.max(place.distance, 1e-6);
+        places.add(place);
+        depth.add(near);
+        onMap.add(
+          Offset(
+            (lng / rad + _lng + 180) / 360 * _mapWidth,
+            row * _step / 180 * _mapHeight,
+          ),
+        );
+      }
+    }
+    final corners = <int>[];
+    for (var row = 0; row + 1 < down; row++) {
+      for (var column = 0; column + 1 < across; column++) {
+        final a = row * across + column, b = a + 1;
+        final c = a + across, d = c + 1;
+        for (final three in [
+          [a, b, c],
+          [b, d, c],
+        ]) {
+          if (three.any((i) => depth[i] >= 0)) corners.addAll(three);
+        }
+      }
+    }
+    return ui.Vertices(
+      ui.VertexMode.triangles,
+      places,
+      textureCoordinates: onMap,
+      indices: corners,
+    );
+  }
+
+  static final Path _ball = Path()
+    ..addOval(Rect.fromCircle(center: Offset.zero, radius: 1));
+  static final Paint _picture = Paint()..filterQuality = FilterQuality.low;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final frame = Offset.zero & size;
+    void whole(ui.Image image) => canvas.drawImageRect(
+      image,
+      Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+      frame,
+      _picture,
+    );
+    whole(pictures.sea);
+    final radius =
+        size.width * SmallGlobe.earthDiameter / 2 / SmallGlobe.pictureSize;
+    // The map moves east under the net: the Earth turns the other way.
+    final moved = Float64List(16)
+      ..[0] = _mapWidth / pictures.land.width
+      ..[5] = _mapHeight / pictures.land.height
+      ..[10] = 1
+      ..[15] = 1
+      ..[12] = turn.value % 360 / 360 * _mapWidth;
+    final land = ui.ImageShader(
+      pictures.land,
+      TileMode.repeated,
+      TileMode.clamp,
+      moved,
+      filterQuality: FilterQuality.low,
+    );
+    canvas
+      ..save()
+      ..translate(size.width / 2, size.height / 2)
+      ..scale(radius)
+      ..clipPath(_ball)
+      ..drawVertices(_net, BlendMode.dst, Paint()..shader = land)
+      ..restore();
+    land.dispose();
+    whole(pictures.shade);
+  }
+
+  @override
+  bool shouldRepaint(GlobePainter oldDelegate) =>
+      oldDelegate.turn != turn || oldDelegate.pictures != pictures;
+}
+
+/// The globe as it was until decision 226, drawn without pictures: only when
+/// the pictures cannot be read. Its own numbers: 112 x 116 points, the Earth
+/// 46 around 50, 50.
 class SmallGlobePainter extends CustomPainter {
   SmallGlobePainter(this.turn) : super(repaint: turn);
 
@@ -156,12 +342,13 @@ class SmallGlobePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final scale = size.height / 116;
     canvas
       ..save()
-      ..translate((size.width - 112 * scale) / 2, 0)
-      ..scale(scale)
-      ..translate(6, 4)
+      ..translate(size.width / 2, size.height / 2)
+      ..scale(
+        size.width * SmallGlobe.earthDiameter / SmallGlobe.pictureSize / 92,
+      )
+      ..translate(-50, -50)
       ..drawCircle(const Offset(50, 55), 57, _shadow)
       ..drawCircle(_middle, _r, _sea);
     final land = landPath(turn.value);

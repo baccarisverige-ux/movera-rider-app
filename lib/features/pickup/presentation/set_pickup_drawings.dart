@@ -1,12 +1,10 @@
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 // The small drawings of the approved Set pickup picture (owner 2026-12-23,
 // Rules plan/pictures/set-pickup-approved-3-source.html), drawn as there.
 
-enum SetPickupIconKind { back, search, walk, pin, next, here }
+enum SetPickupIconKind { back, search, walk, pin, next }
 
 class SetPickupIcon extends StatelessWidget {
   const SetPickupIcon(this.kind, {super.key, required this.size});
@@ -34,7 +32,6 @@ class _SetPickupIconPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final square = switch (kind) {
       SetPickupIconKind.pin => 32,
-      SetPickupIconKind.here => 20,
       _ => 24,
     };
     canvas.scale(size.width / square);
@@ -68,20 +65,6 @@ class _SetPickupIconPainter extends CustomPainter {
             ..lineTo(9, 19),
           line(3.4, const Color(0xFF555555)),
         );
-      case SetPickupIconKind.here:
-        // The owner's own picture (decision 216), on a square of 20.
-        const middle = Offset(10, 10);
-        final black = Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6
-          ..color = Colors.black;
-        canvas
-          ..drawCircle(middle, 6.65, black)
-          ..drawCircle(middle, 1.67, fill(Colors.black));
-        for (var i = 0; i < 4; i++) {
-          final way = Offset.fromDirection(i * math.pi / 2);
-          canvas.drawLine(middle + way * 10, middle + way * 6.6, black);
-        }
       case SetPickupIconKind.walk:
         canvas.drawPath(_walkPath(), fill(_walkBlue));
       case SetPickupIconKind.pin:

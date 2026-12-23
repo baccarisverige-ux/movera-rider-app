@@ -19,6 +19,7 @@ import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
+import 'package:movera_rider/shared/widgets/small_globe.dart';
 
 import 'fake_maps_platform.dart';
 
@@ -519,6 +520,7 @@ class SpotStand {
             dot: dot,
           );
     addTearDown(() => CustomGoogleMap.debugStandIn = null);
+    await tester.runAsync(GlobePictures.load);
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
