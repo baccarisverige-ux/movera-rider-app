@@ -89,6 +89,9 @@ class _TripCallScreenState extends State<TripCallScreen> {
         if (mounted) setState(() {});
       });
     }
+    // 0.18.253: a call that no longer rings closes the sheet at once,
+    // without 'Call failed' (inAppCalls.push.when).
+    if (_s.notLive) return _leave();
     if (_s.over) _scheduleClose();
     setState(() {});
   }

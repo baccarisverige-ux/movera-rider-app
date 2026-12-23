@@ -158,7 +158,7 @@ extension _WaitingSheet on _WaitingForDriverState {
         rideId: _rideId,
         status: _tracking.status,
         onOpenProfile: _openProfile,
-        onCall: _callDriver,
+        onCall: TripCallsOn.isOn(_rideId) ? _callDriver : null,
         // v0.18.9 (G7 decision 3): the destination and the stops change
         // on board too (the server prices it, the driver answers).
         // Owner 2026-11-23: the menu is always there (end-trip row).
@@ -200,7 +200,7 @@ extension _WaitingSheet on _WaitingForDriverState {
               driver: driver,
               rideId: _rideId,
               onOpenProfile: _openProfile,
-              onCall: _callDriver,
+              onCall: TripCallsOn.isOn(_rideId) ? _callDriver : null,
               onMore: _moreAction,
             )
           else
@@ -208,7 +208,7 @@ extension _WaitingSheet on _WaitingForDriverState {
               driver: driver,
               rideId: _rideId,
               onOpenProfile: _openProfile,
-              onCall: _callDriver,
+              onCall: TripCallsOn.isOn(_rideId) ? _callDriver : null,
               onMore: _moreAction,
             ),
           const SizedBox(height: 12),
