@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
@@ -92,7 +93,7 @@ abstract final class SpStyle {
     Key? key,
     required String label,
     required VoidCallback? onPressed,
-  }) => SizedBox(
+  }) => ButtonMinHeight(
     width: double.infinity,
     height: 56,
     child: ElevatedButton(

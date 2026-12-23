@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
@@ -130,7 +131,7 @@ class ReviewChangesPage extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(22, 8, 22, 16 + bottom),
             child: Column(
               children: [
-                SizedBox(
+                ButtonMinHeight(
                   width: double.infinity,
                   height: 54,
                   child: ElevatedButton(
@@ -154,7 +155,7 @@ class ReviewChangesPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                SizedBox(
+                ButtonMinHeight(
                   width: double.infinity,
                   height: 54,
                   child: TextButton(

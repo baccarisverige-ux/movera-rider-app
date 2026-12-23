@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/features/active_ride/presentation/trip_pin_card.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
@@ -210,7 +211,11 @@ class DriverArrivedSheet extends StatelessWidget {
                 child: onWayButton,
               )
             else
-              SizedBox(width: double.infinity, height: 46, child: onWayButton),
+              ButtonMinHeight(
+                width: double.infinity,
+                height: 46,
+                child: onWayButton,
+              ),
           ],
         ),
       ),

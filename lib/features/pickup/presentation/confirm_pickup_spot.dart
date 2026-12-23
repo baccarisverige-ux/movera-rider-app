@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -562,7 +563,7 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
                 ),
                 const SizedBox(height: 16),
                 PointerInterceptor(
-                  child: SizedBox(
+                  child: ButtonMinHeight(
                     width: double.infinity,
                     height: 54,
                     child: FilledButton(

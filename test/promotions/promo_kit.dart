@@ -17,6 +17,7 @@ import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/features/reservations/data/api_reservation_repository.dart';
+import 'package:movera_rider/features/payments/data/default_payment_store.dart';
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
@@ -68,11 +69,22 @@ class PromoServer {
   final List<Map<String, dynamic>> tripBodies = [];
   final List<Map<String, dynamic>> refusedTripBodies = [];
 
+  /// The server's rule today (movera-server src/promotions/wire.ts): a price
+  /// asked for another method than pay in car has no discount, and a price
+  /// with one is not booked with another method. Off: the discount fits
+  /// every method.
+  bool payInCarOnly = false;
+  final List<Map<String, dynamic>> quoteBodies = [];
+  bool _gives(Object? method) =>
+      promotion && (!payInCarOnly || method == null || method == 'cash');
+
   http.Client get client => MockClient((request) async {
     final path = request.url.path;
     if (request.method == 'POST' && path == '/api/v1/quotes') {
       quoteRounds++;
       final body = jsonDecode(request.body) as Map<String, dynamic>;
+      quoteBodies.add(body);
+      final gives = _gives(body['paymentMethod']);
       final wanted =
           (body['categoryIds'] as List?)?.cast<String>() ??
           const ['economy', 'comfort', 'xl'];
@@ -80,7 +92,7 @@ class PromoServer {
         'quotes': [
           for (final category in wanted)
             {
-              'quoteId': 'qte_${++_n}_${promotion ? 'promo' : 'plain'}',
+              'quoteId': 'qte_${++_n}_${gives ? 'promo' : 'plain'}',
               'categoryId': category,
               'total': {
                 'amountMinor': category == 'economy'
@@ -94,16 +106,20 @@ class PromoServer {
               'dropoff': body['dropoff'],
               'stops': body['stops'],
               'pickupAt': body['scheduledAt'],
-              if (promotion) 'appliedDiscount': promoAppliedDiscount(),
+              if (gives) 'appliedDiscount': promoAppliedDiscount(),
             },
         ],
       });
     }
     if (request.method == 'POST' && path == '/api/v1/trips') {
       final body = jsonDecode(request.body) as Map<String, dynamic>;
-      if (refuseFirstTrip) {
+      final wrongMethod =
+          payInCarOnly &&
+          '${body['quoteId']}'.endsWith('_promo') &&
+          body['paymentMethod'] != 'cash';
+      if (refuseFirstTrip || wrongMethod) {
+        if (refuseFirstTrip) promotion = false;
         refuseFirstTrip = false;
-        promotion = false;
         refusedTripBodies.add(body);
         return _json({
           'code': 'conflict',
@@ -149,6 +165,7 @@ class PromoBooking extends BookingController {
   final List<int?> totals = [];
   final List<double> prices = [];
   final List<bool> accepted = [];
+  final List<String> methods = [];
 
   @override
   Future<String> submitFinding({
@@ -180,6 +197,7 @@ class PromoBooking extends BookingController {
     totals.add(quoteTotalMinor);
     prices.add(price);
     accepted.add(priceAccepted);
+    methods.add(paymentMethod);
     throw StateError('stop here');
   }
 }
@@ -208,6 +226,7 @@ Future<PromoApp> pumpPromoSelect(
   WidgetTester tester,
   PromoServer server, {
   DateTime? scheduledFor,
+  DefaultPaymentStore? paymentStore,
 }) async {
   final api = ApiClient(
     client: server.client,
@@ -220,6 +239,7 @@ Future<PromoApp> pumpPromoSelect(
     catalog: RideCatalogController(api: api, cache: MemoryRideCatalogCache()),
     quotes: ApiQuoteRepository(api: api),
     flags: FeatureFlags(),
+    paymentStore: paymentStore,
   );
   addTearDown(selection.dispose);
   final reservations = ReservationController(

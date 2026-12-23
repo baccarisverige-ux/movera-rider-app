@@ -294,18 +294,21 @@ void main() {
     // en 3141 -> 3145, fr and sv 2232 -> 2234; hashes recomputed.
     // L-RESCHEDULE-402-WORDS: joined after the receipt train; hashes
     // recomputed on the merged files.
+    // + promotionOfferMethod and the new promotionOfferEnded words (J3
+    // 83a02722 on main 29341040): en 3191 -> 3193, fr and sv 2257 -> 2258;
+    // hashes recomputed.
     const before = {
       'en': (
-        'd5cd5ab147c2b1ebdd19395ef36408eca08d5b9d2a6dba8aba17d79186f3954f',
-        3191,
+        '4130ac84049937edde2995c0e4e567c743aee4decc327127cfb89d772467abe3',
+        3193,
       ),
       'fr': (
-        'dfae654436c60afde78fe2aeb9e3257f1f67f8eb2c7cbde9e4915935b0b8c2c5',
-        2257,
+        '13e61e1e0b658427b170376b9ee5a30c77559bde67852e8d6ed3b847dcd6ca1c',
+        2258,
       ),
       'sv': (
-        '23f1cce0ac69de14dde411a50d82d0502770104c43ee9cd971387209b30c55e1',
-        2257,
+        '32eb0fc02a3e20bebc0d0c3ccb847311fd33a0c6c17786124c5f5f90a3b38f17',
+        2258,
       ),
     };
     for (final lang in _langs) {

@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
 
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
@@ -545,7 +546,7 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                   if (bookedCancelRefused(ride.status))
                     const PausedBookingNote()
                   else
-                    SizedBox(
+                    ButtonMinHeight(
                       width: double.infinity,
                       height: 54,
                       child: TextButton(

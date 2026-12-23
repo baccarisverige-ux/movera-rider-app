@@ -38,6 +38,31 @@ void main() {
       expect(onDecline, isNot(l.resErrEditRefused));
     });
 
+    // L-402-WALLET-WORDS: the third 402 of a change, an Apple Pay / Google
+    // Pay ride without a saved agreement (contract 0.18.245 errorTexts
+    // wallet_no_higher_price), says so with its wallet's name.
+    for (final (paidWith, wallet) in [
+      ('apple', 'Apple Pay'),
+      ('google_pay', 'Google Pay'),
+    ]) {
+      test('$lang: a 402 wallet_no_higher_price on a change names $wallet', () {
+        L10n.use(lang);
+        const noHigher = ApiError(
+          code: 'conflict',
+          message: '',
+          statusCode: 402,
+          reason: 'wallet_no_higher_price',
+        );
+        final said = reservationErrorMessage(
+          noHigher,
+          ReservationAction.edit,
+          paidWith: paidWith,
+        );
+        expect(said, L10n.current.walletNoHigherPrice(wallet));
+        expect(said, isNot(L10n.current.resErrEditRefused));
+      });
+    }
+
     test('$lang: other refusals of a change keep their words', () {
       L10n.use(lang);
       const other = ApiError(code: 'conflict', message: '', statusCode: 409);

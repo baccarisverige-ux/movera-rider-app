@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -269,7 +270,7 @@ class CancelMainButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return ButtonMinHeight(
       width: double.infinity,
       height: 54,
       child: FilledButton(
@@ -326,7 +327,7 @@ class CancelTextButton extends StatelessWidget {
       fontWeight: FontWeight.w500,
       color: destructive ? CancelLook.danger : CancelLook.ink,
     );
-    return SizedBox(
+    return ButtonMinHeight(
       width: double.infinity,
       height: 46,
       child: TextButton(

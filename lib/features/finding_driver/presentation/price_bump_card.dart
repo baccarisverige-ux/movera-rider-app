@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:math';
 
 import 'package:movera_rider/app/theme/app_font.dart';
@@ -495,7 +496,7 @@ class _PriceBumpCardState extends State<PriceBumpCard> {
             ),
           ),
           const SizedBox(height: 12),
-          SizedBox(
+          ButtonMinHeight(
             width: double.infinity,
             height: 52,
             child: FilledButton(
@@ -716,7 +717,7 @@ class RaiseOfferEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
-      child: SizedBox(
+      child: ButtonMinHeight(
         width: double.infinity,
         height: 48,
         child: OutlinedButton.icon(

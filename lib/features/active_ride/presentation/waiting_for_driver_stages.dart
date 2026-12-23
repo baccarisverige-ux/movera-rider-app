@@ -54,6 +54,7 @@ extension _WaitingStages on _WaitingForDriverState {
         TripDiscount.payMajor(_farePrice, _discountMinor, widget.currency),
         widget.currency,
       ),
+      hadDiscount: _discountMinor > 0,
     );
   }
 
@@ -95,12 +96,22 @@ extension _WaitingStages on _WaitingForDriverState {
           destinationLat: trip.destination.latitude,
           destinationLng: trip.destination.longitude,
           stops: trip.stops,
+          paymentMethod: brand,
         );
         final next = Money(quote.payMinor, quote.currency);
         if (!mounted) return _SearchAgain.home;
         // v0.18.174: only a rise is asked; a drop searches at the lower
         // price.
         var priceAccepted = priceChangeNeedsAsk(shown, next);
+        if (priceAccepted &&
+            !offerEnded &&
+            offerLostByMethod(
+              hadDiscount: trip.hadDiscount,
+              quote: quote,
+              brand: brand,
+            )) {
+          MoveraToast.show(context, context.l10n.promotionOfferMethod);
+        }
         if (priceAccepted &&
             !await showRebookPriceDialog(
               context,

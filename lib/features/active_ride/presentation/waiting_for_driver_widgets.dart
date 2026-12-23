@@ -107,6 +107,7 @@ class _SearchAgainTrip {
     required this.destination,
     required this.stops,
     required this.fare,
+    required this.hadDiscount,
   });
 
   final String categoryId;
@@ -120,4 +121,7 @@ class _SearchAgainTrip {
   final LatLng destination;
   final List<RouteStop> stops;
   final Money fare;
+
+  /// [fare] is less a Movera discount.
+  final bool hadDiscount;
 }

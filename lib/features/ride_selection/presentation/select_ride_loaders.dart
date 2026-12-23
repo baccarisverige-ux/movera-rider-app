@@ -75,6 +75,7 @@ extension _SelectRideLoaders on _SelectRideState {
         extra: {'error': '$error'},
       );
     }
+    _selection.defaultPaymentRead();
     if (mounted) setState(() {});
   }
 
@@ -147,6 +148,9 @@ extension _SelectRideLoaders on _SelectRideState {
       return;
     }
     setState(() {});
+    // The method changed while these prices were on their way.
+    if (_priceForMethod()) return;
+    _sayOfferLostByMethod();
     _scheduleExpiryRequote();
     _scheduleBusyRequote();
     _openPreferredOnce();
