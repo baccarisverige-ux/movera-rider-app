@@ -10,6 +10,7 @@ import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/features/reservations/presentation/ride_scheduled.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
+import 'package:movera_rider/features/scheduled_rides/application/stockholm_schedule.dart';
 import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -45,6 +46,25 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      // 3B (ANSWERS 21:59): red once at 19:11 UTC. The date page's default
+      // is the earliest slot (now + 30 min, on the 5-minute grid) and
+      // Continue checks it against the clock again: when the real clock
+      // passes a 5-minute mark in between, Continue moves the time on and
+      // stays (rider-u227, test/book_later/slot_boundary_continue_test.dart).
+      // The slot drops the seconds, so the earliest slot moves when the
+      // minute goes from one ending in 0 to one ending in 1. Here the page
+      // opens at hh:m0:59 and Continue is tapped at hh:m1:00, as at 19:11.
+      final t0 = DateTime.now().toUtc();
+      final mark = DateTime.utc(
+        t0.year,
+        t0.month,
+        t0.day,
+        t0.hour,
+        t0.minute - t0.minute % 10 + 10,
+      );
+      var now = mark.add(const Duration(seconds: 59));
+      StockholmSchedule.clock = () => now;
+      addTearDown(() => StockholmSchedule.clock = DateTime.now);
 
       await tester.pumpWidget(
         ScreenUtilInit(
@@ -91,6 +111,7 @@ void main() {
       // before the server's quote gives the trip time.
       await waitFor(tester, find.byType(ScheduleDateTimeSelector));
       expect(find.text('Estimated arrival'), findsNothing);
+      now = mark.add(const Duration(seconds: 60));
       await tester.tap(find.text('Continue'));
 
       // Categories in scheduled mode: pickup time in the rows, Schedule CTA.
