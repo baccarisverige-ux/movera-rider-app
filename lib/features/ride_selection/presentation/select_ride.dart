@@ -55,6 +55,7 @@ import 'package:movera_rider/core/maps/sheet_camera_link.dart';
 import 'package:movera_rider/core/maps/sheet_map_rule.dart';
 import 'package:movera_rider/core/motion/sheet_spring.dart';
 import 'package:movera_rider/features/ride_selection/presentation/push_chain.dart';
+import 'package:movera_rider/features/top_rated/presentation/top_rated_row.dart';
 import 'package:movera_rider/features/ride_booking/application/trip_route_line.dart';
 import 'package:movera_rider/core/performance/route_transition_metrics.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';

@@ -36,7 +36,10 @@ extension _SelectRideTiles on _SelectRideState {
           ]
         : _sortedRides(rides, sort);
     // The swap reads the items' order after this frame's layout.
-    _r5.swapItems = [for (final e in items) e.ride?.id];
+    // The last item is the top-rated row (job 22): it goes with the cars over
+    // it, like a heading.
+    final topRated = items.isNotEmpty;
+    _r5.swapItems = [for (final e in items) e.ride?.id, if (topRated) null];
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _r5GlideSelected();
     });
@@ -135,7 +138,7 @@ extension _SelectRideTiles on _SelectRideState {
                         _v38Inset,
                         _footerHeight(media) + 8 + room,
                       ),
-                      itemCount: items.length + 1,
+                      itemCount: items.length + (topRated ? 2 : 1),
                       // Each ride keeps its own row (and its price's state)
                       // when the chips reorder or filter the list.
                       findChildIndexCallback: (key) {
@@ -157,6 +160,15 @@ extension _SelectRideTiles on _SelectRideState {
                           );
                         }
                         index -= 1;
+                        if (index == items.length) {
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: _swapSlot(
+                              index,
+                              const TopRatedRow(bleed: _v38Inset),
+                            ),
+                          );
+                        }
                         final ride = items[index].ride;
                         if (ride == null) {
                           return _swapSlot(index, _moreOptionsHeading());

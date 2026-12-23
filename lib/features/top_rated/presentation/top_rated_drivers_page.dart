@@ -8,17 +8,9 @@ import 'package:movera_rider/shared/accessibility/a11y.dart';
 /// Job 22, second screen: "Only top-rated drivers", as in the owner's
 /// approved picture (2026-12-22).
 ///
-/// NOT LINKED, on purpose. No other file in lib may name this page (checked
-/// in test/architecture/guard_test.dart) and it has no route, because these
-/// sentences are parked, not to be shown before the owner decides:
-///  * `topRatedParkedIntro` ("Every Movera driver is checked, rated and held
-///    to a high standard."): the same "checked" claim as the next one.
-///  * `topRatedParkedVerifiedBody` ("ID, licence, background and car
-///    checked."): there is no background check today.
-///  * `topRatedParkedBestStayBody` ("Drivers below our standard are
-///    removed."): no such rule exists today.
-///  * `topRatedParkedStarsBody` ("Your 1-5 stars decide who drives with
-///    Movera."): only true once that rule exists.
+/// Opened by `TopRatedRow` under the last car of Choose a ride. The texts are
+/// the owner's (2026-12-23: "You just keep the text, the image"); there is no
+/// rating rule behind them (his decision 152).
 class TopRatedDriversPage extends StatelessWidget {
   const TopRatedDriversPage({super.key});
 
@@ -89,9 +81,8 @@ class TopRatedDriversPage extends StatelessWidget {
                         ),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 9, 16, 25),
-                          // Parked, not to be shown before the owner decides.
                           child: Text(
-                            l.topRatedParkedIntro,
+                            l.topRatedIntro,
                             style: moveraFont(
                               fontSize: 14.75,
                               letterSpacing: 0,
@@ -101,23 +92,20 @@ class TopRatedDriversPage extends StatelessWidget {
                           ),
                         ),
                         _box([
-                          // Parked, not to be shown before the owner decides.
                           _row(
                             'verified',
                             l.topRatedVerifiedTitle,
-                            l.topRatedParkedVerifiedBody,
+                            l.topRatedVerifiedBody,
                           ),
-                          // Parked, not to be shown before the owner decides.
                           _row(
                             'rated',
                             l.topRatedRatedTitle,
-                            l.topRatedParkedStarsBody,
+                            l.topRatedStarsBody,
                           ),
-                          // Parked, not to be shown before the owner decides.
                           _row(
                             'best',
                             l.topRatedBestStayTitle,
-                            l.topRatedParkedBestStayBody,
+                            l.topRatedBestStayBody,
                           ),
                           _row(
                             'support',

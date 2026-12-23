@@ -1,7 +1,6 @@
 // Job 22, second screen "Only top-rated drivers" (owner's picture approved
-// 2026-12-22). The page is built but NOT linked: some of its sentences are
-// parked for the owner because they are not true yet. The "not linked" guard
-// is in test/architecture/guard_test.dart.
+// 2026-12-22; its texts 2026-12-23). The row that opens it:
+// top_rated_row_test.dart.
 import 'dart:ui' as ui;
 
 import 'package:crypto/crypto.dart';
@@ -96,13 +95,13 @@ void main() {
       final l = lookupAppLocalizations(Locale(language));
       for (final text in [
         l.topRatedTitle,
-        l.topRatedParkedIntro,
+        l.topRatedIntro,
         l.topRatedVerifiedTitle,
-        l.topRatedParkedVerifiedBody,
+        l.topRatedVerifiedBody,
         l.topRatedRatedTitle,
-        l.topRatedParkedStarsBody,
+        l.topRatedStarsBody,
         l.topRatedBestStayTitle,
-        l.topRatedParkedBestStayBody,
+        l.topRatedBestStayBody,
         l.topRatedSupportTitle,
         l.topRatedSupportBody,
         l.gotIt,

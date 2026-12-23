@@ -311,16 +311,16 @@ void main() {
     // their @ notes, fr and sv 2270 -> 2274; hashes recomputed.
     const before = {
       'en': (
-        'f4eb4143ecfb047d83fd786928689d0e65140b53bddaa595812ac1f090e03280',
-        3225,
+        '18930d2ca8452c9eb76d958e76816af1bc09f3e6dd3c886ce9bb1eb9b165b502',
+        3249,
       ),
       'fr': (
-        '90f693b428601ce67662e128d5065772286e51b2262920f999fd4c3c14374314',
-        2274,
+        'fd77ad6ddfc4e4ed23493e5a4d8c73451f6519039f413ba1bdab45abb2f6190c',
+        2286,
       ),
       'sv': (
-        '40b775ed73219465d2a781663f73fac117ab3660c0e73a6c453bf55f84014803',
-        2274,
+        '62241bd3d1d2377a8aa1ac06c9fcf1b15a16a5929a8bae4139b3915122cdfe71',
+        2286,
       ),
     };
     for (final lang in _langs) {
