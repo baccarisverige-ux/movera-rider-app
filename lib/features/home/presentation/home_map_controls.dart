@@ -439,6 +439,10 @@ extension _HomeLowStopMap on _HomeState {
   /// How far before the tab the logo starts to give way.
   static const double _logoEaseWay = 56;
 
+  /// How much of the tab may come out of the sheet until the logo is beside
+  /// it: less than reaches the logo's own height.
+  static const double _logoOutWay = 8;
+
   /// Down, the sheet's lowest stop.
   double get _sheetDownPixels => _sheetLowPixels ?? _sheetMinPixels;
 
@@ -457,30 +461,32 @@ extension _HomeLowStopMap on _HomeState {
     if (!PromoTab.enabled || !_logoFollows) return (left: 0, up: 0);
     const free = LogoOverSheet.around;
     final card = PromoTab.place.value;
+    const tucked = PromoTab.reach + free;
+    final wanted = math.max(tucked, card.right + free);
     // How far the logo stands under the card, or over it.
     double below(double sheet) =>
         _logoTop(sheet, mapHeight) - card.bottom - free;
     double above(double sheet) =>
         card.top - free - _logoTop(sheet, mapHeight) - LogoOverSheet.logoHeight;
-    // Eased before the card and after it: over [way] of the sheet's own way.
-    double share(double apart, double way) => apart <= 0
-        ? 1
-        : apart >= way
-        ? 0
-        : 1 - Curves.easeInOut.transform(apart / way);
-    // With the sheet down the logo is always at its own place; pulled up to
-    // the next stop too, where that one stands well clear of the card.
-    final over = above(_sheetMinPixels);
-    final beside = math.min(
-      share(below(stop), math.min(_logoEaseWay, below(_sheetDownPixels))),
-      share(
-        above(stop),
-        over > 30 ? math.min(_logoEaseWay, over) : _logoEaseWay,
-      ),
-    );
+    double share(double part) => Curves.easeInOut.transform(part.clamp(0, 1));
+    // With the sheet down the logo is always at its own place: the way it
+    // gives way on begins above that.
+    final way = math.min(_logoEaseWay, below(_sheetDownPixels));
+    final apart = below(stop);
+    final under = apart <= 0
+        ? 1.0
+        : way <= 0
+        ? 0.0
+        : 1 - share(apart / way);
+    // Pulled up over the card the sheet hides it, and the logo is back at its
+    // place. The tab comes out of the sheet with its round corner first, too
+    // small there to reach the logo; the open card is as wide at once.
+    final out = mapHeight - stop - card.top - PromoTab.cornerDrop;
+    final seen = wanted <= tucked
+        ? share(out / _logoOutWay)
+        : (out > 0 ? 1.0 : 0.0);
+    final beside = math.min(under, seen);
     if (beside == 0) return (left: 0, up: 0);
-    const tucked = PromoTab.reach + free;
-    final wanted = math.max(tucked, card.right + free);
     final most = LogoOverSheet.web
         ? double.infinity
         : math.max(
@@ -500,7 +506,9 @@ extension _HomeLowStopMap on _HomeState {
     final gone = most <= tucked ? 1.0 : (left - tucked) / (most - tucked);
     return (
       left: left,
-      up: -above(stop) * Curves.easeInOut.transform(gone.clamp(0.0, 1.0)),
+      up:
+          math.max(0, -above(stop)) *
+          Curves.easeInOut.transform(gone.clamp(0.0, 1.0)),
     );
   }
 

@@ -86,6 +86,9 @@ class PromoTab extends StatefulWidget {
   /// keeps the map's logo clear of it.
   static final ValueNotifier<Rect> place = ValueNotifier(Rect.zero);
   static const double tiltDegrees = 7;
+
+  /// The tilted tab's round corner ends this far under the top of [place].
+  static const double cornerDrop = 3;
   static const double radius = 26;
   static const double cardWidth = 156;
   static const double cardHeight = 100;

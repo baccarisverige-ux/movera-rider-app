@@ -293,6 +293,8 @@ void main() {
     expect(editor.applied.single.point.longitude, 17.6170);
     expect(find.byKey(const ValueKey('pickup-edit-card')), findsNothing);
     expect(marker(tester, 'pickup-adjust')!.position, under);
+    // The map flies back to the whole route: its last steps.
+    await settle(tester, 12);
   });
 
   testWidgets('Justera: beyond the free zone shows +N and the new price; '

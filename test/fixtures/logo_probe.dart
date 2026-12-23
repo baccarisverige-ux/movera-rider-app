@@ -80,3 +80,30 @@ class LogoProbe {
     return worst;
   }
 }
+
+/// How far Google's [logo] stands from what one SEES of the promotion tab or
+/// card at [card] over a sheet at [sheetTop]: what the sheet covers is no
+/// neighbour. Null: nothing of it is seen. While its first 10 points come out
+/// ([coming]) the logo is on its way beside it.
+({double free, bool coming})? freeOfCard(
+  Rect logo,
+  Rect card,
+  double sheetTop,
+) {
+  // The tilted tab's round corner.
+  final top = card.top + 3;
+  if (top >= sheetTop) return null;
+  final bottom = math.min(card.bottom, sheetTop);
+  return (
+    free: [
+      logo.left - card.right,
+      top - logo.bottom,
+      logo.top - bottom,
+    ].reduce(math.max),
+    coming: sheetTop - top < 10,
+  );
+}
+
+/// The logo's free space at that place: 10, never covered while it comes out.
+double leastFree(({double free, bool coming}) at) =>
+    at.coming ? 0 : LogoOverSheet.around - 0.6;

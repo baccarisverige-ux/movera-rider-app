@@ -157,17 +157,15 @@ void main() {
               reason: at,
             );
             final c = card();
-            final free = [
-              logo.left - c.right,
-              c.top - logo.bottom,
-              logo.top - c.bottom,
-            ].reduce((a, b) => a > b ? a : b);
-            if (free < least) least = free;
-            expect(
-              free,
-              greaterThanOrEqualTo(LogoOverSheet.around - 0.6),
-              reason: '$at: logo $logo card $c open ${state.openness}',
-            );
+            final at0 = freeOfCard(logo, c, t.getRect(sheet).top);
+            if (at0 != null) {
+              if (!at0.coming && at0.free < least) least = at0.free;
+              expect(
+                at0.free,
+                greaterThanOrEqualTo(leastFree(at0)),
+                reason: '$at: logo $logo card $c open ${state.openness}',
+              );
+            }
             final was = before;
             if (was != null) {
               final d = (logo.topLeft - was.topLeft).distance;
@@ -368,12 +366,22 @@ void main() {
             await g.moveBy(Offset(0, way * 4.0));
             await t.pump(step);
             final now = logo();
-            expect(free(), greaterThanOrEqualTo(LogoOverSheet.around - 0.6));
-            // No jump: it goes with the sheet's own way (short on 320).
+            final seen = freeOfCard(
+              now,
+              PromoTab.place.value,
+              t.getRect(sheet).top,
+            );
+            if (seen == null) {
+              expect(now.left, LogoOverSheet.ownLeft, reason: 'tab hidden');
+            } else {
+              expect(seen.free, greaterThanOrEqualTo(leastFree(seen)));
+            }
+            // No jump: it goes with the sheet's own way (shortest where
+            // the tab comes out of the sheet).
             final top = t.getRect(sheet).top;
             expect(
               (now.left - before.left).abs(),
-              lessThanOrEqualTo((top - sheetTop).abs() * 6 + 0.5),
+              lessThanOrEqualTo((top - sheetTop).abs() * 16 + 0.5),
             );
             sheetTop = top;
             before = now;

@@ -20,6 +20,8 @@ import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../fixtures/logo_probe.dart';
+
 class _Gps extends GeolocatorPlatform {
   final live = StreamController<Position>.broadcast();
   Position get position => Position(
@@ -146,16 +148,25 @@ void main() {
         final tab = PromoTab.place.value;
         expect(tab.right, greaterThan(20), reason: 'the tab is there');
         final bottom = logoCorner.bottom - LogoOverSheet.ownUnder;
-        final free = [
-          logoCorner.left - tab.right,
-          tab.top - bottom,
-          bottom - LogoOverSheet.logoHeight - tab.bottom,
-        ].reduce((a, b) => a > b ? a : b);
-        expect(
-          free,
-          greaterThanOrEqualTo(LogoOverSheet.around - 0.6),
-          reason: 'free space round the tab: $logoCorner, $tab',
+        final at = freeOfCard(
+          Rect.fromLTRB(
+            logoCorner.left,
+            bottom - LogoOverSheet.logoHeight,
+            logoCorner.left + LogoOverSheet.logoWidth,
+            bottom,
+          ),
+          tab,
+          t.getRect(sheet).top,
         );
+        if (at == null) {
+          expect(logoCorner.left, 0, reason: 'the sheet hides the tab');
+        } else {
+          expect(
+            at.free,
+            greaterThanOrEqualTo(leastFree(at)),
+            reason: 'free space round the tab: $logoCorner, $tab',
+          );
+        }
         lefts.add(logoCorner.left);
         expect(logoCorner.center.dx, closeTo(size.width / 2, 0.01));
       }
