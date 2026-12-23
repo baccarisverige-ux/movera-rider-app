@@ -1018,27 +1018,13 @@ class _FindingDriversState extends State<FindingDrivers>
   final GlobalKey _sheetCardKey = GlobalKey(debugLabel: 'finding-sheet');
   String _shortPlace(String value) => shortenPlace(value);
 
-  Future<void> _answerStep({required bool wait}) async {
+  /// "Keep searching" to the server's "keep waiting?". The other answer is
+  /// the normal cancel, which asks first ([_confirmCancel], decision 239).
+  Future<void> _answerStep() async {
     setState(() {});
-    final ok = await _match.answerKeepWaiting(wait: wait);
+    final ok = await _match.answerKeepWaiting(wait: true);
     if (!mounted) return;
     setState(() {});
-    if (!ok && !wait && !_leaving) {
-      // Bug 2026-11-30 (owner "Yes, fix both"): "Cancel free" never ends on
-      // "did not reach Movera": a refused answer falls back to the normal
-      // free cancel (POST /rides/{id}/cancel), as X › Cancel trip does.
-      SearchCancelResult result;
-      try {
-        result = await _match.cancelSearch();
-      } catch (_) {
-        result = SearchCancelResult.unsent;
-      }
-      if (!mounted) return;
-      if (result == SearchCancelResult.confirmed) {
-        await _finishCommittedCancel();
-        return;
-      }
-    }
     if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.searchStepAnswerFailed)),

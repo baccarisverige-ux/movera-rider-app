@@ -28,6 +28,7 @@ import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/in_process_mock_client.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
+import 'package:movera_rider/features/active_ride/presentation/ride_terminal_state_sheet.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_ride_sheet.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
@@ -69,6 +70,9 @@ class _Server extends http.BaseClient {
   final InProcessMockClient inner;
   final answers = <String>[];
 
+  /// What was sent about a cancel: `cancel`, `cancel-reason`.
+  final cancels = <String>[];
+
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     if (request.url.path.endsWith('/keep-waiting') && request is http.Request) {
@@ -79,6 +83,8 @@ class _Server extends http.BaseClient {
         headers: {'content-type': 'application/json'},
       );
     }
+    final last = request.url.pathSegments.last;
+    if (last == 'cancel' || last == 'cancel-reason') cancels.add(last);
     return inner.send(request);
   }
 }
@@ -93,6 +99,10 @@ final _cancel = find.byKey(const ValueKey('late-search-cancel'));
 final _keep = find.byKey(const ValueKey('late-search-keep'));
 final _sentence = find.byKey(const ValueKey('late-search-sentence'));
 final _shot = GlobalKey();
+
+/// A new ride each test: the app keeps a ride's last version.
+var _rides = 0;
+String get _id => 'late$_rides';
 
 late InProcessMockClient _mock;
 late _Server _server;
@@ -115,9 +125,9 @@ Future<void> _open(
   addTearDown(t.platformDispatcher.clearAllTestValues);
   L10n.use(lang);
   AppScope.instance.realtime.markConnected();
-  _mock.rides['late'] = {'id': 'late', 'status': 'findingDriver'};
+  _mock.rides[_id] = {'id': _id, 'status': 'findingDriver'};
   AppScope.instance.ride
-    ..rideId = 'late'
+    ..rideId = _id
     ..status = RideStatus.findingDriver
     ..suppressRestore = false
     ..authoritativeVersion = null
@@ -178,7 +188,7 @@ Future<void> _late(WidgetTester t) async {
 Future<void> _step(WidgetTester t, String message) async {
   _realtime.c.add(
     RideRealtimeEvent(
-      tripId: 'late',
+      tripId: _id,
       status: RideStatus.findingDriver,
       sequence: 0,
       payload: {
@@ -271,6 +281,7 @@ void main() {
     RideSnapshotStore.epoch = 0;
     FindingDriverController.active = null;
     RideRestoreCoordinator.instance.showing = RestoredSurface.home;
+    _rides++;
     _mock = InProcessMockClient();
     _server = _Server(_mock);
     _realtime = _Realtime();
@@ -374,9 +385,24 @@ void main() {
     expect(find.text('Still looking'), findsNothing);
   });
 
-  testWidgets('with the step, Cancel answers "stop" as "Cancel free" did', (
-    t,
-  ) async {
+  // Decision 239 (owner 2026-12-23: "when user clic on cancel on popup must
+  // second approve to cancel show the popup"): Cancel asks again first, as
+  // the X at the top; only the sheet's yes cancels. Before, one tap answered
+  // the step with "stop" and the ride was gone.
+  final x = find.byIcon(Icons.close_rounded);
+  final sheet = find.byType(CancelRideSheet);
+  final yes = find.byKey(const ValueKey('cancel-ride-confirm'));
+  final no = find.byKey(const ValueKey('cancel-ride-keep'));
+  Future<void> wait(WidgetTester t, [int n = 12]) async {
+    for (var i = 0; i < n; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> asked(WidgetTester t, Finder by) async {
     await _open(
       t,
       lang: 'en',
@@ -384,12 +410,141 @@ void main() {
       searchTimeout: const Duration(minutes: 10),
     );
     await _step(t, 'Drivers are busy near you. Keep waiting?');
+    await t.tap(by.first);
+    await wait(t);
+  }
+
+  void nothingSent() {
+    expect(_server.answers, isEmpty);
+    expect(_server.cancels, isEmpty);
+    expect(FindingDriverController.active?.cancelled, isFalse);
+  }
+
+  testWidgets('with the step, one tap on Cancel sends nothing: it opens the '
+      'cancel sheet; No: the search goes on, both words are still there', (
+    t,
+  ) async {
+    await asked(t, _cancel);
+    nothingSent();
+    expect(sheet, findsOneWidget);
+    await t.tap(no);
+    await wait(t);
+    expect(sheet, findsNothing);
+    nothingSent();
+    expect(_cancel, findsOneWidget);
+    expect(_keep, findsOneWidget);
+    // Asked again, the same.
     await t.tap(_cancel);
-    for (var i = 0; i < 5; i++) {
-      await t.pump(const Duration(milliseconds: 100));
-    }
-    expect(_server.answers, ['stop']);
+    await t.tap(_cancel, warnIfMissed: false);
+    await wait(t);
+    expect(sheet, findsOneWidget);
+    nothingSent();
+    await t.tap(no);
+    await wait(t);
+    await t.tap(_keep);
+    await wait(t);
+    expect(_server.answers, ['wait']);
+    expect(_server.cancels, isEmpty);
   });
+
+  testWidgets('with the step, a back swipe on the sheet cancels nothing', (
+    t,
+  ) async {
+    await asked(t, _cancel);
+    expect(sheet, findsOneWidget);
+    await t.binding.handlePopRoute();
+    await wait(t);
+    nothingSent();
+    expect(_cancel, findsOneWidget);
+  });
+
+  for (final (name, by) in [('Cancel', _cancel), ('the X', x)]) {
+    testWidgets('$name with the step, then yes: the ride is cancelled once, '
+        'the step is not answered too, the reason is sent', (t) async {
+      await asked(t, by);
+      final reason = find.byWidgetPredicate(
+        (w) => '${w.key}'.contains('cancel-reason-'),
+      );
+      if (reason.evaluate().isEmpty) {
+        await t.tap(yes);
+        await wait(t);
+        nothingSent();
+      }
+      await t.tap(reason.first);
+      await wait(t, 2);
+      await t.ensureVisible(yes);
+      await t.tap(yes);
+      for (var i = 0; i < 60 && _server.cancels.length < 2; i++) {
+        await wait(t, 1);
+      }
+      await wait(t);
+      expect(_server.cancels, ['cancel', 'cancel-reason']);
+      expect(_server.answers, isEmpty);
+      expect(_mock.rides[_id]!['status'], isNot('findingDriver'));
+    });
+
+    testWidgets('$name with the step, the next step replaces it while the '
+        'sheet is open: it stays open, No goes back to the search', (t) async {
+      await asked(t, by);
+      _realtime.c.add(
+        RideRealtimeEvent(
+          tripId: _id,
+          status: RideStatus.findingDriver,
+          sequence: 0,
+          payload: {
+            wholeProjectionKey: true,
+            searchStepKey: {'id': 'b1', 'kind': 'busy', 'message': 'Busy now'},
+          },
+        ),
+      );
+      await wait(t);
+      expect(sheet, findsOneWidget);
+      await t.tap(no);
+      await wait(t);
+      nothingSent();
+      expect(sheet, findsNothing);
+      expect(_cancel, findsNothing);
+      expect(find.byType(FindingDrivers), findsOneWidget);
+    });
+
+    testWidgets('$name with the step, a driver is found while the sheet is '
+        'open: it closes, nothing is cancelled', (t) async {
+      await asked(t, by);
+      expect(sheet, findsOneWidget);
+      _realtime.c.add(
+        RideRealtimeEvent(
+          tripId: _id,
+          status: RideStatus.driverAssigned,
+          sequence: 0,
+        ),
+      );
+      await wait(t);
+      expect(sheet, findsNothing);
+      expect(_server.answers, isEmpty);
+      expect(_server.cancels, isEmpty);
+      expect(_mock.rides[_id]!['status'], 'findingDriver');
+    });
+
+    testWidgets('$name with the step, the search ends by itself while the '
+        'sheet is open: nothing is cancelled', (t) async {
+      await asked(t, by);
+      expect(sheet, findsOneWidget);
+      _realtime.c.add(
+        RideRealtimeEvent(
+          tripId: _id,
+          status: RideStatus.noDriverFound,
+          sequence: 0,
+        ),
+      );
+      await wait(t);
+      if (sheet.evaluate().isNotEmpty) await t.tap(no);
+      await wait(t);
+      expect(sheet, findsNothing);
+      expect(find.byType(RideTerminalStateSheet), findsOneWidget);
+      expect(_server.answers, isEmpty);
+      expect(_server.cancels, isEmpty);
+    });
+  }
 
   testWidgets(
     'late without a step: the short sentence (ANSWERS-G 21:12); Cancel opens the '

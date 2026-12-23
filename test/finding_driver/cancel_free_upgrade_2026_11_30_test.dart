@@ -26,8 +26,9 @@ import 'package:smooth_sheets/smooth_sheets.dart';
 /// Bug 2026-11-30 (owner "Yes, fix both"; Rules
 /// audits/cancel-free-bug-2026-11-30.md) and owner 2026-11-30 "Also can show
 /// at any Time when try to cancel":
-/// 1. "Cancel free" whose keep-waiting answer is refused falls back to the
-///    normal free cancel, never "Your answer did not reach Movera".
+/// 1. "Cancel free" ends in the normal free cancel, never in "Your answer did
+///    not reach Movera". Decision 239 (owner 2026-12-23: "must second approve
+///    to cancel show the popup"): it asks first, and its yes is that cancel.
 /// 2. Pay in the car is read from the method id, not the label ("Pay in
 ///    car"), so the cancel sheet asks for the upgrade at once
 ///    (`context: cancel_sheet`) and shows the card.
@@ -214,8 +215,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   }
 
-  testWidgets('Cancel free: a refused keep-waiting answer falls back to the '
-      'normal cancel, no "did not reach Movera"', (tester) async {
+  testWidgets('Cancel free: asks first, then the normal cancel; the step is '
+      'not answered, no "did not reach Movera"', (tester) async {
     await openFinding(tester, 'cf-1', api: ApiClient(client: server));
     expect(
       FindingDriverController.active!.searchStep?.kind,
@@ -223,7 +224,7 @@ void main() {
     );
     final stop = find.byKey(
       // Decision 96: the step's "Cancel free" is the plain word Cancel
-      // beside the late heading; it answers "stop" as before.
+      // beside the late heading.
       const ValueKey('late-search-cancel'),
       skipOffstage: false,
     );
@@ -234,7 +235,12 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(server.calls.any((c) => c.endsWith('/keep-waiting')), isTrue);
+    expect(server.calls.any((c) => c.endsWith('/cancel')), isFalse);
+    await tester.tap(find.byKey(const ValueKey('cancel-ride-confirm')));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(server.calls.any((c) => c.endsWith('/keep-waiting')), isFalse);
     expect(server.calls.any((c) => c.endsWith('/cf-1/cancel')), isTrue);
     expect(
       find.text('Your answer did not reach Movera. Try again.'),
