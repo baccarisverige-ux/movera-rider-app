@@ -1090,6 +1090,8 @@ class _FindingDriversState extends State<FindingDrivers>
         backgroundColor: const Color(0xFFF6F5F1),
         body: SearchTextScope(
           child: Stack(
+            // The screen's size, whatever stands on it: never nothing.
+            fit: StackFit.expand,
             children: [
               Positioned(
                 top: 0,
@@ -1437,7 +1439,9 @@ class _FindingDriversState extends State<FindingDrivers>
                   ),
                 ),
               if (widget.story.isNotEmpty)
-                PayInCarNote(open: _payNote, slides: widget.story),
+                Positioned.fill(
+                  child: PayInCarNote(open: _payNote, slides: widget.story),
+                ),
             ],
           ),
         ),
