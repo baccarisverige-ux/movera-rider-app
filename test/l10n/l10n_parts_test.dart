@@ -285,18 +285,23 @@ void main() {
     // recomputed on the merged files.
     // Job 21 (long_ride area): + longRideLine (en with its @ note):
     // en 3181 -> 3183, fr and sv 2252 -> 2253 (receipt train).
+    // L-PAY-REFUSAL-WORDS: + paymentMethodComingSoonOther,
+    // paymentCardRemoved: en 3141 -> 3145, fr and sv 2232 -> 2234; hashes
+    // recomputed.
+    // L-PAY-REFUSAL-WORDS: joined after the receipt train; hashes
+    // recomputed on the merged files.
     const before = {
       'en': (
-        '1390400f24cb95abf5ff88b840814a0c81ecce727532c84ab67ba44a153846d2',
-        3183,
+        'eb261cea00088cfd94d9b483a125a47a47b099cb6a9d298111aceae0dff0e59a',
+        3187,
       ),
       'fr': (
-        '30d734a2bbca866a2596d6c4ff19e6e8534a8df6c0250eef450fa4035705301b',
-        2253,
+        'a7baff0c1f2f513b1f1ea4077b1b210a25b086d69250db6ece87284bee073dfd',
+        2255,
       ),
       'sv': (
-        '5e0872ed0f369096bc3700c26309f75970eae64cf1f141e373f9f9df69e6ed4f',
-        2253,
+        '580a2bb95166366b70d3d9f621a04b19f11efb96d4eb6c8494f29f586fbb1a2e',
+        2255,
       ),
     };
     for (final lang in _langs) {
