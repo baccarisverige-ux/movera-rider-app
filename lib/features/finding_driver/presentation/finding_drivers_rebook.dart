@@ -37,6 +37,7 @@ extension _FindingDriversRebook on _FindingDriversState {
           destinationLat: ended.destinationLat,
           destinationLng: ended.destinationLng,
           stops: ended.stops,
+          paymentMethod: _payment.rebookBrand(ended.paymentMethodId),
         );
       } catch (_) {
         _showCancelNotice(L10n.current.rebookFailed);
@@ -49,6 +50,15 @@ extension _FindingDriversRebook on _FindingDriversState {
       final next = Money(quote.payMinor, quote.currency);
       // v0.18.174: only a rise is asked; a drop searches at the lower price.
       final rise = priceChangeNeedsAsk(shown, next);
+      if (rise &&
+          seen == null &&
+          offerLostByMethod(
+            hadDiscount: ended.moveraDiscountMinor > 0,
+            quote: quote,
+            brand: _payment.rebookBrand(ended.paymentMethodId),
+          )) {
+        _showCancelNotice(L10n.current.promotionOfferMethod);
+      }
       if (rise && !await _acceptNewPrice(shown, next, ended.categoryId)) {
         return _Rebook.declined;
       }

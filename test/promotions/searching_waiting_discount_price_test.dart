@@ -43,6 +43,7 @@ import 'promo_kit.dart';
 
 const _pickup = LatLng(59.3326, 18.0649);
 const _dropoff = LatLng(59.2411, 17.6031);
+const _card = 'card:demo-visa-4242';
 
 final _dialog = find.byKey(const ValueKey('rebook-price-updated'));
 final _accept = find.byKey(const ValueKey('rebook-price-accept'));
@@ -94,6 +95,7 @@ class _Booking extends BookingController {
     required double destinationLat,
     required double destinationLng,
     List<RouteStop> stops = const <RouteStop>[],
+    String? paymentMethod,
   }) async {
     final index = quotesAsked < quotes.length ? quotesAsked : quotes.length - 1;
     quotesAsked++;
@@ -230,6 +232,7 @@ void main() {
       required int discountMinor,
       _Booking? booking,
       bool ended = false,
+      String brand = 'cash',
     }) async {
       phone(tester);
       server = InProcessMockClient(
@@ -253,14 +256,14 @@ void main() {
             .subtract(const Duration(minutes: 4))
             .toIso8601String(),
         'categoryId': 'economy',
-        'paymentMethodId': 'cash',
+        'paymentMethodId': brand,
       };
       AppScope.instance.ride
         ..rideId = id
         ..status = RideStatus.findingDriver
         ..authoritativeVersion = 1
         ..bookedCategoryId = 'economy'
-        ..bookedPaymentMethodId = 'cash'
+        ..bookedPaymentMethodId = brand
         ..bookedQuoteId = 'qte_seen';
       final controller = FindingDriverController(realtime: realtime, api: api);
       final nav = GlobalKey<NavigatorState>();
@@ -277,7 +280,8 @@ void main() {
             price: promoFull / 100,
             moveraDiscountMinor: discountMinor,
             currency: 'SEK',
-            paymentMethod: 'Betala i bilen',
+            paymentMethod: brand == 'cash' ? 'Betala i bilen' : brand,
+            paymentMethodId: brand == 'cash' ? null : brand,
             realtime: realtime,
             searchStartedAt: DateTime.now(),
             controller: controller,
@@ -350,11 +354,50 @@ void main() {
       await searchAgain(tester, booking);
       _expectAsked(promoFull);
       expect(booking.quoteIds, isEmpty);
+      expect(find.text(L10n.current.promotionOfferMethod), findsNothing);
       await tester.tap(_accept);
       await _pumpUntil(tester, () => booking.quoteIds.isNotEmpty);
       expect(booking.quoteIds, ['q_plain']);
       expect(booking.totals, [promoFull]);
       expect(booking.accepted, [true]);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('search again with a card, the discount is gone: asked 250 kr '
+        'and the card is not blamed (L-OFFER-LOST-BY-METHOD)', (tester) async {
+      final booking = _Booking([_quote('q_plain', promotion: false)]);
+      await searching(
+        tester,
+        discountMinor: promoOff,
+        booking: booking,
+        ended: true,
+        brand: _card,
+      );
+      await searchAgain(tester, booking);
+      expect(find.text(L10n.current.promotionOfferMethod), findsNothing);
+      _expectAsked(promoFull);
+      expect(booking.quoteIds, isEmpty);
+      await tester.tap(_accept);
+      await _pumpUntil(tester, () => booking.quoteIds.isNotEmpty);
+      expect(booking.quoteIds, ['q_plain']);
+      expect(booking.accepted, [true]);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('search again with a card, no discount before: only the '
+        'usual question, no word about an offer', (tester) async {
+      final booking = _Booking([_quote('q_plain', promotion: false)]);
+      await searching(
+        tester,
+        discountMinor: 0,
+        booking: booking,
+        ended: true,
+        brand: _card,
+      );
+      await searchAgain(tester, booking);
+      expect(find.text(L10n.current.promotionOfferMethod), findsNothing);
+      expect(find.byType(PriceUpdatedDialog), findsNothing);
+      expect(booking.quoteIds, ['q_plain']);
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -466,6 +509,7 @@ void main() {
       WidgetTester tester, {
       required int discountMinor,
       _Booking? booking,
+      String brand = 'cash',
     }) async {
       phone(tester);
       RideSnapshotStore.epoch = 0;
@@ -489,14 +533,15 @@ void main() {
           rideType: 'Movera',
           price: promoFull / 100,
           moveraDiscountMinor: discountMinor,
-          paymentMethod: 'Betala i bilen',
+          paymentMethod: brand == 'cash' ? 'Betala i bilen' : brand,
+          paymentMethodId: brand == 'cash' ? null : brand,
           rideId: rideId,
         ),
       );
       AppScope.instance.ride
         ..restoreFromBackend(RideStatus.driverAssigned, id: rideId)
         ..bookedCategoryId = 'economy'
-        ..bookedPaymentMethodId = 'cash';
+        ..bookedPaymentMethodId = brand;
       await tester.pumpWidget(_app(moveraNavigatorKey));
       moveraNavigatorKey.currentState!.push(
         MaterialPageRoute<void>(
@@ -509,7 +554,7 @@ void main() {
             price: promoFull / 100,
             moveraDiscountMinor: discountMinor,
             currency: 'SEK',
-            paymentMethod: 'Betala i bilen',
+            paymentMethod: brand == 'cash' ? 'Betala i bilen' : brand,
             categoryId: 'economy',
             booking: booking,
           ),
@@ -616,11 +661,32 @@ void main() {
       await run(tester, 10);
       _expectAsked(promoFull);
       expect(booking.quoteIds, isEmpty);
+      expect(find.text(L10n.current.promotionOfferMethod), findsNothing);
       await tester.tap(_accept);
       await run(tester, 10);
       expect(booking.quoteIds, ['q_plain']);
       expect(booking.totals, [promoFull]);
       expect(booking.accepted, [true]);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('search again with a card after a no-show, the discount is '
+        'gone: asked 250 kr and the card is not blamed', (tester) async {
+      final booking = _Booking([_quote('q_plain', promotion: false)]);
+      final realtime = await waiting(
+        tester,
+        discountMinor: promoOff,
+        booking: booking,
+        brand: _card,
+      );
+      await noShowThenSearchAgain(tester, realtime);
+      await run(tester, 10);
+      expect(find.text(L10n.current.promotionOfferMethod), findsNothing);
+      _expectAsked(promoFull);
+      expect(booking.quoteIds, isEmpty);
+      await tester.tap(_accept);
+      await run(tester, 10);
+      expect(booking.quoteIds, ['q_plain']);
       await tester.pumpWidget(const SizedBox());
     });
 

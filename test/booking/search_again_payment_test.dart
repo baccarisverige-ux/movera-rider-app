@@ -74,6 +74,9 @@ class _Server {
   /// What happened, in order.
   final log = <String>[];
 
+  /// The method each price was asked for.
+  final quoteMethods = <Object?>[];
+
   /// The total of the next quotes.
   int total = _fare;
   final refusals = <String>[];
@@ -92,6 +95,7 @@ class _Server {
         jsonDecode(request.body) as Map<String, dynamic>;
     if (request.method == 'POST' && path == '/api/v1/quotes') {
       final b = body();
+      quoteMethods.add(b['paymentMethod']);
       return _json({
         'quotes': [
           {
@@ -568,6 +572,8 @@ void main() {
         stays(tester);
         await tapAgain(tester);
         expect(server.log, ['POST card pm_visa', 'POST cash null']);
+        // Each price was asked for the method it is booked with.
+        expect(server.quoteMethods, ['card', 'cash']);
         searches(tester);
         await close(tester);
       });

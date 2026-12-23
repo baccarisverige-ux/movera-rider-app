@@ -136,7 +136,56 @@ void main() {
       await t.pump();
       final payment = events.lastWhere((e) => e.ridePayment != null);
       expect(payment.ridePayment!['version'], 12);
+      expect(payment.ridePayment!['tripId'], 'trp_v');
       rt.dispose();
+    });
+  });
+
+  group('L: the kept version belongs to one ride (Search again)', () {
+    test('a new ride with a lower version is taken', () {
+      final method = RidePaymentMethod(label: 'Visa', id: 'card:pm_1');
+      method.observeProjection({
+        'projection': {
+          'tripId': 'trp_old',
+          'paymentMethod': 'card',
+          'paymentMethodId': 'pm_1',
+          'version': 9,
+        },
+      });
+      expect(
+        method.observeProjection({
+          'projection': {
+            'tripId': 'trp_new',
+            'paymentMethod': 'apple_pay',
+            'version': 2,
+          },
+        }),
+        isTrue,
+        reason: 'version 2 of a NEW ride is not older than version 9',
+      );
+      expect(method.value, 'apple');
+    });
+
+    test('live news of the new ride after its first answer', () {
+      final method = RidePaymentMethod(label: 'Visa', id: 'card:pm_1');
+      method.observeLive({
+        'tripId': 'trp_old',
+        'paymentMethod': 'card',
+        'paymentMethodId': 'pm_1',
+        'version': 9,
+      });
+      method.observeLive({
+        'tripId': 'trp_new',
+        'paymentMethod': 'google_pay',
+        'version': 1,
+      });
+      expect(method.value, 'google_pay');
+      method.observeLive({
+        'tripId': 'trp_new',
+        'paymentMethod': 'apple_pay',
+        'version': 0,
+      });
+      expect(method.value, 'google_pay', reason: 'older news of the new ride');
     });
   });
 }

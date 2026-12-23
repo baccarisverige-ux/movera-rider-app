@@ -290,18 +290,27 @@ void main() {
     // recomputed.
     // L-PAY-REFUSAL-WORDS: joined after the receipt train; hashes
     // recomputed on the merged files.
+    // L-RESCHEDULE-402-WORDS: + resErrEditCardCheck, resErrEditCardDeclined:
+    // en 3141 -> 3145, fr and sv 2232 -> 2234; hashes recomputed.
+    // L-RESCHEDULE-402-WORDS: joined after the receipt train; hashes
+    // recomputed on the merged files.
+    // + promotionOfferMethod and the new promotionOfferEnded words (J3
+    // 83a02722 on main 29341040): en 3191 -> 3193, fr and sv 2257 -> 2258;
+    // hashes recomputed.
+    // + decision 122 card renewal words (E, 6 keys) on main f2588dc0:
+    // hashes recomputed on the merged files.
     const before = {
       'en': (
-        'bfb50c52b9e46fd780267670c9319f1028b517e42694c789a35fa96f10cc4181',
-        3199,
+        '3af55ee60ef97e9baa7d46718b61a25bd0fc6f63708949e097d448fc4861f498',
+        3205,
       ),
       'fr': (
-        '2a76c3dd94122bce68bc5658ac0d00540549a419acd42f61b3057dd680902ee0',
-        2261,
+        '3af762d29a9fee236dc7b5e159584697c261f8dfcee5a3f9f16cf47fbe66a0c2',
+        2264,
       ),
       'sv': (
-        '3243e5716f465c58a8f9305b888d7e42d0b0c91c77bee2b81268e7ff31d6e265',
-        2261,
+        'd2f473794025761848bc2569f257b12704509463cd9b2f6c59d34e361ae9c120',
+        2264,
       ),
     };
     for (final lang in _langs) {

@@ -137,7 +137,8 @@ extension _SelectRideBookScheduled on _SelectRideState {
               Money(bookable.quote.payMinor, bookable.quote.currency),
             );
         if (priceAccepted) {
-          holdShown = CardHold.shownFor(payment.brand, bookable.quote.cardHold);
+          // L-LATER-POPUP-HOLD: less the part Movera credit pays.
+          holdShown = _selection.holdToAsk(payment.brand, bookable.quote);
         }
         if (priceAccepted &&
             !await _acceptNewPrice(
@@ -174,7 +175,10 @@ extension _SelectRideBookScheduled on _SelectRideState {
           }
           await hold?.close();
           if (mounted) {
-            MoveraToast.show(context, reservationErrorMessage(error, action));
+            MoveraToast.show(
+              context,
+              reservationErrorMessage(error, action, paidWith: payment.brand),
+            );
           }
         }
 
@@ -203,10 +207,7 @@ extension _SelectRideBookScheduled on _SelectRideState {
             _selection.moneyOf(agreed),
             _selection.moneyOf(_quotePay(fresh.quote)),
           );
-          final newHold = CardHold.shownFor(
-            payment.brand,
-            fresh.quote.cardHold,
-          );
+          final newHold = _selection.holdToAsk(payment.brand, fresh.quote);
           if (asks &&
               !await _acceptNewPrice(
                 agreed,

@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/support/presentation/support_limits.dart';
 import 'package:movera_rider/features/history/presentation/expandable_ride_card.dart';
@@ -266,7 +267,7 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: SizedBox(
+              child: ButtonMinHeight(
                 width: double.infinity,
                 height: 54,
                 child: ElevatedButton(

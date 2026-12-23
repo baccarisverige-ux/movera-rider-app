@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
 
 import 'package:movera_rider/app/theme/app_font.dart';
@@ -350,12 +351,19 @@ class _SetPickupPageState extends State<SetPickupPage>
   bool _relockOnQuote = false; // left an airport: the next price re-roots
   late SetPickupFare _lockFare = widget.fare;
 
+  /// The method changed: [_lockFare] was the price of the other one. The
+  /// next price asked inside the circle (which stays) is asked at its
+  /// centre and is the circle's.
+  bool _lockPriceDue = false;
+
   /// Bug 3 (owner 2026-12-14): the enabled airport under the pin; there is
   /// no circle there, the rider picks the terminal.
   late AirportPickup? _airport = widget.initialAirport;
 
   /// [pin] is inside the first price's circle: no new price, no lookup.
-  bool _insideLock(LatLng pin) =>
+  bool _insideLock(LatLng pin) => !_lockPriceDue && _insideCircle(pin);
+
+  bool _insideCircle(LatLng pin) =>
       _airport == null &&
       !_relockOnQuote &&
       _lockFare.quoteId != null &&
@@ -630,7 +638,8 @@ class _SetPickupPageState extends State<SetPickupPage>
       _flashPrice = false;
     });
     SetPickupFare? fare;
-    final asked = _center;
+    final ofCircle = _lockPriceDue && _insideCircle(_center);
+    final asked = ofCircle ? _lockCenter : _center;
     try {
       fare = await requote(asked);
     } catch (_) {
@@ -646,7 +655,7 @@ class _SetPickupPageState extends State<SetPickupPage>
         // point; the new price does not move it (unless the pin left an
         // airport, where there was no circle: then it starts here).
         _fare = fare;
-        if (_relockOnQuote) _relockAt(asked, fare);
+        if (_relockOnQuote || ofCircle) _relockAt(asked, fare);
         // Owner 2026-12-14: "Confirm and pay · price" for 4 s, then
         // "Confirm and pay" only.
         _flashPrice = true;
@@ -855,7 +864,9 @@ class _SetPickupPageState extends State<SetPickupPage>
         _fare = refresh(_fare);
         _lockFare = refresh(_lockFare);
       }
+      if (next?.newPrice ?? false) _lockPriceDue = true;
     });
+    if (next?.newPrice ?? false) unawaited(_requote());
   }
 
   /// Books the point under the pin. While its address or price is still

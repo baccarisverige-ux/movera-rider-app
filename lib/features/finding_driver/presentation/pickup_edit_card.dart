@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
@@ -169,7 +170,7 @@ class PickupEditCard extends StatelessWidget {
                         color: MoveraTokens.muted,
                       ),
                     ),
-                  SizedBox(
+                  ButtonMinHeight(
                     width: double.infinity,
                     height: 52,
                     child: FilledButton(

@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/features/payments/application/profile_default_payment_store.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
@@ -506,6 +507,8 @@ class _SelectRideState extends State<SelectRide>
         );
       }
     }
+    _selection.onPriceMethodChanged = _onPriceMethodChanged;
+    _selection.onHeldOffersShown = _onHeldOffersShown;
     _selection.ensureCatalogSelection();
     _catalogIds = _selection.rides().map((ride) => ride.id).toList();
     // Fresh categories from the server, without blocking: the known list
@@ -515,6 +518,7 @@ class _SelectRideState extends State<SelectRide>
     final paymentName = widget.initialPaymentMethod ?? _bookedPayment;
     _selection.bookedPayment = _bookedPayment;
     _selection.selectPaymentNamed(paymentName);
+    _selection.awaitDefaultPayment();
     unawaited(_loadSavedCards(paymentName));
     if (widget.initialScheduledFor != null) {
       _selection.scheduleFor(widget.initialScheduledFor);
@@ -645,12 +649,22 @@ class _SelectRideState extends State<SelectRide>
   /// its pickup; a pin back inside its circle books it while it is valid.
   ({RideQuote quote, LatLng at})? _circleRoot;
 
+  /// A changed method is looked at once ([_onPriceMethodChanged]).
+  bool _methodChangeSeen = false;
+
+  /// The method changed while a booking flow is open: Set pickup's price is
+  /// asked again.
+  bool _pinPriceDue = false;
+
   /// A quote that is still good for the next [_quoteMargin], or null.
   static const _quoteMargin = Duration(seconds: 10);
 
   @override
   void dispose() {
     AppScope.instance.promotion.removeListener(_onPromotionChanged);
+    _selection.onPriceMethodChanged = null;
+    _selection.onHeldOffersShown = null;
+    _selection.settleDefaultPayment();
     _zones.removeListener(_onZonesChanged);
     WidgetsBinding.instance.removeObserver(this);
     _glideTicker?.cancel();

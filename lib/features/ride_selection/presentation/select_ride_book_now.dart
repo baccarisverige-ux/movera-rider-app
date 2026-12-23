@@ -215,13 +215,7 @@ extension _SelectRideBookNow on _SelectRideState {
           _selection.moneyOf(shown),
           Money(bookable.quote.payMinor, bookable.quote.currency),
         )) {
-      final newHold = CardHold.shownFor(
-        payment.brand,
-        _selection.cardHoldFor(bookable.quote),
-        creditPaysAll: _selection
-            .walletSplitFor(bookable.quote.payMinor)
-            .paidByWallet,
-      );
+      final newHold = _selection.holdToAsk(payment.brand, bookable.quote);
       if (!await _acceptNewPrice(
         shown,
         _quotePay(bookable.quote),
@@ -282,7 +276,7 @@ extension _SelectRideBookNow on _SelectRideState {
     // W2 (contract.json#walletSheet, owner Q1 2026-12-19): Apple Pay /
     // Google Pay: Set pickup dims and zooms out, the phone's sheet rises
     // with "Pay {walletSheet.label} {price}" (the ride price, never the
-    // hold), then POST with its pm_. One sheet per booking flow. No
+    // hold), then POST with its pm_. One sheet per price. No
     // agreement sheet (walletAgreement.required false; WalletAgreementStep
     // and its sheet stay unused, Rule 21).
     final wallet = walletWireOf(payment.brand);
@@ -298,10 +292,11 @@ extension _SelectRideBookNow on _SelectRideState {
           hold?.startSearching(waitForZoom: waitForZoom),
       sheetOpen: (open) => _platformPayChecks[this]!.sheetOpen = open,
     );
+    var sheetAmount = Money(quote.payMinor, quote.currency);
     for (var priceAsk = 0; ; priceAsk++) {
       try {
         final result = await payments.book(
-          amount: Money(quote.payMinor, quote.currency),
+          amount: sheetAmount,
           sheetLabel: context.l10n.walletSheetLabel,
           post: () => booking.submitFinding(
             stops: stops,
@@ -391,6 +386,9 @@ extension _SelectRideBookNow on _SelectRideState {
           )) {
             if (!mounted) return;
             priceAccepted = true;
+            // As "Search again": Apple Pay / Google Pay asks again with this
+            // price.
+            sheetAmount = fresh ?? sheetAmount;
             continue;
           }
           await hold?.close();

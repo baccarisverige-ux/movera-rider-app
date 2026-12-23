@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
 
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
@@ -19,7 +20,6 @@ import 'package:movera_rider/features/payments/application/ride_payment_method.d
 import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart'
     deferred as pay_switch;
 import 'package:movera_rider/features/reservations/presentation/card_renewal_note.dart';
-import 'package:movera_rider/features/reservations/presentation/paused_booking_note.dart';
 import 'package:movera_rider/features/reservations/presentation/plan_return_ride.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_edit_sheets.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
@@ -600,32 +600,31 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  if (bookedCancelRefused(ride.status))
-                    const PausedBookingNote()
-                  else
-                    SizedBox(
-                      width: double.infinity,
-                      height: 54,
-                      child: TextButton(
-                        key: const ValueKey('reservation-cancel'),
-                        onPressed: _actionBusy ? null : () => _cancel(ride),
-                        style: TextButton.styleFrom(
-                          backgroundColor: const Color(0xFFF4F5F6),
-                          foregroundColor: const Color(0xFFB42318),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
+                  // 0.18.246 limitedSession.bookedRide (server #475): a
+                  // blocked rider may cancel an own booked ride too.
+                  ButtonMinHeight(
+                    width: double.infinity,
+                    height: 54,
+                    child: TextButton(
+                      key: const ValueKey('reservation-cancel'),
+                      onPressed: _actionBusy ? null : () => _cancel(ride),
+                      style: TextButton.styleFrom(
+                        backgroundColor: const Color(0xFFF4F5F6),
+                        foregroundColor: const Color(0xFFB42318),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
                         ),
-                        child: Text(
-                          context.l10n.cancelReservation,
-                          style: reservationText(
-                            15,
-                            weight: FontWeight.w600,
-                            color: const Color(0xFFB42318),
-                          ),
+                      ),
+                      child: Text(
+                        context.l10n.cancelReservation,
+                        style: reservationText(
+                          15,
+                          weight: FontWeight.w600,
+                          color: const Color(0xFFB42318),
                         ),
                       ),
                     ),
+                  ),
                 ],
               ],
             ),

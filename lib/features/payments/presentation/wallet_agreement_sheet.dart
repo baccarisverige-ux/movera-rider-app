@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/payments/domain/wallet_agreement.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
@@ -74,7 +75,7 @@ class WalletAgreementSheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              SizedBox(
+              ButtonMinHeight(
                 height: 52,
                 child: FilledButton(
                   key: const ValueKey('wallet-agreement-agree'),

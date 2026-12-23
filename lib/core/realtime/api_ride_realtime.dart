@@ -1045,6 +1045,8 @@ class ApiRideRealtime implements RideRealtime {
               // card ride to pay in the car comes with its state.
               if (ride['cardRenewal'] is Map)
                 'cardRenewal': ride['cardRenewal'],
+              // The version is the ride's own: Search again starts another.
+              'tripId': poll.id,
             },
           // Contract v0.4.0: when the driver accepted (Q12) and when the
           // waiting clock started (Q42), as the server stamped them.

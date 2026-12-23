@@ -131,6 +131,17 @@ class RidePaymentMethod extends ValueNotifier<String> {
   /// answer said one.
   int? _version;
 
+  /// The ride [_version] belongs to; null while no answer named one.
+  String? _versionRide;
+
+  /// The ride id of [response] (`tripId`), null when it does not say.
+  static String? rideOf(Object? response) {
+    if (response is! Map) return null;
+    final ride = response['projection'] ?? response['ride'] ?? response;
+    final id = ride is Map ? ride['tripId'] : null;
+    return id is String && id.isNotEmpty ? id : null;
+  }
+
   /// The projection version of [response], null when it does not say.
   static int? versionOf(Object? response) {
     if (response is! Map) return null;
@@ -145,6 +156,13 @@ class RidePaymentMethod extends ValueNotifier<String> {
     final brand = brandOf(response);
     if (brand == null) return false;
     final version = versionOf(response);
+    // The kept version is one ride's: after Search again the new ride's
+    // versions start low again.
+    final ride = rideOf(response);
+    if (ride != null && ride != _versionRide) {
+      _versionRide = ride;
+      _version = null;
+    }
     final known = _version;
     if (version != null && known != null && version < known) return false;
     if (version != null) _version = version;

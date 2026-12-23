@@ -29,6 +29,9 @@ abstract final class CancelReasonCodes {
     'system_payment_failed',
     'system_zone_closed',
     'system_error',
+    // v0.18.246: a booked ride cancelled because the rider is still blocked
+    // at its search time (riderModeration.limitedSession.bookedRide).
+    'system_rider_blocked',
   ];
 
   static bool isRiderCode(Object? raw) => raw is String && rider.contains(raw);
