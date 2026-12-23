@@ -1,42 +1,18 @@
 // L-BUTTON-HEIGHT-54 (rider; JOBS-2026-12-23 G): a button held at a fixed
 // height cuts its label at the largest text. D15 repaired the three of the
 // reservation pages (minHeight 54: a bigger text makes the button taller);
-// this is every other button of the rider app. The guard reads lib/: no
-// button stands in a SizedBox with a fixed height. The proof draws the
+// this is every other button of the rider app. The guard that no button stands
+// in a SizedBox with a fixed height reads lib/, so it is a tool test:
+// tool/tests/test_button_fixed_height.py. The proof here draws the
 // shared confirm sheet at text 3.12: each label lies whole inside its
 // button.
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_confirm_sheet.dart';
 
-/// `SizedBox(height: N, child: <a button>)` (width may stand beside it).
-final _fixed = RegExp(
-  r'SizedBox\(\s*(?:key:[^,]+,\s*)?(?:width:[^,]+,\s*)?height:\s*[\d.]+\s*,'
-  r'\s*(?:width:[^,]+,\s*)?child:\s*\w*Button\b',
-);
-
 void main() {
-  test('no rider button stands in a SizedBox with a fixed height', () {
-    final found = <String>[];
-    for (final file in Directory('lib').listSync(recursive: true)) {
-      if (file is! File || !file.path.endsWith('.dart')) continue;
-      final text = file.readAsStringSync();
-      for (final m in _fixed.allMatches(text)) {
-        final line = text.substring(0, m.start).split('\n').length;
-        found.add('${file.path}:$line');
-      }
-    }
-    expect(
-      found,
-      isEmpty,
-      reason: '${found.length} buttons:\n${found.join('\n')}',
-    );
-  });
-
   testWidgets('the confirm sheet at text 3.12: each label whole inside its '
       'button', (t) async {
     t.view.physicalSize = const Size(390, 844);
