@@ -77,10 +77,15 @@ void main() {
   }
 }
 
-/// The bottom of the lowest part of the list: a car, or the heading over the
-/// cars that follow.
+/// The bottom of the lowest part of the list: a car, the heading over the cars
+/// that follow, or the top-rated row under the last car.
 double _end(WidgetTester t) => [
   for (final id in v38RowsSeen(t)) v38ListTileRect(t, id).bottom,
+  for (final row
+      in find
+          .byKey(const ValueKey('top-rated-row'), skipOffstage: false)
+          .evaluate())
+    t.getRect(find.byWidget(row.widget, skipOffstage: false)).bottom,
   for (final heading
       in find
           .byKey(
