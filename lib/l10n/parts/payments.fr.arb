@@ -148,5 +148,6 @@
   "cardRenewalPayInCarTitle": "Vous payez à bord",
   "cardRenewalPayInCarBody": "Votre carte a été refusée. Votre trajet reste réservé, au même prix.",
   "cardRenewalConfirmLine": "Votre banque demande de confirmer votre carte. Faites-le avant {time}.",
-  "cardRenewalConfirmButton": "Confirmer la carte"
+  "cardRenewalConfirmButton": "Confirmer la carte",
+  "cardRefundRowTitleMethod": "{amount} remboursés sur {method}."
 }

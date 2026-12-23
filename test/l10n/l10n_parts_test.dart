@@ -307,18 +307,21 @@ void main() {
     // Q48 on #909: + paymentSwitchKeepsMethod (0.18.252 switchDeclined) and
     // the new paymentSwitchLocked words (0.18.253): en 3215 -> 3217, fr and sv
     // 2269 -> 2270; hashes recomputed.
+    // L-REFUND-SAME-METHOD H4 (contract 0.18.258
+    // refundDestinationCardRow.method.title): + cardRefundRowTitleMethod:
+    // en 3217 -> 3219, fr and sv 2270 -> 2271; hashes recomputed.
     const before = {
       'en': (
-        '712e1aeafab1248c80d66eddcfbe2a51f6ebc7936820ead1cd90e90d491bc66d',
-        3217,
+        'bb281a57950a38a2fb54b1b602483451b4119fa320e5689397228b72d2da17d2',
+        3219,
       ),
       'fr': (
-        '2c7c0bb716ada8b6180b68ad7b88356cbb1c34574d01b568928cc2ff142e2339',
-        2270,
+        'b9586ada050bb335a910e5472daba918bf83834301c1bf1f3efab6fca34e0652',
+        2271,
       ),
       'sv': (
-        '739e84ca6ad0a0670cc1226ddb21453ffdf714be677d1cc4114067d8f18e29a4',
-        2270,
+        '2ee43e3846086be873705d9cf509f02b0f05a2eb304a6e0336e0da2848f98c97',
+        2271,
       ),
     };
     for (final lang in _langs) {
