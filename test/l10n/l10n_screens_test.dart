@@ -26,6 +26,7 @@ import 'package:movera_rider/shared/widgets/early_input_capture.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../responsive/responsive_harness.dart';
+import 'reader_names.dart';
 
 /// Round 4: French and Swedish run longer than English. The key screens at
 /// the smallest phone (320 px) with 130 % text, in fr and sv: no overflow,
@@ -161,6 +162,7 @@ void main() {
       final label = '${entry.key} in $code @ 320x568 text x1.3';
       testWidgets('$label lays out without overflow', (tester) async {
         debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+        final semantics = tester.ensureSemantics();
         L10n.use(code);
         final strings = lookupAppLocalizations(Locale(code));
         Object? thrown;
@@ -192,6 +194,12 @@ void main() {
             }
             thrown = tester.takeException();
             expect(find.byType(ErrorWidget), findsNothing);
+            // 3B 2 (ANSWERS 19:25): no screen-reader name in English.
+            expect(
+              englishReaderNames(tester, code),
+              isEmpty,
+              reason: '$label: English screen-reader names',
+            );
 
             expect(
               find.textContaining(entry.value.$2(strings), findRichText: true),
@@ -202,6 +210,7 @@ void main() {
             await tester.pumpWidget(const SizedBox.shrink());
             await tester.pump(const Duration(seconds: 2));
             debugDefaultTargetPlatformOverride = null;
+            semantics.dispose();
           }
         });
         expect(thrown, isNull, reason: '$label threw');

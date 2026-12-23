@@ -325,18 +325,21 @@ void main() {
     // + cardRefundRowTitleMethod) and decision 295 (searchPayInCarLine became
     // searchPaymentLine), + cancelTile* (8, the short words of the tiles): en
     // 3308, fr and sv 2314; hashes recomputed on the merged files.
+    // Joined with rider main 064e93db (+ paymentNotForBusiness,
+    // paymentMethodRequiredFirst, cardPaymentsDown): en 3308 -> 3314, fr and
+    // sv 2314 -> 2317; hashes recomputed on the merged files.
     const before = {
       'en': (
-        'd9aa0477b7225a6b476132c626975137b18b200434184cdf92c0065c005dedc4',
-        3308,
+        'f2c8fefc11bf041aa9fbdb6e2f2f10a2682434bd8e1b1683f19d561f92cbefad',
+        3314,
       ),
       'fr': (
-        '1809da17ebfc91bdbab36343584f708fee2b2fa914356f47fc6856af63d3cb2a',
-        2314,
+        'cf6580d04659a68ad78e47dc3d3aab6da4a43b56c829853809b0fa72d89a0274',
+        2317,
       ),
       'sv': (
-        '32cdb9d850e47b2f781752bc0a59d7d2d5adab471124a064ac12a58ba4364210',
-        2314,
+        '9b414f47e2d9c8cf5db6c823fa7591f6cc831152f43da64396f2344ffd0383a7',
+        2317,
       ),
     };
     for (final lang in _langs) {

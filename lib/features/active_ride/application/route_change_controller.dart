@@ -162,6 +162,9 @@ enum RouteChangeFailure {
   /// 429 card_attempts_blocked.
   attemptsBlocked,
 
+  /// 503 payments_unavailable: Stripe cannot be asked, nothing changed.
+  cardsDown,
+
   /// The rider closed the bank's check: the route stays, nothing is said.
   closed,
 
@@ -211,6 +214,7 @@ class RouteChangeException implements Exception {
       walletName ?? 'Apple Pay',
     ),
     RouteChangeFailure.attemptsBlocked => L10n.current.cardAttemptsBlocked,
+    RouteChangeFailure.cardsDown => L10n.current.cardPaymentsDown,
     RouteChangeFailure.closed => '',
     RouteChangeFailure.airportPoint => L10n.current.airportChooseTerminal,
     RouteChangeFailure.pickupTooFar => L10n.current.routePickupTooFar(
@@ -805,6 +809,7 @@ class RouteChangeController {
         'invalid_transition' => RouteChangeFailure.rideFinished,
         'route_change_pending' => RouteChangeFailure.pending,
         'route_change_off' => RouteChangeFailure.unavailable,
+        'payments_unavailable' => RouteChangeFailure.cardsDown,
         'route_change_fixed_route' => RouteChangeFailure.fixedRoute,
         'route_change_before_pickup_off' => RouteChangeFailure.beforePickupOff,
         'visited_stop_changed' => RouteChangeFailure.visitedStop,

@@ -21,6 +21,7 @@ import 'package:movera_rider/shared/widgets/custom_textfield.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:movera_rider/shared/widgets/sizedbox_extention.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/height_share.dart';
 
 class Chat extends StatefulWidget {
   const Chat({
@@ -199,7 +200,10 @@ class _ChatState extends State<Chat> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ChatHeaderLine(text: _headerLine(context)),
+          HeightShare(
+            share: 0.25,
+            child: ChatHeaderLine(text: _headerLine(context)),
+          ),
           Expanded(
             child: _chat.messages.isEmpty
                 ? Center(
@@ -237,139 +241,149 @@ class _ChatState extends State<Chat> {
                     },
                   ),
           ),
-          Container(
-            width: double.infinity,
-            color: AppColor.white,
-            padding: EdgeInsets.fromLTRB(
-              screenHorizPadding,
-              10,
-              screenHorizPadding,
-              12,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_callNotice case final notice?) ...[
-                  Container(
-                    key: const ValueKey<String>('chat-call-notice'),
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF252E3A),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      notice,
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
-                    ),
-                  ),
-                  8.height,
-                ],
-                if (canSend && _chat.options.shownQuickReplies.isNotEmpty) ...[
-                  ChatQuickReplies(
-                    replies: _chat.options.shownQuickReplies,
-                    onTap: _sendQuickReply,
-                  ),
-                  8.height,
-                ],
-                if (closed || !canSend) ...[
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 9,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF4F6F7),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      closed
-                          ? context.l10n.chatClosedAfterTrip
-                          : MessagesController.sendUnavailableMessage,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Color(0xFF5C656C),
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
+          // 3B job 3: at the largest text the line on top and this box
+          // are taller than a small phone together; each keeps a share of
+          // the height and scrolls inside it.
+          HeightShare(
+            share: 0.45,
+            child: Container(
+              width: double.infinity,
+              color: AppColor.white,
+              padding: EdgeInsets.fromLTRB(
+                screenHorizPadding,
+                10,
+                screenHorizPadding,
+                12,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_callNotice case final notice?) ...[
+                    Container(
+                      key: const ValueKey<String>('chat-call-notice'),
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
                       ),
-                    ),
-                  ),
-                  8.height,
-                ],
-                SizedBox(
-                  height: ResSize.h * 48,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        // Test name for the device suite; no visual change.
-                        child: KeyedSubtree(
-                          key: const ValueKey('chat-field'),
-                          child: customTextfield(
-                            // Owner 2026-11-23 (chat v2): white, outlined.
-                            borderColor: const Color(0xFFDDE3E8),
-                            borderWidth: 1,
-                            textColor: AppColor.black,
-                            controller: _messageController,
-                            enabled: !closed,
-                            fontSize: 14,
-                            hint: context.l10n.chatSendHint,
-                            fillColor: Colors.white,
-                            borderRadius: 32,
-                            hintTextColor: const Color(0xff969696),
-                            contentHorizPadding: 14,
-                            contentVertPadding: 14,
-                            textInputAction: MoveraKeyboard.action,
-                            onFieldSubmitted: canSend ? (_) => _send() : null,
-                            // §78 CountryRules.chat.maxLength: the server
-                            // refuses longer text (400 message_too_long).
-                            inputFormatters: [
-                              LengthLimitingTextInputFormatter(
-                                _chat.options.maxLength,
-                              ),
-                            ],
-                          ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF252E3A),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        notice,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
                         ),
                       ),
-                      10.width,
-                      Semantics(
-                        button: true,
-                        enabled: !closed,
-                        label: canSend
-                            ? context.l10n.chatSendSemantics
-                            : context.l10n.chatSendUnavailableSemantics,
-                        child: ExcludeSemantics(
-                          child: Material(
-                            color: canSend
-                                ? const Color(0xFF111614)
-                                : const Color(0xFFE7EBEE),
-                            shape: const CircleBorder(),
-                            child: InkWell(
-                              key: const ValueKey('chat-send'),
-                              onTap: canSend ? _send : null,
-                              customBorder: const CircleBorder(),
-                              child: SizedBox(
-                                height: ResSize.h * 48,
-                                width: ResSize.w * 48,
-                                child: Icon(
-                                  Icons.arrow_upward_rounded,
-                                  size: 24,
-                                  color: canSend
-                                      ? Colors.white
-                                      : const Color(0xFF9AA3A9),
+                    ),
+                    8.height,
+                  ],
+                  if (canSend &&
+                      _chat.options.shownQuickReplies.isNotEmpty) ...[
+                    ChatQuickReplies(
+                      replies: _chat.options.shownQuickReplies,
+                      onTap: _sendQuickReply,
+                    ),
+                    8.height,
+                  ],
+                  if (closed || !canSend) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF4F6F7),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        closed
+                            ? context.l10n.chatClosedAfterTrip
+                            : MessagesController.sendUnavailableMessage,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Color(0xFF5C656C),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    8.height,
+                  ],
+                  SizedBox(
+                    height: ResSize.h * 48,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          // Test name for the device suite; no visual change.
+                          child: KeyedSubtree(
+                            key: const ValueKey('chat-field'),
+                            child: customTextfield(
+                              // Owner 2026-11-23 (chat v2): white, outlined.
+                              borderColor: const Color(0xFFDDE3E8),
+                              borderWidth: 1,
+                              textColor: AppColor.black,
+                              controller: _messageController,
+                              enabled: !closed,
+                              fontSize: 14,
+                              hint: context.l10n.chatSendHint,
+                              fillColor: Colors.white,
+                              borderRadius: 32,
+                              hintTextColor: const Color(0xff969696),
+                              contentHorizPadding: 14,
+                              contentVertPadding: 14,
+                              textInputAction: MoveraKeyboard.action,
+                              onFieldSubmitted: canSend ? (_) => _send() : null,
+                              // §78 CountryRules.chat.maxLength: the server
+                              // refuses longer text (400 message_too_long).
+                              inputFormatters: [
+                                LengthLimitingTextInputFormatter(
+                                  _chat.options.maxLength,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        10.width,
+                        Semantics(
+                          button: true,
+                          enabled: !closed,
+                          label: canSend
+                              ? context.l10n.chatSendSemantics
+                              : context.l10n.chatSendUnavailableSemantics,
+                          child: ExcludeSemantics(
+                            child: Material(
+                              color: canSend
+                                  ? const Color(0xFF111614)
+                                  : const Color(0xFFE7EBEE),
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                key: const ValueKey('chat-send'),
+                                onTap: canSend ? _send : null,
+                                customBorder: const CircleBorder(),
+                                child: SizedBox(
+                                  height: ResSize.h * 48,
+                                  width: ResSize.w * 48,
+                                  child: Icon(
+                                    Icons.arrow_upward_rounded,
+                                    size: 24,
+                                    color: canSend
+                                        ? Colors.white
+                                        : const Color(0xFF9AA3A9),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],

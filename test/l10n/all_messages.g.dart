@@ -1203,6 +1203,9 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cardRenewalConfirmLine': l.cardRenewalConfirmLine('<time>'),
   'cardRenewalConfirmButton': l.cardRenewalConfirmButton,
   'cardRefundRowTitleMethod': l.cardRefundRowTitleMethod('<amount>', '<method>'),
+  'paymentNotForBusiness': l.paymentNotForBusiness,
+  'paymentMethodRequiredFirst': l.paymentMethodRequiredFirst,
+  'cardPaymentsDown': l.cardPaymentsDown,
   'pickupLabelAt': l.pickupLabelAt('<place>'),
   'pickupChooseOnTheMap': l.pickupChooseOnTheMap,
   'pickupDragMapToMovePin': l.pickupDragMapToMovePin,
@@ -5109,6 +5112,12 @@ class _Exhaustive implements AppLocalizations {
   String get cardRenewalConfirmButton => '';
   @override
   String cardRefundRowTitleMethod(String amount, String method) => '';
+  @override
+  String get paymentNotForBusiness => '';
+  @override
+  String get paymentMethodRequiredFirst => '';
+  @override
+  String get cardPaymentsDown => '';
   @override
   String pickupLabelAt(String place) => '';
   @override
