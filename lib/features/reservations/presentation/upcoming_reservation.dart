@@ -1,4 +1,5 @@
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
+
 import 'dart:async';
 
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
@@ -15,7 +16,7 @@ import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/reservations/domain/scheduled_ride_rules.dart';
 import 'package:movera_rider/core/contracts/money.dart';
-import 'package:movera_rider/features/payments/application/payment_switch_controller.dart';
+import 'package:movera_rider/features/payments/application/card_renewal_confirm.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
 import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart'
     deferred as pay_switch;
@@ -40,14 +41,14 @@ class UpcomingReservationPage extends StatefulWidget {
     super.key,
     required this.reservationId,
     this.controller,
-    this.cardSwitcher,
+    this.cardConfirm,
   });
 
   final String reservationId;
   final ReservationController? controller;
 
-  /// Decision 122: sends the same-card confirm; null = the app's.
-  final PaymentSwitchController Function()? cardSwitcher;
+  /// Decision 122: the same-card confirm; null = the app's.
+  final CardRenewalConfirm? cardConfirm;
 
   /// Opens the ride's page over Home; the booking pages close.
   static Future<void> openFromHome(
@@ -198,20 +199,31 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
   /// bank check runs inside the switch); then the ride is read.
   Future<void> _confirmCard(Reservation ride) async {
     final brand = ride.paymentBrand;
-    if (brand == null || brand.isEmpty) return;
+    if (_actionBusy || brand == null || brand.isEmpty) return;
+    final l10n = context.l10n;
     setState(() => _actionBusy = true);
+    String? failure;
     try {
-      await (widget.cardSwitcher ?? appPaymentSwitchController)().switchTo(
+      failure = await (widget.cardConfirm ?? CardRenewalConfirm.app()).run(
         tripId: ride.reservationId,
+        label: ride.paymentMethod,
         brand: brand,
         // A wallet ride: its sheet asks for the ride's price.
         price: Money.fromLegacyMajor(ride.price, ride.currency),
+        l10n: l10n,
       );
-    } catch (_) {
-      // The ride is read again below: it shows what the server has.
+    } catch (error, stack) {
+      AppScope.instance.crashes.record(
+        error,
+        stack,
+        operation: 'reservation.card_renewal_confirm',
+      );
+      failure = l10n.tryAgain;
     } finally {
       if (mounted) setState(() => _actionBusy = false);
     }
+    // The rider sees why nothing changed (the switch's own words).
+    if (failure != null && mounted) MoveraToast.show(context, failure);
     if (mounted) await _reservations.refresh(now: true);
   }
 
