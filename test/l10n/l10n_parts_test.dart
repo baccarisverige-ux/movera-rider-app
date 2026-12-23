@@ -318,20 +318,20 @@ void main() {
     // fr and sv 2293 -> 2294; hashes recomputed.
     // Decisions 243 to 247 (the cancel question of the long search): en 3265 ->
     // 3268, fr and sv stay 2294; hashes recomputed.
-    // The pay in the car story (searching_sheet): + 3 texts: en 3268 -> 3274,
-    // fr and sv 2294 -> 2297; hashes recomputed.
+    // The pay in the car story (searching_sheet): + 4 texts: en 3268 -> 3276,
+    // fr and sv 2294 -> 2298; hashes recomputed.
     const before = {
       'en': (
-        'ec0da8d8806c11d59b95d809544e6a0c7c69ef7d1fa533fe8f89d8186d4a3353',
-        3274,
+        '5eb7027b02ed3f603904c2c36a9b11aa176efce133cd1a7f461fdcd3194e147f',
+        3276,
       ),
       'fr': (
-        '4dbb1276c8cb6a626c33d9c5c2e9b37bed2faee53630b0e09fc3e51aafde2107',
-        2297,
+        '36d780107c2d01b94918fc642876bb6bcb6421e25529a453f7b04f9df1b89793',
+        2298,
       ),
       'sv': (
-        'faa1821283bbb97e30b88efea556a78e8ddb2ac23ea846e3fd0d7e7c909df0d1',
-        2297,
+        '18c2d4c63a4ad1c197a40cc06a30e80355d95df00276a796113224f6814a3880',
+        2298,
       ),
     };
     for (final lang in _langs) {

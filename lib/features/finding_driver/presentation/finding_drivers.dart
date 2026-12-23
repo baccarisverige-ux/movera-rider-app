@@ -155,7 +155,7 @@ class FindingDrivers extends StatefulWidget {
     this.searchStartedAt,
     this.createdAt,
     this.routePolyline,
-    this.showPayInCarNote = false,
+    this.story = const [],
     @visibleForTesting this.controller,
     @visibleForTesting this.booking,
     @visibleForTesting this.riderLocation,
@@ -186,9 +186,9 @@ class FindingDrivers extends StatefulWidget {
   /// request.
   final String? routePolyline;
 
-  /// Only a booking just made and paid in the car asks for it
-  /// (`showsPayInCarNote`); never a restored or repeated search.
-  final bool showPayInCarNote;
+  /// The short story over a search just booked (`PayInCarNote.storyFor`);
+  /// none on a restored or repeated search.
+  final List<PayInCarSlide> story;
 
   /// Test seam for "Try again" after no driver was found (RIDE-19).
   final BookingController? booking;
@@ -285,8 +285,8 @@ class _FindingDriversState extends State<FindingDrivers>
   final RideStageSeat _mapSeat = RideStageSeat();
   bool _leaving = false;
 
-  /// The "Pay in the car" story is over this screen.
-  late final _payNote = ValueNotifier<bool>(widget.showPayInCarNote);
+  /// The story is over this screen.
+  late final _payNote = ValueNotifier<bool>(widget.story.isNotEmpty);
 
   /// W2 switch: the ride's current method (server projection; app brand).
   late final RidePaymentMethod _payment = RidePaymentMethod(
@@ -1430,7 +1430,8 @@ class _FindingDriversState extends State<FindingDrivers>
                   ),
                 ),
               ),
-            if (widget.showPayInCarNote) PayInCarNote(open: _payNote),
+            if (widget.story.isNotEmpty)
+              PayInCarNote(open: _payNote, slides: widget.story),
           ],
         ),
       ),

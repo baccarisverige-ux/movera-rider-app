@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +24,7 @@ import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
+import 'package:movera_rider/features/finding_driver/presentation/pay_in_car_note.dart';
 import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
 import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
 import 'package:movera_rider/features/payments/domain/paid_in_car.dart';
@@ -46,6 +48,7 @@ import 'real_fonts.dart';
 
 typedef _Open = ({FindingDriverController match, _Realtime live});
 BuildContext? _here;
+const _pay = 'Pay the driver after the ride, with card, phone or cash.';
 
 final _note = find.byKey(const ValueKey('pay-in-car-note'));
 final _go = find.byKey(const ValueKey('pay-in-car-note-continue'));
@@ -152,7 +155,7 @@ void main() {
   }
 
   testWidgets('sent at once under the zoomed-out map; the note over the '
-      'searching screen; Continue leaves the whole screen', (tester) async {
+      'searching screen; I understand leaves the whole screen', (tester) async {
     final booking = _Books();
     await book(tester, booking, wait: 2);
     expect(booking.posts, ['POST:cash'], reason: 'nothing waits');
@@ -161,10 +164,7 @@ void main() {
     expect(_note.hitTestable(), findsOneWidget);
     expect(find.text('Pay in the car'), findsWidgets);
     expect(
-      find.text(
-        'Nothing to pay now. When the ride is over, you pay the driver '
-        'with card, phone or cash.',
-      ),
+      find.text('Pay the driver after the ride, with card, phone or cash.'),
       findsOneWidget,
     );
     expect(
@@ -208,10 +208,53 @@ void main() {
     await leave(tester);
   });
 
+  Future<void> onIphone(Future<void> Function() body) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      await body();
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  }
+
+  testWidgets('Apple Pay: only the plate, once the ride is searching', (
+    tester,
+  ) async {
+    await onIphone(() async {
+      final gate = Completer<void>();
+      final booking = _Books(gate.future);
+      await book(tester, booking, brand: 'apple');
+      expect(booking.posts, ['POST:apple']);
+      expect(_note, findsNothing, reason: 'the payment is not over');
+      gate.complete();
+      await settle(tester, 20);
+      expect(find.byType(FindingDrivers), findsOneWidget);
+      expect(_note, findsOneWidget);
+      expect(find.text('Check the plate'), findsOneWidget);
+      expect(find.text(_pay), findsNothing);
+      await tester.tap(_go);
+      await settle(tester, 5);
+      expect(_note, findsNothing);
+      await leave(tester);
+    });
+  });
+
+  testWidgets('the card is refused: none', (tester) async {
+    await onIphone(() async {
+      final booking = WalletBooking([walletRefusal('payment_declined')]);
+      await book(tester, booking, brand: 'apple');
+      expect(booking.posts, hasLength(1));
+      expect(find.byKey(const ValueKey('declined-sheet')), findsOneWidget);
+      expect(_note, findsNothing);
+      await leave(tester);
+    });
+  });
+
   group('over the searching screen', () {
     Future<_Open> open(
       WidgetTester tester, {
       bool note = true,
+      String method = 'cash',
       bool still = false,
       bool spoken = false,
       Size size = const Size(402, 874),
@@ -257,7 +300,7 @@ void main() {
             paymentMethodId: 'cash',
             controller: match,
             realtime: live,
-            showPayInCarNote: note,
+            story: note ? PayInCarNote.storyFor(method) : const [],
           ),
         ),
       );
@@ -355,12 +398,8 @@ void main() {
         )
         .opacity
         .value;
-    const nothing =
-        'Nothing to pay now. When the ride is over, you pay the driver '
-        'with card, phone or cash.';
-    const plate =
-        'Before you get in, check that the number plate is the same as in '
-        'the app.';
+    const nothing = 'Pay the driver after the ride, with card, phone or cash.';
+    const plate = 'Make sure the number plate is the same as in the app.';
 
     testWidgets('a story: 3 seconds a picture, the old words gone before the '
         'new come, then it goes', (tester) async {
@@ -388,7 +427,7 @@ void main() {
     });
 
     testWidgets('right half on, left half back; a finger held down stops it; '
-        'Continue takes all away', (tester) async {
+        'I understand takes all away', (tester) async {
       await open(tester);
       await tester.tapAt(const Offset(320, 300));
       await settle(tester, 5);
@@ -411,7 +450,101 @@ void main() {
       await leave(tester);
     });
 
-    testWidgets('a screen reader: no clock, it waits for Continue', (
+    for (final (name, size, text, lang) in const [
+      ('402', Size(402, 874), 1.0, 'en'),
+      ('320', Size(320, 568), 1.0, 'en'),
+      ('large_text', Size(402, 874), 2.0, 'sv'),
+    ]) {
+      testWidgets('as the picture: $name', (tester) async {
+        L10n.use(lang);
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        if (size.width == 402) {
+          tester.view.padding = const FakeViewPadding(top: 62, bottom: 34);
+        }
+        await tester.pumpWidget(
+          MaterialApp(
+            debugShowCheckedModeBanner: false,
+            locale: Locale(lang),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(text),
+                disableAnimations: true,
+              ),
+              child: child!,
+            ),
+            home: Scaffold(
+              backgroundColor: const Color(0xFFF0F2EF),
+              body: PayInCarNote(
+                open: ValueNotifier(true),
+                slides: PayInCarNote.storyFor('cash'),
+              ),
+            ),
+          ),
+        );
+        await tester.runAsync(() async {
+          for (final slide in PayInCarNote.storyFor('cash')) {
+            await precacheImage(slide.photo, tester.element(_note));
+          }
+        });
+        await tester.pump();
+        if (name == '402') {
+          expect(
+            tester.getRect(_note),
+            rectMoreOrLessEquals(
+              const Rect.fromLTWH(24.5, 134, 353, 640),
+              epsilon: 1,
+            ),
+          );
+          expect(tester.getRect(_go).height, 51);
+          expect(
+            tester.getRect(find.text('Pay in the car')).top,
+            closeTo(134 + 437, 1),
+          );
+          expect(tester.getRect(find.text(_pay)).top, closeTo(134 + 485, 1));
+          expect(tester.getRect(find.text(_pay)).height, closeTo(48, 1));
+          expect(find.text('I understand'), findsOneWidget);
+        }
+        await expectLater(
+          find.byType(Scaffold),
+          matchesGoldenFile('goldens/pay_in_car_note_${name}_1.png'),
+        );
+        await tester.tapAt(Offset(size.width * .75, size.height * .3));
+        await settle(tester, 4);
+        await expectLater(
+          find.byType(Scaffold),
+          matchesGoldenFile('goldens/pay_in_car_note_${name}_2.png'),
+        );
+        await leave(tester);
+      });
+    }
+
+    testWidgets('another way to pay: only the plate, one bar, 3 seconds', (
+      tester,
+    ) async {
+      await open(tester, method: 'apple');
+      expect(seen(tester, plate), 1);
+      expect(find.text(nothing), findsNothing);
+      expect(
+        tester.getSize(find.byKey(const ValueKey('pay-in-car-note-bars'))),
+        const Size(353 - 40, 3),
+      );
+      expect(
+        find.byKey(const ValueKey('pay-in-car-note-bar-0')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('pay-in-car-note-bar-1')), findsNothing);
+      await settle(tester, 26);
+      expect(_note, findsOneWidget);
+      await settle(tester, 8);
+      expect(_note, findsNothing);
+      await leave(tester);
+    });
+
+    testWidgets('a screen reader: no clock, it waits for I understand', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
