@@ -423,7 +423,8 @@ void main() {
         expect(body['paymentMethod'], 'card');
         expect(body['paymentMethodId'], 'demo-visa-4242');
         expect(body['walletFirst'], isTrue);
-        expect(body.containsKey('cardHoldShown'), isFalse);
+        // "Nothing more to pay" is told: a hold is asked again, not taken.
+        expect(body['cardHoldShown'], {'amountMinor': 0, 'currency': 'EUR'});
       });
     });
 

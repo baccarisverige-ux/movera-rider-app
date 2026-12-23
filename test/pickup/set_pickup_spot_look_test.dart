@@ -290,8 +290,8 @@ void main() {
       });
       for (final (metres, zoomed) in [
         (null, 17.7),
-        (60.0, 17.7),
-        (190.0, null),
+        (50.0, 17.7),
+        (120.0, null),
         (900.0, 16.2),
       ]) {
         final maps = DrawingMaps();
@@ -469,15 +469,12 @@ void main() {
                 expect(LogoOverSheet.logoMiddle, closeTo(16.65, .01));
               }
               final picture = tester.getRect(find.byType(SmallGlobe));
-              final globe = Rect.fromLTWH(
-                picture.left + SmallGlobe.earthLeft,
-                picture.bottom -
-                    SmallGlobe.middleUp -
-                    SmallGlobe.earthDiameter / 2,
-                SmallGlobe.earthDiameter,
-                SmallGlobe.earthDiameter,
+              final globe = Rect.fromCenter(
+                center: picture.center,
+                width: SmallGlobe.earthDiameter,
+                height: SmallGlobe.earthDiameter,
               );
-              expect(globe.width, closeTo(20.3, .1));
+              expect(globe.width, closeTo(24.2, .01));
               expect(size.width - globe.right, closeTo(16, .01));
               expect(
                 globe.center.dy,
@@ -485,28 +482,32 @@ void main() {
               );
               expect(globe.top, greaterThan(top));
               places.add(globe);
-              final here = tester.getRect(_key('my-location-circle'));
-              expect(here.height, closeTo(globe.height, .01));
-              expect(here.width, closeTo(globe.width, .01));
-              expect(size.width - here.right, closeTo(16, .01));
+              final touchGlobe = tester.getRect(_key('layers'));
+              expect(touchGlobe.height, closeTo(44, .01));
+              expect(touchGlobe.width, closeTo(44, .01));
               expect(
-                sheet.top - here.center.dy,
-                // In a browser it stands over Google's legal text.
-                closeTo(LogoOverSheet.logoMiddle + (web ? 10 : 0), .01),
+                touchGlobe.inflate(.01).expandToInclude(globe),
+                touchGlobe.inflate(.01),
               );
-              for (final (name, drawn) in [
-                ('layers', globe),
-                ('my-location', here),
-              ]) {
-                final touch = tester.getRect(_key(name));
-                expect(touch.height, closeTo(44, .01));
-                expect(touch.width, closeTo(44, .01));
-                expect(
-                  touch.inflate(.01).expandToInclude(drawn),
-                  touch.inflate(.01),
-                );
-                expect(touch.bottom, lessThanOrEqualTo(sheet.top + .01));
-              }
+              // The round button of the searching screen, 7 % smaller.
+              final here = tester.getRect(_key('my-location'));
+              expect(here.width, closeTo(134 / 3, 1));
+              expect(here.height, closeTo(here.width, .01));
+              expect(here.width, greaterThanOrEqualTo(44));
+              expect(size.width - here.right, closeTo(16, .01));
+              // In a browser it stands over Google's legal text.
+              expect(
+                sheet.top - here.bottom,
+                closeTo(16 + (web ? 10 : 0), .01),
+              );
+              // round_button_middle_test proves its middle, pixel by pixel.
+              final sign = tester.widget<Icon>(
+                find.descendant(
+                  of: _key('my-location'),
+                  matching: find.byIcon(Icons.my_location_rounded),
+                ),
+              );
+              expect(sign.size, 22);
             }
 
             check('at rest');

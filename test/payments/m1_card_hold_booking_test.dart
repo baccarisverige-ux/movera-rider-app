@@ -1,7 +1,8 @@
 // Fable research M1 (contract.json#cardPayments.holdShown, PSD2 art. 75):
 // a card booking sent cardHoldShown = the hold the rider saw above Confirm on
 // Set pickup. Owner 2026-12-23 (decision 182): it is not shown there any more,
-// so the booking tells none (the server then holds without that check).
+// so the booking tells none (the server then holds without that check), except
+// 0 when the screen says "Nothing more to pay": the wallet covers it all.
 // When the real hold is higher the server answers 409
 // card_hold_changed (nothing booked, nothing held): the rider is told in the
 // contract's words, Choose your ride is priced again and the next booking
@@ -42,7 +43,10 @@ const _total = 20000;
 /// movera-server stand-in: every economy quote costs [_total] and, in a
 /// zone with card payments on, carries cardHold [hold].
 class _Server {
-  int hold = 23000;
+  _Server({this.total = _total, this.hold = 23000});
+
+  final int total;
+  int hold;
   int quoteRounds = 0;
   int _n = 0;
 
@@ -61,7 +65,7 @@ class _Server {
               'quoteId': 'qte_${++_n}',
               'categoryId': category,
               'total': {
-                'amountMinor': category == 'economy' ? _total : _total + 9000,
+                'amountMinor': category == 'economy' ? total : total + 9000,
                 'currency': 'SEK',
               },
               'fareLines': <Object>[],
@@ -102,6 +106,12 @@ class _Booking extends BookingController {
   final List<String> methods = [];
   bool refuseNext;
 
+  /// The server's own sum (src/trips/service.ts:141-149): the card pays what
+  /// the wallet does not, 20 % more is held; a hold told as seen that is
+  /// lower is refused before anything is held.
+  ({int total, int wallet})? server;
+  final List<int> held = [];
+
   @override
   Future<String> submitFinding({
     required String pickupAddress,
@@ -131,6 +141,19 @@ class _Booking extends BookingController {
     askedQuoteIds.add(quoteId);
     holdsShown.add(cardHoldShown);
     methods.add(paymentMethod);
+    if (server case (:final total, :final wallet)?) {
+      final hold = ((total - wallet).clamp(0, total) * 12 + 9) ~/ 10;
+      if (cardHoldShown != null && hold > cardHoldShown.amountMinor) {
+        throw ApiError(
+          code: 'conflict',
+          message: 'The amount held on your card changed.',
+          statusCode: 409,
+          reason: 'card_hold_changed',
+          details: ['cardHold:$hold'],
+        );
+      }
+      held.add(hold);
+    }
     if (refuseNext) {
       refuseNext = false;
       onRefused?.call();
@@ -296,11 +319,52 @@ void main() {
         Money(hold ?? 0, 'SEK'),
       );
       await _bookNow(tester);
-      expect(booking.holdsShown, [null]);
+      // The wallet pays it all: the screen says "Nothing more to pay", so
+      // that is told; a part tells nothing, as no hold is on the screen.
+      expect(booking.holdsShown, [hold == null ? const Money(0, 'SEK') : null]);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 10));
     });
   }
+
+  testWidgets('150 to pay, 150 in the wallet, gone at Confirm: nothing is held '
+      'on the card, the rider is told and confirms again', (tester) async {
+    final booking = _Booking()..server = (total: 15000, wallet: 0);
+    final selection = await pumpSelectRide(
+      tester,
+      _Server(total: 15000, hold: 18000),
+      booking,
+      card: true,
+    );
+    selection
+      ..useWalletFirst = true
+      ..setWalletBalance(150);
+    await _settle(tester, 5);
+    await tester.tap(find.text(L10n.current.ctaSelect('Movera')));
+    await _settle(tester, 30);
+    final paid = find.textContaining(L10n.current.nothingMoreToPay);
+    expect(paid, findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+    await _settle(tester, 25);
+
+    expect(booking.held, isEmpty, reason: 'not 180 without a question');
+    expect(booking.holdsShown, [const Money(0, 'SEK')]);
+    expect(_changed, findsOneWidget);
+    expect(find.text(L10n.current.cardHoldChanged), findsOneWidget);
+    expect(find.byType(SelectRide), findsOneWidget);
+
+    // Priced again with what the wallet has now; a new Confirm books it.
+    await _settle(tester, 30);
+    await tester.tap(find.text(L10n.current.ctaSelect('Movera')));
+    await _settle(tester, 30);
+    expect(paid, findsNothing, reason: 'the card pays now');
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+    await _settle(tester, 25);
+    expect(booking.holdsShown.last, isNull);
+    expect(booking.held, [18000]);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
+  });
 
   testWidgets('credit switched off, or none: the full hold', (tester) async {
     final booking = _Booking();

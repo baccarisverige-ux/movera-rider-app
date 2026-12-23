@@ -298,7 +298,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
                       (16 - _touchRight) -
                       SmallGlobe.earthDiameter -
                       SmallGlobe.earthLeft,
-                  bottom: _touch / 2 - SmallGlobe.middleUp,
+                  bottom: (_touch - SmallGlobe.pictureSize) / 2,
                   child: SmallGlobe(still: _globeStill),
                 ),
               ],
@@ -309,61 +309,37 @@ extension _SetPickupSpotLook on _SetPickupPageState {
     ),
   );
 
-  /// The area one can touch of the two small buttons at the right, and where
-  /// it ends.
+  /// The area one can touch of the globe, and where it ends.
   static const double _touch = 44;
   static const double _touchRight = 4;
 
-  /// My location (owner 2026-12-23, decisions 216 and 218): as big as the
-  /// globe, on the line of Google's logo, 16 points from the edge like the
-  /// cards; 44 to touch.
-  Widget _hereButton() => Semantics(
-    button: true,
-    label: context.l10n.myLocation,
-    child: GestureDetector(
-      key: const ValueKey('set-pickup-my-location'),
-      behavior: HitTestBehavior.opaque,
-      onTap: () => unawaited(_useCurrentLocation()),
-      child: SizedBox.square(
-        dimension: _touch,
-        child: Stack(
-          children: [
-            Positioned(
-              right: 16 - _touchRight,
-              bottom:
-                  LogoOverSheet.logoMiddle +
-                  LogoOverSheet.legalRoom -
-                  SmallGlobe.earthDiameter / 2,
-              child: Container(
-                key: const ValueKey('set-pickup-my-location-circle'),
-                width: SmallGlobe.earthDiameter,
-                height: SmallGlobe.earthDiameter,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [_spotRound],
-                ),
-                child: const SetPickupIcon(
-                  SetPickupIconKind.here,
-                  size: SmallGlobe.earthDiameter * .56,
-                ),
-              ),
-            ),
-          ],
+  /// My location (owner 2026-12-23, decision 228): the very button of the
+  /// searching screen, 16 points from the edge and over the sheet.
+  Widget _overSheetRow() => Align(
+    alignment: Alignment.centerRight,
+    heightFactor: 1,
+    child: Padding(
+      padding: EdgeInsets.only(
+        right: _hereRoom,
+        bottom: _hereRoom + LogoOverSheet.legalRoom,
+      ),
+      child: PointerInterceptor(
+        child: MoveraIconButton.round(
+          key: const ValueKey('set-pickup-my-location'),
+          icon: Icons.my_location_rounded,
+          onPressed: () => unawaited(_useCurrentLocation()),
+          label: context.l10n.myLocation,
+          size: _hereCircle,
         ),
       ),
     ),
   );
 
-  Widget _overSheetRow() => Align(
-    alignment: Alignment.centerRight,
-    heightFactor: 1,
-    child: Padding(
-      padding: const EdgeInsets.only(right: _touchRight),
-      child: PointerInterceptor(child: _hereButton()),
-    ),
-  );
+  static const double _hereRoom = 16;
+
+  /// Its white circle only is 7 % smaller here (decision 229): 134 pixels on
+  /// his iPhone.
+  static const double _hereCircle = 134 / 3;
 
   // ---- The sheet ----
 
