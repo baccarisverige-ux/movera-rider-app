@@ -408,12 +408,14 @@ extension _HomeLowStopMap on _HomeState {
     if (!Home.logoAboveSheet || stop == null || !stop.isFinite) {
       return EdgeInsets.only(top: top, bottom: bottom);
     }
+    final beside = _logoBeside(stop, mapHeight);
     // Google's free space under its logo.
-    final wanted = stop - _mapLiftAt(stop, mapHeight) + LogoOverSheet.under;
+    final wanted =
+        stop - _mapLiftAt(stop, mapHeight) + LogoOverSheet.under + beside.up;
     // Never a negative padding: both sides move by the same amount.
     if (_logoFollows && LogoOverSheet.web) {
       // The page moves Google's logo itself, at any height.
-      return EdgeInsets.fromLTRB(_logoBeside, top, _logoBeside, wanted);
+      return EdgeInsets.fromLTRB(beside.left, top, beside.left, wanted);
     }
     var shift = (wanted - bottom).clamp(-math.min(top, bottom), mapHeight);
     if (_logoFollows) {
@@ -424,19 +426,61 @@ extension _HomeLowStopMap on _HomeState {
       shift = (math.min(shift, math.max(0.0, most)) * px).roundToDouble() / px;
     }
     return EdgeInsets.fromLTRB(
-      _logoBeside,
+      beside.left,
       top + shift,
-      _logoBeside,
+      beside.left,
       bottom + shift,
     );
   }
 
-  /// Owner 2026-12-23: the promotion tab never moves, so the logo stands
-  /// beside it at every position of the sheet. The same on both sides: the
-  /// map's centre stays.
-  double get _logoBeside => PromoTab.enabled && _logoFollows
-      ? PromoTab.reach + LogoOverSheet.around
-      : 0;
+  /// Owner 2026-12-23: the promotion tab never moves and nothing of it may
+  /// touch Google's logo. Tucked: the logo stands beside it, the same at
+  /// every position of the sheet. As the card slides out the logo gives way
+  /// to the right; the left room is given on the right too, so the map's
+  /// centre stays. Phones: that leaves no width beside the open card, so on
+  /// the same way the logo also goes up and stands over the card ([up]).
+  ({double left, double up}) _logoBeside(double stop, double mapHeight) {
+    if (!PromoTab.enabled || !_logoFollows) return (left: 0, up: 0);
+    const free = LogoOverSheet.around;
+    final card = PromoTab.place.value;
+    const tucked = PromoTab.reach + free;
+    final wanted = math.max(tucked, card.right + free);
+    final most = LogoOverSheet.web
+        ? double.infinity
+        : math.max(
+            tucked,
+            (MediaQuery.sizeOf(context).width -
+                    LogoOverSheet.ownLeft -
+                    LogoOverSheet.logoWidth) /
+                2,
+          );
+    if (wanted <= tucked) return (left: tucked, up: 0);
+    final left = math.min(wanted, most);
+    if (LogoOverSheet.web) return (left: left, up: 0);
+    final edge = mapHeight - stop - LogoOverSheet.under;
+    final over = edge - (card.top - free);
+    // Under the card's height the logo has nothing to give way to. A sheet
+    // dragged up under an open card takes the logo over it in one step:
+    // there is no free way past the card.
+    final under =
+        edge - LogoOverSheet.ownUnder - LogoOverSheet.logoHeight >=
+        card.bottom + free;
+    if (over <= 0 || under) return (left: left, up: 0);
+    // Up there before the card is where the logo can no longer give way.
+    final way = most <= tucked ? 1.0 : (left - tucked) / (most - tucked);
+    return (
+      left: left,
+      up: over * Curves.easeInOut.transform(way.clamp(0.0, 1.0)),
+    );
+  }
+
+  /// What moves the logo: the sheet, and the promotion card's own way.
+  Listenable get _logoMoves =>
+      Listenable.merge([_homeSheetController, PromoTab.place]);
+
+  /// Over the sheet, and in the browser over Google's legal text.
+  double _recenterBottom(double sheet) =>
+      sheet + ResSize.h * 14 + LogoOverSheet.legalRoom;
 
   /// Point 18: the logo goes with the sheet in every frame.
   bool get _logoFollows =>
