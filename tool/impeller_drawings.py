@@ -4,8 +4,9 @@
 TestFlight 161 (2026-12-23) closed by itself on a drawing that only
 Impeller refuses; the other tests draw with Skia. This runs each test file
 that draws (stored pictures, toImage, toByteData) with
-`flutter test --enable-impeller`. Red ONLY when the drawing engine aborts
-(SIGABRT, SIGSEGV, bad_function_call...). A picture that differs a little
+`flutter test --enable-impeller`. Red when the drawing engine aborts
+(SIGABRT, SIGSEGV, bad_function_call...), or when no test passed (a run
+that drew nothing proves nothing). A picture that differs a little
 under Impeller, or any other failing test, is reported but not red: the Skia
 run of the same tests is the one that judges them.
 
@@ -44,13 +45,25 @@ def aborts(log):
     return [line for line in log.splitlines() if ABORTS.search(line)]
 
 
+COUNT = re.compile(r"^\d+:\d+ \+(\d+)", re.M)
+
+
+def passed(log):
+    """How many tests passed: the runner's last `+N` count (0 if none)."""
+    counts = COUNT.findall(log)
+    return int(counts[-1]) if counts else 0
+
+
 def judge(log, code):
-    """0 when no drawing aborted; 1 when one did (whatever else failed)."""
+    """1 when a drawing aborted, or when no test passed (a run that tested
+    nothing, such as a file that does not exist, proves nothing); else 0."""
     if aborts(log):
         return 1
     # flutter test exits 79 when a test process crashed, even when it
     # printed nothing we know.
-    return 1 if code == 79 else 0
+    if code == 79:
+        return 1
+    return 0 if passed(log) > 0 else 1
 
 
 def main(argv):
@@ -72,6 +85,10 @@ def main(argv):
     log = run.stdout
     found = aborts(log)
     verdict = judge(log, run.returncode)
+    if verdict and not found and run.returncode != 79:
+        print("RED: no test passed, so nothing was drawn with Impeller.")
+        print("\n".join(log.splitlines()[-40:]))
+        return 1
     if verdict:
         print("RED: the drawing engine (Impeller) aborted:")
         for line in found or [f"flutter test exit {run.returncode}"]:
@@ -80,7 +97,8 @@ def main(argv):
         print("\n".join(log.splitlines()[-40:]))
         return 1
     failed = [l for l in log.splitlines() if l.rstrip().endswith("[E]")]
-    print(f"GREEN: no abort (flutter test exit {run.returncode}).")
+    print(f"GREEN: no abort; {passed(log)} tests passed (flutter test exit "
+          f"{run.returncode}).")
     if failed:
         print(f"{len(failed)} test(s) differ under Impeller (not red; the "
               "Skia run judges them):")
