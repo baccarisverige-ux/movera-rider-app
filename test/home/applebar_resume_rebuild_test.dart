@@ -161,4 +161,38 @@ void main() {
     expect(todayBar, findsNothing);
     await end(t);
   });
+
+  testWidgets('back from the background: the new bar has the tab chosen now', (
+    t,
+  ) async {
+    final selected = <Object?>[];
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    NativeGlassTabBar.debugSupported = true;
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform_views,
+      (call) async {
+        if (call.method == 'create') {
+          final a = call.arguments as Map;
+          final bytes = a['params'] as Uint8List;
+          final p = const StandardMessageCodec().decodeMessage(
+            ByteData.sublistView(bytes),
+          );
+          selected.add((p as Map)['selected']);
+        }
+        return null;
+      },
+    );
+    answerMeasure(t);
+    await t.pumpWidget(bar(0));
+    await icons(t);
+    // The rider picks the second tab, then leaves and comes back.
+    await t.pumpWidget(bar(1));
+    await t.pump();
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await t.pump();
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await icons(t);
+    expect(selected, [0, 1]);
+    await end(t);
+  });
 }
