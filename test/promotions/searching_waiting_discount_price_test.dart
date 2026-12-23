@@ -363,10 +363,8 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('search again with a card, the discount is for pay in car: '
-        'the rider is told why, then asked 250 kr (L-SEARCH-AGAIN-DISCOUNT)', (
-      tester,
-    ) async {
+    testWidgets('search again with a card, the discount is gone: asked 250 kr '
+        'and the card is not blamed (L-OFFER-LOST-BY-METHOD)', (tester) async {
       final booking = _Booking([_quote('q_plain', promotion: false)]);
       await searching(
         tester,
@@ -376,7 +374,7 @@ void main() {
         brand: _card,
       );
       await searchAgain(tester, booking);
-      expect(find.text(L10n.current.promotionOfferMethod), findsOneWidget);
+      expect(find.text(L10n.current.promotionOfferMethod), findsNothing);
       _expectAsked(promoFull);
       expect(booking.quoteIds, isEmpty);
       await tester.tap(_accept);
@@ -673,7 +671,7 @@ void main() {
     });
 
     testWidgets('search again with a card after a no-show, the discount is '
-        'for pay in car: told why, then asked 250 kr', (tester) async {
+        'gone: asked 250 kr and the card is not blamed', (tester) async {
       final booking = _Booking([_quote('q_plain', promotion: false)]);
       final realtime = await waiting(
         tester,
@@ -683,7 +681,7 @@ void main() {
       );
       await noShowThenSearchAgain(tester, realtime);
       await run(tester, 10);
-      expect(find.text(L10n.current.promotionOfferMethod), findsOneWidget);
+      expect(find.text(L10n.current.promotionOfferMethod), findsNothing);
       _expectAsked(promoFull);
       expect(booking.quoteIds, isEmpty);
       await tester.tap(_accept);

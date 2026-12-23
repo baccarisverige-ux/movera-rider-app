@@ -8,13 +8,16 @@ import 'package:movera_rider/features/reservations/data/local_reservation_reposi
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/reservations/presentation/home_reservation_chrono.dart';
+import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
+import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
 import 'package:movera_rider/features/reservations/presentation/upcoming_reservation.dart';
-import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Fable 3, 2026-12-22: the server refuses the cancel of a booked ride for a
-/// blocked rider until its driver is on the way. No Cancel button then, but
-/// the reason and the way to support.
+/// Contract 0.18.246 riderModeration.limitedSession.bookedRide (leading
+/// session 2026-12-23 01:14, with server #475): a blocked rider may read and
+/// CANCEL an own booked ride that has not started; nothing else of it is open
+/// (no change, no new ride). Before, the app hid Cancel and showed the reason
+/// with the way to support (Fable 3, 2026-12-22), while the server refused.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -69,30 +72,23 @@ void main() {
   const paused = RiderModeration(level: ModerationLevel.paused);
   final cancel = find.byKey(const ValueKey('reservation-cancel'));
 
-  testWidgets('blocked: no Cancel, the reason and support; back after it', (
-    tester,
-  ) async {
+  testWidgets('blocked: Cancel stays, no change of the ride', (tester) async {
     final c = await booked();
     await show(
       tester,
       UpcomingReservationPage(reservationId: 'rsv_1', controller: c),
     );
     expect(cancel, findsOneWidget);
-    expect(find.text(words), findsNothing);
+    expect(find.byType(ReservationEditButton), findsOneWidget);
 
     await level(tester, paused);
-    expect(cancel, findsNothing);
-    expect(find.text(words), findsOneWidget);
+    expect(cancel, findsOneWidget);
+    expect(find.text(words), findsNothing);
+    expect(find.byType(ReservationEditButton), findsNothing);
 
     await level(tester, RiderModeration.none);
     expect(cancel, findsOneWidget);
-    expect(find.text(words), findsNothing);
-
-    await level(tester, paused);
-    await tester.tap(find.text('Contact support'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(find.byType(SupportMessages), findsOneWidget);
+    expect(find.byType(ReservationEditButton), findsOneWidget);
   });
 
   testWidgets('blocked, the driver is on the way: Cancel stays', (
@@ -112,7 +108,7 @@ void main() {
     expect(find.text(words), findsNothing);
   });
 
-  testWidgets('blocked, no driver found: no Cancel and no new ride', (
+  testWidgets('blocked, no driver found: Cancel, but no new ride', (
     tester,
   ) async {
     final c = await booked();
@@ -131,9 +127,18 @@ void main() {
       ),
     );
     expect(find.text('No driver found'), findsOneWidget);
-    expect(find.byKey(const Key('reservation-no-driver-cancel')), findsNothing);
+    expect(
+      find.byKey(const Key('reservation-no-driver-cancel')),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('reservation-no-driver-rebook')), findsNothing);
-    expect(find.text(words), findsOneWidget);
-    expect(find.text('Contact support'), findsOneWidget);
+    expect(find.text(words), findsNothing);
+  });
+
+  test('the reason system_rider_blocked reads as cancelled by Movera', () {
+    expect(
+      ReservationFormat.reasonLabel('system_rider_blocked'),
+      'Cancelled by Movera',
+    );
   });
 }
