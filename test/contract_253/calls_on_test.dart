@@ -11,7 +11,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/contracts/matched_driver.dart';
 import 'package:movera_rider/core/realtime/api_ride_realtime.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
-import 'package:movera_rider/features/calls/domain/trip_calls_on.dart';
+import 'package:movera_rider/core/realtime/trip_calls_on.dart';
 import 'package:movera_rider/features/driver_profile/presentation/driver_on_way_card.dart';
 import 'package:movera_rider/features/messages/presentation/chat_appbar.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';

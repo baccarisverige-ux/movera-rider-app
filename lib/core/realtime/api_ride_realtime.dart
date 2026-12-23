@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:movera_rider/features/calls/domain/trip_calls_on.dart';
+import 'package:movera_rider/core/realtime/trip_calls_on.dart';
 import 'package:movera_rider/core/realtime/leg_route_hub.dart';
 import 'package:movera_rider/core/realtime/live_location_frames.dart';
 import 'package:movera_rider/core/maps/quoted_route.dart';
