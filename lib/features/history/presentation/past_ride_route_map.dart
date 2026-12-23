@@ -242,6 +242,21 @@ LatLngBounds pastRideBounds(List<GeoPoint> points) {
     west = math.min(west, p.longitude);
     east = math.max(east, p.longitude);
   }
+  // L-RIDES-CARD-MAP-TOO-CLOSE: never narrower than zoom 16 shows (the
+  // cap of the first camera, pastRideFitZoom), widened around the ride's
+  // centre; the plugin's own bounds fit would otherwise zoom in to a grey
+  // band for the same address at both ends.
+  const minSpan = 360 / 131072; // 360 / 2^17 degrees
+  if (north - south < minSpan) {
+    final mid = (south + north) / 2;
+    south = mid - minSpan / 2;
+    north = mid + minSpan / 2;
+  }
+  if (east - west < minSpan) {
+    final mid = (west + east) / 2;
+    west = mid - minSpan / 2;
+    east = mid + minSpan / 2;
+  }
   return LatLngBounds(
     southwest: LatLng(south, west),
     northeast: LatLng(north, east),
