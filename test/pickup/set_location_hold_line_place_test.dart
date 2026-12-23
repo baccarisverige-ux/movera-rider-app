@@ -4,6 +4,9 @@
 // where they sat on main for a card ride: same x, same width, the hold line
 // directly above Confirm. The numbers below were measured on main a1b1414
 // with this same test.
+//
+// Owner 2026-12-23 (decisions 131 and 182): the hold line is off this
+// screen. Confirm keeps its place on the sheet the airport has.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -22,11 +25,15 @@ class _SilentGeocoder extends AppGeocoding {
 }
 
 void main() {
-  setUp(() => L10n.use('en'));
+  setUp(() {
+    L10n.use('en');
+    SetPickupPage.spotLook = false;
+  });
+  tearDown(() => SetPickupPage.spotLook = true);
 
   for (final (width, height) in [(390.0, 844.0), (320.0, 568.0)]) {
-    testWidgets('card ride at $width pt: the hold line and Confirm keep '
-        'their place (x 20, width ${width - 40})', (tester) async {
+    testWidgets('card ride at $width pt: no hold line, Confirm keeps '
+        'its place (x 20, width ${width - 40})', (tester) async {
       tester.view.physicalSize = Size(width, height);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -61,16 +68,12 @@ void main() {
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      final line = tester.getRect(find.byType(CardHoldNotice));
+      expect(find.byType(CardHoldNotice), findsNothing);
       final confirm = tester.getRect(
         find.byKey(const ValueKey('set-pickup-confirm')),
       );
-      expect(line.left, 20);
-      expect(line.width, width - 40);
       expect(confirm.left, 20);
       expect(confirm.width, width - 40);
-      // Directly above Confirm (the notice's own 10 pt bottom padding).
-      expect(confirm.top - line.bottom, 0);
     });
   }
 }

@@ -155,6 +155,23 @@ class PickupSpotsController {
     return [...previous, ...generated].take(maxSpots).toList(growable: false);
   }
 
+  /// The rider was picked up here before (owner 2026-12-23): a confirmed
+  /// pickup at this very spot, or at the same street and number close by
+  /// (a phone's position is never the same to the metre).
+  Future<bool> usedBefore({required LatLng at, required String address}) async {
+    final street = pickupSpotStreet(address).toLowerCase();
+    for (final p in await _store.read()) {
+      final metres = pickupSpotDistanceM(at, p.position);
+      if (metres <= sameSpotM) return true;
+      if (metres <= previousRadiusM &&
+          street.isNotEmpty &&
+          pickupSpotStreet(p.address).toLowerCase() == street) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   Future<bool> _showEntrances(LatLng at) async {
     final read = _entrancesOn;
     if (read == null) return true;
