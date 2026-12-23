@@ -1565,6 +1565,7 @@
   "payRowMoveraCredit": "Movera-kredit",
   "payRowCreditFirst": "{amount} används först, resten {method}",
   "rtNoConnection": "Ingen anslutning",
+  "g7RouteNotMadeAfterYes": "Din rutt ändrades inte. Du kan be om ett nytt pris.",
   "rcYes": "Ja",
   "rcNo": "Nej",
   "rcNotSure": "Osäker",

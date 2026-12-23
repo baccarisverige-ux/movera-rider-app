@@ -280,18 +280,8 @@ extension _WaitingDetails on _WaitingForDriverState {
     }
     final outcome = _tracking.takeRouteChangeOutcome();
     if (outcome == null) return;
-    final String text;
-    if (outcome.accepted) {
-      text = context.l10n.g7RouteAccepted;
-      unawaited(_adoptAcceptedRoute(outcome));
-    } else if (outcome.status == 'withdrawn') {
-      text = context.l10n.g7RouteWithdrawn;
-    } else if (outcome.status == 'expired') {
-      // Deep-fix 2026-11-02: no answer in time is not a refusal.
-      text = context.l10n.g7RouteExpired;
-    } else {
-      text = context.l10n.g7RouteRefused;
-    }
+    final text = routeChangeOutcomeText(context.l10n, outcome);
+    if (outcome.accepted) unawaited(_adoptAcceptedRoute(outcome));
     ScaffoldMessenger.maybeOf(context)
       ?..hideCurrentSnackBar()
       ..showSnackBar(
