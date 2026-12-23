@@ -54,11 +54,10 @@ void main() {
       // the card's frame ends on the pay row's top (was: above the footer's
       // top); the 8 pt it shares with the footer is the footer's strip,
       // transparent at LOW, so nothing opaque covers the card.
-      final payTop = t.getRect(find.byKey(kPay)).top;
       expect(
         r.bottom,
-        lessThanOrEqualTo(payTop + 0.5),
-        reason: 'card not under the pay row',
+        lessThanOrEqualTo(v38FrameLine(t) + 0.5),
+        reason: 'card not under the payment line',
       );
       expect(v38FooterTopAlpha(t), 0, reason: 'the footer strip is clear');
       expect(

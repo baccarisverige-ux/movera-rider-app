@@ -128,7 +128,8 @@ void lowRideSequence() {
     final low = v38ListTile(fifth);
     expect(low, findsOneWidget);
     expect(v38RowsSeen(tester), [fifth]);
-    expect(tester.getRect(low).bottom, closeTo(tester.getRect(pay).top, 0.5));
+    // On the payment line (owner 2026-12-23, decision 197).
+    expect(tester.getRect(low).bottom, closeTo(v38FrameLine(tester), 0.5));
     await expectLater(
       find.byKey(v38Shot),
       matchesGoldenFile('real_font/seq_2_low_5th_on_pay_line.png'),

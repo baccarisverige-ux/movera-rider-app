@@ -339,6 +339,13 @@ const kPay = ValueKey('select-ride-payment');
 /// and shadow are always there: promo_row/pay_line_test.dart.)
 const kFooterTop = ValueKey('select-ride-footer-top');
 
+/// Where the chosen car's frame stands at the low stop: ON the payment line
+/// (owner 2026-12-23, decision 197, frame-line.png; before it ended on the
+/// pay row, 8 pt higher).
+double v38FrameLine(WidgetTester tester) =>
+    tester.getRect(find.byKey(const ValueKey('select-ride-pay-line'))).bottom -
+    1 / tester.view.devicePixelRatio;
+
 /// Owner after TestFlight 92 (sheet_close_pins_selected_on_pay_line): how
 /// opaque the footer's strip over the pay row is (0 at LOW, where the chosen
 /// card sits on the pay row; 1 from MIDDLE up), so 0 means nothing opaque

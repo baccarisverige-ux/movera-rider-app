@@ -49,14 +49,12 @@ void main() {
         // the card's frame sits directly on the pay row, no gap and no line
         // (was 15, and 12 before that, above the footer's top). The 8 pt it
         // shares with the footer is the footer's strip, transparent at LOW.
-        final payTop = t.getRect(find.byKey(kPay)).top;
-        // Owner 2026-12-22 (plan job 10): under the promotion row the grab
-        // line's 8 pt are gone and the stop is the same, so the card sits
-        // 8 pt higher (approved picture and video).
+        // Owner 2026-12-23 (decision 197): it stands on the payment line,
+        // with and without a promotion.
         expect(
           r.bottom,
-          closeTo(payTop - (promo ? 8 : 0), 0.5),
-          reason: 'frame on the pay row',
+          closeTo(v38FrameLine(t), 0.5),
+          reason: 'frame on the payment line',
         );
         expect(v38FooterTopAlpha(t), 0, reason: 'nothing opaque over it');
         expect(find.byKey(kBook).hitTestable(), findsOneWidget);

@@ -23,8 +23,17 @@ const _icon = ValueKey('select-ride-pay-logo');
 /// The drawn screen: the rows (in physical pixels) that are the line's
 /// colour from the left edge to the right one, and how dark the row over the
 /// first of them is.
-Future<({List<int> rows, int over})> _lines(WidgetTester t, String shot) async {
+///
+/// [card]: the chosen car's card; how light the lightest pixel of the middle
+/// of its lower black edge is (0: whole and black).
+Future<({List<int> rows, int over, int frame})> _lines(
+  WidgetTester t,
+  String shot,
+  Rect Function() card,
+) async {
   await precacheShownImages(t);
+  // Read now: a row may glide while the pictures load.
+  final frame = card();
   final px = t.view.devicePixelRatio;
   return (await t.runAsync(() async {
     final image =
@@ -52,7 +61,22 @@ Future<({List<int> rows, int over})> _lines(WidgetTester t, String shot) async {
       for (var y = 0; y < image.height; y++)
         if (isLine(y)) y,
     ];
-    return (rows: rows, over: rows.isEmpty ? 0 : _at(bytes, w, rows.first - 1));
+    // The frame is 2.6 pt: the row in its middle, without the round corners.
+    final edge = ((frame.bottom - 1.3) * px).round();
+    var lightest = 0;
+    for (
+      var x = ((frame.left + 24) * px).round();
+      x < (frame.right - 24) * px;
+      x++
+    ) {
+      final v = bytes[(edge * w + x) * 4];
+      if (v > lightest) lightest = v;
+    }
+    return (
+      rows: rows,
+      over: rows.isEmpty ? 0 : _at(bytes, w, rows.first - 1),
+      frame: lightest,
+    );
   }))!;
 }
 
@@ -101,7 +125,12 @@ void main() {
         final shot = 'pay-line-${promo ? 'promo' : 'plain'}-$chosen';
 
         Future<void> check(String where) async {
-          final seen = await _lines(t, '$shot-${where.replaceAll(' ', '-')}');
+          final seen = await _lines(
+            t,
+            '$shot-${where.replaceAll(' ', '-')}',
+            () => v38ListTileRect(t, chosen),
+          );
+          final card = v38ListTileRect(t, chosen);
           expect(seen.rows, hasLength(1), reason: '$where: one pixel, drawn');
           expect(
             seen.over,
@@ -114,17 +143,26 @@ void main() {
             lessThanOrEqualTo(t.getRect(find.byKey(_icon)).top - 6),
             reason: '$where: over the payment part',
           );
+          // The chosen car over the line: its black frame is whole, nothing
+          // white lies over it (at the low stop always).
+          if (where == 'low' || card.bottom < line - 1) {
+            expect(seen.frame, lessThan(12), reason: '$where: frame whole');
+          }
           if (where == 'low') {
+            // Owner 2026-12-23 (decision 197, frame-line.png): the frame
+            // stands ON the line, for every car.
             expect(
               line - v38ListTileRect(t, chosen).bottom,
-              inInclusiveRange(7, 10),
-              reason: 'the chosen car stands clear of it',
+              closeTo(0, 0.4),
+              reason: 'low: the frame is on the line',
             );
           }
         }
 
         for (final stop in ['full', 'middle', 'low']) {
           await v38JumpTo(t, stop);
+          // The frame's own height settles in 340 ms.
+          await v38Frames(t, 25);
           await check(stop);
         }
         // Under the finger, all the way up.

@@ -28,32 +28,26 @@ extension _SelectRideFooter on _SelectRideState {
         final media = MediaQuery.of(context);
         final mid = _midValue(media);
         final t = mid <= 0 ? 1.0 : (_sheetSlide.value / mid).clamp(0.0, 1.0);
-        final px = media.devicePixelRatio;
-        final cardOver =
-            _v38FooterTopGap - (_SelectRideState._handleHeight - _handleRow);
-        // On a whole physical pixel, so it stays one sharp pixel.
-        final down =
-            ((cardOver + _v38PayLineGap) * (1 - t) * px).roundToDouble() / px;
-        // White only from the line down: it never veils the card's frame.
-        final clear = math.min(down, _v38FooterTopGap);
+        final down = _payLineDown(media, t);
         return Stack(
           clipBehavior: Clip.none,
           children: [
+            // White only from the line down: the chosen car's frame, which
+            // stands on the line, is never under it.
+            Positioned(
+              left: 0,
+              right: 0,
+              top: down,
+              bottom: 0,
+              child: const ColoredBox(color: Colors.white),
+            ),
             Column(
               key: const ValueKey('select-ride-footer-top'),
               mainAxisSize: MainAxisSize.min,
               children: [
-                Padding(
-                  padding: EdgeInsets.only(top: clear),
-                  child: ColoredBox(
-                    color: clear < _v38FooterTopGap
-                        ? Colors.white
-                        : Colors.transparent,
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: _v38FooterTopGap - clear,
-                    ),
-                  ),
+                const SizedBox(
+                  width: double.infinity,
+                  height: _v38FooterTopGap,
                 ),
                 child!,
               ],
@@ -72,13 +66,23 @@ extension _SelectRideFooter on _SelectRideState {
     );
   }
 
+  /// How far under the footer's top the payment line is: 0 from the middle
+  /// stop up ([t] 1), at the low stop (0) under the chosen car's frame, which
+  /// hangs over the footer's top. On a whole physical pixel, so it stays one
+  /// sharp pixel.
+  double _payLineDown(MediaQueryData media, double t) {
+    final cardOver =
+        _v38FooterTopGap - (_SelectRideState._handleHeight - _handleRow);
+    final px = media.devicePixelRatio;
+    return ((cardOver + _v38PayLineGap) * (1 - t) * px).roundToDouble() / px;
+  }
+
   Widget _footerBody(_RideOption? selected, double bottomInset) {
     return Container(
       width: double.infinity,
       // Exact-v2 mockup: (8 above with the line, drawn by [_footer]), 6
       // under the button.
       padding: EdgeInsets.fromLTRB(16, 0, 16, 6 + bottomInset),
-      color: Colors.white,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

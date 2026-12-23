@@ -89,7 +89,7 @@ void main() {
     await pumpV38(t, size: size, top: 20, bottom: 0, textScale: 2);
     final low = v38Sheet(t).minChildSize * size.height;
     expect(low, lessThanOrEqualTo(size.height - 20 - 100 + 0.5));
-    expect(low, greaterThanOrEqualTo(240 - 0.5));
+    expect(low, greaterThanOrEqualTo(240 - 8 - 0.5));
     await v38Close(t);
   });
 
@@ -103,7 +103,8 @@ void main() {
     // (was 12). Owner after TestFlight 92 (sheet_close_pins_selected_on_
     // pay_line): on the pay row, 8 under the footer's clear top (was 15
     // above it).
-    double payTop() => t.getRect(find.byKey(kPay)).top;
+    // On the payment line now (owner 2026-12-23, decision 197).
+    double payTop() => v38FrameLine(t);
     expect(before.cardBottom, closeTo(payTop(), 0.5));
     final lowBefore = v38SheetPixels(t);
     final quote = await t.runAsync(
