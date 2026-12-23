@@ -210,11 +210,13 @@ extension _SelectRidePickers on _SelectRideState {
   /// chosen when it is taken, and the payment choice opens.
   Future<void> _paymentMethodRefused(String reason) async {
     final l10n = context.l10n;
-    final text = switch (reason) {
-      'payment_method_off' => l10n.paymentMethodOff,
-      'payment_method_coming_soon' => l10n.paymentMethodComingSoon,
-      _ => l10n.paymentMethodNotAvailable,
-    };
+    // L-PAY-REFUSAL-WORDS: "coming soon" names Pay in car only where the
+    // zone offers it; a removed card is said plainly.
+    final text = PaymentRefusal.text(
+      l10n,
+      reason,
+      payInCarOffered: _selection.payments().any((p) => p.brand == 'cash'),
+    );
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -230,8 +232,14 @@ extension _SelectRidePickers on _SelectRideState {
       ),
     );
     if (!mounted) return;
+    // L-PAY-REFUSAL-WORDS: a removed card leaves the choice first.
+    if (PaymentRefusal.readsCardsAgain(reason)) {
+      await _selection.loadSavedCards();
+      if (!mounted) return;
+      setState(() {});
+    }
     // v0.18.227: an older server's business_profile_card_only refused Pay
-    // in car itself; the rider picks another method (no loop).
+    // in car itself (and a removed card); the rider picks (no loop).
     if (PaymentRefusal.choosesPayInCar(reason)) {
       setState(() => _selection.selectPaymentByBrand('cash'));
     }

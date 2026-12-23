@@ -280,18 +280,21 @@ void main() {
     // hashes recomputed on the merged files (train 10).
     // + g7RouteNotMadeAfterYes (493a1447, train 11): en 3139 -> 3141, fr
     // and sv 2231 -> 2232; hashes recomputed on the merged files.
+    // L-PAY-REFUSAL-WORDS: + paymentMethodComingSoonOther,
+    // paymentCardRemoved: en 3141 -> 3145, fr and sv 2232 -> 2234; hashes
+    // recomputed.
     const before = {
       'en': (
-        'b5a65545efed9f075f1fe7c0be55b7f17249f1e78cc7bd6f25d450ea3765c04e',
-        3141,
+        '1182a5082c0d961da900a47a3c44d2f700333c2713d4c006b16444c135d2cb2b',
+        3145,
       ),
       'fr': (
-        'b657a3ad9d91df6ec587e3f65a2ccba2ed07009faa5900deceb501d71816a10b',
-        2232,
+        'a04ceb48917990ea1a260da5d00373ef2ff822cd40788b29162e37443e437cea',
+        2234,
       ),
       'sv': (
-        '554f952f88376d735ce902dc47986db043fa1af2aebedf784852df1e55e27f77',
-        2232,
+        'dd50a45283c2585b6ab1c18b49e397789dcae607e6e9cfa9b177052fb73b9c4d',
+        2234,
       ),
     };
     for (final lang in _langs) {
