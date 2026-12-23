@@ -15,6 +15,7 @@ void main() {
     ]);
     expect(run.exitCode, 0, reason: '${run.stderr}');
     expect(jsonDecode(run.stdout as String), {
+      'readyAtOnce': true,
       'before': null,
       'up': '212.5px',
       'down': null,

@@ -895,11 +895,19 @@
     typeof globalThis.google.maps.OverlayView === 'function';
   if (sdkLoaded()) installSdk();
   else {
-    const poll = setInterval(() => {
-      if (!sdkLoaded()) return;
+    let poll = 0;
+    const arrived = () => {
+      if (!poll || !sdkLoaded()) return;
       clearInterval(poll);
+      poll = 0;
       installSdk();
-    }, 25);
+    };
+    poll = setInterval(arrived, 25);
+    // Point 18: the app builds its map on this very signal (index.html fires
+    // it on the script's onload). Waiting for the next check, the first map
+    // could be made without this layer: no gestures, no pool, and the logo
+    // under the sheet. This listener is older than the app's, so it is first.
+    globalThis.addEventListener?.('movera-maps-ready', arrived);
   }
   const div_isConnected = div => { try { return !!div.isConnected; } catch (_) { return false; } };
   globalThis.riderMapCamera = {

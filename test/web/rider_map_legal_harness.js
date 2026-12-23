@@ -26,12 +26,15 @@ const element = id => {
     querySelector: () => null, querySelectorAll: () => [], replaceChildren() {},
   };
 };
-const context = {
-  google: {maps: {Map: FakeMap,
+// The script comes in late, as on the page: the layer waits for its signal.
+const page = new EventTarget();
+const google = {maps: {Map: FakeMap,
     OverlayView: class { setMap() {} getProjection() { return null; } },
     Point: class {},
     event: {addListener: () => ({remove() {}}), trigger() {}, clearInstanceListeners() {}},
-    RenderingType: {VECTOR: 'VECTOR', RASTER: 'RASTER'}}},
+    RenderingType: {VECTOR: 'VECTOR', RASTER: 'RASTER'}}};
+const context = {
+  addEventListener: page.addEventListener.bind(page),
   requestAnimationFrame: cb => setTimeout(cb, 1), cancelAnimationFrame: clearTimeout,
   performance: {now: () => Date.now()},
   MutationObserver: class { observe() {} disconnect() {} },
@@ -42,10 +45,12 @@ const context = {
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), context);
 const layer = context.riderMapCamera;
+context.google = google;
+page.dispatchEvent(new Event('movera-maps-ready'));
 
 (async () => {
   const up = div => div.properties['--movera-legal-up'] ?? null;
-  const out = {};
+  const out = {readyAtOnce: layer.ready()};
   const div = element('plugins.flutter.io/google_maps_1');
   new context.google.maps.Map(div, {});
   out.before = up(div);
