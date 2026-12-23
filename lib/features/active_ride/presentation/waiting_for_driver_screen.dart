@@ -41,6 +41,7 @@ class WaitingForDriver extends StatefulWidget {
     this.paymentBrand,
     this.cardRenewalChanges,
     this.payInCarOffered,
+    this.changeRidePaymentFor,
     this.timeZone,
     this.currency = Money.defaultCurrency,
     required this.paymentMethod,
@@ -115,6 +116,11 @@ class WaitingForDriver extends StatefulWidget {
   /// Does the ride's zone offer pay in the car? (read once; null = not
   /// known, the whole note).
   final Future<bool?> Function()? payInCarOffered;
+
+  /// The note's "Change payment method": the ride's payment switch (it
+  /// sets [RidePaymentMethod.value] when a change took); null = the app's.
+  final Future<void> Function(BuildContext, RidePaymentMethod)?
+  changeRidePaymentFor;
   final String? timeZone;
 
   /// Q7: the trip's currency (its pickup's zone).

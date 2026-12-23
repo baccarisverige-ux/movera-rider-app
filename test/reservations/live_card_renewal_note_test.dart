@@ -11,6 +11,7 @@ import 'package:http/testing.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/features/payments/application/card_renewal_confirm.dart';
+import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -43,6 +44,7 @@ Future<ReservationController> _live(
   CardRenewal? renewal, {
   CardRenewalConfirm? confirm,
   bool? zoneCash,
+  Future<void> Function(BuildContext, RidePaymentMethod)? change,
 }) async {
   final now = DateTime.now();
   final storage = MemoryReservationStorage();
@@ -108,6 +110,7 @@ Future<ReservationController> _live(
         controller: controller,
         cardConfirm: confirm,
         payInCarOffered: () async => zoneCash,
+        changeRidePayment: change,
       ),
     ),
   );
@@ -298,4 +301,32 @@ void main() {
     expect(find.textContaining('Choose another card by'), findsOneWidget);
     expect(find.textContaining('Otherwise you pay in the car'), findsNothing);
   });
+
+  for (final (name, picked, gone) in [
+    ('another method: the note goes', 'cash', true),
+    ('the same method again: the note stays', null, false),
+  ]) {
+    testWidgets('Change payment method, $name (L 09:50)', (t) async {
+      await _live(
+        t,
+        CardRenewal(
+          state: CardRenewal.refused,
+          payInCarAt: DateTime.now().toUtc().add(const Duration(minutes: 10)),
+        ),
+        // The switch's answer: the server's method after the change.
+        change: (_, method) async {
+          if (picked != null) method.value = picked;
+        },
+      );
+      final button = find.byKey(const ValueKey('card-renewal-change'));
+      await t.ensureVisible(button);
+      await t.tap(button);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
+      expect(
+        find.byKey(const ValueKey('card-renewal-note')),
+        gone ? findsNothing : findsOneWidget,
+      );
+    });
+  }
 }

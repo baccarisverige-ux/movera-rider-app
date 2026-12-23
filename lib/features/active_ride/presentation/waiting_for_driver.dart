@@ -353,7 +353,8 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   /// Change payment method from the note: a new method that took = done.
   Future<void> _changeRenewalCard(BuildContext sheet) async {
     final before = _payment.value;
-    await _changePayment(sheet);
+    final change = widget.changeRidePaymentFor;
+    await (change == null ? _changePayment(sheet) : change(sheet, _payment));
     if (_payment.value != before) _settleRenewal();
   }
 
