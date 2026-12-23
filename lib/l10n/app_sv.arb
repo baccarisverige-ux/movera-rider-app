@@ -1186,6 +1186,7 @@
   "cardRenewalPayInCarBody": "Ditt kort nekades. Resan är kvar, till samma pris.",
   "cardRenewalConfirmLine": "Din bank vill att du bekräftar kortet. Gör det före {time}.",
   "cardRenewalConfirmButton": "Bekräfta kortet",
+  "cardRefundRowTitleMethod": "{amount} har återbetalats till {method}.",
   "walletSheetLabel": "Movera-resa (uppskattat pris)",
   "ridePriceNowWas": "Nu {price}, tidigare {oldPrice}",
   "promotionOfferEnded": "Erbjudandet gäller inte längre. Här är det nya priset.",

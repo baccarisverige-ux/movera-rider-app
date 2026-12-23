@@ -176,6 +176,7 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
             key: ValueKey('refund-card-${refund.refundId}'),
             amount: refund.cardAmount,
             loweredDebt: refund.loweredDebt,
+            methodName: refund.paidWithName,
           ),
       ],
       // Wave 2 (e, picture e-payments-tab): the heading on top.
