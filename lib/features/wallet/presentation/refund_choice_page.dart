@@ -482,9 +482,19 @@ class RefundsWaitingCard extends StatefulWidget {
     this.refreshToken = 0,
     this.onChanged,
     this.onCardRefunds,
+    this.initial,
+    this.onRead,
   });
 
   final RiderRefundsRepository? repository;
+
+  /// Job C9: what an earlier read in this app run found; shown at once,
+  /// then corrected in place by this read.
+  final RefundRows? initial;
+
+  /// Job C9: after each read, what it found; null when it failed or there
+  /// is no server to ask.
+  final ValueChanged<RefundRows?>? onRead;
 
   /// Job 13: given, the card refunds Stripe has sent go to the host (its row
   /// under Movera credit) and no box is drawn for any card refund here. One
@@ -511,6 +521,11 @@ class _RefundsWaitingCardState extends State<RefundsWaitingCard> {
   @override
   void initState() {
     super.initState();
+    final known = widget.initial;
+    if (known != null) {
+      _waiting = known.waiting;
+      _toCard = widget.onCardRefunds == null ? known.toCard : const [];
+    }
     _load();
   }
 
@@ -521,7 +536,10 @@ class _RefundsWaitingCardState extends State<RefundsWaitingCard> {
   }
 
   Future<void> _load() async {
-    if (!_repo.available) return;
+    if (!_repo.available) {
+      widget.onRead?.call(null);
+      return;
+    }
     final read = ++_reads;
     try {
       final rows = await _repo.walletRows();
@@ -532,12 +550,14 @@ class _RefundsWaitingCardState extends State<RefundsWaitingCard> {
           _toCard = host == null ? rows.toCard : const [];
         });
         host?.call(rows.refunded);
+        widget.onRead?.call(rows);
       }
     } catch (error) {
       AppLog.warning(
         'refund.list_failed',
         extra: {'error': '${error.runtimeType}'},
       );
+      if (mounted && read == _reads) widget.onRead?.call(null);
     }
   }
 
