@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -300,8 +301,10 @@ class _ChatState extends State<Chat> {
                   ),
                   8.height,
                 ],
+                // 3B (ANSWERS 20:57): never under 44 high (it was 40.8 on a
+                // 568 px phone); 48 as before on larger phones.
                 SizedBox(
-                  height: ResSize.h * 48,
+                  height: math.max(ResSize.h * 48, 44),
                   child: Row(
                     children: [
                       Expanded(
@@ -352,8 +355,8 @@ class _ChatState extends State<Chat> {
                               onTap: canSend ? _send : null,
                               customBorder: const CircleBorder(),
                               child: SizedBox(
-                                height: ResSize.h * 48,
-                                width: ResSize.w * 48,
+                                height: math.max(ResSize.h * 48, 44),
+                                width: math.max(ResSize.w * 48, 44),
                                 child: Icon(
                                   Icons.arrow_upward_rounded,
                                   size: 24,

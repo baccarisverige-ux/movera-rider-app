@@ -302,33 +302,52 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Semantics(
-                        key: const ValueKey('auth-consent'),
-                        checked: _agreed,
-                        label: context.l10n.consentLabel,
-                        onTap: _toggleAgreed,
-                        excludeSemantics: true,
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 160),
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            color: _agreed ? AuthColors.ink : Colors.white,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: _agreed
-                                  ? AuthColors.ink
-                                  : const Color(0xFFB8C4BC),
-                              width: 1.5,
+                      // 3B (ANSWERS 20:57): the box is drawn 24 x 24; its
+                      // screen-reader area is 44 x 44 around it (the whole
+                      // row already takes the tap). Nothing moves.
+                      SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: OverflowBox(
+                          maxWidth: 44,
+                          maxHeight: 44,
+                          child: Semantics(
+                            key: const ValueKey('auth-consent'),
+                            checked: _agreed,
+                            label: context.l10n.consentLabel,
+                            onTap: _toggleAgreed,
+                            excludeSemantics: true,
+                            child: SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Center(
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 160),
+                                  width: 24,
+                                  height: 24,
+                                  decoration: BoxDecoration(
+                                    color: _agreed
+                                        ? AuthColors.ink
+                                        : Colors.white,
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(
+                                      color: _agreed
+                                          ? AuthColors.ink
+                                          : const Color(0xFFB8C4BC),
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: _agreed
+                                      ? const Icon(
+                                          Icons.check_rounded,
+                                          size: 17,
+                                          color: Colors.white,
+                                        )
+                                      : null,
+                                ),
+                              ),
                             ),
                           ),
-                          child: _agreed
-                              ? const Icon(
-                                  Icons.check_rounded,
-                                  size: 17,
-                                  color: Colors.white,
-                                )
-                              : null,
                         ),
                       ),
                       const SizedBox(width: 12),

@@ -449,6 +449,9 @@ class AuthPhoneField extends StatelessWidget {
       cursorColor: AuthColors.ink,
       decoration: InputDecoration(
         isCollapsed: true,
+        // 3B (ANSWERS 20:57): 10 px above and below make the field 44 high
+        // inside its 52 px line (tap area 44); the text stays where it was.
+        contentPadding: const EdgeInsets.symmetric(vertical: 10),
         border: InputBorder.none,
         hintText: phoneHintOf(current),
         hintStyle: AuthText.input().copyWith(

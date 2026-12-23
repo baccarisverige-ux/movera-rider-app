@@ -9,7 +9,9 @@ import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
 /// hairline dividers, a dark ink pill as the main button.
 abstract final class SpStyle {
   static const Color ink = Color(0xFF12201C);
-  static const Color muted = Color(0xFF8A8A8A);
+  // 3B (ANSWERS 20:57): 0xFF8A8A8A was 3.45:1 on white; the app's own
+  // neutral grey (iOS secondary label, used across the app) is about 5:1.
+  static const Color muted = Color(0xFF6E6E73);
   static const Color hairline = Color(0xFFF0F0F0);
   static const Color chipBorder = Color(0xFFE6E6E6);
   static const double side = 24;

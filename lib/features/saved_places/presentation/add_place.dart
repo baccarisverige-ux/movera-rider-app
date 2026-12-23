@@ -14,6 +14,7 @@ import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/shared/widgets/sizedbox_extention.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/keyboard_anchor.dart';
+import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
 
 class AddPlace extends StatefulWidget {
   const AddPlace({
@@ -266,9 +267,11 @@ class _AddPlaceState extends State<AddPlace> {
                             if (slot == null) ...[
                               20.height,
                               SpStyle.label(context.l10n.homeWhatPlaceToSave),
+                              // Each chip's tap area is 2 px taller above and
+                              // below (44), so the rows keep their 8 px gap.
                               Wrap(
                                 spacing: 8,
-                                runSpacing: 8,
+                                runSpacing: 4,
                                 children: [
                                   for (final type in placeTypes) _chip(type),
                                 ],
@@ -353,9 +356,11 @@ class _AddPlaceState extends State<AddPlace> {
   Widget _chip(String type) {
     final on = _type == type;
     final fg = on ? Colors.white : SpStyle.ink;
-    return Semantics(
+    // 3B (ANSWERS 20:57): the chip is 40 high; its tap area is 44.
+    return MoveraHitArea(
+      label: placeLabelFor(type),
       selected: on,
-      button: true,
+      onTap: () => _pickType(type),
       child: Material(
         color: on ? SpStyle.ink : Colors.white,
         shape: StadiumBorder(
@@ -364,6 +369,7 @@ class _AddPlaceState extends State<AddPlace> {
         child: InkWell(
           key: ValueKey('place-type-$type'),
           customBorder: const StadiumBorder(),
+          excludeFromSemantics: true,
           onTap: () => _pickType(type),
           child: Container(
             height: 40,
@@ -376,6 +382,7 @@ class _AddPlaceState extends State<AddPlace> {
                 Flexible(
                   child: Text(
                     placeLabelFor(type),
+                    semanticsLabel: '',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: SpStyle.text(size: 14, color: fg),

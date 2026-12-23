@@ -395,7 +395,9 @@ class _RideHistoryState extends State<RideHistory> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+            // 3B (ANSWERS 20:57): 4 px of this gap moved into the tabs below
+            // (their tap area is 44 high); nothing moves on screen.
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
             child: Text(
               context.l10n.rides,
               style: _text(34, weight: FontWeight.w700, letterSpacing: -0.8),
@@ -439,11 +441,12 @@ class _RideHistoryState extends State<RideHistory> {
     final selected = _tab == index;
     return Expanded(
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () => setState(() => _tab = index),
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.only(bottom: 10, top: 6),
+              padding: const EdgeInsets.only(bottom: 10, top: 10),
               child: Text(
                 label,
                 style: _text(

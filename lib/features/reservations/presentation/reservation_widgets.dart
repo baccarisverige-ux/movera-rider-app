@@ -7,6 +7,7 @@ import 'package:movera_rider/features/reservations/presentation/reservation_form
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/design_system/tokens.dart';
 
 const Color kReservationInk = Color(0xFF172127);
 // UI-6: was 0xFF7B858B (3.77:1 on white); now ≥ 4.5:1 on kReservationSoft.
@@ -286,7 +287,9 @@ class ReservationDriverBadge extends StatelessWidget {
         style: reservationText(
           11.5,
           weight: FontWeight.w600,
-          color: assigned ? kReservationAccent : kReservationMuted,
+          // 3B (ANSWERS 20:57): kReservationMuted on this fill was 4.31:1;
+          // the app's muted token passes 4.5 on the soft fills.
+          color: assigned ? kReservationAccent : MoveraTokens.muted,
         ),
       ),
     );
