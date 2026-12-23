@@ -149,6 +149,34 @@ void main() {
     expect(seen, isEmpty);
   });
 
+  test('a lost answer: noAnswer, and the next Pay sends the SAME key; '
+      'after a real answer a new one', () async {
+    seen = [];
+    var n = 0;
+    final r = ApiCleaningFeeRepository(
+      api: ApiClient(
+        env: env,
+        client: MockClient((request) async {
+          seen.add(request);
+          if (n++ == 0) throw http.ClientException('connection lost');
+          return http.Response(
+            jsonEncode(claimJson),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      ),
+      confirmer: _Confirmer(const CardActionSucceeded()),
+    );
+    expect(await r.pay('cl_1'), CleaningFeePayResult.noAnswer);
+    expect(await r.pay('cl_1'), CleaningFeePayResult.paid);
+    expect(await r.pay('cl_1'), CleaningFeePayResult.paid);
+    final keys = [for (final q in seen) q.headers['Idempotency-Key']];
+    expect(keys[0], isNotNull);
+    expect(keys[1], keys[0]);
+    expect(keys[2], isNot(keys[0]));
+  });
+
   test('(5) the bank check, then .../pay again with a NEW key: paid', () async {
     final confirmer = _Confirmer(const CardActionSucceeded());
     final r = repo([(402, bankCheck), (200, claimJson)], confirmer: confirmer);

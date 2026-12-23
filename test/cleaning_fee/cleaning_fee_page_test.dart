@@ -294,6 +294,38 @@ void main() {
     expect(repo.photosRead, contains('u1'));
   });
 
+  // L (2026-12-23): a Pay whose answer is lost may still have charged the
+  // card: the page reads the claim again and shows its real state, never
+  // "Couldn't send. Try again." over money that went.
+  testWidgets('a lost answer after the charge: the claim is read again, '
+      'paid, no "Couldn\'t send"', (t) async {
+    final popped = <Object?>[];
+    final repo = await open(t, popped: popped);
+    repo.nextPayLost = true;
+    repo.lostPayCharges = true;
+    final readsBefore = repo.claimsCalls;
+    await t.tap(find.text('Pay 600 kr'));
+    await t.pumpAndSettle();
+    expect(repo.claimsCalls, readsBefore + 1);
+    expect(find.text("Couldn't send. Try again."), findsNothing);
+    expect(popped, [CleaningFeeOutcome.paid]);
+  });
+
+  testWidgets('a lost answer, nothing charged: still to pay, no "Couldn\'t '
+      'send", Pay again', (t) async {
+    final repo = await open(t);
+    repo.nextPayLost = true;
+    final readsBefore = repo.claimsCalls;
+    await t.tap(find.text('Pay 600 kr'));
+    await t.pumpAndSettle();
+    expect(repo.claimsCalls, readsBefore + 1);
+    expect(find.text("Couldn't send. Try again."), findsNothing);
+    expect(find.byKey(const ValueKey('cleaning-fee-failed')), findsNothing);
+    await t.tap(find.text('Pay 600 kr'));
+    await t.pumpAndSettle();
+    expect(repo.payCalls, 2);
+  });
+
   test('CleaningClaim read from the wire (0.18.259 names)', () {
     final c = CleaningFeeClaim.fromWire(wire())!;
     expect(c.claimId, 'c1');

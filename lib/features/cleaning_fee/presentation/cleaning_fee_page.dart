@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:intl/intl.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/core/contracts/money.dart';
@@ -88,6 +89,22 @@ class _CleaningFeePageState extends State<CleaningFeePage> {
       r = CleaningFeePayResult.failed;
     }
     if (!mounted) return;
+    if (r == CleaningFeePayResult.noAnswer) {
+      // The answer was lost; the card may be charged. The claim's real
+      // state decides: paid, or still to pay (Pay again keeps the key).
+      final now = await _readAgain();
+      if (!mounted) return;
+      if (now?.state == CleaningFeeState.paid) {
+        Navigator.of(context).pop(CleaningFeeOutcome.paid);
+        return;
+      }
+      setState(() {
+        _sending = false;
+        if (now != null) _claim = now;
+        _refused = now == null ? CleaningFeePayResult.failed : null;
+      });
+      return;
+    }
     if (r == CleaningFeePayResult.paid) {
       Navigator.of(context).pop(CleaningFeeOutcome.paid);
       return;
@@ -96,6 +113,18 @@ class _CleaningFeePageState extends State<CleaningFeePage> {
       _sending = false;
       _refused = r;
     });
+  }
+
+  /// This claim as the server has it now (null = could not be read).
+  Future<CleaningFeeClaim?> _readAgain() async {
+    try {
+      for (final c in await widget.repository.claims()) {
+        if (c.claimId == widget.claimId) return c;
+      }
+    } catch (error) {
+      AppLog.warning('cleaning_fee.read_again', extra: {'error': '$error'});
+    }
+    return null;
   }
 
   Future<void> _disagree() async {
@@ -442,7 +471,8 @@ class _CleaningFeePageState extends State<CleaningFeePage> {
         CleaningFeePayResult.declined => l10n.cleaningFeeDeclined,
         CleaningFeePayResult.actionRequired => l10n.cleaningFeeBankCheck,
         CleaningFeePayResult.paid ||
-        CleaningFeePayResult.failed => l10n.cleaningFeeSendFailed,
+        CleaningFeePayResult.failed ||
+        CleaningFeePayResult.noAnswer => l10n.cleaningFeeSendFailed,
       };
 
   Widget _step(

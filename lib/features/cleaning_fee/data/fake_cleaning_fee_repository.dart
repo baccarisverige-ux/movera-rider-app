@@ -25,6 +25,14 @@ class FakeCleaningFeeRepository implements CleaningFeeRepository {
   /// The next refusal of Pay, as the server sends it (null = 200).
   (int, String)? nextPayRefusal;
 
+  /// The next Pay's answer is lost ([CleaningFeePayResult.noAnswer]); with
+  /// [lostPayCharges] the card was charged all the same.
+  bool nextPayLost = false;
+  bool lostPayCharges = false;
+
+  /// How often the claims were read.
+  int claimsCalls = 0;
+
   /// The next answer to I don't agree.
   bool nextDisagree = true;
 
@@ -45,6 +53,7 @@ class FakeCleaningFeeRepository implements CleaningFeeRepository {
 
   @override
   Future<List<CleaningFeeClaim>> claims() async {
+    claimsCalls++;
     await _wait();
     return [for (final w in _wire) ?CleaningFeeClaim.fromWire(w)];
   }
@@ -59,6 +68,11 @@ class FakeCleaningFeeRepository implements CleaningFeeRepository {
   Future<CleaningFeePayResult> pay(String claimId) async {
     payCalls++;
     await _wait();
+    if (nextPayLost) {
+      nextPayLost = false;
+      if (lostPayCharges) _set(claimId, 'paid');
+      return CleaningFeePayResult.noAnswer;
+    }
     final refusal = nextPayRefusal;
     if (refusal != null) {
       return CleaningFeePayResult.ofRefusal(refusal.$1, refusal.$2);

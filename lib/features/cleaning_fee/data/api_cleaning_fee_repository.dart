@@ -64,21 +64,31 @@ class ApiCleaningFeeRepository implements CleaningFeeRepository {
   /// payment_action_required is the booking's shape: the bank's check opens
   /// once (the secret from GET /rider/cards/intents/{id}, purpose
   /// cleaning_fee) and .../pay goes again with a NEW Idempotency-Key; the
-  /// server reuses its waiting intent, never a second charge.
+  /// server reuses its waiting intent, never a second charge. A lost answer
+  /// is [CleaningFeePayResult.noAnswer]; the next Pay keeps its key.
+  /// The Idempotency-Key of a Pay whose answer was lost, per claim: the
+  /// next Pay sends the same one, so the server answers the first Pay again
+  /// and never charges twice. Dropped on any real answer.
+  final Map<String, String> _lostPayKeys = {};
+
   @override
   Future<CleaningFeePayResult> pay(String claimId) async {
     final pay = '$path/${Uri.encodeComponent(claimId)}/pay';
+    final key = _lostPayKeys[claimId] ?? newIdempotencyKey('cleaning_fee_pay');
+    final CleaningFeePayResult result;
     try {
       final sent =
           await CardCheckedSend(
             _confirmer ?? StripeCardActionConfirmer(api: _api),
           ).send(
-            () => _api.post(
+            () => _api.post(pay, idempotencyKey: key),
+            // After the bank's check: a NEW key (the server reuses its intent).
+            repeat: (_) => _api.post(
               pay,
               idempotencyKey: newIdempotencyKey('cleaning_fee_pay'),
             ),
           );
-      return switch (sent) {
+      result = switch (sent) {
         CardSendDone() => CleaningFeePayResult.paid,
         CardSendRefused() => CleaningFeePayResult.declined,
         CardSendClosed() ||
@@ -86,8 +96,20 @@ class ApiCleaningFeeRepository implements CleaningFeeRepository {
         CardSendBlocked() => CleaningFeePayResult.failed,
       };
     } on ApiError catch (e) {
-      return CleaningFeePayResult.ofRefusal(e.statusCode, e.reason);
+      final status = e.statusCode;
+      if (status == null || status >= 500) {
+        _lostPayKeys[claimId] = key;
+        return CleaningFeePayResult.noAnswer;
+      }
+      _lostPayKeys.remove(claimId);
+      return CleaningFeePayResult.ofRefusal(status, e.reason);
+    } catch (_) {
+      // No connection: the answer is lost, the charge may have gone.
+      _lostPayKeys[claimId] = key;
+      return CleaningFeePayResult.noAnswer;
     }
+    _lostPayKeys.remove(claimId);
+    return result;
   }
 
   @override

@@ -3,7 +3,8 @@ import 'package:movera_rider/features/cleaning_fee/domain/cleaning_fee_claim.dar
 /// The answer to Pay (contract 0.18.259, frozen 5e7fd96a):
 /// 200 = [paid]; 409 cleaning_charging_off / cleaning_no_card /
 /// cleaning_claim_settled; 402 payment_declined / payment_action_required;
-/// anything else = [failed].
+/// anything else = [failed]. [noAnswer]: the answer was lost (no
+/// connection, a timeout, a 5xx): the card may have been charged.
 enum CleaningFeePayResult {
   paid,
   chargingOff,
@@ -11,7 +12,8 @@ enum CleaningFeePayResult {
   settled,
   declined,
   actionRequired,
-  failed;
+  failed,
+  noAnswer;
 
   static CleaningFeePayResult ofRefusal(int? status, String? reason) =>
       switch ((status, reason)) {
