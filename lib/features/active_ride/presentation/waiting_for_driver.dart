@@ -125,6 +125,7 @@ import 'package:movera_rider/features/active_ride/presentation/route_change_pend
 import 'package:movera_rider/features/profile/domain/rider_outstanding.dart';
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
 
+import 'route_change_outcome_text.dart';
 import 'top_row_height_probe.dart';
 
 part 'waiting_for_driver_alerts.dart';

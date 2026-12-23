@@ -303,9 +303,13 @@ void main() {
         'moved end, not before', (t) async {
       final p = WaitingPlay(t, 'same_moment', stream: true, until: 429);
       await p.run();
-      final end = DateTime.parse(
-        (recordedWaits['same_moment'] as Map)['t0'] as String,
-      ).add(const Duration(seconds: 431)).toIso8601String();
+      // Free time left again: 2 s from this real moment. Counted from the
+      // start of the play it ran out while a slow machine still played the
+      // 429 seconds (#898 train CI: 'Waiting +0:00').
+      final end = p
+          .recordedNow()
+          .add(const Duration(seconds: 2))
+          .toIso8601String();
       final back = {
         ...waitingAt('same_moment', 424),
         'freeUntil': end,

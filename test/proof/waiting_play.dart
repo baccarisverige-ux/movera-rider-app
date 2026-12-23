@@ -104,6 +104,10 @@ class WaitingPlay {
 
   Map<String, dynamic> get data => recordedWaits[plan] as Map<String, dynamic>;
 
+  /// The recording's time that is "now" on this phone at this very moment
+  /// (the play itself takes real seconds; this counts them).
+  DateTime recordedNow() => DateTime.now().toUtc().subtract(_shift);
+
   String _now(Object? body) => jsonEncode(body).replaceAllMapped(
     RegExp(r'"(\d{4}-\d\d-\d\dT[\d:.]+Z)"'),
     (m) => '"${DateTime.parse(m[1]!).add(_shift).toIso8601String()}"',

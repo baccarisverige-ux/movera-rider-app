@@ -278,18 +278,20 @@ void main() {
     // files.
     // + rtNoConnection (M18 short banner 65fff9a1): en +2, fr and sv +1;
     // hashes recomputed on the merged files (train 10).
+    // + g7RouteNotMadeAfterYes (493a1447, train 11): en 3139 -> 3141, fr
+    // and sv 2231 -> 2232; hashes recomputed on the merged files.
     const before = {
       'en': (
-        'e0cf7e56e87c60c8b4dca962bd4bb282ba23fb2ad44bb555704084296d5aef64',
-        3139,
+        'b5a65545efed9f075f1fe7c0be55b7f17249f1e78cc7bd6f25d450ea3765c04e',
+        3141,
       ),
       'fr': (
-        '9bc9813f74c22c558b20ebfee52b95e45bf87f0e9c263e4ea417869ea18e4c5c',
-        2231,
+        'b657a3ad9d91df6ec587e3f65a2ccba2ed07009faa5900deceb501d71816a10b',
+        2232,
       ),
       'sv': (
-        'e4aadb625d0a88018b4ca1e5b86f13568c28467c41c9682e5cf7868e0776a6ec',
-        2231,
+        '554f952f88376d735ce902dc47986db043fa1af2aebedf784852df1e55e27f77',
+        2232,
       ),
     };
     for (final lang in _langs) {
