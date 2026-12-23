@@ -1,16 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
-import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
-/// Whether the server refuses to cancel a booked ride in [status]: the
-/// rider is blocked and the driver is not on the way yet.
-bool bookedCancelRefused(ReservationStatus status) =>
-    RiderModeration.noRideChanges && !status.isDriverOnTheWay;
-
-/// In the place of Cancel while [bookedCancelRefused]: why, and support.
+/// Why a blocked rider cannot change a booked ride, and support. Not in the
+/// place of Cancel since contract 0.18.246 limitedSession.bookedRide (server
+/// #475): a blocked rider may cancel an own booked ride that has not started.
 class PausedBookingNote extends StatelessWidget {
   const PausedBookingNote({super.key});
 

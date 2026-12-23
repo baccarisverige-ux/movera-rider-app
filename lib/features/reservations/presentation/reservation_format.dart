@@ -65,6 +65,9 @@ abstract final class ReservationFormat {
     'system_cancelled': L10n.current.reasonCancelledBySystem,
     'system_trip_failed': L10n.current.reasonRideFailed,
     'driver_ended': L10n.current.reasonDriverEnded,
+    // 0.18.246 limitedSession.bookedRide.cancelledByBlock: the booked ride of
+    // a rider still blocked at its search time, cancelled by Movera.
+    'system_rider_blocked': L10n.current.cancelledByMovera,
     // rider-j8-3: the codes reservations record themselves
     // (ReservationController.noDriverFoundReason, the live-ride cancel).
     'no_driver_found': L10n.current.termNoDriverFound,
