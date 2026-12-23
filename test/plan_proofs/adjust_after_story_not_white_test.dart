@@ -1,7 +1,5 @@
 // The white screen (owner's phone, 2026-12-23): a search just booked, its
 // story over, then Adjust location: the screen's Stack became 0 x 0.
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';

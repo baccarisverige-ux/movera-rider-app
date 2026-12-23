@@ -112,7 +112,8 @@ void main() {
     expect(box.left, -40);
     expect(box.right, PromoTab.peekOut);
     expect(box.size, const Size(72, 110));
-    expect(box.center.dy, 874 / 2);
+    // Owner 2026-12-23: 2 mm (12) under the middle.
+    expect(box.center.dy, 874 / 2 + 12);
     expect(_tilt(tester), closeTo(-7, 0.01));
     expect(_state(tester).openness, 0);
   });

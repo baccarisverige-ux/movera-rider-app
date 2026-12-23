@@ -7,7 +7,7 @@ import 'package:movera_rider/l10n/l10n.dart';
 const _size = Size(402, 874);
 const _topLimit = 50.0;
 // Default (lowest) top of the tucked tab, and the most it can rise.
-const _restTop = 874 / 2 - PromoTab.tabHeight / 2;
+const _restTop = 874 / 2 - PromoTab.tabHeight / 2 + 12;
 const _maxLift = _restTop - _topLimit;
 
 Future<void> _pump(WidgetTester tester, {bool reduceMotion = false}) async {
