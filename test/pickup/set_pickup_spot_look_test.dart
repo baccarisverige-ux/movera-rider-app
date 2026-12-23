@@ -431,95 +431,105 @@ void main() {
   });
 
   group('the globe', () {
-    for (final phone in [TargetPlatform.iOS, TargetPlatform.android]) {
-      testWidgets('$phone: globe at the top right on the arrow\'s line, '
-          'location button on the logo\'s line, the logo from 21, in every '
-          'state', (tester) async {
-        debugDefaultTargetPlatformOverride = phone;
-        for (final (used, size, top) in [
-          (true, const Size(402, 874), 62.0),
-          (false, const Size(402, 874), 62.0),
-          (false, const Size(360, 740), 24.0),
-          (true, const Size(320, 568), 20.0),
-          (false, const Size(430, 932), 59.0),
-        ]) {
-          final stand = SpotStand(tester);
-          await stand.open(
-            size: size,
-            padding: FakeViewPadding(top: top, bottom: top > 40 ? 34 : 0),
-            used: used ? [usedAt(pickupHome)] : const [],
-          );
-          final places = <Rect>[];
-          void check(String when) {
-            final sheet = tester.getRect(_key('sheet'));
-            final padding = stand.map.livePadding!.value;
-            expect(padding.left + LogoOverSheet.ownLeft, 21, reason: when);
-            expect(padding.right, padding.left, reason: 'the middle stays');
-            if (phone == TargetPlatform.iOS) {
-              // The iPhone leaves 6 under the logo itself.
-              expect(padding.bottom, closeTo(size.height - sheet.top, 1));
-              expect(LogoOverSheet.logoMiddle, closeTo(16.65, .01));
-            }
-            final picture = tester.getRect(find.byType(SmallGlobe));
-            final globe = Rect.fromLTWH(
-              picture.left + SmallGlobe.earthLeft,
-              picture.bottom -
-                  SmallGlobe.middleUp -
-                  SmallGlobe.earthDiameter / 2,
-              SmallGlobe.earthDiameter,
-              SmallGlobe.earthDiameter,
+    for (final (phone, web) in [
+      (TargetPlatform.iOS, false),
+      (TargetPlatform.android, false),
+      (TargetPlatform.iOS, true),
+    ]) {
+      testWidgets(
+        '${web ? 'web' : phone}: globe at the top right on the arrow\'s line, '
+        'location button on the logo\'s line, the logo from 21, in every '
+        'state',
+        (tester) async {
+          debugDefaultTargetPlatformOverride = phone;
+          LogoOverSheet.web = web;
+          addTearDown(() => LogoOverSheet.web = false);
+          for (final (used, size, top) in [
+            (true, const Size(402, 874), 62.0),
+            (false, const Size(402, 874), 62.0),
+            (false, const Size(360, 740), 24.0),
+            (true, const Size(320, 568), 20.0),
+            (false, const Size(430, 932), 59.0),
+          ]) {
+            final stand = SpotStand(tester);
+            await stand.open(
+              size: size,
+              padding: FakeViewPadding(top: top, bottom: top > 40 ? 34 : 0),
+              used: used ? [usedAt(pickupHome)] : const [],
             );
-            expect(globe.width, closeTo(20.3, .1));
-            expect(size.width - globe.right, closeTo(16, .01));
-            expect(
-              globe.center.dy,
-              closeTo(tester.getRect(_key('back')).center.dy, .01),
-            );
-            expect(globe.top, greaterThan(top));
-            places.add(globe);
-            final here = tester.getRect(_key('my-location-circle'));
-            expect(here.height, closeTo(globe.height, .01));
-            expect(here.width, closeTo(globe.width, .01));
-            expect(size.width - here.right, closeTo(16, .01));
-            expect(
-              sheet.top - here.center.dy,
-              closeTo(LogoOverSheet.logoMiddle, .01),
-            );
-            for (final (name, drawn) in [
-              ('layers', globe),
-              ('my-location', here),
-            ]) {
-              final touch = tester.getRect(_key(name));
-              expect(touch.height, closeTo(44, .01));
-              expect(touch.width, closeTo(44, .01));
-              expect(
-                touch.inflate(.01).expandToInclude(drawn),
-                touch.inflate(.01),
+            final places = <Rect>[];
+            void check(String when) {
+              final sheet = tester.getRect(_key('sheet'));
+              final padding = stand.map.livePadding!.value;
+              expect(padding.left + LogoOverSheet.ownLeft, 21, reason: when);
+              expect(padding.right, padding.left, reason: 'the middle stays');
+              if (phone == TargetPlatform.iOS && !web) {
+                // The iPhone leaves 6 under the logo itself.
+                expect(padding.bottom, closeTo(size.height - sheet.top, 1));
+                expect(LogoOverSheet.logoMiddle, closeTo(16.65, .01));
+              }
+              final picture = tester.getRect(find.byType(SmallGlobe));
+              final globe = Rect.fromLTWH(
+                picture.left + SmallGlobe.earthLeft,
+                picture.bottom -
+                    SmallGlobe.middleUp -
+                    SmallGlobe.earthDiameter / 2,
+                SmallGlobe.earthDiameter,
+                SmallGlobe.earthDiameter,
               );
-              expect(touch.bottom, lessThanOrEqualTo(sheet.top + .01));
+              expect(globe.width, closeTo(20.3, .1));
+              expect(size.width - globe.right, closeTo(16, .01));
+              expect(
+                globe.center.dy,
+                closeTo(tester.getRect(_key('back')).center.dy, .01),
+              );
+              expect(globe.top, greaterThan(top));
+              places.add(globe);
+              final here = tester.getRect(_key('my-location-circle'));
+              expect(here.height, closeTo(globe.height, .01));
+              expect(here.width, closeTo(globe.width, .01));
+              expect(size.width - here.right, closeTo(16, .01));
+              expect(
+                sheet.top - here.center.dy,
+                // In a browser it stands over Google's legal text.
+                closeTo(LogoOverSheet.logoMiddle + (web ? 10 : 0), .01),
+              );
+              for (final (name, drawn) in [
+                ('layers', globe),
+                ('my-location', here),
+              ]) {
+                final touch = tester.getRect(_key(name));
+                expect(touch.height, closeTo(44, .01));
+                expect(touch.width, closeTo(44, .01));
+                expect(
+                  touch.inflate(.01).expandToInclude(drawn),
+                  touch.inflate(.01),
+                );
+                expect(touch.bottom, lessThanOrEqualTo(sheet.top + .01));
+              }
             }
-          }
 
-          check('at rest');
-          await stand.startDrag(north: 40);
-          check('the map moves');
-          await stand.endDrag();
-          await tester.tap(_key('handle'));
-          for (var i = 0; i < 30; i++) {
-            await tester.pump(const Duration(milliseconds: 16));
-            check('the sheet goes up, frame $i');
+            check('at rest');
+            await stand.startDrag(north: 40);
+            check('the map moves');
+            await stand.endDrag();
+            await tester.tap(_key('handle'));
+            for (var i = 0; i < 30; i++) {
+              await tester.pump(const Duration(milliseconds: 16));
+              check('the sheet goes up, frame $i');
+            }
+            for (final place in places) {
+              expect(
+                (place.center - places.first.center).distance,
+                lessThan(.01),
+                reason: 'the globe stays',
+              );
+            }
+            await stand.close();
           }
-          for (final place in places) {
-            expect(
-              (place.center - places.first.center).distance,
-              lessThan(.01),
-              reason: 'the globe stays',
-            );
-          }
-          await stand.close();
-        }
-        debugDefaultTargetPlatformOverride = null;
-      });
+          debugDefaultTargetPlatformOverride = null;
+        },
+      );
     }
 
     testWidgets('does what the button did', (tester) async {
