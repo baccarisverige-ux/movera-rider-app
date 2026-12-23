@@ -280,12 +280,14 @@ class GlobePainter extends CustomPainter {
       moved,
       filterQuality: FilterQuality.low,
     );
+    // Never BlendMode.dst here: without colours it aborts Impeller, the
+    // drawing engine of the iPhone (TestFlight 161, 2026-12-23).
     canvas
       ..save()
       ..translate(size.width / 2, size.height / 2)
       ..scale(radius)
       ..clipPath(_ball)
-      ..drawVertices(_net, BlendMode.dst, Paint()..shader = land)
+      ..drawVertices(_net, BlendMode.srcOver, Paint()..shader = land)
       ..restore();
     land.dispose();
     whole(pictures.shade);

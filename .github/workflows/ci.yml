@@ -126,6 +126,11 @@ jobs:
       - name: Static analysis
         run: flutter analyze --fatal-infos
 
+      # The iPhone draws with Impeller, the other tests with Skia: TestFlight 161
+      # (2026-12-23) closed by itself on a drawing that only Impeller refuses.
+      - name: Drawings with the iPhone's engine (Impeller)
+        run: flutter test --enable-impeller test/pickup/small_globe_impeller_test.dart
+
       - name: Source guards (from backend-readiness-gate)
         shell: bash
         run: |
