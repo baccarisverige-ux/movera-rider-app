@@ -63,6 +63,7 @@ extension _SelectRidePush on _SelectRideState {
       }
       push.home = position.pixels;
       push.ownHome = true;
+      push.rest = null;
       _r5.under.value = false;
       _drawPush(rows.length, chosen, media, glide: false);
       return;
@@ -78,21 +79,49 @@ extension _SelectRidePush on _SelectRideState {
       position.forcePixels(0);
     }
     if (closed >= 1 || other) push.ownHome = false;
-    // Where the chosen ride's row comes to rest at full: where it was, or,
-    // after another choice or a rest lower down, whole over the pay row.
-    var home = push.home;
-    if (!push.ownHome) {
-      final need = _pushHomeNeeded(media, rows[chosen]);
-      home = push.home = math.min(math.max(push.home, need), top);
+    // CHOOSE-RIDE-REDESIGN R-5 (kept): after the low stop the list starts at
+    // its top again, or as little lower as the chosen ride needs.
+    final low = _minSheet(media);
+    if (px <= low + 0.5) push.home = 0;
+    // The list's place at the middle stop: the chosen ride at its top. But a
+    // tap AT the middle stop moves nothing (no car goes out of sight while
+    // the rider compares): the new choice pushes when the sheet goes down.
+    if (other) {
+      push.rest = (px - middle).abs() < 1 && push.chain.lifts.isNotEmpty
+          ? push.chain.lifts.last
+          : null;
+    }
+    if (px <= low + 0.5) push.rest = null;
+    final rest = switch (push.rest) {
+      null => top,
+      final double at => math.min(
+        top,
+        math.max(at, _pushNeeded(media, rows[chosen], middle)),
+      ),
+    };
+    final double from, to, share;
+    if (px >= middle || rest >= top - 0.5) {
+      // Where the chosen ride comes to rest at full: where it was, or, after
+      // another choice or a rest lower down, whole over the pay row.
+      if (!push.ownHome) {
+        push.home = math.min(
+          math.max(push.home, _pushNeeded(media, rows[chosen], full)),
+          rest,
+        );
+      }
+      (from, to, share) = (push.home, rest, closed);
+    } else {
+      (from, to, share) = (rest, top, (middle - px) / (middle - low));
     }
     push.chain.move(
       gaps: _pushGaps(rows, chosen),
-      home: home,
-      top: top,
-      share: closed,
+      home: from,
+      top: to,
+      share: share,
       sheet: full - px,
+      hides: to >= top - 0.5,
     );
-    _r5.under.value = closed < 0.97 && push.chain.lifts.last > home + 4;
+    _r5.under.value = share < 0.97 && push.chain.lifts.last > from + 4;
     _drawPush(rows.length, chosen, media, glide: other);
     if (push.felt != push.chain.touches) {
       push.felt = push.chain.touches;
@@ -226,18 +255,19 @@ extension _SelectRidePush on _SelectRideState {
             ),
       ];
 
-  /// How far the list must be scrolled at full to show the chosen ride whole
-  /// over the pay row.
-  double _pushHomeNeeded(
+  /// How far the list must stand up, with the sheet [sheet] high, to show the
+  /// chosen ride whole over the pay row.
+  double _pushNeeded(
     MediaQueryData media,
     ({double at, double height}) row,
+    double sheet,
   ) {
     final body = _r5.bodyKey.currentContext?.findRenderObject();
     final list = _r5.listKey.currentContext?.findRenderObject();
     if (body is! RenderBox || list is! RenderBox) return 0;
     if (!body.hasSize || !list.hasSize) return 0;
     final header = body.size.height - list.size.height;
-    final view = _maxSheet(media) - _footerHeight(media) - header - _v38ListTop;
+    final view = sheet - _footerHeight(media) - header - _v38ListTop;
     return math.max(0, row.at + row.height + 8 - view);
   }
 }
@@ -256,6 +286,10 @@ class _PushState {
   bool ownHome = true;
   int? chosen;
   String? list;
+
+  /// The list's lift at the middle stop after a choice made there; null: the
+  /// chosen ride is at the list's top.
+  double? rest;
 
   /// One more for every other choice below full: those glide.
   int turn = 0;

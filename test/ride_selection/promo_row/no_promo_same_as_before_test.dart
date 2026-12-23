@@ -87,7 +87,12 @@ void main() {
         final standIn = t.getRect(
           find.textContaining('not yet supported by the maps plugin'),
         );
+        // The chosen car's frame ends inside a pixel. The next row's white
+        // used to lie over the rest of it and made it lighter (111, now the
+        // frame's own 63); the push took that white away.
+        final frame = v38ListTileRect(t, v38ChosenId(t)).bottom.floorToDouble();
         final skip = [
+          Rect.fromLTRB(0, frame, size.width, frame + 1),
           Rect.fromLTRB(
             0,
             line - (stop == 'low' ? 6 : 48),
