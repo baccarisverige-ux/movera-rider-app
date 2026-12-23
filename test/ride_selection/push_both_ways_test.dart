@@ -238,6 +238,34 @@ void main() {
     await v38Close(t);
   });
 
+  testWidgets('the list was scrolled: closing and opening brings it back as it '
+      'was, and the first car is one scroll away, by the finger', (t) async {
+    await _open(t);
+    final list = find.byKey(const ValueKey('select-ride-list'));
+    final position = t.widget<ListView>(list).controller!.position;
+    position.jumpTo(90);
+    await v38Frames(t, 2);
+    final before = {for (final id in _ids) id: _top(t, id, 'd')};
+    await v38JumpTo(t, 'middle');
+    await v38JumpTo(t, 'low');
+    await v38JumpTo(t, 'middle');
+    await v38JumpTo(t, 'full');
+    for (final id in _ids) {
+      expect(_top(t, id, 'd'), closeTo(before[id]!, 1), reason: id);
+    }
+    expect(position.pixels, closeTo(90, 1));
+    // The finger on a car (the list's own middle is under the pay row).
+    await t.dragFrom(
+      Offset(200, _listTop(t) + 160),
+      const Offset(0, 90 + kDragSlopDefault),
+    );
+    await v38Frames(t, 20);
+    expect(v38SheetPixels(t), closeTo(v38FullPixels(t), 1), reason: 'open');
+    expect(v38RowsSeen(t).toSet(), containsAll(<String>['a', 'b', 'c', 'd']));
+    expect(_words(t, 'a').top, greaterThan(_listTop(t)));
+    await v38Close(t);
+  });
+
   testWidgets('a finger that turns back anywhere: no jump, no overlap, no tap '
       'twice for one touch', (t) async {
     await _open(t, choose: 'e');
