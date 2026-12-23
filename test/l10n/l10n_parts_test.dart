@@ -312,18 +312,20 @@ void main() {
     // recomputed.
     // Plan job 10 (promo_info area): + promoInfo* (4): en 3217 -> 3225 with
     // their @ notes, fr and sv 2270 -> 2274; hashes recomputed.
+    // Main 2026-12-23 (the receipt's card line): + 1 text: en 3261 -> 3263 with
+    // its @ note, fr and sv 2292 -> 2293; hashes recomputed.
     const before = {
       'en': (
-        '732bbb9f56c9771e705167ee045fb656edd0b264e386587b649c407b7f29fa9a',
-        3261,
+        'b8fca6fa8387bdf3c39243ad0fdac22235a79232ea93dce6f89c208eecec5f8e',
+        3263,
       ),
       'fr': (
-        '2abe4f3377f4ef444c774afab8ae793c5210ac14a3f5183fc1da459312296a2c',
-        2292,
+        'b4b7f42ab09913812810b7f2841a01acac5ab2ea0dbdd315f7cd88a219367265',
+        2293,
       ),
       'sv': (
-        '7b1fb8f2d26c93ab3fe6ab26806ddd7e13fc378fd646b6e7fb8da8a29488d64b',
-        2292,
+        'e6ca3de7f54095c3bf237c6eb266ba2ee03e976a661b62365d0b192feb5b02ef',
+        2293,
       ),
     };
     for (final lang in _langs) {
