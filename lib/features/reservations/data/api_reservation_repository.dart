@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
+import 'package:movera_rider/features/payments/application/card_checked_send.dart';
 import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/core/api/api_client.dart';
@@ -45,9 +47,11 @@ class ApiReservationRepository
     this.categoryLabel,
     this.cardName,
     DateTime Function()? now,
+    CardActionConfirmer? confirmer,
   }) : _api = api,
        _policy = policy,
-       _now = now ?? DateTime.now;
+       _now = now ?? DateTime.now,
+       _confirmer = confirmer;
 
   static const listPath = '/api/v1/rider/trips?kind=scheduled&limit=100';
   static const quotesPath = '/api/v1/quotes';
@@ -55,6 +59,10 @@ class ApiReservationRepository
 
   final ApiClient _api;
   final ReservationPolicy? _policy;
+
+  /// The bank's check of a dearer change (bookLater.rider.changeCardHold);
+  /// tests set their own. Null: Stripe's own sheet.
+  final CardActionConfirmer? _confirmer;
   final DateTime Function() _now;
 
   /// The saved card's own name ("Visa •••• 4242") of a `card:<id>` brand;
@@ -427,7 +435,9 @@ class ApiReservationRepository
     // The same change again: the first request, with its first version. A
     // change of its own replaces it (the trip's version guards the order).
     if (earlier != null && earlier.attempt.intentKey == intent) {
-      final trip = await _refusals(() => _sendChange(reservationId, earlier));
+      final trip = await _refusals(
+        () => _cardChecked(() => _sendChange(reservationId, earlier)),
+      );
       _changes.remove(reservationId);
       final version = trip['version'];
       if (version is num && version < (_versions[reservationId] ?? 0)) {
@@ -453,25 +463,61 @@ class ApiReservationRepository
       // reschedule has none); another method goes through the switch.
       paymentBrand: current.paymentBrand ?? 'cash',
     );
+    // One request for the whole change: after the bank's check the same
+    // body goes again under the same key.
+    final change = _Sent(
+      attempt: BookingAttempt(intentKey: intent, startedAt: _now()),
+      account: account,
+      path: '$tripsPath/${Uri.encodeComponent(reservationId)}/reschedule',
+      signIn: signIn,
+      body: {
+        'quoteId': quoted['quoteId'],
+        'expectedVersion': _versions[reservationId] ?? 1,
+        ...priceChangeAskBody(patch.agreedQuoteId, patch.priceAccepted),
+      },
+    );
     final trip = await _refusals(
-      () => _sendChange(
-        reservationId,
-        _Sent(
-          attempt: BookingAttempt(intentKey: intent, startedAt: _now()),
-          account: account,
-          path: '$tripsPath/${Uri.encodeComponent(reservationId)}/reschedule',
-          signIn: signIn,
-          body: {
-            'quoteId': quoted['quoteId'],
-            'expectedVersion': _versions[reservationId] ?? 1,
-            ...priceChangeAskBody(patch.agreedQuoteId, patch.priceAccepted),
-          },
-        ),
-      ),
+      () => _cardChecked(() => _sendChange(reservationId, change)),
     );
     final kept = _keep(trip, signIn: signIn);
     _changes.remove(reservationId);
     return kept;
+  }
+
+  /// 0.18.252 (bookLater.rider.changeCardHold): a change to a dearer ride
+  /// paid by card first holds the rest. 402 payment_action_required: the
+  /// bank's check opens once and the same change goes again (same body,
+  /// same key: the server finds its own waiting hold). Not changed (the
+  /// card refused, the check closed or not started, too many tries): the
+  /// 402 / 429 the words of a refused change read
+  /// (reservationErrorMessage); nothing changed.
+  Future<Map<String, dynamic>> _cardChecked(
+    Future<Map<String, dynamic>> Function() change,
+  ) async {
+    final sent = await CardCheckedSend(
+      _confirmer ?? StripeCardActionConfirmer(api: _api),
+    ).send(change);
+    return switch (sent) {
+      CardSendDone(:final value) => value,
+      CardSendRefused() => throw const ApiError(
+        code: 'conflict',
+        message: '',
+        statusCode: 402,
+        reason: 'payment_declined',
+      ),
+      CardSendClosed() || CardSendCouldNotStart() => throw const ApiError(
+        code: 'conflict',
+        message: '',
+        statusCode: 402,
+        reason: 'payment_action_required',
+      ),
+      CardSendBlocked() => throw const ApiError(
+        code: 'rate_limited',
+        message: '',
+        statusCode: 429,
+        reason: 'card_attempts_blocked',
+      ),
+    };
   }
 
   static String _changeIntent(ReservationPatch patch) => jsonEncode([
