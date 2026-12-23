@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
@@ -329,12 +331,28 @@ class AirportTerminalPageState extends State<AirportTerminalPage>
             left: 0,
             right: 0,
             bottom: 0,
-            height: _size.height * _share,
-            child: _sheet(context),
+            // L-PIN-COVERED-320: never lower than what the sheet's heading,
+            // Confirm and the line under it need (on 320 x 568 the 36 %
+            // stop was 10 pt short and Confirm left the screen).
+            child: AirportSheetSlot(
+              height: _size.height * _share,
+              maxHeight: _size.height * AirportTerminalPage.maxShare,
+              onRaised: _raisedTo,
+              child: _sheet(context),
+            ),
           ),
         ],
       ),
     );
+  }
+
+  /// The slot made the sheet taller than [_share]: the share follows, so
+  /// the pin and the dots stand in the map left above the sheet.
+  void _raisedTo(double height) {
+    if (!mounted || _size.height <= 0) return;
+    final share = height / _size.height;
+    if (share <= _share + 0.0005) return;
+    setState(() => _share = share);
   }
 
   Widget _mapView(BuildContext context) {
@@ -516,35 +534,39 @@ class AirportTerminalPageState extends State<AirportTerminalPage>
           children: [
             head,
             Expanded(
-              child: _airline
-                  ? Column(
-                      children: [
-                        AirlineSearchField(
-                          controller: _search,
-                          onChanged: (_) => setState(() {}),
-                        ),
-                        const SizedBox(height: 4),
-                        Expanded(
-                          child: AirlineList(
-                            airport: a,
-                            query: _search.text,
-                            onTap: _onAirline,
+              // The wheel or the list takes what is left, down to nothing:
+              // it does not count in the sheet's lowest height.
+              child: _AnyHeight(
+                child: _airline
+                    ? Column(
+                        children: [
+                          AirlineSearchField(
+                            controller: _search,
+                            onChanged: (_) => setState(() {}),
+                          ),
+                          const SizedBox(height: 4),
+                          Expanded(
+                            child: AirlineList(
+                              airport: a,
+                              query: _search.text,
+                              onTap: _onAirline,
+                            ),
+                          ),
+                        ],
+                      )
+                    : ClipRect(
+                        child: OverflowBox(
+                          minHeight: 180,
+                          maxHeight: 180,
+                          child: AirportTerminalWheel(
+                            controller: _wheel,
+                            points: _points,
+                            selected: _selected,
+                            onChanged: _onWheel,
                           ),
                         ),
-                      ],
-                    )
-                  : ClipRect(
-                      child: OverflowBox(
-                        minHeight: 180,
-                        maxHeight: 180,
-                        child: AirportTerminalWheel(
-                          controller: _wheel,
-                          points: _points,
-                          selected: _selected,
-                          onChanged: _onWheel,
-                        ),
                       ),
-                    ),
+              ),
             ),
             const SizedBox(height: 12),
             AirportConfirmButton(
@@ -582,4 +604,92 @@ class AirportTerminalWheelTick {
     count += rows;
     AirportTerminalWheel.tick();
   }
+}
+
+/// L-PIN-COVERED-320: the airport sheet's slot. The sheet is [height] high,
+/// or taller when its content needs more (its lowest intrinsic height),
+/// never more than [maxHeight]. When it had to be taller, [onRaised] gets
+/// the height after the frame, so the page's share can follow.
+class AirportSheetSlot extends SingleChildRenderObjectWidget {
+  const AirportSheetSlot({
+    super.key,
+    required this.height,
+    required this.maxHeight,
+    required this.onRaised,
+    super.child,
+  });
+
+  final double height;
+  final double maxHeight;
+  final ValueChanged<double> onRaised;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSheetSlot(height, maxHeight, onRaised);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant RenderObject renderObject,
+  ) {
+    final render = renderObject as _RenderSheetSlot;
+    render
+      ..wanted = height
+      ..maxHeight = maxHeight
+      ..onRaised = onRaised;
+  }
+}
+
+class _RenderSheetSlot extends RenderProxyBox {
+  _RenderSheetSlot(this._wanted, this._maxHeight, this.onRaised);
+
+  double _wanted;
+  set wanted(double v) {
+    if (v == _wanted) return;
+    _wanted = v;
+    markNeedsLayout();
+  }
+
+  double _maxHeight;
+  set maxHeight(double v) {
+    if (v == _maxHeight) return;
+    _maxHeight = v;
+    markNeedsLayout();
+  }
+
+  ValueChanged<double> onRaised;
+
+  @override
+  void performLayout() {
+    final child = this.child!;
+    final width = constraints.maxWidth;
+    final needed = child.getMinIntrinsicHeight(width);
+    final height = math.min(math.max(_wanted, needed), _maxHeight);
+    child.layout(
+      BoxConstraints.tight(Size(width, height)),
+      parentUsesSize: true,
+    );
+    size = constraints.constrain(child.size);
+    if (height > _wanted + 0.5) {
+      final raised = height;
+      SchedulerBinding.instance.addPostFrameCallback((_) => onRaised(raised));
+    }
+  }
+}
+
+/// A box that counts for nothing in its parent's intrinsic height: the
+/// wheel and the airline list take what is left of the sheet.
+class _AnyHeight extends SingleChildRenderObjectWidget {
+  const _AnyHeight({super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderAnyHeight();
+}
+
+class _RenderAnyHeight extends RenderProxyBox {
+  @override
+  double computeMinIntrinsicHeight(double width) => 0;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => 0;
 }
