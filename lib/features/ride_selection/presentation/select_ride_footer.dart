@@ -34,18 +34,14 @@ extension _SelectRideFooter on _SelectRideState {
           decoration: BoxDecoration(
             border: Border(
               top: BorderSide(
-                // Owner 2026-12-22 (job-22-approved-white-line.png): one
-                // physical pixel and a very light shadow (was 1 pt, blur
-                // 20). Still none at LOW, where the card sits on the row.
-                color: const Color(0xFFDEDEE0).withValues(alpha: line),
-                width: 1 / MediaQuery.devicePixelRatioOf(context),
+                color: _SelectRideState._line.withValues(alpha: line),
               ),
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03 * t),
-                blurRadius: 4,
-                offset: const Offset(0, -1),
+                color: const Color(0xFF162C36).withValues(alpha: 0.07 * t),
+                blurRadius: 20,
+                offset: const Offset(0, -8),
               ),
             ],
           ),

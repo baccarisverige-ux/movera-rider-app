@@ -1,9 +1,7 @@
 // Plan job 10: with no promotion the Choose a ride screen is pixel for
-// pixel what it was, but for the footer's new top edge (owner 2026-12-22,
-// job-22-approved-white-line.png). before/*.png were made with the code
-// BEFORE the promotion row (commit c2be713); never make them again.
+// pixel what it was, the footer included. before/*.png were made with the
+// code BEFORE the promotion row (rider main dcf55d6a); never make them again.
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -16,9 +14,8 @@ import '../choose_ride_v38_step0_goldens_test.dart' show precacheShownImages;
 import '../r5/r5_harness.dart';
 import '../real_fonts.dart';
 
-/// The pixel rows of the screen that differ from [file], without the rows
-/// [skip] (first, past the last).
-Future<List<int>> _differentRows(String file, (int, int) skip) async {
+/// The pixel rows of the screen that differ from [file].
+Future<List<int>> _differentRows(String file) async {
   final codec = await ui.instantiateImageCodec(File(file).readAsBytesSync());
   final before = (await codec.getNextFrame()).image;
   final now =
@@ -31,9 +28,7 @@ Future<List<int>> _differentRows(String file, (int, int) skip) async {
   final w = now.width;
   return [
     for (var y = 0; y < now.height; y++)
-      if (y < math.max(0, skip.$1) || y >= skip.$2)
-        if (Iterable<int>.generate(w).any((x) => a[y * w + x] != b[y * w + x]))
-          y,
+      if (Iterable<int>.generate(w).any((x) => a[y * w + x] != b[y * w + x])) y,
   ];
 }
 
@@ -70,14 +65,9 @@ void main() {
       for (final stop in ['low', 'middle', 'full']) {
         await v38JumpTo(t, stop);
         await precacheShownImages(t);
-        // At LOW the footer has no edge (nothing left out). Above it the old
-        // shadow reached at most 48 pt over the footer's top.
-        final edge = t.getRect(find.byKey(kFooterTop)).top.floor();
-        final skip = stop == 'low' ? (0, 0) : (edge - 48, edge + 2);
         final different = await t.runAsync(
           () => _differentRows(
             'test/ride_selection/promo_row/before/no_promo_${name}_$stop.png',
-            skip,
           ),
         );
         expect(different, isEmpty, reason: '$stop: rows that differ');

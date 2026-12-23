@@ -148,7 +148,7 @@ void main() {
     await v38Close(t);
   });
 
-  testWidgets('the lines are one physical pixel at 3x', (t) async {
+  testWidgets('the line under the row is one physical pixel at 3x', (t) async {
     await pumpV38(t, promotion: true, quotes: _Quotes());
     t.view
       ..devicePixelRatio = 3
@@ -161,17 +161,6 @@ void main() {
       t.getSize(find.byKey(const ValueKey('select-ride-promo-line'))).height,
       closeTo(1 / 3, 0.001),
     );
-    final d =
-        t.widget<DecoratedBox>(find.byKey(kFooterTop)).decoration
-            as BoxDecoration;
-    final top = (d.border! as Border).top;
-    expect(top.width, closeTo(1 / 3, 0.001));
-    expect(top.color.toARGB32(), 0xFFDEDEE0);
-    final shadow = d.boxShadow!.single;
-    expect(shadow.color.a, closeTo(0.03, 0.001));
-    expect(shadow.color.toARGB32() & 0xFFFFFF, 0);
-    expect(shadow.blurRadius, 4);
-    expect(shadow.offset, const Offset(0, -1));
     await v38Close(t);
   });
 
