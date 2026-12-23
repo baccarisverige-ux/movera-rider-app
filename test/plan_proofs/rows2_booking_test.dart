@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/features/booking/domain/later_ride_methods.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
@@ -366,9 +367,13 @@ void main() {
     WidgetTester tester, {
     double credit = 0,
     Duration ttl = const Duration(minutes: 5),
+    DateTime? scheduledFor,
+    String? refuse,
   }) async {
-    final server = _Server()..ttl = ttl;
-    final app = await _pumpSelect(tester, server);
+    final server = _Server()
+      ..ttl = ttl
+      ..refuse = refuse;
+    final app = await _pumpSelect(tester, server, scheduledFor: scheduledFor);
     await _pay(tester, app, 'card:demo-visa-4242');
     app.selection
       ..walletCurrency = 'EUR'
@@ -377,7 +382,11 @@ void main() {
     tester.element(find.byType(SelectRide)).markNeedsBuild();
     await settle(tester, 5);
     debugPrint('ROW5 choose: ${texts(tester)}');
-    await tester.tap(find.text(L10n.current.ctaSelect('Movera')));
+    await tester.tap(
+      scheduledFor == null
+          ? find.text(L10n.current.ctaSelect('Movera'))
+          : find.byKey(const ValueKey('select-ride-book')),
+    );
     await settle(tester, 30);
     expect(
       find.byKey(const ValueKey('set-pickup-confirm')),
@@ -547,5 +556,63 @@ void main() {
         L10n.current.paymentMethodNotAvailable,
       );
     });
+  });
+
+  // L-BOOK-CARD-GONE-WORDS (supervisor 2026-12-23 01:29): Book now and
+  // Book later with a card that is no longer saved (removed on another
+  // phone, 400 card_not_found): the payment-method box with its own words
+  // opens, then the payment choice; never the general "could not book".
+  group('L-BOOK-CARD-GONE-WORDS: a card no longer saved, at booking', () {
+    for (final later in [false, true]) {
+      final way = later ? 'Book later' : 'Book now';
+      testWidgets('$way: its own words, then the payment choice', (
+        tester,
+      ) async {
+        // Later rides offer cards only once that is switched on
+        // (LaterRideMethods, off today): the proof is ready for that day.
+        LaterRideMethods.debugAllOn = later;
+        addTearDown(() => LaterRideMethods.debugAllOn = false);
+        await _onPhone(TargetPlatform.iOS, () async {
+          final (app, server) = await toSetPickup(
+            tester,
+            scheduledFor: later ? tomorrow() : null,
+            refuse: 'card_not_found',
+          );
+          await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+          await settle(tester, 30);
+          expect(server.tripBodies, hasLength(1), reason: 'one booking');
+          expect(
+            server.tripBodies.single['kind'],
+            later ? 'scheduled' : isNot('scheduled'),
+          );
+          final box = find.byKey(const ValueKey('payment-method-refused'));
+          expect(box, findsOneWidget, reason: '$way: the payment box');
+          expect(
+            find.descendant(
+              of: box,
+              matching: find.text(L10n.current.paymentCardRemoved),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.text(L10n.current.paymentMethodNotAvailable),
+            findsNothing,
+          );
+          await tester.tap(find.text(L10n.current.gotIt));
+          await settle(tester, 30);
+          expect(
+            find.byKey(const ValueKey('payment-screen-close')),
+            findsOneWidget,
+            reason: '$way: the payment choice opens',
+          );
+          expect(
+            app.selection.selectedPaymentItem()?.brand,
+            isNot('cash'),
+            reason: 'Pay in car is not chosen for the rider',
+          );
+          await close(tester);
+        });
+      });
+    }
   });
 }
