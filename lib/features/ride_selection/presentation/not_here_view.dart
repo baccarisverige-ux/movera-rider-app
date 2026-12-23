@@ -84,9 +84,11 @@ class NotHereView extends StatelessWidget {
                 ),
               ],
               const Spacer(),
-              SizedBox(
-                width: double.infinity,
-                height: 54,
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: double.infinity,
+                  minHeight: 54,
+                ),
                 child: FilledButton(
                   key: const ValueKey('not-here-change-pickup'),
                   style: FilledButton.styleFrom(

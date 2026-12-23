@@ -499,9 +499,11 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
   }
 
   Widget _secondary(String label, VoidCallback onPressed) {
-    return SizedBox(
-      width: double.infinity,
-      height: 48,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minWidth: double.infinity,
+        minHeight: 48,
+      ),
       child: TextButton(
         onPressed: onPressed,
         style: TextButton.styleFrom(foregroundColor: _accent),

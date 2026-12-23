@@ -153,9 +153,11 @@ class _PushPrimerSheetState extends State<PushPrimerSheet> {
               ),
             ],
             const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: double.infinity,
+                minHeight: 52,
+              ),
               child: FilledButton(
                 key: const ValueKey('push-primer-primary'),
                 style: FilledButton.styleFrom(

@@ -48,9 +48,11 @@ class ShareLocationSheet extends StatelessWidget {
               style: moveraFont(fontSize: 14, color: MoveraTokens.muted),
             ),
             const SizedBox(height: 18),
-            SizedBox(
-              width: double.infinity,
-              height: 50,
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: double.infinity,
+                minHeight: 50,
+              ),
               child: FilledButton(
                 key: const ValueKey('share-location-yes'),
                 style: FilledButton.styleFrom(

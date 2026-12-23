@@ -169,9 +169,11 @@ class PriceUpdatedDialog extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                   ],
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: double.infinity,
+                      minHeight: 52,
+                    ),
                     child: TextButton(
                       key: ValueKey('$keyPrefix-price-accept'),
                       style: TextButton.styleFrom(

@@ -90,9 +90,11 @@ class _CallDriverAfterTripState extends State<CallDriverAfterTrip> {
     if (!_open) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 12),
-      child: SizedBox(
-        height: 48,
-        width: double.infinity,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minWidth: double.infinity,
+          minHeight: 48,
+        ),
         child: OutlinedButton.icon(
           key: const ValueKey<String>('call-driver-after-trip'),
           onPressed: _call,

@@ -140,9 +140,11 @@ class _QuickRideNotesSheetState extends State<QuickRideNotesSheet> {
               ],
             ),
             const SizedBox(height: 18),
-            SizedBox(
-              width: double.infinity,
-              height: 44,
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: double.infinity,
+                minHeight: 44,
+              ),
               child: TextButton(
                 onPressed: () => Navigator.pop(context, RideNotes.empty),
                 child: Text(
@@ -155,9 +157,11 @@ class _QuickRideNotesSheetState extends State<QuickRideNotesSheet> {
                 ),
               ),
             ),
-            SizedBox(
-              width: double.infinity,
-              height: 54,
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: double.infinity,
+                minHeight: 54,
+              ),
               child: FilledButton(
                 onPressed: _submit,
                 style: FilledButton.styleFrom(

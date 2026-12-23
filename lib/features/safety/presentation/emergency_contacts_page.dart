@@ -86,9 +86,11 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
       title: context.l10n.safetyContactsTitle,
       footer: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        child: SizedBox(
-          height: 52,
-          width: double.infinity,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: double.infinity,
+            minHeight: 52,
+          ),
           child: ElevatedButton(
             onPressed: _edit,
             style: ElevatedButton.styleFrom(
@@ -398,9 +400,11 @@ class _ContactEditorState extends State<_ContactEditor> {
                 ),
               ),
             KeyboardAnchor(
-              child: SizedBox(
-                width: double.infinity,
-                height: 50,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: double.infinity,
+                  minHeight: 50,
+                ),
                 child: ElevatedButton(
                   onPressed: _saving ? null : _save,
                   style: ElevatedButton.styleFrom(

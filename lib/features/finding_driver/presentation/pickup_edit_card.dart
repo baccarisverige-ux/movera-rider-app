@@ -169,9 +169,11 @@ class PickupEditCard extends StatelessWidget {
                         color: MoveraTokens.muted,
                       ),
                     ),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: double.infinity,
+                      minHeight: 52,
+                    ),
                     child: FilledButton(
                       key: const ValueKey('pickup-edit-confirm'),
                       style: FilledButton.styleFrom(

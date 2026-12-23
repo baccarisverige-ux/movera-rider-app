@@ -495,9 +495,11 @@ class _PriceBumpCardState extends State<PriceBumpCard> {
             ),
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            height: 52,
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: double.infinity,
+              minHeight: 52,
+            ),
             child: FilledButton(
               key: const ValueKey('price-bump-confirm'),
               onPressed: !widget.busy && _canConfirm ? _confirm : null,
@@ -716,9 +718,11 @@ class RaiseOfferEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
-      child: SizedBox(
-        width: double.infinity,
-        height: 48,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minWidth: double.infinity,
+          minHeight: 48,
+        ),
         child: OutlinedButton.icon(
           key: const ValueKey('raise-offer-entry'),
           onPressed: () {

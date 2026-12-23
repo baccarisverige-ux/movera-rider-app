@@ -1338,8 +1338,8 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
                   left: 20,
                   right: 20,
                   bottom: _mapBarSpace() + 16,
-                  child: SizedBox(
-                    height: 54,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 54),
                     child: FilledButton(
                       key: const ValueKey('route-picker-done'),
                       onPressed: _finishing ? null : _finish,

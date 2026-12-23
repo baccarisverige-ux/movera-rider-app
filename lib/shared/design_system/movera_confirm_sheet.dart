@@ -40,8 +40,8 @@ Future<bool> confirmMoveraAction(
               style: style(13, FontWeight.w400, muted),
             ),
             const SizedBox(height: 22),
-            SizedBox(
-              height: 52,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 52),
               child: FilledButton(
                 key: const ValueKey('movera-confirm-action'),
                 onPressed: () => Navigator.of(sheetContext).pop(true),
@@ -58,8 +58,8 @@ Future<bool> confirmMoveraAction(
               ),
             ),
             const SizedBox(height: 8),
-            SizedBox(
-              height: 48,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
               child: TextButton(
                 key: const ValueKey('movera-confirm-cancel'),
                 onPressed: () => Navigator.of(sheetContext).pop(false),

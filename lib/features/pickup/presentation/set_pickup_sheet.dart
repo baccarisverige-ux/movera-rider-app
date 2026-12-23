@@ -531,9 +531,11 @@ extension _SetPickupSheet on _SetPickupPageState {
   }
 
   Widget _confirmButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minWidth: double.infinity,
+        minHeight: 56,
+      ),
       child: FilledButton(
         key: const ValueKey('set-pickup-confirm'),
         onPressed: _usable ? () => unawaited(_confirm()) : null,

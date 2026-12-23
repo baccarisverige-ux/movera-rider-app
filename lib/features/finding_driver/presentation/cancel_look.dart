@@ -269,9 +269,11 @@ class CancelMainButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 54,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minWidth: double.infinity,
+        minHeight: 54,
+      ),
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
@@ -326,9 +328,11 @@ class CancelTextButton extends StatelessWidget {
       fontWeight: FontWeight.w500,
       color: destructive ? CancelLook.danger : CancelLook.ink,
     );
-    return SizedBox(
-      width: double.infinity,
-      height: 46,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minWidth: double.infinity,
+        minHeight: 46,
+      ),
       child: TextButton(
         onPressed: busy ? null : onPressed,
         child: busy

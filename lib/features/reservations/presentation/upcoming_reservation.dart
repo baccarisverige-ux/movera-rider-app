@@ -545,9 +545,11 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                   if (bookedCancelRefused(ride.status))
                     const PausedBookingNote()
                   else
-                    SizedBox(
-                      width: double.infinity,
-                      height: 54,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: double.infinity,
+                        minHeight: 54,
+                      ),
                       child: TextButton(
                         key: const ValueKey('reservation-cancel'),
                         onPressed: _actionBusy ? null : () => _cancel(ride),

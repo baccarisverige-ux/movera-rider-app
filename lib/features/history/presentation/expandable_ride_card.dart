@@ -386,8 +386,8 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
         children: [
           if (rebook) ...[
             Expanded(
-              child: SizedBox(
-                height: 46,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 46),
                 child: ElevatedButton.icon(
                   key: ValueKey(
                     'ride-card-rebook-${widget.ride.reservationId}',
@@ -414,8 +414,8 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
             const SizedBox(width: 10),
           ],
           Expanded(
-            child: SizedBox(
-              height: 46,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 46),
               child: TextButton.icon(
                 key: ValueKey('ride-card-help-${widget.ride.reservationId}'),
                 onPressed: widget.onGetHelp,

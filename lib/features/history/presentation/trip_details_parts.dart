@@ -217,8 +217,8 @@ class TripRatingBox extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          SizedBox(
-            height: 44,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
             child: ElevatedButton(
               key: const ValueKey('trip-rate-send'),
               onPressed: model.rating || model.chosen == null

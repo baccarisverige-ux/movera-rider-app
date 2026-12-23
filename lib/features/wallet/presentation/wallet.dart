@@ -852,9 +852,11 @@ class _WalletHomeState extends State<WalletHome> {
                         ),
                       ),
                       const SizedBox(height: 22),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48,
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minWidth: double.infinity,
+                          minHeight: 48,
+                        ),
                         child: FilledButton(
                           onPressed: _demoPayments && !_topUpBusy
                               ? _openAddFunds

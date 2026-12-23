@@ -546,9 +546,11 @@ class _ScheduleRideState extends State<ScheduleRide> {
               child: SafeArea(
                 top: false,
                 child: PointerInterceptor(
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 54,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: double.infinity,
+                      minHeight: 54,
+                    ),
                     child: ElevatedButton(
                       onPressed: canContinue && !_nextInFlight
                           ? goToNextStep

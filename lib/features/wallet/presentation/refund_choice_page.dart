@@ -259,8 +259,8 @@ class _RefundChoicePageState extends State<RefundChoicePage> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-          child: SizedBox(
-            height: 52,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
             child: FilledButton(
               key: const ValueKey('refund-choice-send'),
               onPressed: _choice == null || _sending ? null : _send,
