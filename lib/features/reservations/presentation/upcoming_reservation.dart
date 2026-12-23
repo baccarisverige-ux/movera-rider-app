@@ -1,4 +1,5 @@
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
+
 import 'dart:async';
 
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
@@ -14,6 +15,8 @@ import 'package:movera_rider/features/reservations/application/reservation_error
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/reservations/domain/scheduled_ride_rules.dart';
+import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/application/payment_switch_controller.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
@@ -40,14 +43,17 @@ class UpcomingReservationPage extends StatefulWidget {
     super.key,
     required this.reservationId,
     this.controller,
-    this.cardSwitcher,
+    this.cardApi,
+    this.cardSession,
   });
 
   final String reservationId;
   final ReservationController? controller;
 
-  /// Decision 122: sends the same-card confirm; null = the app's.
-  final PaymentSwitchController Function()? cardSwitcher;
+  /// Decision 122: the API and ride session of the same-card confirm;
+  /// null = the app's.
+  final ApiClient? cardApi;
+  final RideSession? cardSession;
 
   /// Opens the ride's page over Home; the booking pages close.
   static Future<void> openFromHome(
@@ -198,20 +204,47 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
   /// bank check runs inside the switch); then the ride is read.
   Future<void> _confirmCard(Reservation ride) async {
     final brand = ride.paymentBrand;
-    if (brand == null || brand.isEmpty) return;
+    if (_actionBusy || brand == null || brand.isEmpty) return;
+    final id = ride.reservationId;
+    final api = widget.cardApi ?? AppScope.instance.api;
+    final session = widget.cardSession ?? AppScope.instance.ride;
+    final l10n = context.l10n;
     setState(() => _actionBusy = true);
+    String? failure;
     try {
-      await (widget.cardSwitcher ?? appPaymentSwitchController)().switchTo(
-        tripId: ride.reservationId,
-        brand: brand,
-        // A wallet ride: its sheet asks for the ride's price.
-        price: Money.fromLegacyMajor(ride.price, ride.currency),
+      // Supervisor NO (leading 06:27): read the ride first, as
+      // changeRidePayment does, so the PATCH carries its expectedVersion
+      // and the card is the server's own.
+      final method = RidePaymentMethod(label: ride.paymentMethod, id: brand);
+      final read = await method.reread(api, id, session: session);
+      final current = method.value;
+      if (!read || session.projectionVersionOf(id) == null) {
+        failure = l10n.tryAgain;
+      } else if (RidePaymentMethod.isCardRide(current)) {
+        await paymentSwitchControllerFor(api, session).switchTo(
+          tripId: id,
+          brand: current,
+          // A wallet ride: its sheet asks for the ride's price.
+          price: Money.fromLegacyMajor(ride.price, ride.currency),
+        );
+      }
+      // Not a card ride any more: nothing to confirm; the read shows it.
+    } on PaymentSwitchException catch (error) {
+      if (error.failure != PaymentSwitchFailure.cancelled) {
+        failure = error.message(l10n);
+      }
+    } catch (error, stack) {
+      AppScope.instance.crashes.record(
+        error,
+        stack,
+        operation: 'reservation.card_renewal_confirm',
       );
-    } catch (_) {
-      // The ride is read again below: it shows what the server has.
+      failure = l10n.tryAgain;
     } finally {
       if (mounted) setState(() => _actionBusy = false);
     }
+    // The rider sees why nothing changed (the switch's own words).
+    if (failure != null && mounted) MoveraToast.show(context, failure);
     if (mounted) await _reservations.refresh(now: true);
   }
 

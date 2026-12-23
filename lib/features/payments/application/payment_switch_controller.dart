@@ -274,10 +274,18 @@ class PaymentSwitchController {
 /// bank check, the Apple Pay / Google Pay sheet (none on the web).
 PaymentSwitchController appPaymentSwitchController() {
   final scope = AppScope.instance;
+  return paymentSwitchControllerFor(scope.api, scope.ride);
+}
+
+/// The app's switch on [api] and [session] (its `expectedVersion`).
+PaymentSwitchController paymentSwitchControllerFor(
+  ApiClient api,
+  RideSession session,
+) {
   return PaymentSwitchController(
-    api: scope.api,
-    session: scope.ride,
-    confirmer: StripeCardActionConfirmer(api: scope.api),
+    api: api,
+    session: session,
+    confirmer: StripeCardActionConfirmer(api: api),
     walletSheet: kIsWeb ? FakePlatformPaySheet.web() : StripePlatformPaySheet(),
   );
 }

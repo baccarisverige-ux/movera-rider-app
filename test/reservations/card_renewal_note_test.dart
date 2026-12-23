@@ -11,7 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_client.dart';
-import 'package:movera_rider/features/payments/application/payment_switch_controller.dart';
+import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/features/reservations/data/local_reservation_repository.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
@@ -56,7 +56,7 @@ Future<ReservationController> _ride(Map<String, Object?>? renewal) async {
 Future<void> _show(
   WidgetTester t,
   ReservationController c, {
-  PaymentSwitchController Function()? switcher,
+  ApiClient? api,
 }) async {
   t.view.physicalSize = const Size(390, 2400);
   t.view.devicePixelRatio = 1;
@@ -68,7 +68,8 @@ Future<void> _show(
       home: UpcomingReservationPage(
         reservationId: _id,
         controller: c,
-        cardSwitcher: switcher,
+        cardApi: api,
+        cardSession: RideSession(),
       ),
     ),
   );
@@ -144,29 +145,31 @@ void main() {
         'state': 'confirm_needed',
         'payInCarAt': at.toUtc().toIso8601String(),
       }),
-      switcher: () => PaymentSwitchController(
-        api: ApiClient(
-          client: MockClient((request) async {
-            sent.add({
-              'method': request.method,
-              'path': request.url.path,
-              'body': jsonDecode(request.body),
-            });
-            return http.Response(jsonEncode({'tripId': _id}), 200);
-          }),
-          env: AppEnv.current,
-        ),
+      api: ApiClient(
+        client: MockClient((request) async {
+          sent.add({
+            'method': request.method,
+            'path': request.url.path,
+            'body': request.body.isEmpty ? null : jsonDecode(request.body),
+          });
+          // The ride read first: the server's version of the trip.
+          return http.Response(jsonEncode({'tripId': _id, 'version': 5}), 200);
+        }),
+        env: AppEnv.current,
       ),
     );
     await t.tap(find.byKey(const ValueKey('card-renewal-confirm')));
     await t.runAsync(() => Future<void>.delayed(Duration.zero));
     await t.pump();
-    expect(sent, hasLength(1));
-    expect(sent.single['method'], 'PATCH');
+    // Read first (as changeRidePayment), then the PATCH with its version
+    // (supervisor NO 06:27: without expectedVersion the server says 400).
+    expect(sent.map((r) => r['method']), ['GET', 'PATCH']);
     // The path every payment switch uses (ApiClient.tripPath).
     final api = ApiClient(env: AppEnv.current);
-    expect(sent.single['path'], Uri.parse(api.tripPath(_id)).path);
-    expect(sent.single['body'], {
+    expect(sent.first['path'], Uri.parse(api.tripPath(_id)).path);
+    expect(sent.last['path'], Uri.parse(api.tripPath(_id)).path);
+    expect(sent.last['body'], {
+      'expectedVersion': 5,
       'paymentMethod': 'card',
       'paymentMethodId': 'pm_visa',
     });
