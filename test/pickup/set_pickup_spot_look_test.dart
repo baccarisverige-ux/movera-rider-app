@@ -659,6 +659,43 @@ void main() {
     expect(results[1].keptQuote, results[0].keptQuote);
   });
 
+  // Owner 2026-12-23: the button goes to the exact place, also from far out.
+  for (final (from, to) in [(12.0, 16.0), (18.0, 18.0)]) {
+    testWidgets('My location from zoom $from: the own place at $to, in one '
+        'move, the pin on it', (tester) async {
+      phone.at = metresFrom(pickupHome, north: 40);
+      final previous = GoogleMapsFlutterPlatform.instance;
+      final maps = DrawingMaps();
+      GoogleMapsFlutterPlatform.instance = maps;
+      CustomGoogleMap.debugWaitForMaps = false;
+      addTearDown(() {
+        GoogleMapsFlutterPlatform.instance = previous;
+        CustomGoogleMap.debugWaitForMaps = null;
+      });
+      final stand = SpotStand(tester)..maps = maps;
+      await stand.open();
+      final id = maps.createdIds.last;
+      final far = CameraPosition(target: maps.camera!.target, zoom: from);
+      maps
+        ..show(far)
+        ..emit(CameraMoveEvent(id, far))
+        ..emit(CameraIdleEvent(id));
+      await stand.settle();
+      maps.cameraUpdates.clear();
+      await tester.tap(_key('my-location'));
+      await stand.settle();
+      expect(maps.cameraUpdates, hasLength(1));
+      expect(maps.camera!.zoom, to);
+      await tester.tap(_key('confirm'));
+      await stand.settle();
+      expect(
+        pickupSpotDistanceM(stand.result!.position, phone.at),
+        lessThan(3),
+      );
+      await stand.close();
+    });
+  }
+
   for (final look in [true, false]) {
     for (final way in ['a drag', 'My location']) {
       testWidgets('back inside the circle by $way: the address is the '

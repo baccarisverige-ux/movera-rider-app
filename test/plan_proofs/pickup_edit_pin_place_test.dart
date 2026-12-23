@@ -23,6 +23,10 @@ import 'package:movera_rider/features/destination_search/presentation/route_pick
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching_services.dart';
+import 'package:movera_rider/features/pickup/presentation/set_pickup_drawings.dart'
+    show SetPickupLabel;
+import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart'
+    show PickupPin;
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -217,14 +221,18 @@ void main() {
   /// [target] in the middle of its box, north is up.
   GeoPoint underPin(WidgetTester tester, LatLng target, double zoom) {
     final map = tester.getRect(find.byType(GoogleMap));
-    final glyph = tester.getRect(
+    // The pin of Set pickup stands on the middle of its round foot (8 wide);
+    // still up to 14 in the air while it drops: the place is under it.
+    final up = tester.widget<PickupPin>(find.byType(PickupPin)).lift.value;
+    final foot = tester.getCenter(
       find.descendant(
         of: find.byKey(const ValueKey('pickup-edit-pin')),
-        matching: find.byIcon(Icons.location_on_rounded),
+        matching: find.byWidgetPredicate(
+          (w) => w is Container && w.constraints?.maxWidth == 8,
+        ),
       ),
     );
-    // Material's location_on: the tip is at 22 of its 24 units.
-    final tip = Offset(glyph.center.dx, glyph.top + glyph.height * 22 / 24);
+    final tip = foot + Offset(0, 14 * up);
     final world = 256 * math.pow(2, zoom);
     double y(double lat) {
       final r = lat * math.pi / 180;
@@ -323,6 +331,7 @@ void main() {
       expect(metres(editor.applied.single.point, under), lessThan(3));
       expect(metres(editor.asked.last, under), lessThan(3));
       expect(editor.names.single, 'Storgatan 7');
+      await settle(tester, 10);
     });
 
     testWidgets('an answer for an older place is never used', (tester) async {
@@ -373,6 +382,7 @@ void main() {
         expect(metres(editor.applied.single.point, under), lessThan(3));
         expect(editor.names.single, isNot('Sveavägen 46'));
         expect(editor.names.single, isNotEmpty);
+        await settle(tester, 10);
       });
     }
 
@@ -391,6 +401,85 @@ void main() {
       screen.value = const Size(390, 700);
       await settle(tester, 4);
       expect(metres(underPin(tester, maps.target, 16), place), lessThan(3));
+    });
+  });
+
+  group('owner 2026-12-23: Adjust location', () {
+    const place = LatLng(59.1960, 17.6170);
+    MinMaxZoomPreference limits(WidgetTester tester) =>
+        tester.widget<GoogleMap>(find.byType(GoogleMap)).minMaxZoomPreference;
+    final myLocation = find.byKey(const ValueKey('pickup-edit-my-location'));
+
+    testWidgets('no zooming out past the free circle, only while adjusting '
+        'and not during the opening move', (tester) async {
+      await pumpFinding(tester, location: _Location(null), editor: _Editor());
+      expect(limits(tester).minZoom, 4.5);
+      marker(tester, 'pickup-adjust')!.onTap!();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(limits(tester).minZoom, 4.5, reason: 'the map still comes');
+      moveCamera(place, 16);
+      await settle(tester, 2);
+      expect(limits(tester).minZoom, inInclusiveRange(13, 15.5));
+      maps.sent.clear();
+      await tester.tap(find.byKey(const ValueKey('pickup-edit-close')));
+      await settle(tester, 8);
+      expect(limits(tester).minZoom, 4.5);
+      // Back to the search's own view, never closer than 14.5.
+      expect(maps.sent, isNotEmpty);
+      final last = CameraPosition.fromMap(
+        (maps.sent.last! as List<Object?>)[1],
+      );
+      expect(last!.zoom, 14.5);
+    });
+
+    for (final (from, to) in [(14.0, 16.0), (17.5, 17.5)]) {
+      testWidgets('the round button from zoom $from: the own place at $to, '
+          'in one move', (tester) async {
+        const fix = GeoPoint(59.1950, 17.6150);
+        await pumpFinding(tester, location: _Location(fix), editor: _Editor());
+        marker(tester, 'pickup-adjust')!.onTap!();
+        await settle(tester, 4);
+        moveCamera(place, from);
+        await settle(tester, 4);
+        maps.sent.clear();
+        await tester.tap(myLocation);
+        await settle(tester, 2);
+        final move = maps.sent.single! as List<Object?>;
+        expect(move.first, 'newLatLngZoom');
+        expect(move[2], to);
+        expect(metres(underPin(tester, maps.target, to), fix), lessThan(3));
+      });
+    }
+
+    testWidgets('the very pin and label of Set pickup: lifted while the map '
+        'moves, the label only when it rests', (tester) async {
+      await pumpFinding(tester, location: _Location(null), editor: _Editor());
+      marker(tester, 'pickup-adjust')!.onTap!();
+      await settle(tester, 4);
+      moveCamera(place, 16);
+      await settle(tester, 10);
+      final pin = find.byType(PickupPin);
+      final label = find.byType(SetPickupLabel);
+      expect(tester.widget<PickupPin>(pin).color, Colors.black);
+      expect(tester.widget<PickupPin>(pin).lift.value, 0);
+      expect(find.text('Pickup at Sveavägen 46'), findsOneWidget);
+      expect(
+        tester.getRect(pin).top - tester.getRect(label).bottom,
+        closeTo(SetPickupLabel.overPin, .01),
+      );
+      maps.emit(
+        CameraMoveEvent(
+          maps.createdIds.last,
+          const CameraPosition(target: LatLng(59.1957, 17.6163), zoom: 16),
+        ),
+      );
+      await settle(tester, 4);
+      expect(tester.widget<PickupPin>(pin).lift.value, 1);
+      expect(label, findsNothing);
+      maps.emit(CameraIdleEvent(maps.createdIds.last));
+      await settle(tester, 10);
+      expect(tester.widget<PickupPin>(pin).lift.value, 0);
+      expect(label, findsOneWidget);
     });
   });
 
@@ -445,6 +534,8 @@ void main() {
           );
           expect(card, lessThan(3), reason: 'metres from pin to saved point');
           expect(metres(shown, under), lessThan(3), reason: 'address');
+          // The map goes back to the search's own view.
+          await settle(tester, 10);
         });
       }
     }

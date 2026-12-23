@@ -19,6 +19,7 @@ import 'package:movera_rider/features/finding_driver/presentation/pickup_edit_ca
 import 'package:movera_rider/features/pickup/application/pickup_address.dart';
 import 'package:movera_rider/features/saved_places/presentation/saved_places.dart';
 import 'package:movera_rider/core/location/location_repository.dart';
+import 'package:movera_rider/core/observability/trace_log.dart';
 import 'package:movera_rider/core/maps/point_under_pin.dart';
 import 'package:movera_rider/core/maps/geo_distance.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
@@ -55,7 +56,6 @@ import 'package:movera_rider/core/maps/car_motion.dart';
 import 'package:movera_rider/core/maps/car_fleet.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/core/maps/map_camera_motion.dart';
-import 'package:movera_rider/core/maps/camera_tilt.dart';
 import 'package:movera_rider/core/maps/map_owners.dart';
 import 'package:movera_rider/core/maps/route_polyline.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';
@@ -439,6 +439,13 @@ class _FindingDriversState extends State<FindingDrivers>
   /// depends on it).
   double _editZoom = 16;
 
+  /// The opening move is over: from now on [_editMinZoom] holds.
+  bool _editOpened = false;
+  Timer? _editOpenTimer;
+
+  /// The map moves under the pin.
+  bool _editMoving = false;
+
   /// The map moved and the address of where it rests is not there yet:
   /// Confirm waits, so point and address are always of the same place.
   bool _editSettling = false;
@@ -719,6 +726,8 @@ class _FindingDriversState extends State<FindingDrivers>
       await _finishCommittedCancel();
       return;
     }
+    // The search is over: nothing to change any more.
+    _endPickupEdit(by: 'ended_by_search');
     _leaving = true;
     setState(() {});
     final ended = _match.ownershipSnapshot;
@@ -797,7 +806,7 @@ class _FindingDriversState extends State<FindingDrivers>
     if (!mounted || _leaving) return;
     unawaited(UpgradePopupMemory.clear());
     _leaving = true;
-    _editingPickup = false;
+    _endPickupEdit(by: 'ended_by_search', back: false);
     final rideId = _match.ownedRideId ?? AppScope.instance.ride.rideId;
     _match.dispose();
     setWebOverlayOpen(false);
@@ -838,7 +847,7 @@ class _FindingDriversState extends State<FindingDrivers>
   Future<void> _openWaiting() async {
     if (!mounted || _leaving) return;
     _leaving = true;
-    _editingPickup = false;
+    _endPickupEdit(by: 'ended_by_search', back: false);
 
     // Freeze and detach this map before the next map-heavy ride stage. Keeping
     // Finding alive but parked prevents SelectRide/Home from resuming their maps
@@ -1007,6 +1016,7 @@ class _FindingDriversState extends State<FindingDrivers>
     _payment.dispose();
     _searchFleet.dispose();
     _pulseTimer?.cancel();
+    _editOpenTimer?.cancel();
     _popupTimer?.cancel();
     _routeFitTimer?.cancel();
     _covers.dispose();
@@ -1122,6 +1132,7 @@ class _FindingDriversState extends State<FindingDrivers>
                             // Owner, live test 2026-10-26 (N6): the booking and trip maps stay
                             // flat; the route is read from above, never along a tilted horizon.
                             tiltWithZoom: false,
+                            minZoom: _editMinZoom,
                             initialPosition: CameraPosition(
                               target: _pickupPosition,
                               zoom: 14.0,
@@ -1248,14 +1259,7 @@ class _FindingDriversState extends State<FindingDrivers>
                   child: PointerInterceptor(
                     child: MoveraIconButton.round(
                       icon: Icons.my_location_rounded,
-                      onPressed: () {
-                        AppScope.instance.camera.focusOnPickup(
-                          GeoPoint(
-                            _pickupPosition.latitude,
-                            _pickupPosition.longitude,
-                          ),
-                        );
-                      },
+                      onPressed: _showPickup,
                       label: context.l10n.recenterMap,
                     ),
                   ),
