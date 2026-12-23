@@ -43,13 +43,17 @@ class _CountingGeocoder extends AppGeocoding {
   Completer<void>? wait;
   final List<LatLng> reversePoints = [];
 
+  /// The street a lookup answers ('Vasagatan 10' for the place outside).
+  String street = 'Vasagatan 10';
+
   @override
   Future<String?> reverseGeocodeAddress(double latitude, double longitude) {
     reverseCalls += 1;
     reversePoints.add(LatLng(latitude, longitude));
     final wait = this.wait;
-    if (wait != null) return wait.future.then((_) => 'Vasagatan 10');
-    return Future.value('Vasagatan 10');
+    final answer = street;
+    if (wait != null) return wait.future.then((_) => answer);
+    return Future.value(answer);
   }
 
   @override
@@ -510,6 +514,44 @@ void main() {
         geocoder.reversePoints.last.latitude,
         closeTo(result!.position.latitude, 1e-9),
       );
+      await close(tester);
+    });
+
+    // Supervisor on rider #915 (set_pickup_lock.dart:50): with no street
+    // known for the circle, a spot inside chosen from outside kept the
+    // street outside.
+    testWidgets('opened without a known street, left before it is looked '
+        'up, then a spot inside chosen from outside: not the street '
+        'outside', (tester) async {
+      final late = Completer<void>();
+      await open(
+        tester,
+        address: 'Current location',
+        wait: late,
+        home: LatLng(_start.latitude + 200 * _degPerMeter, _start.longitude),
+      );
+      await movePinNorth(tester, 400);
+      late.complete();
+      await tester.pump(const Duration(milliseconds: 100));
+      geocoder.wait = null;
+      expect(find.textContaining('Vasagatan 10'), findsWidgets);
+      // Every lookup from now on is for a place inside the circle.
+      geocoder.street = 'Klockarvägen 37';
+      await tester.tap(find.byKey(const ValueKey('set-pickup-handle')));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final near = find.byKey(const ValueKey('set-pickup-spot-home'));
+      await tester.ensureVisible(near);
+      await tester.pump();
+      await tester.tap(near);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tapConfirm(tester);
+      expect(result?.address, isNot(contains('Vasagatan')));
+      expect(result?.address, 'Klockarvägen 37 – Near Home');
+      expect(result?.fareQuoteId, 'q-first');
       await close(tester);
     });
 
