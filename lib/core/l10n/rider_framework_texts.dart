@@ -2,12 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-// The month and weekday names Flutter's own delegates load (the same call,
-// the same data as before; only the word classes of other languages go).
-// ignore: implementation_imports
-import 'package:flutter_localizations/src/utils/date_localizations.dart'
-    as flutter_dates;
+import 'package:intl/date_symbol_data_custom.dart';
 import 'package:intl/intl.dart' as intl;
+import 'package:movera_rider/core/l10n/rider_date_data.g.dart';
 import 'package:movera_rider/l10n/generated/app_localizations.dart';
 
 /// L-WEB-DIET (as the driver app): Flutter's own words (buttons, the date
@@ -34,9 +31,21 @@ abstract final class RiderFrameworkTexts {
         widgets,
       ];
 
-  /// Fills in the month and weekday names (intl), as loading any of
-  /// Flutter's languages does.
-  static void loadDates() => flutter_dates.loadDateIntlDataIfNotLoaded();
+  /// Fills in the month and weekday names (intl) for the app's languages
+  /// only, from Flutter's own data (L-WEB-DIET-DATES, rider_date_data.dart).
+  static void loadDates() {
+    if (_datesLoaded) return;
+    _datesLoaded = true;
+    for (final entry in riderDateSymbols.entries) {
+      initializeDateFormattingCustom(
+        locale: entry.key,
+        symbols: entry.value,
+        patterns: riderDatePatterns[entry.key],
+      );
+    }
+  }
+
+  static bool _datesLoaded = false;
 
   static bool _supported(Locale locale) =>
       const {'en', 'fr', 'sv'}.contains(locale.languageCode);

@@ -3,7 +3,7 @@ import 'package:flutter_localizations/src/l10n/generated_date_localizations.dart
     as flutter;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbols.dart';
-import 'package:movera_rider/core/l10n/rider_date_data.dart';
+import 'package:movera_rider/core/l10n/rider_date_data.g.dart';
 
 /// L-WEB-DIET-DATES (as the driver app): the web file carries month and
 /// weekday names only for the app's languages (en, fr, sv, and en_US,
