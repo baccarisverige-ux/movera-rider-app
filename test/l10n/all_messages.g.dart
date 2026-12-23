@@ -591,7 +591,12 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'completeRateBody': l.completeRateBody,
   'readyForFeedback': l.readyForFeedback,
   'completeDefaultBody': l.completeDefaultBody,
-  'droppedPinLabel': l.droppedPinLabel('<lat>', '<latSide>', '<lng>', '<lngSide>'),
+  'droppedPinLabel': l.droppedPinLabel(
+    '<lat>',
+    '<latSide>',
+    '<lng>',
+    '<lngSide>',
+  ),
   'compassNorth': l.compassNorth,
   'compassSouth': l.compassSouth,
   'compassEast': l.compassEast,
@@ -1185,6 +1190,12 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'priceUpdatedClose': l.priceUpdatedClose,
   'payInCarCashOrCard': l.payInCarCashOrCard,
   'cardHoldCredit': l.cardHoldCredit,
+  'cardRenewalRefusedTitle': l.cardRenewalRefusedTitle,
+  'cardRenewalRefusedBody': l.cardRenewalRefusedBody('<time>'),
+  'cardRenewalPayInCarTitle': l.cardRenewalPayInCarTitle,
+  'cardRenewalPayInCarBody': l.cardRenewalPayInCarBody,
+  'cardRenewalConfirmLine': l.cardRenewalConfirmLine('<time>'),
+  'cardRenewalConfirmButton': l.cardRenewalConfirmButton,
   'walletSheetLabel': l.walletSheetLabel,
   'ridePriceNowWas': l.ridePriceNowWas('<price>', '<oldPrice>'),
   'promotionOfferEnded': l.promotionOfferEnded,
@@ -2012,14 +2023,21 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'scSearchingEdit': l.scSearchingEdit,
   'scSearchingCancel': l.scSearchingCancel,
   'scUpgradeCardTitle': l.scUpgradeCardTitle,
-  'scUpgradeCardLine': l.scUpgradeCardLine('<category>', '<price>', '<minutes>'),
+  'scUpgradeCardLine': l.scUpgradeCardLine(
+    '<category>',
+    '<price>',
+    '<minutes>',
+  ),
   'scUpgradeCardLineNoEta': l.scUpgradeCardLineNoEta('<category>', '<price>'),
   'scUpgradeSwitch': l.scUpgradeSwitch,
   'scUpgradeConfirmTitle': l.scUpgradeConfirmTitle('<category>'),
   'scUpgradeConfirmBody': l.scUpgradeConfirmBody,
   'scUpgradeDifference': l.scUpgradeDifference,
   'scUpgradePickupLine': l.scUpgradePickupLine('<minutes>'),
-  'scUpgradePickupLineMethod': l.scUpgradePickupLineMethod('<minutes>', '<method>'),
+  'scUpgradePickupLineMethod': l.scUpgradePickupLineMethod(
+    '<minutes>',
+    '<method>',
+  ),
   'scUpgradePickupLineNoEta': l.scUpgradePickupLineNoEta,
   'scUpgradeConfirmButton': l.scUpgradeConfirmButton('<category>'),
   'scUpgradeKeep': l.scUpgradeKeep,
@@ -2177,7 +2195,10 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'supportExit': l.supportExit,
   'supportFailed': l.supportFailed,
   'supportPriceCancelled': l.supportPriceCancelled('<price>'),
-  'supportPriceCancelledExtra': l.supportPriceCancelledExtra('<price>', '<extra>'),
+  'supportPriceCancelledExtra': l.supportPriceCancelledExtra(
+    '<price>',
+    '<extra>',
+  ),
   'supportIssueAck': l.supportIssueAck,
   'supportFollowUp': l.supportFollowUp,
   'supportWelcomeRide': l.supportWelcomeRide,
@@ -2463,6 +2484,8 @@ const messagePlaceholders = <String, List<String>>{
   'riderDebtAboveMax': ['amount'],
   'walletYouOwe': ['amount'],
   'bookCategoryForPrice': ['category', 'price'],
+  'cardRenewalRefusedBody': ['time'],
+  'cardRenewalConfirmLine': ['time'],
   'ridePriceNowWas': ['price', 'oldPrice'],
   'bookForPrice': ['price'],
   'resCancelledFee': ['amount'],
@@ -3810,7 +3833,12 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get completeDefaultBody => '';
   @override
-  String droppedPinLabel(String lat, String latSide, String lng, String lngSide) => '';
+  String droppedPinLabel(
+    String lat,
+    String latSide,
+    String lng,
+    String lngSide,
+  ) => '';
   @override
   String get compassNorth => '';
   @override
@@ -4997,6 +5025,18 @@ class _Exhaustive implements AppLocalizations {
   String get payInCarCashOrCard => '';
   @override
   String get cardHoldCredit => '';
+  @override
+  String get cardRenewalRefusedTitle => '';
+  @override
+  String cardRenewalRefusedBody(String time) => '';
+  @override
+  String get cardRenewalPayInCarTitle => '';
+  @override
+  String get cardRenewalPayInCarBody => '';
+  @override
+  String cardRenewalConfirmLine(String time) => '';
+  @override
+  String get cardRenewalConfirmButton => '';
   @override
   String get walletSheetLabel => '';
   @override

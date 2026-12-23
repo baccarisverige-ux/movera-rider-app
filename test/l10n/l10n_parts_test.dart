@@ -297,18 +297,20 @@ void main() {
     // + promotionOfferMethod and the new promotionOfferEnded words (J3
     // 83a02722 on main 29341040): en 3191 -> 3193, fr and sv 2257 -> 2258;
     // hashes recomputed.
+    // + decision 122 card renewal words (E, 6 keys) on main f2588dc0:
+    // hashes recomputed on the merged files.
     const before = {
       'en': (
-        '4130ac84049937edde2995c0e4e567c743aee4decc327127cfb89d772467abe3',
-        3193,
+        '3af55ee60ef97e9baa7d46718b61a25bd0fc6f63708949e097d448fc4861f498',
+        3205,
       ),
       'fr': (
-        '13e61e1e0b658427b170376b9ee5a30c77559bde67852e8d6ed3b847dcd6ca1c',
-        2258,
+        '3af762d29a9fee236dc7b5e159584697c261f8dfcee5a3f9f16cf47fbe66a0c2',
+        2264,
       ),
       'sv': (
-        '32eb0fc02a3e20bebc0d0c3ccb847311fd33a0c6c17786124c5f5f90a3b38f17',
-        2258,
+        'd2f473794025761848bc2569f257b12704509463cd9b2f6c59d34e361ae9c120',
+        2264,
       ),
     };
     for (final lang in _langs) {
