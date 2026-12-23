@@ -322,6 +322,15 @@ void main() {
           final dot = maps.placeOf(phone.at, const Size(402, 874));
           expect(dot.dx, inInclusiveRange(30, 372));
           expect(dot.dy, inInclusiveRange(150, 534 - 30));
+          // A dash is 12 points long at the zoom the map ends at.
+          final dash = stand.map.polylines!.firstWhere(
+            (l) => l.polylineId.value == 'set-pickup-walk-0',
+          );
+          final ends = [
+            for (final p in [dash.points.first, dash.points.last])
+              maps.placeOf(p, const Size(402, 874)),
+          ];
+          expect((ends[1] - ends[0]).distance, closeTo(12, .5));
         }
         // The pin still stands on its ground, and state 1 stays.
         final pin = maps.placeOf(pickupHome, const Size(402, 874));

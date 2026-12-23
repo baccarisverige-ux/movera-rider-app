@@ -430,6 +430,7 @@ class _SetPickupPageState extends State<SetPickupPage>
   /// The app itself moves the camera (to show the way to walk, or an
   /// airport): not the rider's move.
   bool _ownMove = false;
+  double? _zoomDue;
   bool _resolving = false;
   bool _confirming = false;
 
@@ -1276,6 +1277,8 @@ class _SetPickupPageState extends State<SetPickupPage>
         onMapCreated: (controller) {
           _map = controller;
           AppScope.instance.maps.attach(controller, owner: MapOwners.pickup);
+          if (_zoomDue case final due?) _zoomTo(due);
+          _zoomDue = null;
           _showWholeWalkSoon();
         },
         onCameraMoveStarted: _onMoveStarted,

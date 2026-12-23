@@ -169,7 +169,17 @@ class DrawnMap extends StatelessWidget {
 /// its padding, and moves its camera when asked to (at once).
 class DrawingMaps extends FakeMapsPlatform {
   final ValueNotifier<int> _told = ValueNotifier(0);
-  CameraPosition? camera;
+  final Map<int, CameraPosition> _cameras = {};
+
+  /// The camera of the map that is still there (an airport screen has a map
+  /// of its own, gone when it closes).
+  CameraPosition? get camera {
+    for (final MapEntry(:key, :value) in _cameras.entries) {
+      if (!disposed.contains(key)) return value;
+    }
+    return null;
+  }
+
   LatLng? dot;
 
   @override
@@ -187,13 +197,13 @@ class DrawingMaps extends FakeMapsPlatform {
       mapConfiguration: mapConfiguration,
       mapObjects: mapObjects,
     );
-    camera ??= widgetConfiguration.initialCameraPosition;
+    _cameras[creationId] ??= widgetConfiguration.initialCameraPosition;
     return AnimatedBuilder(
       animation: _told,
       builder: (context, _) => CustomPaint(
         size: Size.infinite,
         painter: _MapPainter(
-          camera!,
+          _cameras[creationId]!,
           paddingOf[creationId] ?? EdgeInsets.zero,
           mapObjects.polylines,
           mapObjects.circles,
@@ -220,8 +230,8 @@ class DrawingMaps extends FakeMapsPlatform {
     required int mapId,
   }) async {
     await super.animateCamera(cameraUpdate, mapId: mapId);
-    final now = camera!;
-    camera = switch (cameraUpdate) {
+    final now = _cameras[mapId]!;
+    _cameras[mapId] = switch (cameraUpdate) {
       CameraUpdateNewLatLngZoom(:final latLng, :final zoom) => CameraPosition(
         target: latLng,
         zoom: zoom,
@@ -240,7 +250,8 @@ class DrawingMaps extends FakeMapsPlatform {
   }
 
   @override
-  Future<double> getZoomLevel({required int mapId}) async => camera!.zoom;
+  Future<double> getZoomLevel({required int mapId}) async =>
+      _cameras[mapId]!.zoom;
 
   /// Where [p] stands on a screen of [screen]; the map's lower edge is the
   /// screen's, its box may begin above it.

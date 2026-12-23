@@ -104,7 +104,16 @@ extension _SetPickupSpotLook on _SetPickupPageState {
   /// The app moves the camera so that the pin keeps its ground.
   void _zoomTo(double zoom) {
     final map = _map;
-    if (map == null || (zoom - _zoom).abs() < .05) return;
+    if ((zoom - _zoom).abs() < .05) return;
+    if (map == null) {
+      // No map yet: it opens there, or goes there once it has come.
+      if (_mapReady) {
+        _zoomDue = zoom;
+      } else {
+        _zoom = zoom;
+      }
+      return;
+    }
     _ownMove = true;
     unawaited(
       map

@@ -16,6 +16,8 @@ import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../fixtures/set_pickup_spot_stand.dart';
+import '../ride_selection/choose_ride_v38_step0_goldens_test.dart'
+    show precacheShownImages;
 import '../ride_selection/real_fonts.dart';
 
 Finder _key(String name) => find.byKey(ValueKey('set-pickup-$name'));
@@ -185,6 +187,31 @@ void main() {
     await stand.close();
   });
 
+  testWidgets('an airport found late: seen from the height it always was', (
+    tester,
+  ) async {
+    final answer = Completer<void>();
+    final stand = SpotStand(tester)..maps = maps;
+    await stand.open(
+      airports: AirportRepository(
+        get: (path) async {
+          await answer.future;
+          return path == AirportRepository.path
+              ? _airport()
+              : (_airport()['items'] as List).first as Map<String, dynamic>;
+        },
+      ),
+    );
+    expect(maps.camera!.zoom, closeTo(17.7, .001));
+    answer.complete();
+    await stand.settle();
+    await tester.tap(find.byKey(const ValueKey('airport-confirm')));
+    await stand.settle(20);
+    expect(maps.camera!.zoom, 16.2);
+    expect(find.byIcon(Icons.layers_outlined), findsOneWidget);
+    await stand.close();
+  });
+
   testWidgets('an airport pickup looks to the last pixel as before the new '
       'look', (tester) async {
     final pictures = <List<int>>[];
@@ -192,7 +219,6 @@ void main() {
       SetPickupPage.spotLook = look;
       addTearDown(() => SetPickupPage.spotLook = true);
       AirportPlaceMemory.clear();
-      maps.camera = null;
       final stand = SpotStand(tester)
         ..maps = maps
         ..newPrice = (_) => const SetPickupFare(totalKr: 231, quoteId: 'q2');
@@ -206,6 +232,10 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('airport-confirm')));
       await stand.settle(60);
+      // The car's picture is read for real: wait for it.
+      await precacheShownImages(tester);
+      await stand.settle(3);
+      expect(maps.camera!.zoom, 16.2);
       for (final open in [false, true]) {
         if (open) {
           await tester.tap(_key('handle'));

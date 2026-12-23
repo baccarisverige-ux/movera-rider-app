@@ -69,7 +69,11 @@ extension _SetPickupWalkLine on _SetPickupPageState {
           156543.03392 * math.cos(_center.latitude * math.pi / 180) / perPoint,
         ) /
         math.ln2;
-    _zoomTo(fits.clamp(SetPickupZoom.opened, SetPickupZoom.near));
+    final zoom = fits.clamp(SetPickupZoom.opened, SetPickupZoom.near);
+    // The dashes are as long as in the picture at the zoom it ends at.
+    // ignore: invalid_use_of_protected_member
+    setState(() => _walkZoom = zoom);
+    _zoomTo(zoom);
   }
 
   Future<void> _loadWalk() async {
