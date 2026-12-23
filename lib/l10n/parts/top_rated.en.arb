@@ -1,0 +1,50 @@
+{
+  "topRatedTitle": "Only top-rated drivers",
+  "@topRatedTitle": {
+    "description": "Top-rated drivers page (job 22). Title"
+  },
+  "topRatedIntro": "Every Movera driver is checked, rated and held to a high standard.",
+  "@topRatedIntro": {
+    "description": "Top-rated drivers page (job 22). Line under the title"
+  },
+  "topRatedVerifiedTitle": "Verified before the first ride",
+  "@topRatedVerifiedTitle": {
+    "description": "Top-rated drivers page (job 22). Row 1, title"
+  },
+  "topRatedVerifiedBody": "Every driver is verified.",
+  "@topRatedVerifiedBody": {
+    "description": "Top-rated drivers page (job 22). Row 1, text"
+  },
+  "topRatedRatedTitle": "Rated after every trip",
+  "@topRatedRatedTitle": {
+    "description": "Top-rated drivers page (job 22). Row 2, title"
+  },
+  "topRatedStarsBody": "Your 1-5 stars decide who drives with Movera.",
+  "@topRatedStarsBody": {
+    "description": "Top-rated drivers page (job 22). Row 2, text"
+  },
+  "topRatedBestStayTitle": "Only the best stay",
+  "@topRatedBestStayTitle": {
+    "description": "Top-rated drivers page (job 22). Row 3, title"
+  },
+  "topRatedBestStayBody": "Drivers below our standard are removed.",
+  "@topRatedBestStayBody": {
+    "description": "Top-rated drivers page (job 22). Row 3, text"
+  },
+  "topRatedSupportTitle": "We're here for you",
+  "@topRatedSupportTitle": {
+    "description": "Top-rated drivers page (job 22). Row 4, title"
+  },
+  "topRatedSupportBody": "Not happy? Tell us in the app; we follow up.",
+  "@topRatedSupportBody": {
+    "description": "Top-rated drivers page (job 22). Row 4, text."
+  },
+  "topRatedRowTitle": "Top-rated drivers only",
+  "@topRatedRowTitle": {
+    "description": "Choose a ride, white row under the last car (job 22): opens the top-rated drivers page. Title"
+  },
+  "topRatedRowBody": "Checked, rated and trusted",
+  "@topRatedRowBody": {
+    "description": "Choose a ride, white row under the last car (job 22). Text under the title"
+  }
+}

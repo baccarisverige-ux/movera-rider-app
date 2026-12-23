@@ -179,8 +179,30 @@ void main() {
     expect(_state(tester).openness, 0);
     await tester.tapAt(const Offset(16, 874 / 2));
     await tester.pump();
+    // Owner 2026-12-21 (replaces 2026-12-11): the first tap opens the card,
+    // a tap on the card opens the search and tucks it back.
+    expect(searches, 0);
+    await _run(tester, const Duration(milliseconds: 1200));
+    expect(_state(tester).openness, greaterThan(0.9));
+    await tester.tapAt(_box(tester).center);
+    await tester.pump();
     expect(searches, 1);
-    expect(_state(tester).openness, 0, reason: 'no card, straight to search');
+    await _run(tester, const Duration(milliseconds: 500));
+    expect(_state(tester).openness, 0);
+    // No second tap: it tucks back by itself after about 3 s.
+    await tester.tapAt(const Offset(16, 874 / 2));
+    await _run(tester, const Duration(milliseconds: 2900));
+    expect(_state(tester).openness, greaterThan(0.9));
+    await _run(tester, const Duration(milliseconds: 600));
+    expect(_state(tester).openness, 0);
+    // Two quick taps: the card opens, the search does not.
+    await tester.tapAt(const Offset(16, 874 / 2));
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tapAt(const Offset(16, 874 / 2));
+    await _run(tester, const Duration(milliseconds: 1200));
+    expect(_state(tester).openness, greaterThan(0.9));
+    expect(searches, 1);
+    await _run(tester, const Duration(seconds: 3));
   });
 
   testWidgets('reduce motion: it shows and hides at once', (tester) async {

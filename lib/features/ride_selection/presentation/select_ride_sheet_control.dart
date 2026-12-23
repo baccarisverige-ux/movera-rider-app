@@ -113,17 +113,36 @@ extension _SelectRideSheetControl on _SelectRideState {
     setState(() => _mapReady = true);
   }
 
-  double _maxSheet(MediaQueryData media) =>
-      math.max(selectRideMaxSheetHeight(media), _minSheet(media) + 120);
+  double _maxSheet(MediaQueryData media) {
+    final full = math.max(
+      selectRideMaxSheetHeight(media),
+      _minSheet(media) + 120,
+    );
+    if (_promoBandPercent == null) return full;
+    // Plan job 10: the promotion row above the sheet stays on the screen,
+    // just under the clock (also on a short screen with large text).
+    return math.min(
+      full,
+      media.size.height -
+          media.padding.top -
+          selectRideFullTopGap -
+          _SelectRideState._promoFullDrop,
+    );
+  }
 
   /// Middle stop: about three short rows.
   double _midSheet(MediaQueryData media) => math.min(
+    // Plan job 10: with the promotion's lower full stop the middle stays
+    // between the two on a short screen with large text.
     // Exact-v2 mockup: two more rows with their descriptions (+205: the
     // sheet's top at 312 on 402 x 874).
     // final-set-v2.png: MIDDLE is 227 above LOW (sheet top 310 on 402 x
     // 874).
     _minSheet(media) + _v38RowPitch * 2 + 25,
-    _maxSheet(media) - 60,
+    math.max(
+      _maxSheet(media) - (_promoBandPercent == null ? 60 : 40),
+      (_minSheet(media) + _maxSheet(media)) / 2,
+    ),
   );
 
   double _midValue(MediaQueryData media) {
@@ -137,7 +156,7 @@ extension _SelectRideSheetControl on _SelectRideState {
   double _fractionOf(double pixels, MediaQueryData media) =>
       (pixels / media.size.height).clamp(0.0, 1.0);
 
-  void _snapSheetTo(double target) {
+  void _snapSheetTo(double target, {double velocity = 0}) {
     final media = _media;
     if (media == null || !_sheetController.isAttached) return;
     _fitSlideTarget = target;
@@ -151,12 +170,30 @@ extension _SelectRideSheetControl on _SelectRideState {
       _sheetController.jumpTo(_fractionOf(pixels, media));
       return;
     }
+    // An animation shows its start for one whole frame: the sheet would
+    // stand still at the lift. Half a frame of the finger's way first.
+    final lead = velocity * 0.008;
+    final left = pixels - _sheetController.pixels;
+    if (lead * left > 0 && lead.abs() < left.abs() / 2) {
+      _sheetController.jumpTo(
+        _fractionOf(_sheetController.pixels + lead, media),
+      );
+    }
+    final run = ++_r5.runs;
+    _r5.running = true;
     unawaited(
-      _sheetController.animateTo(
-        _fractionOf(pixels, media),
-        duration: MoveraMotion.of(context, selectRideSnapDuration),
-        curve: selectRideSnapCurve,
-      ),
+      _sheetController
+          .animateTo(
+            _fractionOf(pixels, media),
+            duration: MoveraMotion.of(context, selectRideSnapDuration),
+            curve: SheetSpringCurve(
+              distance: pixels - _sheetController.pixels,
+              velocity: velocity,
+            ),
+          )
+          .whenComplete(() {
+            if (run == _r5.runs) _r5.running = false;
+          }),
     );
   }
 
@@ -204,7 +241,7 @@ extension _SelectRideSheetControl on _SelectRideState {
         (a, b) => (a - current).abs() <= (b - current).abs() ? a : b,
       );
     }
-    _snapSheetTo(target);
+    _snapSheetTo(target, velocity: -velocity);
   }
 
   void _toggleSheet(MediaQueryData media) {
@@ -277,8 +314,20 @@ extension _SelectRideSheetControl on _SelectRideState {
 
   /// Rider job 3 (Fable 2c): a finger on the sheet. A slide fit still
   /// flying stops under it (the map's own touch rule, [MapView.interrupt]).
-  void _onSheetPointerDown() {
+  void _onSheetPointerDown(PointerDownEvent event) {
+    _r5.lift = ScrollConfiguration.of(context).velocityTrackerBuilder(context)(
+      event,
+    )..addPosition(event.timeStamp, event.position);
     _sheetFingerDown = true;
+    _r5.caught = false;
+    if (_r5.running && _sheetController.isAttached) {
+      // Plan job 11: a finger laid on a sheet that runs stops it, and the map
+      // with it, also a finger that does not move.
+      _r5.runs++;
+      _r5.running = false;
+      _r5.caught = true;
+      _sheetController.jumpTo(_sheetController.size);
+    }
     _snapStartedAtLift = false;
     final slideFit = _slideFitStarted;
     _slideFitStarted = false;
@@ -296,7 +345,24 @@ extension _SelectRideSheetControl on _SelectRideState {
   }
 
   /// The finger lifted: the next extent change says where the sheet goes.
-  void _onSheetPointerUp() {
+  void _onSheetPointerUp(PointerEvent event) {
+    final speed = event is PointerUpEvent ? _liftSpeed() : 0.0;
+    // Plan job 11: the list's own snap has no spring. It starts in this very
+    // event; right after it the screen's move takes over, to the same stop.
+    if (_sheetDragging && !_headerDragging) {
+      scheduleMicrotask(() => _springAfterListDrag(speed));
+    } else if (_r5.caught && !_headerDragging) {
+      // Caught and let go without a move: on to the nearest stop, unless the
+      // same finger asked for one (a tap on the grab line).
+      scheduleMicrotask(() {
+        final media = _media;
+        if (!mounted || media == null || !_sheetController.isAttached) return;
+        if (_r5.running || _sheetFingerDown) return;
+        final nearest = _nearestStop(_sheetSlide.value, media);
+        if ((nearest - _sheetSlide.value).abs() > 0.001) _snapSheetTo(nearest);
+      });
+    }
+    _r5.caught = false;
     _sheetFingerDown = false;
     _liftExtent = _sheetController.isAttached ? _sheetController.size : null;
     if (!_cameraStoppedByFinger) return;
@@ -312,6 +378,57 @@ extension _SelectRideSheetControl on _SelectRideState {
       _fitSlideTarget = null;
     });
   }
+
+  /// The finger's speed at the lift (up: positive), by the same rules as
+  /// Flutter's own drag: the platform's tracker, slow or short is none.
+  double _liftSpeed() {
+    final tracker = _r5.lift;
+    final scroll = _r5.scroll;
+    if (tracker == null || scroll == null || !scroll.hasClients) return 0;
+    final physics = scroll.positions.last.physics;
+    final estimate = tracker.getVelocityEstimate();
+    if (estimate == null) return 0;
+    final speed = estimate.pixelsPerSecond.dy;
+    if (speed.abs() <= physics.minFlingVelocity ||
+        estimate.offset.dy.abs() <= physics.minFlingDistance) {
+      return 0;
+    }
+    return -speed.clamp(-physics.maxFlingVelocity, physics.maxFlingVelocity);
+  }
+
+  /// The stop Flutter's snap chooses after a list drag, reached by the
+  /// spring. Nothing where Flutter would not snap (a stop, the list's own
+  /// scroll).
+  void _springAfterListDrag(double speed) {
+    final media = _media;
+    final scroll = _r5.scroll;
+    if (!mounted || media == null || scroll == null) return;
+    if (!_sheetController.isAttached || !scroll.hasClients) return;
+    if (_sheetFingerDown || _headerDragging) return;
+    final position = scroll.positions.last;
+    if (speed < 0 && position.pixels > 0) return;
+    final at = _sheetController.pixels;
+    final values = <double>[0, _midValue(media), 1];
+    final low = _minSheet(media);
+    final range = _maxSheet(media) - low;
+    final stops = [for (final v in values) low + range * v];
+    if (stops.any((s) => (s - at).abs() < 0.5)) return;
+    final next = stops.indexWhere((s) => s >= at);
+    if (next <= 0) return;
+    final slow = _snapTolerance(position);
+    final int to;
+    if (speed.abs() <= slow) {
+      to = at - stops[next - 1] < stops[next] - at ? next - 1 : next;
+    } else {
+      to = speed < 0 ? next - 1 : next;
+    }
+    _sheetDragging = false;
+    _snapSheetTo(values[to], velocity: speed);
+  }
+
+  /// Under this speed Flutter's snap takes the nearest stop.
+  static double _snapTolerance(ScrollPosition position) =>
+      position.physics.toleranceFor(position).velocity;
 
   /// Rider job 3 (Fable 2c): the first move of the sheet after the lift
   /// (its own snap after a list drag): the camera leaves now for the next
@@ -473,7 +590,19 @@ extension _SelectRideSheetControl on _SelectRideState {
 
   /// Frames the route above the sheet. [force] flies an unchanged framing
   /// too (a newly created map starts from its own camera).
-  Future<void> _fitRoute({bool force = false}) => _fits.fit(force: force);
+  Future<void> _fitRoute({bool force = false}) {
+    // Plan job 11: a move of the sheet needs no flight, the camera goes with
+    // it in every frame.
+    // Once it goes with the sheet, a new framing is a glide too.
+    if (!force &&
+        (_fitSlideTarget != null || _r5.frames != null) &&
+        _mapGoesWithSheet) {
+      _mapFollowsTheSheet();
+      return Future<void>.value();
+    }
+    _r5.camera.release();
+    return _fits.fit(force: force);
+  }
 
   /// rider-74: the wallet alone cannot pay a fare above its balance. Says
   /// so and returns true when the wallet is the chosen method for it.
@@ -607,7 +736,11 @@ extension _SelectRideSheetControl on _SelectRideState {
   /// they swap, animated. As the sheet goes lower it keeps swapping with
   /// the next row up; at LOW it is the one row shown, on the pay card.
   /// Opening swaps them back; at HIGH every row is in its own place.
-  void _r5GlideSelected() => _r5SwapSelected();
+  ///
+  /// Owner 2026-12-23: the push took the swap's place ([_pushSelected]);
+  /// with reduce motion it stays the swap.
+  void _r5GlideSelected() =>
+      MoveraMotion.reduced(context) ? _r5SwapSelected() : _pushSelected();
 
   void _r5SwapSelected({bool again = false}) {
     final media = _media;
@@ -648,7 +781,11 @@ extension _SelectRideSheetControl on _SelectRideState {
       final reveal = mid <= 0 ? 1.0 : (_sheetSlide.value / mid).clamp(0.0, 1.0);
       final payLine = media.size.height - _footerHeight(media);
       // Fully shown: above the pay row (at LOW, on the pay card).
-      final floor = payLine + _v38FooterTopGap * (1 - reveal) + 0.5;
+      // Plan job 10: with the promotion row the same LOW stop has 8 pt more
+      // room (no grab line); the card sits that much over the pay row, as
+      // on the approved picture.
+      final spare = _SelectRideState._handleHeight - _handleRow;
+      final floor = payLine + (_v38FooterTopGap - spare) * (1 - reveal) + 0.5;
       final listBox = viewport.findRenderObject();
       final listTop = listBox is RenderBox && listBox.attached
           ? listBox.localToGlobal(Offset.zero).dy - 0.5
@@ -764,6 +901,8 @@ extension _SelectRideSheetControl on _SelectRideState {
     if (!mounted || media == null) return;
     // At the low stop the list is hidden and kept at its top.
     if (_sheetSlide.value < 0.02 || _settledStop == 0) return;
+    // The push shows the chosen ride at the list's top below full.
+    if (!MoveraMotion.reduced(context) && !_r5.push.full) return;
     if (scroll == null || !scroll.hasClients) return;
     final position = scroll.positions.last;
     final viewport = position.context.notificationContext;
@@ -832,21 +971,7 @@ extension _SelectRideSheetControl on _SelectRideState {
     final duration = slideTarget == null
         ? null
         : MoveraMotion.of(context, selectRideSnapDuration);
-    final fit = selectRideCameraFit(
-      pickup: GeoPoint(pickup.latitude, pickup.longitude),
-      destination: GeoPoint(destination.latitude, destination.longitude),
-      mapWidth: media.size.width,
-      mapHeight: media.size.height - minSheet,
-      // Fable D: the promo band above the sheet covers the map too.
-      bottomObstruction: sheetHeight - minSheet + _promoBandRise,
-      // Owner round 4: the search bar at the top and the road's own
-      // points, so neither the line nor a time bubble is cut.
-      topObstruction: media.padding.top + _searchBarObstruction,
-      route: [
-        for (final p in _roadRoutePoints ?? const <LatLng>[])
-          GeoPoint(p.latitude, p.longitude),
-      ],
-    );
+    final fit = _routeFrame(media, sheetHeight);
     return (
       // What decides the framing: the points, the road and the sheet's
       // height to ~10 px (a settle lands within a few px of its stop).
@@ -939,6 +1064,41 @@ class _SelectRideR5 {
   bool profileLoaded = false;
   String? selectedId;
   ScrollController? scroll;
+
+  /// Plan job 11: where the white sheet begins on the screen (its own top,
+  /// or the promotion row's), written once per frame before everything that
+  /// follows it: the map, the logo, the list.
+  final ValueNotifier<double> sheetTop = ValueNotifier(double.nan);
+
+  /// The push of the list, how far the sheet is held back at a touch, how
+  /// hard each row is touched, and whether rows are under the list's edge.
+  final _PushState push = _PushState();
+  final ValueNotifier<double> hold = ValueNotifier(0);
+  final ValueNotifier<Map<int, double>> press = ValueNotifier(const {});
+  final ValueNotifier<bool> under = ValueNotifier(false);
+  final GlobalKey bodyKey = GlobalKey();
+  final GlobalKey listKey = GlobalKey();
+
+  /// Plan job 11: the map box's own place and the logo's padding for the
+  /// sheet where it is, the two framings, and the newest camera place.
+  final ValueNotifier<({EdgeInsets padding, double lift})> mapPlace =
+      ValueNotifier((padding: EdgeInsets.zero, lift: 0));
+  ({String key, CameraPosition low, CameraPosition middle})? frames;
+  ({CameraPosition from, Duration since})? join;
+  final SheetCameraLink camera = SheetCameraLink(
+    place: (pose) => selectRideMayMoveMap()
+        ? AppScope.instance.maps.placePose(pose)
+        : Future<void>.value(),
+  );
+
+  /// Plan job 11: the sheet runs to a stop by [runs]' last animation; a
+  /// finger caught it on the way.
+  int runs = 0;
+  bool running = false;
+  bool caught = false;
+
+  /// Plan job 11: the finger's speed, for the spring at the lift.
+  VelocityTracker? lift;
 }
 
 final Expando<_SelectRideR5> _selectRideR5 = Expando<_SelectRideR5>(

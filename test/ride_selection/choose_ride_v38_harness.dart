@@ -152,6 +152,15 @@ DraggableScrollableSheet v38Sheet(WidgetTester tester) =>
 double v38SheetPixels(WidgetTester tester) =>
     v38Sheet(tester).controller!.pixels;
 
+/// The three stops in px.
+double _stopPixels(WidgetTester t, double fraction) =>
+    fraction * v38Sheet(t).controller!.pixels / v38Sheet(t).controller!.size;
+double v38LowPixels(WidgetTester t) => _stopPixels(t, v38Sheet(t).minChildSize);
+double v38MiddlePixels(WidgetTester t) =>
+    _stopPixels(t, v38Sheet(t).snapSizes!.first);
+double v38FullPixels(WidgetTester t) =>
+    _stopPixels(t, v38Sheet(t).maxChildSize);
+
 /// Moves the sheet to a stop by its controller (no animation).
 Future<void> v38JumpTo(WidgetTester tester, String stop) async {
   final sheet = v38Sheet(tester);
@@ -326,21 +335,17 @@ class V38DemoQuotes implements QuoteRepository {
 /// The pay row (the light blue card) at the top of the footer.
 const kPay = ValueKey('select-ride-payment');
 
-/// The footer's top part: its 1 pt line, its shadow and the 8 pt white strip
-/// above the pay row.
+/// The footer's top part: the 8 pt white strip above the pay row. (Its line
+/// and shadow are always there: promo_row/pay_line_test.dart.)
 const kFooterTop = ValueKey('select-ride-footer-top');
 
 /// Owner after TestFlight 92 (sheet_close_pins_selected_on_pay_line): how
-/// opaque the footer's top line, shadow and strip are (0 at LOW, where the
-/// chosen card sits on the pay row; 1 from MIDDLE up). The largest alpha of
-/// the three, so 0 means nothing opaque covers the card.
+/// opaque the footer's strip over the pay row is (0 at LOW, where the chosen
+/// card sits on the pay row; 1 from MIDDLE up), so 0 means nothing opaque
+/// covers the card. The line and its shadow do not fade any more (owner
+/// 2026-12-23); at LOW they stand under the card.
 double v38FooterTopAlpha(WidgetTester tester) {
-  final box = tester.widget<DecoratedBox>(find.byKey(kFooterTop));
-  final d = box.decoration as BoxDecoration;
-  var alpha = (d.border! as Border).top.color.a;
-  for (final s in d.boxShadow ?? const <BoxShadow>[]) {
-    if (s.color.a > alpha) alpha = s.color.a;
-  }
+  var alpha = 0.0;
   for (final strip in tester.widgetList<ColoredBox>(
     find.descendant(
       of: find.byKey(kFooterTop),

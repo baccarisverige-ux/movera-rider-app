@@ -16,48 +16,56 @@ extension _SelectRideFooter on _SelectRideState {
   Widget _footer(double bottomInset) {
     final selected = _selectedRideOrNull;
     // Owner (sheet_close_pins_selected_on_pay_line): at LOW the chosen card
-    // sits on the pay row: the footer's top line, shadow and the white
-    // strip above the pay row fade out towards LOW (0) and are whole from
-    // MIDDLE up (1). The footer keeps its height.
+    // sits on the pay row: the white strip above the pay row goes
+    // away towards LOW (0) and is whole from MIDDLE up (1). The footer keeps its
+    // height.
+    // Owner 2026-12-23 (job-22-approved-white-line.png): the thin line with
+    // its very light shadow is always there, painted over the white. At LOW
+    // the card hangs over the footer's top, so the line stands under it.
     return AnimatedBuilder(
       animation: _sheetSlide,
       builder: (context, child) {
         final media = MediaQuery.of(context);
         final mid = _midValue(media);
         final t = mid <= 0 ? 1.0 : (_sheetSlide.value / mid).clamp(0.0, 1.0);
-        // Payment screens D-7 (pictures 6a / 6b): one thin line above the
-        // pay row for Personal and Business alike (the row has no line or
-        // card of its own any more).
-        final line = t;
-        return DecoratedBox(
-          key: const ValueKey('select-ride-footer-top'),
-          decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(
-                color: _SelectRideState._line.withValues(alpha: line),
-              ),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF162C36).withValues(alpha: 0.07 * t),
-                blurRadius: 20,
-                offset: const Offset(0, -8),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ColoredBox(
-                color: Colors.white.withValues(alpha: t),
-                child: const SizedBox(
-                  width: double.infinity,
-                  height: _v38FooterTopGap,
+        final px = media.devicePixelRatio;
+        final cardOver =
+            _v38FooterTopGap - (_SelectRideState._handleHeight - _handleRow);
+        // On a whole physical pixel, so it stays one sharp pixel.
+        final down =
+            ((cardOver + _v38PayLineGap) * (1 - t) * px).roundToDouble() / px;
+        // White only from the line down: it never veils the card's frame.
+        final clear = math.min(down, _v38FooterTopGap);
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Column(
+              key: const ValueKey('select-ride-footer-top'),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: EdgeInsets.only(top: clear),
+                  child: ColoredBox(
+                    color: clear < _v38FooterTopGap
+                        ? Colors.white
+                        : Colors.transparent,
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: _v38FooterTopGap - clear,
+                    ),
+                  ),
                 ),
-              ),
-              child!,
-            ],
-          ),
+                child!,
+              ],
+            ),
+            Positioned(
+              key: const ValueKey('select-ride-pay-line'),
+              left: 0,
+              right: 0,
+              top: down - _v38PayLineShadow,
+              child: const IgnorePointer(child: _PayLine()),
+            ),
+          ],
         );
       },
       child: _footerBody(selected, bottomInset),
@@ -648,4 +656,37 @@ class _PressScaleState extends State<_PressScale> {
       ),
     );
   }
+}
+
+/// The line over the payment part: one physical pixel, #DEDEE0, and a very
+/// light shadow above it.
+class _PayLine extends StatelessWidget {
+  const _PayLine();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const SizedBox(
+        width: double.infinity,
+        height: _v38PayLineShadow,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x00000000), Color(0x05000000)],
+            ),
+          ),
+        ),
+      ),
+      ColoredBox(
+        color: const Color(0xFFDEDEE0),
+        child: SizedBox(
+          width: double.infinity,
+          height: 1 / MediaQuery.devicePixelRatioOf(context),
+        ),
+      ),
+    ],
+  );
 }
