@@ -150,5 +150,7 @@
   "cardRenewalPayInCarBody": "Votre carte a été refusée. Votre trajet reste réservé, au même prix.",
   "cardRenewalConfirmLine": "Votre banque demande de confirmer votre carte. Faites-le avant {time}.",
   "cardRenewalConfirmButton": "Confirmer la carte",
-  "cardRefundRowTitleMethod": "{amount} remboursés sur {method}."
+  "cardRefundRowTitleMethod": "{amount} remboursés sur {method}.",
+  "paymentNotForBusiness": "Klarna ne peut pas être utilisé pour les courses professionnelles. Choisissez un autre moyen.",
+  "paymentMethodRequiredFirst": "Choisissez d'abord une carte."
 }

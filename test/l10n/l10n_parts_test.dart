@@ -313,18 +313,22 @@ void main() {
     // Joined with rider main dbd86556 (+ receiptNotPaidYet, 0.18.247
     // Receipt.cardOpen): en 3217 + 2 + 2 = 3221, fr and sv 2270 + 1 + 1 =
     // 2272; hashes recomputed on the merged files.
+    // Two booking refusals get the contract's own words
+    // (payment_method_not_for_business, payment_method_required): +
+    // paymentNotForBusiness, paymentMethodRequiredFirst: en 3221 -> 3225,
+    // fr and sv 2272 -> 2274; hashes recomputed.
     const before = {
       'en': (
-        '609c440805ff20a3ba603f5b8b9cf8c05e2b40e9110f67f095f800f156461e1c',
-        3221,
+        '3ed22b1c9e13e523218b350f40da4fb15441b0c09e099178c174ca1c4c52ee38',
+        3225,
       ),
       'fr': (
-        '12da659ed994afb7459aa130e1261450fb3dbcbfd1567c3c216352fa05dd1961',
-        2272,
+        'd11218e0aad7ddc879b06071584f1f473c70cdc067b7d4ffd6400408cb62bf57',
+        2274,
       ),
       'sv': (
-        '7c9a2e524c95d0231cda845e003c723ff648b39d9b5b31f0b6f919882159e166',
-        2272,
+        '7d559ee19f2c4ef5d0582c63c0c2dbd7fab4fe455c371fc90cb30248d39c3d7d',
+        2274,
       ),
     };
     for (final lang in _langs) {
