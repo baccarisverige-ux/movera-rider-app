@@ -27,8 +27,9 @@ void main() {
       final problems = <String>[];
       void look(String where) {
         final e = t.takeException();
-        if (e != null)
+        if (e != null) {
           problems.add('$where: ${e.toString().split('\n').first}');
+        }
         final sheet = t.getRect(find.byKey(const ValueKey('airport-sheet')));
         final confirm = t.getRect(
           find.byKey(const ValueKey('airport-confirm')),
