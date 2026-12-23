@@ -48,7 +48,9 @@ extension _SetPickupWalkLine on _SetPickupPageState {
     final right = media.size.width / 2 - room;
     final up = pinY - media.padding.top - 56 - room;
     final sheet = _covers.covered;
-    final down = media.size.height - sheet - pinY - room;
+    // The location button and the logo stand on a line over the sheet.
+    final line = LogoOverSheet.logoMiddle + LogoOverSheet.legalRoom;
+    final down = media.size.height - sheet - line - pinY - room;
     if (right <= 0 || up <= 0 || down <= 0) return;
     // The metres one point stands for, at the least.
     var perPoint = 0.0;

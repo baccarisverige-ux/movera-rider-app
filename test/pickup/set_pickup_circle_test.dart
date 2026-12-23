@@ -27,7 +27,6 @@ import 'package:movera_rider/core/location/app_geocoding.dart';
 import 'package:movera_rider/core/location/geocoding_repository.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_circle.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
-import 'package:movera_rider/shared/design_system/movera_icon_button.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/features/airport/application/airport_repository.dart';
 
@@ -369,9 +368,9 @@ void main() {
     testWidgets('by a drag, together with the first price', (tester) async {
       await open(tester);
       await movePinNorth(tester, 600);
-      expect(find.text('Vasagatan 10'), findsWidgets);
+      expect(find.textContaining('Vasagatan 10'), findsWidgets);
       await movePinNorth(tester, 40);
-      expect(find.text('Vasagatan 10'), findsNothing);
+      expect(find.textContaining('Vasagatan 10'), findsNothing);
       await tapConfirm(tester);
       expect(result?.address, 'Drottninggatan 1');
       expect(result?.fareQuoteId, 'q-first');
@@ -387,11 +386,7 @@ void main() {
       addTearDown(() => GeolocatorPlatform.instance = before);
       await open(tester);
       await movePinNorth(tester, 600);
-      await tester.tap(
-        find.byWidgetPredicate(
-          (w) => w is MoveraIconButton && w.icon == Icons.my_location_rounded,
-        ),
-      );
+      await tester.tap(find.byKey(const ValueKey('set-pickup-my-location')));
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }

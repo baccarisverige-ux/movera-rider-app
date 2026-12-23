@@ -432,25 +432,34 @@ void main() {
 
   group('the globe', () {
     for (final phone in [TargetPlatform.iOS, TargetPlatform.android]) {
-      testWidgets('$phone: logo, globe and location button where the picture '
-          'has them, on one line, in every state', (tester) async {
+      testWidgets('$phone: globe at the top right on the arrow\'s line, '
+          'location button on the logo\'s line, the logo from 21, in every '
+          'state', (tester) async {
         debugDefaultTargetPlatformOverride = phone;
-        for (final (used, size) in [
-          (true, const Size(402, 874)),
-          (false, const Size(402, 874)),
-          (false, const Size(360, 740)),
+        for (final (used, size, top) in [
+          (true, const Size(402, 874), 62.0),
+          (false, const Size(402, 874), 62.0),
+          (false, const Size(360, 740), 24.0),
+          (true, const Size(320, 568), 20.0),
+          (false, const Size(430, 932), 59.0),
         ]) {
           final stand = SpotStand(tester);
           await stand.open(
             size: size,
+            padding: FakeViewPadding(top: top, bottom: top > 40 ? 34 : 0),
             used: used ? [usedAt(pickupHome)] : const [],
           );
+          final places = <Rect>[];
           void check(String when) {
             final sheet = tester.getRect(_key('sheet'));
             final padding = stand.map.livePadding!.value;
-            final logo = padding.left + LogoOverSheet.ownLeft;
-            expect(logo, 21, reason: when);
+            expect(padding.left + LogoOverSheet.ownLeft, 21, reason: when);
             expect(padding.right, padding.left, reason: 'the middle stays');
+            if (phone == TargetPlatform.iOS) {
+              // The iPhone leaves 6 under the logo itself.
+              expect(padding.bottom, closeTo(size.height - sheet.top, 1));
+              expect(LogoOverSheet.logoMiddle, closeTo(16.65, .01));
+            }
             final picture = tester.getRect(find.byType(SmallGlobe));
             final globe = Rect.fromLTWH(
               picture.left + SmallGlobe.earthLeft,
@@ -460,42 +469,34 @@ void main() {
               SmallGlobe.earthDiameter,
               SmallGlobe.earthDiameter,
             );
-            expect(globe.left, closeTo(92.6, .01));
             expect(globe.width, closeTo(20.3, .1));
-            // Google's free space beside its logo is 10 points.
-            if (phone == TargetPlatform.iOS) {
-              expect(
-                globe.left - logo - LogoOverSheet.logoWidth,
-                greaterThanOrEqualTo(10),
-              );
-              expect(
-                padding.bottom,
-                closeTo(size.height - sheet.top, 1),
-                reason: 'the iPhone leaves 6 under the logo itself',
-              );
-              expect(sheet.top - globe.center.dy, closeTo(16.65, .01));
-            }
+            expect(size.width - globe.right, closeTo(16, .01));
             expect(
-              sheet.top - globe.center.dy,
+              globe.center.dy,
+              closeTo(tester.getRect(_key('back')).center.dy, .01),
+            );
+            expect(globe.top, greaterThan(top));
+            places.add(globe);
+            final here = tester.getRect(_key('my-location-circle'));
+            expect(here.height, closeTo(globe.height, .01));
+            expect(here.width, closeTo(globe.width, .01));
+            expect(size.width - here.right, closeTo(16, .01));
+            expect(
+              sheet.top - here.center.dy,
               closeTo(LogoOverSheet.logoMiddle, .01),
             );
-            final here = tester.getRect(_key('my-location-circle'));
-            expect(here.size.height, closeTo(globe.height, .01));
-            expect(here.size.width, closeTo(globe.width, .01));
-            expect(here.center.dy, closeTo(globe.center.dy, .01));
-            expect(size.width - here.right, closeTo(16, .01));
             for (final (name, drawn) in [
               ('layers', globe),
               ('my-location', here),
             ]) {
               final touch = tester.getRect(_key(name));
-              expect(touch.size, const Size(44, 44));
-              expect(touch.expandToInclude(drawn), touch);
-              expect(touch.bottom, lessThanOrEqualTo(sheet.top + .01));
+              expect(touch.height, closeTo(44, .01));
+              expect(touch.width, closeTo(44, .01));
               expect(
-                touch.left,
-                greaterThan(logo + (phone == TargetPlatform.iOS ? 58.3 : 60)),
+                touch.inflate(.01).expandToInclude(drawn),
+                touch.inflate(.01),
               );
+              expect(touch.bottom, lessThanOrEqualTo(sheet.top + .01));
             }
           }
 
@@ -503,7 +504,18 @@ void main() {
           await stand.startDrag(north: 40);
           check('the map moves');
           await stand.endDrag();
-          check('dropped');
+          await tester.tap(_key('handle'));
+          for (var i = 0; i < 30; i++) {
+            await tester.pump(const Duration(milliseconds: 16));
+            check('the sheet goes up, frame $i');
+          }
+          for (final place in places) {
+            expect(
+              (place.center - places.first.center).distance,
+              lessThan(.01),
+              reason: 'the globe stays',
+            );
+          }
           await stand.close();
         }
         debugDefaultTargetPlatformOverride = null;
@@ -523,24 +535,6 @@ void main() {
       await tester.pump();
       expect(stand.map.mapType, MapType.normal);
       handle.dispose();
-      await stand.close();
-    });
-
-    testWidgets('goes up with the sheet', (tester) async {
-      final stand = SpotStand(tester);
-      await stand.open();
-      await tester.tap(_key('handle'));
-      for (var i = 0; i < 30; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
-        expect(
-          tester.getRect(_key('sheet')).top,
-          closeTo(tester.getRect(_key('layers')).bottom, .01),
-        );
-        expect(
-          tester.getRect(_key('my-location')).bottom,
-          tester.getRect(_key('layers')).bottom,
-        );
-      }
       await stand.close();
     });
   });

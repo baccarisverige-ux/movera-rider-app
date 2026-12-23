@@ -62,3 +62,17 @@ extension _SetPickupLock on _SetPickupPageState {
     _lockPriceDue = false;
   }
 }
+
+/// Refuses every back gesture while Set pickup is held (see
+/// [SetPickupPage.onHeldConfirm]); the caller closes the page itself.
+class _HeldPopEntry extends PopEntry<Object?> {
+  final ValueNotifier<bool> _canPop = ValueNotifier<bool>(false);
+
+  @override
+  ValueListenable<bool> get canPopNotifier => _canPop;
+
+  @override
+  void onPopInvokedWithResult(bool didPop, Object? result) {}
+
+  void dispose() => _canPop.dispose();
+}

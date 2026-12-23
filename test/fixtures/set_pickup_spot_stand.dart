@@ -171,6 +171,14 @@ class DrawingMaps extends FakeMapsPlatform {
   final ValueNotifier<int> _told = ValueNotifier(0);
   final Map<int, CameraPosition> _cameras = {};
 
+  /// The rider's finger moved the map.
+  void show(CameraPosition to) {
+    for (final id in _cameras.keys) {
+      if (!disposed.contains(id)) _cameras[id] = to;
+    }
+    _told.value++;
+  }
+
   /// The camera of the map that is still there (an airport screen has a map
   /// of its own, gone when it closes).
   CameraPosition? get camera {
@@ -587,6 +595,7 @@ class SpotStand {
     final to = metresFrom(camera!.target, north: north, east: east);
     map.onCameraMoveStarted!();
     camera = CameraPosition(target: to, zoom: camera!.zoom);
+    maps?.show(camera!);
     map.onCameraMove!(camera!);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));

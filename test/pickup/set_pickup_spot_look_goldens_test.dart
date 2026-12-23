@@ -3,7 +3,6 @@
 // set-pickup-approved-3-2026-12-23.png and set-pickup-same-shape-4).
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';

@@ -23,15 +23,8 @@ final RegExp _spotHouseNumber = RegExp(
   r'\s+\d+\s*[A-Za-z]?$|^\d+(\s?(bis|ter))?,?\s+',
 );
 
-/// Where Google's logo starts in the owner's picture, and the globe's drawn
-/// left edge. In a browser the logo is wider: it starts where Google's free
-/// space of 10 points before the globe stays.
-double get _logoLeft => LogoOverSheet.web ? 16 : 21;
-const double _globeLeft = 92.6;
-
-/// The line of the logo's, the globe's and the location button's middle over
-/// the sheet. In a browser Google's legal text runs under the last two.
-double get _logoLine => LogoOverSheet.web ? 29 : LogoOverSheet.logoMiddle;
+/// Where Google's logo starts in the owner's picture.
+const double _logoLeft = 21;
 
 const BoxShadow _spotRound = BoxShadow(
   color: Color(0x1A000000),
@@ -212,8 +205,13 @@ extension _SetPickupSpotLook on _SetPickupPageState {
 
   // ---- On the map ----
 
+  static const double _backSize = 48;
+
+  static double _backTop(MediaQueryData media) =>
+      media.padding.top + (media.padding.top < 40 ? 8 : 0);
+
   Widget _backButton(MediaQueryData media) => Positioned(
-    top: media.padding.top + (media.padding.top < 40 ? 8 : 0),
+    top: _backTop(media),
     left: 16,
     child: PointerInterceptor(
       child: Semantics(
@@ -234,7 +232,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
                 if (!_held) Navigator.pop(context);
               },
               child: const SizedBox.square(
-                dimension: 48,
+                dimension: _backSize,
                 child: Center(
                   child: SetPickupIcon(SetPickupIconKind.back, size: 22),
                 ),
@@ -274,39 +272,51 @@ extension _SetPickupSpotLook on _SetPickupPageState {
     ),
   );
 
-  /// Where the globe's area one can touch begins: right of the logo.
-  static const double _globeTouch = 86;
-
-  /// The satellite button: the globe to the right of the Google logo.
-  Widget _globeButton() => Semantics(
-    button: true,
-    toggled: _satellite,
-    label: context.l10n.setPickupMapLayers,
-    child: GestureDetector(
-      key: const ValueKey('set-pickup-layers'),
-      behavior: HitTestBehavior.opaque,
-      // ignore: invalid_use_of_protected_member
-      onTap: () => setState(() => _satellite = !_satellite),
-      child: SizedBox.square(
-        dimension: 44,
-        child: Stack(
-          children: [
-            Positioned(
-              left: _globeLeft - SmallGlobe.earthLeft - _globeTouch,
-              bottom: _logoLine - SmallGlobe.middleUp,
-              child: SmallGlobe(still: _globeStill),
+  /// The satellite button: the globe at the top right, on the back arrow's
+  /// line, its right edge 16 points from the screen's (owner 2026-12-23,
+  /// decision 218); 44 to touch.
+  Widget _globeButton(MediaQueryData media) => Positioned(
+    top: _backTop(media) + (_backSize - _touch) / 2,
+    right: _touchRight,
+    child: PointerInterceptor(
+      child: Semantics(
+        button: true,
+        toggled: _satellite,
+        label: context.l10n.setPickupMapLayers,
+        child: GestureDetector(
+          key: const ValueKey('set-pickup-layers'),
+          behavior: HitTestBehavior.opaque,
+          // ignore: invalid_use_of_protected_member
+          onTap: () => setState(() => _satellite = !_satellite),
+          child: SizedBox.square(
+            dimension: _touch,
+            child: Stack(
+              children: [
+                Positioned(
+                  left:
+                      _touch -
+                      (16 - _touchRight) -
+                      SmallGlobe.earthDiameter -
+                      SmallGlobe.earthLeft,
+                  bottom: _touch / 2 - SmallGlobe.middleUp,
+                  child: SmallGlobe(still: _globeStill),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     ),
   );
 
-  /// Where the location button's area one can touch ends.
-  static const double _hereRight = 4;
+  /// The area one can touch of the two small buttons at the right, and where
+  /// it ends.
+  static const double _touch = 44;
+  static const double _touchRight = 4;
 
-  /// My location (owner 2026-12-23, decision 216): as big as the globe and
-  /// on its line, 16 points from the edge like the cards; 44 to touch.
+  /// My location (owner 2026-12-23, decisions 216 and 218): as big as the
+  /// globe, on the line of Google's logo, 16 points from the edge like the
+  /// cards; 44 to touch.
   Widget _hereButton() => Semantics(
     button: true,
     label: context.l10n.myLocation,
@@ -315,12 +325,15 @@ extension _SetPickupSpotLook on _SetPickupPageState {
       behavior: HitTestBehavior.opaque,
       onTap: () => unawaited(_useCurrentLocation()),
       child: SizedBox.square(
-        dimension: 44,
+        dimension: _touch,
         child: Stack(
           children: [
             Positioned(
-              right: 16 - _hereRight,
-              bottom: _logoLine - SmallGlobe.earthDiameter / 2,
+              right: 16 - _touchRight,
+              bottom:
+                  LogoOverSheet.logoMiddle +
+                  LogoOverSheet.legalRoom -
+                  SmallGlobe.earthDiameter / 2,
               child: Container(
                 key: const ValueKey('set-pickup-my-location-circle'),
                 width: SmallGlobe.earthDiameter,
@@ -343,17 +356,13 @@ extension _SetPickupSpotLook on _SetPickupPageState {
     ),
   );
 
-  Widget _overSheetRow() => Row(
-    crossAxisAlignment: CrossAxisAlignment.end,
-    children: [
-      const SizedBox(width: _globeTouch),
-      PointerInterceptor(child: _globeButton()),
-      const Spacer(),
-      Padding(
-        padding: const EdgeInsets.only(right: _hereRight),
-        child: PointerInterceptor(child: _hereButton()),
-      ),
-    ],
+  Widget _overSheetRow() => Align(
+    alignment: Alignment.centerRight,
+    heightFactor: 1,
+    child: Padding(
+      padding: const EdgeInsets.only(right: _touchRight),
+      child: PointerInterceptor(child: _hereButton()),
+    ),
   );
 
   // ---- The sheet ----

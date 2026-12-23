@@ -1173,6 +1173,7 @@ class _SetPickupPageState extends State<SetPickupPage>
           if (_spotLook) ...[
             _pickupLabel(media, pinY),
             _backButton(media),
+            if (!_staged) _globeButton(media),
           ] else
             SafeArea(
               child: Padding(
@@ -1484,18 +1485,4 @@ class _SetPickupPageState extends State<SetPickupPage>
   };
 
   static const Color _walletGreen = Color(0xFF079A60);
-}
-
-/// Refuses every back gesture while Set pickup is held (see
-/// [SetPickupPage.onHeldConfirm]); the caller closes the page itself.
-class _HeldPopEntry extends PopEntry<Object?> {
-  final ValueNotifier<bool> _canPop = ValueNotifier<bool>(false);
-
-  @override
-  ValueListenable<bool> get canPopNotifier => _canPop;
-
-  @override
-  void onPopInvokedWithResult(bool didPop, Object? result) {}
-
-  void dispose() => _canPop.dispose();
 }
