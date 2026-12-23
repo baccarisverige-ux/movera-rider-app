@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/core/realtime/trip_calls_on.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/core/constants/appfontweight.dart';
@@ -18,7 +19,12 @@ class ChatAppBar extends StatelessWidget {
     this.onCall,
     this.driver,
     this.showCall = true,
+    this.rideId,
   });
+
+  /// The trip whose callsOn the bar follows (L-CALLS-ON-REDRAW): a change
+  /// draws the call button again at once. Null: [showCall] alone.
+  final String? rideId;
 
   /// false: calls are off in the trip's zone (0.18.252 callsOn): no call
   /// button at the top of the chat.
@@ -39,6 +45,15 @@ class ChatAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (rideId == null) return _bar(context, showCall);
+    return ValueListenableBuilder<int>(
+      valueListenable: TripCallsOn.changes,
+      builder: (context, _, _) =>
+          _bar(context, showCall && TripCallsOn.isOn(rideId)),
+    );
+  }
+
+  Widget _bar(BuildContext context, bool showCall) {
     return AppBar(
       actionsPadding: EdgeInsets.all(0),
       automaticallyImplyLeading: false,
