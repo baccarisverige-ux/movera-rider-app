@@ -756,7 +756,12 @@ extension _SelectRideTiles on _SelectRideState {
                       )
                     : _v38RowPadding,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  // Only the framed card is white of its own; the others let
+                  // the white sheet through, so a row pushed against another
+                  // never covers its words.
+                  color: selected
+                      ? Colors.white
+                      : Colors.white.withValues(alpha: 0),
                   borderRadius: BorderRadius.circular(_v38Radius),
                   border: Border.all(
                     color: selected ? _v38Frame : Colors.transparent,

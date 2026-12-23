@@ -99,9 +99,11 @@ extension _SelectRidePush on _SelectRideState {
       // One light tap a touch; the web has none.
       if (!kIsWeb) HapticFeedback.selectionClick();
     }
-    if (!again) {
-      // Rows that change their height in this frame (the description, the
-      // badge) are read again once they are laid out.
+    // Rows that change their height (the description, the badge; another
+    // choice takes its frame a while) are read again once they are laid out.
+    if (other) push.looks = 40;
+    if (!again || push.looks > 0) {
+      if (push.looks > 0) push.looks--;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _pushSelected(again: true);
       });
@@ -257,6 +259,9 @@ class _PushState {
 
   /// One more for every other choice below full: those glide.
   int turn = 0;
+
+  /// How many more frames the rows are read again after another choice.
+  int looks = 0;
 
   /// The touches the finger has felt.
   int felt = 0;

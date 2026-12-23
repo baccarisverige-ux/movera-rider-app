@@ -5,6 +5,7 @@
 // other way round. Every number is read from what is drawn.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -81,7 +82,7 @@ Future<void> _open(
   String choose = 'd',
   bool reduceMotion = false,
   double textScale = 1,
-  List<String> ids = _ids,
+  List<String>? ids = _ids,
 }) async {
   await pumpV38(
     t,
@@ -339,6 +340,60 @@ void main() {
     await v38Frames(t, 20);
     expect(v38ChosenId(t), 'd');
     expect(_top(t, 'd', 'd') - _listTop(t), closeTo(10, 1));
+    await v38Close(t);
+  });
+
+  testWidgets('the words of a pushed car are drawn whole, no row covers them', (
+    t,
+  ) async {
+    // The app's own cars: these have descriptions.
+    await _open(t, choose: 'xl', ids: null);
+    final list = find.byKey(const ValueKey('select-ride-list'));
+    t.widget<ListView>(list).controller!.jumpTo(0);
+    await v38Frames(t, 2);
+    Future<int> ink(String id) async {
+      // How many dark pixels the description has on the drawn screen.
+      final r = _rect(t, 'select-ride-note-$id');
+      return (await t.runAsync(() async {
+        final image =
+            await (v38Shot.currentContext!.findRenderObject()!
+                    as RenderRepaintBoundary)
+                .toImage();
+        final bytes = (await image.toByteData())!.buffer.asUint8List();
+        var dark = 0;
+        for (var y = r.top.round(); y < r.bottom.round(); y++) {
+          for (var x = r.left.round(); x < r.right.round(); x++) {
+            if (bytes[(y * image.width + x) * 4] < 200) dark++;
+          }
+        }
+        return dark;
+      }))!;
+    }
+
+    // At the list's top both cars are all in view.
+    final whole = {
+      for (final id in ['economy', 'comfort']) id: await ink(id),
+    };
+    expect(whole.values, everyElement(greaterThan(20)));
+    final g = await t.startGesture(t.getCenter(find.byKey(_handle)));
+    await g.moveBy(const Offset(0, 20));
+    var checked = 0;
+    for (var i = 0; i < 60; i++) {
+      await g.moveBy(const Offset(0, 4));
+      await t.pump(_step);
+      if (v38SheetPixels(t) <= v38MiddlePixels(t) + 20) break;
+      for (final id in ['economy', 'comfort']) {
+        if (_rect(t, 'select-ride-note-$id').top < _listTop(t) + 16) continue;
+        checked++;
+        expect(
+          await ink(id),
+          greaterThan(whole[id]! * 0.75),
+          reason: '$id, step $i',
+        );
+      }
+    }
+    expect(checked, greaterThan(12));
+    await g.up();
     await v38Close(t);
   });
 
