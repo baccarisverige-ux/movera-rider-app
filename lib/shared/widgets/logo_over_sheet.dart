@@ -64,12 +64,28 @@ class LogoOverSheet extends StatefulWidget {
     defaultValue: true,
   );
 
-  /// Google's free space around its logo: under it, and over and beside it.
-  static const double under = 5;
+  /// Google's free space around its logo: 5 under it, 10 over and beside it.
   static const double around = 10;
 
-  /// The most height Google's logo is counted with.
-  static const double logoHeight = 26;
+  static bool get _iPhone =>
+      !web && defaultTargetPlatform == TargetPlatform.iOS;
+
+  // The logo as the map itself draws it. iPhone: measured on the owner's
+  // phone (build 158). Web: measured in the page. Android: not measured, it
+  // is counted with the larger of the two.
+
+  /// What this part adds under the logo; the iPhone's map keeps [ownUnder].
+  static double get under => _iPhone ? 0 : 5;
+  static double get ownUnder => _iPhone ? 6 : 0;
+
+  /// Where the logo starts at [beside] 0. The web page counts from the map's
+  /// edge (never less than [around]).
+  static double get ownLeft => web ? 0 : 5;
+  static double get logoWidth => _iPhone ? 58.3 : 66;
+  static double get logoHeight => _iPhone ? 21.3 : 26;
+
+  /// The logo's middle over the sheet's top edge.
+  static double get logoMiddle => under + ownUnder + logoHeight / 2;
 
   /// More room under a round button on the right that stands on the sheet:
   /// in the browser Google's legal text is there.

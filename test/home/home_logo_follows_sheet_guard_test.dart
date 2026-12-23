@@ -20,6 +20,7 @@ import 'package:movera_rider/core/maps/sheet_map_rule.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_map_layer.dart';
+import 'package:movera_rider/features/promotions/presentation/promo_tab.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -243,6 +244,13 @@ void main() {
 
       // Home's own first lookup (where the rider is) is over before.
       await answers();
+      // A promotion's card shows itself once, and the logo makes room for it
+      // (its own test): it is tucked again before the sheet is measured.
+      final card = t.state<PromoTabState>(find.byType(PromoTab));
+      for (var i = 0; i < 50; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(card.openness, 0);
       // Home measures its stops again in its first slide: from here on.
       size = mapViewOf(map!).size;
       expect(size, isNotNull);
