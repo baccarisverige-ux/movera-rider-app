@@ -142,8 +142,20 @@ class RidePaymentMethod extends ValueNotifier<String> {
         payment['paymentMethod'] == PaymentDefault.fromBrand(value).method) {
       return;
     }
+    // L-METHOD-NEWS-CASH: a ride paid by card, Apple Pay or Google Pay never
+    // goes back to Pay in the car on news (news without a version passes
+    // the order check); the read of the ride ([reread]) stays the truth.
+    if (isCardRide(value) && brandOf(payment) == 'cash') return;
     observeProjection(payment);
   }
+
+  /// A ride whose card is held: Pay in the car is locked for it (the same
+  /// methods as the payment switch's lock).
+  static bool isCardRide(String brand) =>
+      brand == 'apple' ||
+      brand == 'apple_pay' ||
+      brand == 'google_pay' ||
+      brand.startsWith('card:');
 
   /// After a stale or network answer: reads the ride again
   /// (`GET /trips/{id}`) and takes its method and version. A failed read

@@ -31,4 +31,34 @@ void main() {
       expect(method.value, 'card:pm_1');
     });
   });
+
+  group('L-METHOD-NEWS-CASH', () {
+    for (final (label, id) in const [
+      ('Visa', 'card:pm_visa'),
+      ('Apple Pay', 'apple'),
+      ('Google Pay', 'google_pay'),
+    ]) {
+      test('a $label ride + news "cash" (no version): stays $id, never '
+          'Pay in the car again', () {
+        final method = RidePaymentMethod(label: label, id: id);
+        method.observeLive({'paymentMethod': 'cash'});
+        expect(method.value, id);
+        expect(method.paidInCar, isFalse);
+      });
+    }
+
+    test('a cash ride still takes the news "card" with its id', () {
+      final method = RidePaymentMethod(label: 'Cash');
+      method.observeLive({'paymentMethod': 'card', 'paymentMethodId': 'pm_1'});
+      expect(method.value, 'card:pm_1');
+    });
+
+    test('a card ride still takes another card or Apple Pay', () {
+      final method = RidePaymentMethod(label: 'Visa', id: 'card:pm_visa');
+      method.observeLive({'paymentMethod': 'apple_pay'});
+      expect(method.value, 'apple');
+      method.observeLive({'paymentMethod': 'card', 'paymentMethodId': 'pm_2'});
+      expect(method.value, 'card:pm_2');
+    });
+  });
 }
