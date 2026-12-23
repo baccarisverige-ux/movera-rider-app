@@ -19,6 +19,12 @@ class SmallGlobe extends StatefulWidget {
   /// The picture's width and height (its shadow included).
   static const double pictureSize = 25.65;
 
+  /// The Earth itself in that picture: its width, its left edge, and its
+  /// middle over the picture's lower edge.
+  static const double earthDiameter = pictureSize * 92 / 116;
+  static const double earthLeft = pictureSize * 12 / 116;
+  static const double middleUp = pictureSize * 62 / 116;
+
   /// Slow enough that a step is less than half a screen pixel.
   static const int framesPerSecond = 20;
   static const double degreesPerSecond = 14;

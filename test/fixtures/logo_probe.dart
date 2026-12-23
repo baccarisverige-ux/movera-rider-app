@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 
 import 'fake_maps_platform.dart';
 
@@ -23,7 +24,8 @@ class LogoProbe {
   /// The middle of the padded map: the camera's own place on the screen.
   double get centre => (box.top + padding.top + logo) / 2;
 
-  /// Above 0: the logo floats over [cover]; below 0: it is covered.
+  /// 0: the logo stands on [cover] with Google's free space under it; above
+  /// 0: it floats higher; below 0: too low or covered.
   /// Of more covers the highest counts.
   /// One below the screen covers nothing.
   double gapTo(Finder cover) {
@@ -31,7 +33,7 @@ class LogoProbe {
     for (var i = 0; i < cover.evaluate().length; i++) {
       top = math.min(top, t.getRect(cover.at(i)).top);
     }
-    return top - logo;
+    return top - LogoOverSheet.under - logo;
   }
 
   /// Reads [gapTo] in each of [frames] frames (60 a second); the worst one.

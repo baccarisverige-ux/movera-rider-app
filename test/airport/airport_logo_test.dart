@@ -14,6 +14,7 @@ import 'package:movera_rider/features/airport/presentation/airport_terminal_page
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart'
     show pickupPinTipOffset;
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 
 import '../fixtures/fake_maps_platform.dart';
 import '../fixtures/logo_probe.dart';
@@ -65,7 +66,7 @@ void main() {
         final box = t.getRect(map);
         expect(
           box.bottom - pad.bottom,
-          closeTo(t.getRect(sheet).top, 1),
+          closeTo(t.getRect(sheet).top - LogoOverSheet.under, 1),
           reason: 'logo, $at',
         );
         // The ground under the drawn tip, from the box as it stands.

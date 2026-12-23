@@ -70,6 +70,10 @@ class PromoTab extends StatefulWidget {
   static const double tabHeight = 110;
   static const double peekOut = 32;
   static const double stripeWidth = 23;
+
+  /// How far the tucked tab reaches into the screen at most: 32 out, 6.4 for
+  /// its tilt, 14 while it peeks.
+  static const double reach = peekOut + 6.4 + 14;
   static const double tiltDegrees = 7;
   static const double radius = 26;
   static const double cardWidth = 156;

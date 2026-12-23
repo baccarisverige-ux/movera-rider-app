@@ -3,6 +3,7 @@
 // pickup for every place that is not an airport.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
@@ -14,6 +15,7 @@ import 'package:movera_rider/features/pickup/domain/pickup_walk.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:movera_rider/shared/widgets/small_globe.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -64,7 +66,6 @@ void main() {
       expect(_key('ride-picture'), findsNothing);
       expect(find.byIcon(Icons.layers_outlined), findsNothing);
       expect(find.byTooltip('Back'), findsNothing, reason: 'the old bar');
-      expect(_key('my-location'), findsNothing);
       expect(tester.getRect(_key('back')), const Rect.fromLTWH(16, 62, 48, 48));
       await stand.close();
     });
@@ -114,11 +115,6 @@ void main() {
       expect(
         tester.getRect(_key('confirm')),
         const Rect.fromLTRB(24, 783, 378, 839),
-      );
-      // The 40 point circle inside its 44 point touch area.
-      expect(
-        tester.getRect(_key('my-location')).deflate(2),
-        const Rect.fromLTWH(346, 561, 40, 40),
       );
       expect(_key('moving-line'), findsNothing);
       await stand.close();
@@ -314,6 +310,7 @@ void main() {
                   settings: const PickupWalkSettings(on: true, maxMeters: 2000),
                 ),
         );
+        await stand.settle(12);
         final zoom = maps.camera!.zoom;
         if (zoomed != null) {
           expect(zoom, closeTo(zoomed, .001), reason: '$metres');
@@ -434,37 +431,89 @@ void main() {
   });
 
   group('the globe', () {
-    testWidgets('beside the logo, 44 to touch, does what the button did', (
-      tester,
-    ) async {
+    for (final phone in [TargetPlatform.iOS, TargetPlatform.android]) {
+      testWidgets('$phone: logo, globe and location button where the picture '
+          'has them, on one line, in every state', (tester) async {
+        debugDefaultTargetPlatformOverride = phone;
+        for (final (used, size) in [
+          (true, const Size(402, 874)),
+          (false, const Size(402, 874)),
+          (false, const Size(360, 740)),
+        ]) {
+          final stand = SpotStand(tester);
+          await stand.open(
+            size: size,
+            used: used ? [usedAt(pickupHome)] : const [],
+          );
+          void check(String when) {
+            final sheet = tester.getRect(_key('sheet'));
+            final padding = stand.map.livePadding!.value;
+            final logo = padding.left + LogoOverSheet.ownLeft;
+            expect(logo, 21, reason: when);
+            expect(padding.right, padding.left, reason: 'the middle stays');
+            final picture = tester.getRect(find.byType(SmallGlobe));
+            final globe = Rect.fromLTWH(
+              picture.left + SmallGlobe.earthLeft,
+              picture.bottom -
+                  SmallGlobe.middleUp -
+                  SmallGlobe.earthDiameter / 2,
+              SmallGlobe.earthDiameter,
+              SmallGlobe.earthDiameter,
+            );
+            expect(globe.left, closeTo(92.6, .01));
+            expect(globe.width, closeTo(20.3, .1));
+            // Google's free space beside its logo is 10 points.
+            if (phone == TargetPlatform.iOS) {
+              expect(
+                globe.left - logo - LogoOverSheet.logoWidth,
+                greaterThanOrEqualTo(10),
+              );
+              expect(
+                padding.bottom,
+                closeTo(size.height - sheet.top, 1),
+                reason: 'the iPhone leaves 6 under the logo itself',
+              );
+              expect(sheet.top - globe.center.dy, closeTo(16.65, .01));
+            }
+            expect(
+              sheet.top - globe.center.dy,
+              closeTo(LogoOverSheet.logoMiddle, .01),
+            );
+            final here = tester.getRect(_key('my-location-circle'));
+            expect(here.size.height, closeTo(globe.height, .01));
+            expect(here.size.width, closeTo(globe.width, .01));
+            expect(here.center.dy, closeTo(globe.center.dy, .01));
+            expect(size.width - here.right, closeTo(16, .01));
+            for (final (name, drawn) in [
+              ('layers', globe),
+              ('my-location', here),
+            ]) {
+              final touch = tester.getRect(_key(name));
+              expect(touch.size, const Size(44, 44));
+              expect(touch.expandToInclude(drawn), touch);
+              expect(touch.bottom, lessThanOrEqualTo(sheet.top + .01));
+              expect(
+                touch.left,
+                greaterThan(logo + (phone == TargetPlatform.iOS ? 58.3 : 60)),
+              );
+            }
+          }
+
+          check('at rest');
+          await stand.startDrag(north: 40);
+          check('the map moves');
+          await stand.endDrag();
+          check('dropped');
+          await stand.close();
+        }
+        debugDefaultTargetPlatformOverride = null;
+      });
+    }
+
+    testWidgets('does what the button did', (tester) async {
       final handle = tester.ensureSemantics();
       final stand = SpotStand(tester);
       await stand.open();
-      final button = tester.getRect(_key('layers'));
-      final globe = tester.getRect(find.byType(SmallGlobe));
-      final sheet = tester.getRect(_key('sheet'));
-      expect(button.size, const Size(44, 44));
-      expect(button.bottom, sheet.top);
-      expect(globe.left, 90);
-      // Google's logo keeps its free space (their rule: 10 points at the
-      // left, the right and the top, 5 below). On the owner's iPhone it goes
-      // from 5.2 to 63.2 right of the padding (his picture plan/
-      // screens-2026-12-04-home-sheet-gap-reference.png), on the web to 71
-      // (Chromium, point 18). Android is not measured.
-      // Owner 2026-12-23: both stand as in his picture: the logo from 21,
-      // the globe's drawn edge at about 92.
-      await stand.settle(12);
-      final padding = stand.map.livePadding!.value;
-      expect(padding.left + 5.2, closeTo(21, 1), reason: 'logo, iPhone');
-      expect(padding.right, padding.left, reason: "the map's middle stays");
-      final drawn = globe.left + 2.65;
-      expect(drawn, closeTo(92.6, .1));
-      for (final logoEnd in [padding.left + 63.2, 71.0]) {
-        expect(drawn - logoEnd, greaterThanOrEqualTo(10));
-        expect(button.left, greaterThan(logoEnd));
-      }
-      expect(globe.width, closeTo(25.65, .01));
-      expect(sheet.top - globe.bottom, closeTo(2.7, .01));
       expect(stand.map.mapType, MapType.normal);
       await tester.tap(_key('layers'));
       await tester.pump();
@@ -486,6 +535,10 @@ void main() {
         expect(
           tester.getRect(_key('sheet')).top,
           closeTo(tester.getRect(_key('layers')).bottom, .01),
+        );
+        expect(
+          tester.getRect(_key('my-location')).bottom,
+          tester.getRect(_key('layers')).bottom,
         );
       }
       await stand.close();

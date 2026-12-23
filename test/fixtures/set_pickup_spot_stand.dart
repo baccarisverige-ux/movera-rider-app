@@ -372,8 +372,8 @@ class _MapPainter extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    // On the owner's iPhone: 5.2 from the padding, 6 over it.
-    logo.paint(canvas, Offset(pad.left + 5.2, size.height - pad.bottom - 27));
+    // On the owner's iPhone: 5 from the padding, 6 over it.
+    logo.paint(canvas, Offset(pad.left + 5, size.height - pad.bottom - 27));
     logo.dispose();
   }
 

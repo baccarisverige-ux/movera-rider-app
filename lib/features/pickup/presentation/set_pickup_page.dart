@@ -1279,7 +1279,7 @@ class _SetPickupPageState extends State<SetPickupPage>
       covers: _covers,
       // The logo's place in the owner's picture; the same on the right, so
       // the map's middle stays.
-      side: _spotLook ? _logoSide : 0,
+      beside: _spotLook ? _logoLeft - LogoOverSheet.ownLeft : 0,
       // The still pin reads the ground under it.
       fixedLift: 0,
       builder: (context, padding) => CustomGoogleMap(
@@ -1333,7 +1333,12 @@ class _SetPickupPageState extends State<SetPickupPage>
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(0, 0, 16, 12),
+            padding: EdgeInsets.fromLTRB(
+              0,
+              0,
+              16,
+              12 + LogoOverSheet.legalRoom,
+            ),
             child: MoveraIconButton.round(
               icon: Icons.my_location_rounded,
               onPressed: _useCurrentLocation,

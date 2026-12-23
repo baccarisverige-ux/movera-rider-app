@@ -75,6 +75,8 @@ void main() {
       hold: true,
     );
     expect(_key('used-card'), used ? findsOneWidget : findsNothing);
+    await stand.settle(12);
+    expect(maps.camera!.zoom, greaterThan(16.3), reason: 'closer by then');
     expect(_key('label'), findsOneWidget);
     await tester.tap(_key('confirm'));
     await stand.settle(2);
@@ -202,6 +204,7 @@ void main() {
         },
       ),
     );
+    await stand.settle(12);
     expect(maps.camera!.zoom, closeTo(17.7, .001));
     answer.complete();
     await stand.settle();

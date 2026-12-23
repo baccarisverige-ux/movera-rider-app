@@ -1149,11 +1149,7 @@ class _FindingDriversState extends State<FindingDrivers>
                 !_editingPickup &&
                 _roadRoutePoints != null &&
                 _roadApproximate)
-              Positioned(
-                left: 12,
-                bottom: mapReserve + 24,
-                child: const ApproximateRouteBadge(),
-              ),
+              _approximateBadge(media, mapReserve + 24),
             if (_editingPickup) ..._editLayers(media),
             // M18: the banner stands 8 under the top row (the Safety Kit
             // button grows with the text), never over the button.

@@ -23,9 +23,15 @@ final RegExp _spotHouseNumber = RegExp(
   r'\s+\d+\s*[A-Za-z]?$|^\d+(\s?(bis|ter))?,?\s+',
 );
 
-/// Google's logo starts at 21 points in the owner's picture. On his iPhone
-/// it starts 5.2 points right of the map's padding.
-const double _logoSide = 15.8;
+/// Where Google's logo starts in the owner's picture, and the globe's drawn
+/// left edge. In a browser the logo is wider: it starts where Google's free
+/// space of 10 points before the globe stays.
+double get _logoLeft => LogoOverSheet.web ? 16 : 21;
+const double _globeLeft = 92.6;
+
+/// The line of the logo's, the globe's and the location button's middle over
+/// the sheet. In a browser Google's legal text runs under the last two.
+double get _logoLine => LogoOverSheet.web ? 29 : LogoOverSheet.logoMiddle;
 
 const BoxShadow _spotRound = BoxShadow(
   color: Color(0x1A000000),
@@ -268,8 +274,10 @@ extension _SetPickupSpotLook on _SetPickupPageState {
     ),
   );
 
-  /// The satellite button: the globe to the right of the Google logo. On
-  /// the web Google's legal text runs under it, so there it stands higher.
+  /// Where the globe's area one can touch begins: right of the logo.
+  static const double _globeTouch = 86;
+
+  /// The satellite button: the globe to the right of the Google logo.
   Widget _globeButton() => Semantics(
     button: true,
     toggled: _satellite,
@@ -284,8 +292,8 @@ extension _SetPickupSpotLook on _SetPickupPageState {
         child: Stack(
           children: [
             Positioned(
-              left: 4,
-              bottom: kIsWeb ? 16 : 2.7,
+              left: _globeLeft - SmallGlobe.earthLeft - _globeTouch,
+              bottom: _logoLine - SmallGlobe.middleUp,
               child: SmallGlobe(still: _globeStill),
             ),
           ],
@@ -294,7 +302,11 @@ extension _SetPickupSpotLook on _SetPickupPageState {
     ),
   );
 
-  /// 40 points to see, 44 to touch.
+  /// Where the location button's area one can touch ends.
+  static const double _hereRight = 4;
+
+  /// My location (owner 2026-12-23, decision 216): as big as the globe and
+  /// on its line, 16 points from the edge like the cards; 44 to touch.
   Widget _hereButton() => Semantics(
     button: true,
     label: context.l10n.myLocation,
@@ -302,17 +314,31 @@ extension _SetPickupSpotLook on _SetPickupPageState {
       key: const ValueKey('set-pickup-my-location'),
       behavior: HitTestBehavior.opaque,
       onTap: () => unawaited(_useCurrentLocation()),
-      child: Container(
-        width: 40,
-        height: 40,
-        margin: const EdgeInsets.all(2),
-        alignment: Alignment.center,
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          boxShadow: [_spotRound],
+      child: SizedBox.square(
+        dimension: 44,
+        child: Stack(
+          children: [
+            Positioned(
+              right: 16 - _hereRight,
+              bottom: _logoLine - SmallGlobe.earthDiameter / 2,
+              child: Container(
+                key: const ValueKey('set-pickup-my-location-circle'),
+                width: SmallGlobe.earthDiameter,
+                height: SmallGlobe.earthDiameter,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: [_spotRound],
+                ),
+                child: const SetPickupIcon(
+                  SetPickupIconKind.here,
+                  size: SmallGlobe.earthDiameter * .56,
+                ),
+              ),
+            ),
+          ],
         ),
-        child: const SetPickupIcon(SetPickupIconKind.here, size: 22),
       ),
     ),
   );
@@ -320,14 +346,13 @@ extension _SetPickupSpotLook on _SetPickupPageState {
   Widget _overSheetRow() => Row(
     crossAxisAlignment: CrossAxisAlignment.end,
     children: [
-      const SizedBox(width: 86),
+      const SizedBox(width: _globeTouch),
       PointerInterceptor(child: _globeButton()),
       const Spacer(),
-      if (!_showsPlaceUsedBefore)
-        Padding(
-          padding: const EdgeInsets.only(right: 14, bottom: 14),
-          child: PointerInterceptor(child: _hereButton()),
-        ),
+      Padding(
+        padding: const EdgeInsets.only(right: _hereRight),
+        child: PointerInterceptor(child: _hereButton()),
+      ),
     ],
   );
 

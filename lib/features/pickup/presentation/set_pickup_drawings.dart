@@ -32,7 +32,12 @@ class _SetPickupIconPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / (kind == SetPickupIconKind.pin ? 32 : 24));
+    final square = switch (kind) {
+      SetPickupIconKind.pin => 32,
+      SetPickupIconKind.here => 20,
+      _ => 24,
+    };
+    canvas.scale(size.width / square);
     Paint line([double width = 2, Color color = _ink]) => Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
@@ -64,17 +69,18 @@ class _SetPickupIconPainter extends CustomPainter {
           line(3.4, const Color(0xFF555555)),
         );
       case SetPickupIconKind.here:
+        // The owner's own picture (decision 216), on a square of 20.
+        const middle = Offset(10, 10);
+        final black = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6
+          ..color = Colors.black;
         canvas
-          ..drawCircle(const Offset(12, 12), 7, line())
-          ..drawCircle(const Offset(12, 12), 2.6, fill(_ink))
-          ..drawCircle(const Offset(12, 12), 2.6, line());
+          ..drawCircle(middle, 6.65, black)
+          ..drawCircle(middle, 1.67, fill(Colors.black));
         for (var i = 0; i < 4; i++) {
           final way = Offset.fromDirection(i * math.pi / 2);
-          canvas.drawLine(
-            const Offset(12, 12) + way * 7,
-            const Offset(12, 12) + way * 10,
-            line(),
-          );
+          canvas.drawLine(middle + way * 10, middle + way * 6.6, black);
         }
       case SetPickupIconKind.walk:
         canvas.drawPath(_walkPath(), fill(_walkBlue));

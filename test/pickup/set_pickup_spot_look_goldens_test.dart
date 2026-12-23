@@ -3,6 +3,7 @@
 // set-pickup-approved-3-2026-12-23.png and set-pickup-same-shape-4).
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
@@ -48,28 +49,32 @@ void main() {
   testWidgets('1 used before, with the way to walk', (tester) async {
     final stand = SpotStand(tester)..maps = drawn();
     await stand.open(used: [usedAt(pickupHome)], walk: FakeWalk(), still: true);
+    await stand.settle(12);
     await picture(tester, 'used_walk');
     await stand.close();
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('1 used before, without an answer', (tester) async {
     final stand = SpotStand(tester)..maps = drawn();
     await stand.open(used: [usedAt(pickupHome)], still: true);
+    await stand.settle(12);
     await picture(tester, 'used');
     await tester.tap(find.byKey(const ValueKey('set-pickup-handle')));
     await stand.settle(6);
     await picture(tester, 'used_open');
     await stand.close();
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('2 new place, 3 the map moves', (tester) async {
     final stand = SpotStand(tester)..maps = (drawn()..dot = pickupHome);
     await stand.open(still: true);
+    await stand.settle(12);
+    stand.camera = stand.maps!.camera;
     await picture(tester, 'new');
     await stand.startDrag(north: 25, east: -20);
     await picture(tester, 'moving');
     await stand.close();
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('small phone, large text', (tester) async {
     final stand = SpotStand(tester)..maps = drawn();
@@ -83,7 +88,7 @@ void main() {
     );
     await picture(tester, 'small_large_text');
     await stand.close();
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('the moment before a payment screen: the map has zoomed out', (
     tester,
@@ -103,5 +108,5 @@ void main() {
     expect(sheet, isTrue);
     await picture(tester, 'before_payment_screen');
     await stand.close();
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 }

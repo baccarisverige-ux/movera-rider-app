@@ -39,8 +39,10 @@ abstract final class RiderMapBridge {
   static void redraw(int mapId) => impl.redraw(mapId);
 
   /// Point 18: Google's own logo and legal text stand [pixels] above the
-  /// map's lower edge, on the sheet over it. A no-op off the web.
-  static void legalUp(int mapId, double pixels) => impl.legalUp(mapId, pixels);
+  /// map's lower edge, on the sheet over it, and the logo at least [left]
+  /// from its left edge. A no-op off the web.
+  static void legalUp(int mapId, double pixels, double left) =>
+      impl.legalUp(mapId, pixels, left);
 
   /// The widget of this map is gone. google.maps.Map has no destroy(): the
   /// Maps script and google_maps_flutter_web both keep every map for the
