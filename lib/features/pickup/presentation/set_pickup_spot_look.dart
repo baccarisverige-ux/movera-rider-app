@@ -64,7 +64,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
   /// The camera moved. The first reports of a phone's map (a hair, nobody
   /// touched it) are not a move.
   void _spotMapMoves() {
-    if (_mapMoving || _staged || !_spotLook) return;
+    if (_mapMoving || _ownMove || _staged || !_spotLook) return;
     if (setPickupCircleMeters(_center, _routeStart) < 3) return;
     // ignore: invalid_use_of_protected_member
     setState(() {
@@ -100,6 +100,26 @@ extension _SetPickupSpotLook on _SetPickupPageState {
       _forgetWalk();
     });
   }
+
+  /// The app moves the camera so that the pin keeps its ground.
+  void _zoomTo(double zoom) {
+    final map = _map;
+    if (map == null || (zoom - _zoom).abs() < .05) return;
+    _ownMove = true;
+    unawaited(
+      map
+          .animateCamera(
+            CameraUpdate.newLatLngZoom(
+              setPickupCameraFor(_center, zoom, _pinAboveCentrePx),
+              zoom,
+            ),
+          )
+          .catchError((Object _) {}),
+    );
+  }
+
+  /// The rider has not zoomed himself yet.
+  bool get _zoomAsOpened => (_zoom - SetPickupZoom.near).abs() < .05;
 
   /// The camera of the zoom-out before a payment screen: around the pickup,
   /// which stays where it stands on the screen.

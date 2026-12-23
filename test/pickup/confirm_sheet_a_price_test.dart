@@ -480,6 +480,10 @@ void main() {
 
   testWidgets('Confirm tapped while the pin still moves waits for the pin '
       'and its price, then continues (owner 2026-12-14)', (tester) async {
+    // Owner 2026-12-23: an airport keeps this look; elsewhere the button is
+    // grey while the map moves (set_pickup_spot_look_test.dart).
+    SetPickupPage.spotLook = false;
+    addTearDown(() => SetPickupPage.spotLook = true);
     SetPickupResult? result;
     var returned = false;
     await _open(

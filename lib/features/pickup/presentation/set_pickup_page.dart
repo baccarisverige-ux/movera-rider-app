@@ -423,7 +423,13 @@ class _SetPickupPageState extends State<SetPickupPage>
 
   /// Point 18: what stands over the map: the sheet, the booking's panels.
   final MapCovers _covers = MapCovers();
-  double _zoom = SetPickupZoom.opened;
+  late double _zoom = widget.initialAirport == null && _spotLook
+      ? SetPickupZoom.near
+      : SetPickupZoom.opened;
+
+  /// The app itself moves the camera (to show the way to walk, or an
+  /// airport): not the rider's move.
+  bool _ownMove = false;
   bool _resolving = false;
   bool _confirming = false;
 
@@ -593,7 +599,7 @@ class _SetPickupPageState extends State<SetPickupPage>
   void _onMoveStarted() {
     _moving = true;
     _globeStill.value = kIsWeb;
-    if (!kIsWeb) _lift.forward();
+    if (!kIsWeb && !_ownMove) _lift.forward();
   }
 
   void _onMapFingerDown() {
@@ -626,6 +632,7 @@ class _SetPickupPageState extends State<SetPickupPage>
   void _settleIdle() {
     if (!_moving) return;
     _moving = false;
+    _ownMove = false;
     if (!_fingerDown) {
       _globeStill.value = false;
       _lift.reverse();
@@ -1237,7 +1244,7 @@ class _SetPickupPageState extends State<SetPickupPage>
     final map = _map;
     if (map == null) return;
     await Future.wait<void>([
-      map.animateCamera(_bookingCamera(by)),
+      map.animateCamera(_bookingCamera(by), duration: D15Timing.searchZoom),
       Future<void>.delayed(D15Timing.searchZoom),
     ]);
   }
@@ -1269,6 +1276,7 @@ class _SetPickupPageState extends State<SetPickupPage>
         onMapCreated: (controller) {
           _map = controller;
           AppScope.instance.maps.attach(controller, owner: MapOwners.pickup);
+          _showWholeWalkSoon();
         },
         onCameraMoveStarted: _onMoveStarted,
         onCameraMove: (position) {
@@ -1419,11 +1427,7 @@ class _SetPickupPageState extends State<SetPickupPage>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _priceNoticeA(),
-                            ..._cardHoldLine(),
-                            _confirmButtonA(),
-                          ],
+                          children: [_priceNoticeA(), _confirmButtonA()],
                         ),
                       )
                     else ...[

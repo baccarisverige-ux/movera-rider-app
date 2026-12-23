@@ -63,6 +63,10 @@ class HeldDeclined extends HeldBookingStage {
 /// The zoom Set pickup opens with.
 abstract final class SetPickupZoom {
   static const opened = 16.2;
+
+  /// The new look (owner's picture 2026-12-23): close enough to see the
+  /// streets and the houses. An airport keeps [opened].
+  static const near = 17.7;
 }
 
 /// The timing of the approved video (D15 v2): the veil and spinner at

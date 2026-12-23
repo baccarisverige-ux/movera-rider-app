@@ -5,14 +5,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 import 'package:movera_rider/core/location/geocoding_repository.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/pickup/application/pickup_spots_controller.dart';
 import 'package:movera_rider/features/pickup/domain/pickup_walk.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/shared/widgets/small_globe.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -201,6 +202,26 @@ void main() {
       await stand.close();
     });
 
+    testWidgets('at rest one tap is enough, also while the new price is on '
+        'its way: booked at that price', (tester) async {
+      final stand = SpotStand(tester);
+      await stand.open();
+      stand.geocoder.wait = Completer<void>();
+      stand.newPrice = (_) =>
+          const SetPickupFare(totalKr: 245, quoteId: 'q2', lockMeters: 300);
+      await stand.startDrag(north: 400);
+      stand.map.onCameraIdle!();
+      await tester.pump();
+      await tester.tap(_key('confirm'));
+      await stand.settle(2);
+      expect(stand.closed, isFalse);
+      stand.geocoder.wait!.complete();
+      await stand.settle();
+      expect(stand.result!.fareQuoteId, 'q2');
+      expect(stand.result!.address, contains('Klockarvägen 47'));
+      await stand.close();
+    });
+
     testWidgets('inside the circle: no new price, no address call', (
       tester,
     ) async {
@@ -261,6 +282,55 @@ void main() {
         expect(dash.color, const Color(0xFF28704A));
       }
       await stand.close();
+    });
+
+    testWidgets('opens close; with a way to walk as close as all of it fits '
+        'above the sheet, never wider than before', (tester) async {
+      CustomGoogleMap.debugWaitForMaps = false;
+      final old = GoogleMapsFlutterPlatform.instance;
+      addTearDown(() {
+        CustomGoogleMap.debugWaitForMaps = null;
+        GoogleMapsFlutterPlatform.instance = old;
+      });
+      for (final (metres, zoomed) in [
+        (null, 17.7),
+        (60.0, 17.7),
+        (190.0, null),
+        (900.0, 16.2),
+      ]) {
+        final maps = DrawingMaps();
+        GoogleMapsFlutterPlatform.instance = maps;
+        phone.at = metresFrom(
+          pickupHome,
+          north: -(metres ?? 0),
+          east: (metres ?? 0) * .7,
+        );
+        final stand = SpotStand(tester)..maps = maps;
+        await stand.open(
+          used: [usedAt(pickupHome)],
+          walk: metres == null
+              ? null
+              : FakeWalk(
+                  settings: const PickupWalkSettings(on: true, maxMeters: 2000),
+                ),
+        );
+        final zoom = maps.camera!.zoom;
+        if (zoomed != null) {
+          expect(zoom, closeTo(zoomed, .001), reason: '$metres');
+        } else {
+          expect(zoom, inExclusiveRange(16.2, 17.7));
+          final dot = maps.placeOf(phone.at, const Size(402, 874));
+          expect(dot.dx, inInclusiveRange(30, 372));
+          expect(dot.dy, inInclusiveRange(150, 534 - 30));
+        }
+        // The pin still stands on its ground, and state 1 stays.
+        final pin = maps.placeOf(pickupHome, const Size(402, 874));
+        expect(pin.dx, closeTo(201, .5));
+        expect(pin.dy, closeTo(874 * .34, .5));
+        expect(_key('used-card'), findsOneWidget);
+        expect(stand.repriced, isEmpty);
+        await stand.close();
+      }
     });
 
     testWidgets('setting off, or farther than the zone allows: not asked', (
@@ -444,7 +514,16 @@ void main() {
       results.add(stand.result!);
       await stand.close();
     }
-    expect(results[1].position, results[0].position);
+    // Below a decimetre: the two looks open at another zoom, so the drag of
+    // the test ends some millimetres apart.
+    expect(
+      results[1].position.latitude,
+      closeTo(results[0].position.latitude, 1e-6),
+    );
+    expect(
+      results[1].position.longitude,
+      closeTo(results[0].position.longitude, 1e-6),
+    );
     expect(results[1].address, results[0].address);
     expect(results[1].address, 'Klockarvägen 47, 151 38 Södertälje, Sweden');
     expect(results[1].fareQuoteId, results[0].fareQuoteId);

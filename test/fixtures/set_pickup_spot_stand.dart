@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show PlatformViewCreatedCallback;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/location/app_geocoding.dart';
@@ -18,6 +18,7 @@ import 'package:movera_rider/features/pickup/domain/pickup_walk.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 
 import 'fake_maps_platform.dart';
 
@@ -240,6 +241,25 @@ class DrawingMaps extends FakeMapsPlatform {
 
   @override
   Future<double> getZoomLevel({required int mapId}) async => camera!.zoom;
+
+  /// Where [p] stands on a screen of [screen]; the map's lower edge is the
+  /// screen's, its box may begin above it.
+  Offset placeOf(LatLng p, Size screen) {
+    final box = LogoOverSheet.roomAbove(screen.height, screen.height * .72);
+    final perPoint =
+        156543.03392 *
+        math.cos(camera!.target.latitude * math.pi / 180) /
+        math.pow(2, camera!.zoom);
+    final north = (p.latitude - camera!.target.latitude) * 111320;
+    final east =
+        (p.longitude - camera!.target.longitude) *
+        111320 *
+        math.cos(camera!.target.latitude * math.pi / 180);
+    return Offset(
+      screen.width / 2 + east / perPoint,
+      (screen.height + box) / 2 - box - north / perPoint,
+    );
+  }
 }
 
 class _MapPainter extends CustomPainter {

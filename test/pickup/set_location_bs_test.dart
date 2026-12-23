@@ -200,6 +200,10 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
     await loadRealFonts();
   });
+  // The sheet an airport pickup keeps (owner 2026-12-23): other places have
+  // the new look, test/pickup/set_pickup_spot_look_test.dart.
+  setUp(() => SetPickupPage.spotLook = false);
+  tearDown(() => SetPickupPage.spotLook = true);
   setUp(() {
     L10n.use('en');
     _business = false;
