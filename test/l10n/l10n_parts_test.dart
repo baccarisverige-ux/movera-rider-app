@@ -321,7 +321,7 @@ void main() {
     // paymentNotForBusiness, paymentMethodRequiredFirst; + cardPaymentsDown
     // (503 payments_unavailable on a raise or a route change, contract
     // cardPayments.errorTexts): en 3221 -> 3227, fr and sv 2272 -> 2275;
-    // joined with rider main 637af8361, hashes recomputed on the merged files.
+    // joined with rider main 6d73aec95, hashes recomputed on the merged files.
     const before = {
       'en': (
         'ffb73d55da4d2a52c9a744ffd2d0e92e7b29b7f01c88b34553e8f38460fc4ec4',
