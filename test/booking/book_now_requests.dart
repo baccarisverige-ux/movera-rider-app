@@ -71,6 +71,8 @@ const bookNowRequests = <String, List<String>>{
     r'sheet 25900 SEK Movera ride (estimate)',
     r'POST key 1 {"quoteId":"quote-economy","categoryId":"economy","pickup":{"address":"Klockarvägen 37","lat":59.3293,"lng":18.0686},"dropoff":{"address":"Arlanda Airport","lat":59.6519,"lng":17.9186},"stops":[],"kind":"live","paymentMethod":"apple_pay","paymentMethodId":"pm_sheet","cardHoldShown":{"amountMinor":31080,"currency":"SEK"},"walletFirst":true,"agreedQuoteId":"quote-economy"}',
     r'price question',
+    // As Search again: a higher price asks the phone again.
+    r'sheet 26900 SEK Movera ride (estimate)',
     r'POST key 2 {"quoteId":"quote-economy","categoryId":"economy","pickup":{"address":"Klockarvägen 37","lat":59.3293,"lng":18.0686},"dropoff":{"address":"Arlanda Airport","lat":59.6519,"lng":17.9186},"stops":[],"kind":"live","paymentMethod":"apple_pay","paymentMethodId":"pm_sheet","cardHoldShown":{"amountMinor":31080,"currency":"SEK"},"walletFirst":true,"agreedQuoteId":"quote-economy","priceAccepted":true}',
     r'says We could not book this ride. Check the fare and try again.',
   ],
