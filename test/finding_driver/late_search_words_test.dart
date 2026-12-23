@@ -44,6 +44,7 @@ import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../fixtures/fake_maps_platform.dart';
+import '../fixtures/open_cancel_via_menu.dart';
 import '../ride_selection/real_fonts.dart';
 
 class _Realtime extends RideRealtime {
@@ -426,15 +427,17 @@ void main() {
   // cancel must be white and the text red"; "Yes, approve it. Do it now."):
   // Cancel of a long search asks in its own small question; only its yes
   // cancels. Before, one tap answered the step with "stop" and the ride was
-  // gone. The X at the top keeps the sheet with the reasons.
-  final x = find.byIcon(Icons.close_rounded);
+  // gone. The three points keep the sheet with the reasons.
+  // Decision 293: no X at the top any more; the sheet with the reasons opens
+  // from the three points.
+  final x = find.byIcon(Icons.more_horiz_rounded);
   final question = find.byType(LateCancelQuestion);
   final yes = find.byKey(const ValueKey('late-cancel-yes'));
   final no = find.byKey(const ValueKey('late-cancel-keep'));
   final ways = <(String, Finder, Finder, Finder, Finder)>[
     ('Cancel', _cancel, question, yes, no),
     (
-      'the X',
+      'the three points',
       x,
       find.byType(CancelRideSheet),
       find.byKey(const ValueKey('cancel-ride-confirm')),
@@ -466,9 +469,13 @@ void main() {
       searchTimeout: const Duration(minutes: 10),
     );
     await _step(t, 'Drivers are busy near you. Keep waiting?', payload);
-    await t.ensureVisible(by.first);
-    await t.pump();
-    await t.tap(by.first);
+    if (by == x) {
+      await openCancelViaMenu(t);
+    } else {
+      await t.ensureVisible(by.first);
+      await t.pump();
+      await t.tap(by.first);
+    }
     await wait(t);
   }
 
@@ -646,30 +653,33 @@ void main() {
     await t.pump(const Duration(seconds: 10));
   });
 
-  testWidgets('the X, a reason, then yes: cancelled once, the reason is '
-      'sent, the good end', (t) async {
-    await asked(t, x);
-    final confirm = find.byKey(const ValueKey('cancel-ride-confirm'));
-    final reason = find.byWidgetPredicate(
-      (w) => '${w.key}'.contains('cancel-reason-'),
-    );
-    if (reason.evaluate().isEmpty) {
+  testWidgets(
+    'the three points, a reason, then yes: cancelled once, the reason is '
+    'sent, the good end',
+    (t) async {
+      await asked(t, x);
+      final confirm = find.byKey(const ValueKey('cancel-ride-confirm'));
+      final reason = find.byWidgetPredicate(
+        (w) => '${w.key}'.contains('cancel-reason-'),
+      );
+      if (reason.evaluate().isEmpty) {
+        await t.tap(confirm);
+        await wait(t);
+        nothingSent();
+      }
+      await t.tap(reason.first);
+      await wait(t, 2);
+      await t.ensureVisible(confirm);
       await t.tap(confirm);
+      for (var i = 0; i < 60 && _server.cancels.length < 2; i++) {
+        await wait(t, 1);
+      }
       await wait(t);
-      nothingSent();
-    }
-    await t.tap(reason.first);
-    await wait(t, 2);
-    await t.ensureVisible(confirm);
-    await t.tap(confirm);
-    for (var i = 0; i < 60 && _server.cancels.length < 2; i++) {
-      await wait(t, 1);
-    }
-    await wait(t);
-    expect(_server.cancels, ['cancel', 'cancel-reason']);
-    expect(_server.answers, isEmpty);
-    goodEnd();
-  });
+      expect(_server.cancels, ['cancel', 'cancel-reason']);
+      expect(_server.answers, isEmpty);
+      goodEnd();
+    },
+  );
 
   for (final (name, by, sheet, confirm, back) in ways) {
     // Decision 245 (owner 2026-12-23: "And the other pop-up, remove it.
