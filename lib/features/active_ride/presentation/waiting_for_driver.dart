@@ -323,6 +323,21 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     });
   }
 
+  /// The pickup zone's pay in the car, read once (null = not known).
+  bool? _zoneCash;
+
+  Future<void> _readZoneCash() async {
+    final read = widget.payInCarOffered;
+    if (read == null) return;
+    bool? cash;
+    try {
+      cash = await read();
+    } catch (_) {
+      cash = null;
+    }
+    if (mounted && cash != null) setState(() => _zoneCash = cash);
+  }
+
   void _onRenewalChanged() {
     if (!mounted) return;
     setState(() {
@@ -400,6 +415,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _tracking.driver = widget.driver;
     _tracking.onPayment = _observePayment;
     widget.cardRenewalChanges?.addListener(_onRenewalChanged);
+    _readZoneCash();
     SafetyController.shared.load();
     final realtime = _realtime;
     if (realtime is MockRideRealtime) {

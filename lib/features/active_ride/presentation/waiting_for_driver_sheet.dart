@@ -222,9 +222,8 @@ extension _WaitingSheet on _WaitingForDriverState {
             CardRenewalNote(
               renewal: renewal,
               timeZone: widget.timeZone,
-              // The zone is not read here: not known = the whole body
-              // (L 09:12), so a rider in a pay-in-car zone is warned.
-              payInCarOffered: null,
+              // The pickup zone, read once; not known = the whole body.
+              payInCarOffered: _zoneCash,
               onChange: () => _changeRenewalCard(context),
               onConfirm: _confirmRenewalCard,
             ),

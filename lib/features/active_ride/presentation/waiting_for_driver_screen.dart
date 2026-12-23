@@ -40,6 +40,7 @@ class WaitingForDriver extends StatefulWidget {
     this.cardRenewalNow,
     this.paymentBrand,
     this.cardRenewalChanges,
+    this.payInCarOffered,
     this.timeZone,
     this.currency = Money.defaultCurrency,
     required this.paymentMethod,
@@ -110,6 +111,10 @@ class WaitingForDriver extends StatefulWidget {
 
   /// Tells when [cardRenewalNow] may have changed (the reservations).
   final Listenable? cardRenewalChanges;
+
+  /// Does the ride's zone offer pay in the car? (read once; null = not
+  /// known, the whole note).
+  final Future<bool?> Function()? payInCarOffered;
   final String? timeZone;
 
   /// Q7: the trip's currency (its pickup's zone).

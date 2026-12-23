@@ -42,6 +42,7 @@ Future<ReservationController> _live(
   WidgetTester t,
   CardRenewal? renewal, {
   CardRenewalConfirm? confirm,
+  bool? zoneCash,
 }) async {
   final now = DateTime.now();
   final storage = MemoryReservationStorage();
@@ -106,6 +107,7 @@ Future<ReservationController> _live(
         live,
         controller: controller,
         cardConfirm: confirm,
+        payInCarOffered: () async => zoneCash,
       ),
     ),
   );
@@ -278,5 +280,22 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 50));
     expect(find.byKey(const ValueKey('card-renewal-note')), findsNothing);
+  });
+
+  testWidgets('no pay in the car in the zone: the live note keeps the time', (
+    t,
+  ) async {
+    await _live(
+      t,
+      CardRenewal(
+        state: CardRenewal.refused,
+        payInCarAt: DateTime.now().toUtc().add(const Duration(minutes: 10)),
+      ),
+      zoneCash: false,
+    );
+    await t.runAsync(() => Future<void>.delayed(Duration.zero));
+    await t.pump();
+    expect(find.textContaining('Choose another card by'), findsOneWidget);
+    expect(find.textContaining('Otherwise you pay in the car'), findsNothing);
   });
 }
