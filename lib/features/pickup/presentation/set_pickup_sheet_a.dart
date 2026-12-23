@@ -349,11 +349,10 @@ extension _SetPickupSheetA on _SetPickupPageState {
                   key: ValueKey('set-pickup-spot-${spot.id}'),
                 ),
               ),
-            chip(
-              context.l10n.onMap,
-              () => _settleSheet(false),
-              icon: Icons.add_rounded,
-            ),
+            chip(context.l10n.onMap, () {
+              _settleSheet(false);
+              if (_spotLook) _chooseOnMap();
+            }, icon: Icons.add_rounded),
           ],
         ),
       ),
@@ -754,23 +753,38 @@ extension _SetPickupSheetA on _SetPickupPageState {
   static const _confirmMaxTextScaleA = 2.0;
 
   Widget _confirmFilledA(String label, bool large) {
+    // The new look's button (owner 2026-12-23); grey while the map moves.
+    final spot = _spotLook;
+    final style = spot
+        ? moveraFont(
+            fontSize: 17.5,
+            fontWeight: FontWeight.w500,
+            letterSpacing: 0,
+            color: Colors.white,
+            height: 1.25,
+          )
+        : _a(16.5, strong: true, color: Colors.white);
     return FilledButton(
       key: const ValueKey('set-pickup-confirm'),
       // Review 2026-12-12: not while the price is being updated or could
       // not be updated (the rider would book a price not shown).
       // Owner 2026-12-14: a tap continues while calculating and while the
       // price shows; only a failed update waits (Try again).
-      onPressed: _usable && !_requoteFailed
+      onPressed: _usable && !_requoteFailed && !(spot && _mapMoving)
           ? () => unawaited(_confirm())
           : null,
       style: FilledButton.styleFrom(
-        backgroundColor: _aInk,
+        backgroundColor: spot ? Colors.black : _aInk,
         // Review 2026-12-13: a readable disabled state (updating, failed).
-        disabledBackgroundColor: _aDisabled,
+        disabledBackgroundColor: spot && !_requoteFailed
+            ? _spotGrey
+            : _aDisabled,
         padding: large
             ? const EdgeInsets.symmetric(horizontal: 20, vertical: 10)
             : const EdgeInsets.symmetric(horizontal: 20),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(spot ? 8 : 16),
+        ),
       ),
       child: _confirmWaiting
           ? const SizedBox(
@@ -786,20 +800,22 @@ extension _SetPickupSheetA on _SetPickupPageState {
           ? SetPickupCalculating(
               key: const ValueKey('set-pickup-confirm-calculating'),
               label: context.l10n.confirmSheetCalculating,
-              style: _a(16.5, strong: true, color: Colors.white),
+              style: style,
             )
           : _flashPrice && !_requoteFailed
-          ? _labelWithPriceA(label, large)
+          ? _labelWithPriceA(label, large, style)
           : Text(
               label,
               key: const ValueKey('set-pickup-confirm-label'),
               maxLines: large ? 2 : 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: _a(
-                16.5,
-                strong: true,
-                color: _requoteFailed ? _aDisabledInk : Colors.white,
+              style: style.copyWith(
+                color: _requoteFailed
+                    ? _aDisabledInk
+                    : spot && (_mapMoving || !_usable)
+                    ? _spotGreyInk
+                    : null,
               ),
             ),
     );
@@ -810,8 +826,7 @@ extension _SetPickupSheetA on _SetPickupPageState {
   /// long price, large text, a narrow phone), the shorter word is used,
   /// "Confirm · 1 234,50 kr"; if even that does not fit, the line is
   /// scaled down to the button, never ellipsized.
-  Widget _labelWithPriceA(String label, bool large) {
-    final style = _a(16.5, strong: true, color: Colors.white);
+  Widget _labelWithPriceA(String label, bool large, TextStyle style) {
     final price = ' · ${_buttonPriceA(_fare)}';
     return LayoutBuilder(
       builder: (context, constraints) {

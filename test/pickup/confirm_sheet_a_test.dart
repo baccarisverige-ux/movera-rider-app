@@ -199,6 +199,9 @@ void main() {
   testWidgets('sheet down: the chosen car, name and grey seats only (no '
       'times, no price), the pickup row, and "Confirm and pay" centred with '
       'no price (owner 2026-12-12)', (tester) async {
+    // Owner 2026-12-23: the car row is only left at an airport.
+    SetPickupPage.spotLook = false;
+    addTearDown(() => SetPickupPage.spotLook = true);
     await _pumpSheet(tester, id: 'xl', name: 'XL', seats: 6, total: 312);
     final picture = tester.widget<RidePicture>(
       find.byKey(const ValueKey('set-pickup-ride-picture')),

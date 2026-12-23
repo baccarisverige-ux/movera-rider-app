@@ -60,6 +60,15 @@ class HeldDeclined extends HeldBookingStage {
   final Completer<DeclinedChoice> choice;
 }
 
+/// The zoom Set pickup opens with.
+abstract final class SetPickupZoom {
+  static const opened = 16.2;
+
+  /// The new look (owner's picture 2026-12-23): close enough to see the
+  /// streets and the houses. An airport keeps [opened].
+  static const near = 17.7;
+}
+
 /// The timing of the approved video (D15 v2): the veil and spinner at
 /// once, the zoom-out and loading line after [toLine], the Confirming
 /// sheet after [toSheet].
@@ -70,9 +79,14 @@ abstract final class D15Timing {
   /// D15-b: the zoom-out while "Confirming your ride".
   static const confirmZoomBy = -1.5;
 
-  /// Owner 2026-12-21: the Searching zoom-out (about two levels wider,
-  /// still on the pickup) before any payment sheet.
-  static const searchZoomBy = -2.0;
+  /// Owner 2026-12-21: the Searching zoom-out (still on the pickup) before
+  /// any payment sheet. Owner 2026-12-23 ("Zoom out more before showing the
+  /// Apple Pay"): three levels, it was two.
+  static const searchZoomBy = -3.0;
+
+  /// Where it ends at the latest, also when the rider had come closer: one
+  /// level wider than it ended before from the zoom Set pickup opens with.
+  static const searchZoomEnd = SetPickupZoom.opened + searchZoomBy;
 
   /// The camera move's length; the sheet waits for it.
   static const searchZoom = Duration(milliseconds: 650);

@@ -1,0 +1,46 @@
+{
+  "pickupLabelAt": "Pickup at {place}",
+  "@pickupLabelAt": {
+    "description": "Set pickup: the black label over the pin once it has dropped (owner 2026-12-23).",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "pickupChooseOnTheMap": "Choose on the map",
+  "@pickupChooseOnTheMap": {
+    "description": "Set pickup, a place used before: the row that lets the rider move the pin (owner 2026-12-23)."
+  },
+  "pickupDragMapToMovePin": "Drag map to move pin",
+  "@pickupDragMapToMovePin": {
+    "description": "Set pickup, a new place: the line under 'Confirm pickup spot'."
+  },
+  "pickupNearPlace": "Near {place}",
+  "@pickupNearPlace": {
+    "description": "Set pickup, a new place: the card with the address by the pin.",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "pickupWalkMinutes": "{minutes} min",
+  "@pickupWalkMinutes": {
+    "description": "Set pickup: how long the walk to the pickup takes, beside a walking figure.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "pickupWalkSpoken": "{minutes} min walk to the pickup",
+  "@pickupWalkSpoken": {
+    "description": "Spoken by a screen reader for pickupWalkMinutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  }
+}
