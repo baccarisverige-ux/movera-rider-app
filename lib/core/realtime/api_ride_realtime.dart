@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:movera_rider/core/realtime/leg_route_hub.dart';
 import 'package:movera_rider/core/realtime/live_location_frames.dart';
+import 'package:movera_rider/core/realtime/quiet_cancel.dart';
 import 'package:movera_rider/core/maps/quoted_route.dart';
 import 'package:movera_rider/core/realtime/call_events.dart';
 import 'package:movera_rider/core/realtime/sos_availability.dart';
@@ -258,7 +259,7 @@ class ApiRideRealtime implements RideRealtime {
     final stream = poll.stream;
     poll.stream = null;
     poll.streamUp = false;
-    if (stream != null) unawaited(stream.cancel());
+    if (stream != null) unawaited(stream.cancelQuietly());
   }
 
   /// Opens `GET /trips/{tripId}/events` after the last sequence this
@@ -287,7 +288,7 @@ class ApiRideRealtime implements RideRealtime {
           !identical(_rides[poll.id], poll) ||
           !(poll.controller?.hasListener ?? false)) {
         // Disposed or unsubscribed while the stream was opening: close it.
-        unawaited(lines.listen((_) {}).cancel());
+        unawaited(lines.listen((_) {}).cancelQuietly());
         return;
       }
       poll.streamUp = true;
@@ -344,7 +345,7 @@ class ApiRideRealtime implements RideRealtime {
       if (!poll.streamUp) return;
       final stream = poll.stream;
       poll.stream = null;
-      if (stream != null) unawaited(stream.cancel());
+      if (stream != null) unawaited(stream.cancelQuietly());
       _streamDown(poll, const _StreamSilent());
     });
   }
