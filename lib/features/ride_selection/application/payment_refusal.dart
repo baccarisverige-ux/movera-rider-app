@@ -41,6 +41,9 @@ abstract final class PaymentRefusal {
           ? l10n.paymentMethodComingSoon
           : l10n.paymentMethodComingSoonOther,
     cardRemoved => l10n.paymentCardRemoved,
+    // The contract's own words (appPaymentMethods / cardPayments.errorTexts).
+    'payment_method_not_for_business' => l10n.paymentNotForBusiness,
+    'payment_method_required' => l10n.paymentMethodRequiredFirst,
     _ => l10n.paymentMethodNotAvailable,
   };
 }

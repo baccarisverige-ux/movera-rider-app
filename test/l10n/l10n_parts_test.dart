@@ -316,18 +316,24 @@ void main() {
     // L-SWITCH-COUNT-FIRST: paymentSwitchLimit takes the contract's words
     // without a number (cardPayments.errorTexts.payment_switch_limit);
     // counts unchanged, hashes recomputed.
+    // Two booking refusals get the contract's own words
+    // (payment_method_not_for_business, payment_method_required): +
+    // paymentNotForBusiness, paymentMethodRequiredFirst; + cardPaymentsDown
+    // (503 payments_unavailable on a raise or a route change, contract
+    // cardPayments.errorTexts): en 3221 -> 3227, fr and sv 2272 -> 2275;
+    // joined with rider main 6d73aec95, hashes recomputed on the merged files.
     const before = {
       'en': (
-        '825fb2e7bcd930cd94993345e897d80cc29d30015974bf832ff4131c025448c1',
-        3221,
+        'ffb73d55da4d2a52c9a744ffd2d0e92e7b29b7f01c88b34553e8f38460fc4ec4',
+        3227,
       ),
       'fr': (
-        '4b8301ec87a9f98bce8af1118fb77e61f45be8510f96117ef571b2e74b8de524',
-        2272,
+        '63bb74e6e457b9c431331f5a3198cfb230334e9f7002b12e82a1c58c963896c7',
+        2275,
       ),
       'sv': (
-        '710f83e5f9bfd82f8681cd075e23ccb6309afc3aea17a507359846bd5a812401',
-        2272,
+        'cde2cec66ae9286c08abf70a7d7a8fc446ad19aa0a402a2d7855fee1c90af22e',
+        2275,
       ),
     };
     for (final lang in _langs) {

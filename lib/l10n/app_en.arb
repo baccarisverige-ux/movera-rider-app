@@ -3330,59 +3330,138 @@
     "description": "Fix job 5 (contract v0.18.33, owner Q6): Select ride, above the wallet split of the chosen ride while Use wallet first is on for this ride."
   },
   "refundWaitingTitle": "Refund waiting",
-  "@refundWaitingTitle": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Wallet screen card: a refund waits for the rider's choice of where it goes."},
+  "@refundWaitingTitle": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Wallet screen card: a refund waits for the rider's choice of where it goes."
+  },
   "refundWaitingBody": "{amount} is yours. Choose where it goes.",
-  "@refundWaitingBody": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Wallet screen card under refundWaitingTitle; {amount} is the server's refund amount.", "placeholders": {"amount": {"type": "String"}}},
+  "@refundWaitingBody": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Wallet screen card under refundWaitingTitle; {amount} is the server's refund amount.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "refundToCard": "A card refund goes back to the card; nothing to choose.",
-  "@refundToCard": {"description": "Fable security C1 (contract.json#cardPayments.refundDestinationCardTexts, exact contract text): Wallet screen row of a refund with destination card, under its amount; it goes back to the card and the rider chooses nothing."},
+  "@refundToCard": {
+    "description": "Fable security C1 (contract.json#cardPayments.refundDestinationCardTexts, exact contract text): Wallet screen row of a refund with destination card, under its amount; it goes back to the card and the rider chooses nothing."
+  },
   "cardRefundRowTitle": "{amount} refunded to your card.",
-  "@cardRefundRowTitle": {"description": "Job 13 (owner 2026-12-22): Wallet & Payments, the row under Movera credit after a card refund; {amount} is the server's refund amount.", "placeholders": {"amount": {"type": "String"}}},
+  "@cardRefundRowTitle": {
+    "description": "Job 13 (owner 2026-12-22): Wallet & Payments, the row under Movera credit after a card refund; {amount} is the server's refund amount.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "cardRefundRowDays": "It can take 5–10 days.",
-  "@cardRefundRowDays": {"description": "Job 13 (owner 2026-12-22): the grey line under cardRefundRowTitle."},
+  "@cardRefundRowDays": {
+    "description": "Job 13 (owner 2026-12-22): the grey line under cardRefundRowTitle."
+  },
   "cardRefundRowRest": "The rest lowered what you owed for this ride.",
-  "@cardRefundRowRest": {"description": "Job 13 (contract v0.18.245 cardRefund.amount): second grey line of the card refund row, only when less than the whole refund went back to the card."},
+  "@cardRefundRowRest": {
+    "description": "Job 13 (contract v0.18.245 cardRefund.amount): second grey line of the card refund row, only when less than the whole refund went back to the card."
+  },
   "cardHoldShown": "We reserve {amount} on your card. You pay only the final price.",
-  "@cardHoldShown": {"description": "Fable research M1 (contract.json#cardPayments.holdShownTexts, exact contract text, PSD2 art. 75): the line directly above the confirm button (Set pickup, a route change, a pickup move while searching) when the rider pays by card, Apple Pay or Google Pay and the server sent a cardHold; {amount} is the server's hold amount.", "placeholders": {"amount": {"type": "String"}}},
+  "@cardHoldShown": {
+    "description": "Fable research M1 (contract.json#cardPayments.holdShownTexts, exact contract text, PSD2 art. 75): the line directly above the confirm button (Set pickup, a route change, a pickup move while searching) when the rider pays by card, Apple Pay or Google Pay and the server sent a cardHold; {amount} is the server's hold amount.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "cardHoldChanged": "The amount reserved on your card has changed. Check it and confirm again.",
-  "@cardHoldChanged": {"description": "Fable research M1 (contract.json#cardPayments.errorTexts.card_hold_changed, exact contract text): POST /trips answered 409 card_hold_changed (the real hold is higher than the one shown; nothing booked, nothing held); Choose your ride is priced again."},
+  "@cardHoldChanged": {
+    "description": "Fable research M1 (contract.json#cardPayments.errorTexts.card_hold_changed, exact contract text): POST /trips answered 409 card_hold_changed (the real hold is higher than the one shown; nothing booked, nothing held); Choose your ride is priced again."
+  },
   "refundChoiceTitle": "Where should your refund go?",
-  "@refundChoiceTitle": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice screen title."},
+  "@refundChoiceTitle": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice screen title."
+  },
   "refundChoiceSwishDetail": "Movera sends it to your Swish number.",
-  "@refundChoiceSwishDetail": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: the Swish option's line (Sweden only)."},
+  "@refundChoiceSwishDetail": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: the Swish option's line (Sweden only)."
+  },
   "refundChoiceBank": "Bank account",
-  "@refundChoiceBank": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: the bank option."},
+  "@refundChoiceBank": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: the bank option."
+  },
   "refundChoiceBankDetail": "Movera sends it to your account.",
-  "@refundChoiceBankDetail": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: the bank option's line."},
+  "@refundChoiceBankDetail": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: the bank option's line."
+  },
   "refundSwishPhone": "Swish number (+46…)",
-  "@refundSwishPhone": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: Swish phone field."},
+  "@refundSwishPhone": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: Swish phone field."
+  },
   "refundClearingNumber": "Clearing number",
-  "@refundClearingNumber": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: Swedish bank clearing number field."},
+  "@refundClearingNumber": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: Swedish bank clearing number field."
+  },
   "refundAccountNumber": "Account number",
-  "@refundAccountNumber": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: Swedish bank account number field."},
+  "@refundAccountNumber": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: Swedish bank account number field."
+  },
   "refundIban": "IBAN",
-  "@refundIban": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: IBAN field (outside Sweden)."},
+  "@refundIban": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: IBAN field (outside Sweden)."
+  },
   "refundBic": "BIC (optional)",
-  "@refundBic": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: optional BIC field."},
+  "@refundBic": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: optional BIC field."
+  },
   "refundHolderName": "Account holder’s name",
-  "@refundHolderName": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: bank account holder field."},
+  "@refundHolderName": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: bank account holder field."
+  },
   "refundChoiceSend": "Send my refund",
-  "@refundChoiceSend": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: confirm button."},
+  "@refundChoiceSend": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: confirm button."
+  },
   "refundFieldInvalid": "Check this field",
-  "@refundFieldInvalid": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: a field that does not match the contract's format."},
+  "@refundFieldInvalid": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice: a field that does not match the contract's format."
+  },
   "refundSentToWallet": "{amount} is in your wallet.",
-  "@refundSentToWallet": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Toast after the rider chose the wallet; {amount} from the server.", "placeholders": {"amount": {"type": "String"}}},
+  "@refundSentToWallet": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Toast after the rider chose the wallet; {amount} from the server.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "refundPayoutPending": "Movera will send you {amount}.",
-  "@refundPayoutPending": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Toast after the rider chose Swish or bank (an admin pays it by hand).", "placeholders": {"amount": {"type": "String"}}},
+  "@refundPayoutPending": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Toast after the rider chose Swish or bank (an admin pays it by hand).",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "refundAlreadyChosen": "You already chose where this refund goes.",
-  "@refundAlreadyChosen": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): 409 destination_chosen."},
+  "@refundAlreadyChosen": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): 409 destination_chosen."
+  },
   "refundNotWaiting": "This refund is no longer waiting.",
-  "@refundNotWaiting": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): 404 refund_not_found."},
+  "@refundNotWaiting": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): 404 refund_not_found."
+  },
   "refundChoiceUnavailable": "That choice isn’t available for this refund. Pick another.",
-  "@refundChoiceUnavailable": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): 400 method_not_available."},
+  "@refundChoiceUnavailable": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): 400 method_not_available."
+  },
   "refundDetailsInvalid": "Check your account details and try again.",
-  "@refundDetailsInvalid": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): 400 bank_details_invalid or invalid_request."},
+  "@refundDetailsInvalid": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): 400 bank_details_invalid or invalid_request."
+  },
   "refundSendFailed": "Couldn’t send your choice. Try again.",
-  "@refundSendFailed": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Network, time-out, 429 or 5xx: nothing changed, the same request can be sent again."},
+  "@refundSendFailed": {
+    "description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Network, time-out, 429 or 5xx: nothing changed, the same request can be sent again."
+  },
   "quoteDebtLine": "+ {amount} unpaid from an earlier trip, added when you pay",
   "@quoteDebtLine": {
     "description": "J10 (contract v0.18.84 debtModel.texts.quoteDebtLine, owner Q-S5-5): Choose ride, under the price: the rider's debt from Quote.walletDebt, information only (not in the price, paid once at payment).",
@@ -3419,31 +3498,95 @@
     }
   },
   "priceRecalculatedTitle": "Price recalculated",
-  "@priceRecalculatedTitle": {"description": "v0.18.174 (owner v8 2026-11-28): title of the shared price popup, shown only when the price at booking is higher than the one seen."},
+  "@priceRecalculatedTitle": {
+    "description": "v0.18.174 (owner v8 2026-11-28): title of the shared price popup, shown only when the price at booking is higher than the one seen."
+  },
   "priceUpdatedRecalculated": "Updated for your pickup point and current traffic.",
-  "@priceUpdatedRecalculated": {"description": "v0.18.174 (owner v8): the one grey line of the price popup."},
+  "@priceUpdatedRecalculated": {
+    "description": "v0.18.174 (owner v8): the one grey line of the price popup."
+  },
   "bookCategoryForPrice": "Book {category} · {price}",
-  "@bookCategoryForPrice": {"description": "v0.18.174 (owner v8): the black button of the price popup; {category} is the ride name, {price} the new price with its exact cents or öre.", "placeholders": {"category": {"type": "String"}, "price": {"type": "String"}}},
+  "@bookCategoryForPrice": {
+    "description": "v0.18.174 (owner v8): the black button of the price popup; {category} is the ride name, {price} the new price with its exact cents or öre.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "priceUpdatedClose": "Close",
-  "@priceUpdatedClose": {"description": "v0.18.174 (owner v8): screen-reader label of the ✕ that closes the price popup (does what Not now did)."},
+  "@priceUpdatedClose": {
+    "description": "v0.18.174 (owner v8): screen-reader label of the ✕ that closes the price popup (does what Not now did)."
+  },
   "payInCarCashOrCard": "Cash or card to the driver",
-  "@payInCarCashOrCard": {"description": "Payment screens D-6 / D-2 (owner pictures Bs, 1a, 3a, 2026-12-15): the line under \"Pay in car\" on the Set location pay row, the Payment sheet and the Payments tab."},
+  "@payInCarCashOrCard": {
+    "description": "Payment screens D-6 / D-2 (owner pictures Bs, 1a, 3a, 2026-12-15): the line under \"Pay in car\" on the Set location pay row, the Payment sheet and the Payments tab."
+  },
   "cardHoldCredit": "If the price rises above your credit during the ride, the rest is reserved on your card.",
-  "@cardHoldCredit": {"description": "Contract 0.18.245 contract.json#cardPayments.holdShownCredit: in place of the reserve line when Movera credit covers the whole price"},
+  "@cardHoldCredit": {
+    "description": "Contract 0.18.245 contract.json#cardPayments.holdShownCredit: in place of the reserve line when Movera credit covers the whole price"
+  },
   "cardRenewalRefusedTitle": "Your card was refused",
-  "@cardRenewalRefusedTitle": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the ride screen title of a booked card ride whose new hold the bank refused (cardRenewal.state refused); also the push title"},
+  "@cardRenewalRefusedTitle": {
+    "description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the ride screen title of a booked card ride whose new hold the bank refused (cardRenewal.state refused); also the push title"
+  },
   "cardRenewalRefusedBody": "Choose another card by {time}. Otherwise you pay in the car.",
-  "@cardRenewalRefusedBody": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: under cardRenewalRefusedTitle; {time} = payInCarAt in the ride zone time, with the day when not today", "placeholders": {"time": {"type": "String"}}},
+  "@cardRenewalRefusedBody": {
+    "description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: under cardRenewalRefusedTitle; {time} = payInCarAt in the ride zone time, with the day when not today",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "cardRenewalPayInCarTitle": "You pay in the car",
-  "@cardRenewalPayInCarTitle": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the ride screen title after the server changed the booked card ride to pay in the car (moved_to_pay_in_car)"},
+  "@cardRenewalPayInCarTitle": {
+    "description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the ride screen title after the server changed the booked card ride to pay in the car (moved_to_pay_in_car)"
+  },
   "cardRenewalPayInCarBody": "Your card was refused. Your ride stays booked, at the same price.",
-  "@cardRenewalPayInCarBody": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: under cardRenewalPayInCarTitle"},
+  "@cardRenewalPayInCarBody": {
+    "description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: under cardRenewalPayInCarTitle"
+  },
   "cardRenewalConfirmLine": "Your bank wants to confirm your card. Confirm it by {time}.",
-  "@cardRenewalConfirmLine": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the ride screen line when the bank wants the rider to confirm the card (confirm_needed); {time} as in cardRenewalRefusedBody", "placeholders": {"time": {"type": "String"}}},
+  "@cardRenewalConfirmLine": {
+    "description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the ride screen line when the bank wants the rider to confirm the card (confirm_needed); {time} as in cardRenewalRefusedBody",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "cardRenewalConfirmButton": "Confirm card",
-  "@cardRenewalConfirmButton": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the button under cardRenewalConfirmLine: the same card is confirmed again (cardPayments.holdReconfirm)"},
+  "@cardRenewalConfirmButton": {
+    "description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the button under cardRenewalConfirmLine: the same card is confirmed again (cardPayments.holdReconfirm)"
+  },
   "cardRefundRowTitleMethod": "{amount} refunded to {method}.",
-  "@cardRefundRowTitleMethod": {"description": "Contract v0.18.258 cardPayments.refundDestinationCardRow.method.title (L-REFUND-SAME-METHOD, H4): the card refund row when the ride was paid with Apple Pay or Google Pay; {method} is that name (walletNames).", "placeholders": {"amount": {"type": "String"}, "method": {"type": "String"}}},
+  "@cardRefundRowTitleMethod": {
+    "description": "Contract v0.18.258 cardPayments.refundDestinationCardRow.method.title (L-REFUND-SAME-METHOD, H4): the card refund row when the ride was paid with Apple Pay or Google Pay; {method} is that name (walletNames).",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentNotForBusiness": "Klarna cannot be used for business rides. Choose another method.",
+  "@paymentNotForBusiness": {
+    "description": "Booking refused with payment_method_not_for_business (contract appPaymentMethods.errorTexts, word for word)."
+  },
+  "paymentMethodRequiredFirst": "Choose a card first.",
+  "@paymentMethodRequiredFirst": {
+    "description": "Booking refused with payment_method_required (contract cardPayments.errorTexts, word for word)."
+  },
+  "cardPaymentsDown": "Card payment is not available now.",
+  "@cardPaymentsDown": {
+    "description": "A raise or a dearer route change refused with 503 payments_unavailable (contract cardPayments.errorTexts, word for word)."
+  },
   "walletSheetLabel": "Movera ride (estimate)",
   "@walletSheetLabel": {
     "description": "W2: the line label on the Apple Pay / Google Pay sheet (contract.json#walletSheet.label.en)."
