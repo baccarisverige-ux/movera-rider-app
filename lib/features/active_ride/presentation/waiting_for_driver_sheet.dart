@@ -218,14 +218,14 @@ extension _WaitingSheet on _WaitingForDriverState {
             const SizedBox(height: 12),
           ],
           // Row L-LIVE-CARD-RENEWAL-NOTE: the booked ride's card note.
-          if (_cardRenewal case final renewal?) ...[
+          if (_shownRenewal case final renewal?) ...[
             CardRenewalNote(
               renewal: renewal,
               timeZone: widget.timeZone,
               // The zone is not read here: not known = the whole body
               // (L 09:12), so a rider in a pay-in-car zone is warned.
               payInCarOffered: null,
-              onChange: () => _changePayment(context),
+              onChange: () => _changeRenewalCard(context),
               onConfirm: _confirmRenewalCard,
             ),
           ],

@@ -299,30 +299,73 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   /// booked ride, then from the live payment news that carries it.
   late CardRenewal? _cardRenewal = widget.cardRenewal;
 
+  /// Set after a change or confirm that worked: the note goes (L 09:17)
+  /// until news names a refusal again.
+  bool _renewalSettled = false;
+
+  /// The note shown now: the booked ride's current one when this is a
+  /// booked ride, else the live news'; none after a change that worked.
+  CardRenewal? get _shownRenewal {
+    if (_renewalSettled) return null;
+    final now = widget.cardRenewalNow;
+    return now != null ? now() : _cardRenewal;
+  }
+
   void _observePayment(Map<Object?, Object?> payment) {
     _payment.observeLive(payment);
-    if (payment.containsKey('cardRenewal')) {
-      final renewal = CardRenewal.fromWire(payment['cardRenewal']);
-      if (renewal != null && mounted) setState(() => _cardRenewal = renewal);
-    }
+    // The news carries cardRenewal while there is one; without it the
+    // ride's hold is fine again (contract 0.18.252 renewalRefused.state).
+    final renewal = CardRenewal.fromWire(payment['cardRenewal']);
+    if (!mounted) return;
+    setState(() {
+      _cardRenewal = renewal;
+      if (renewal != null) _renewalSettled = false;
+    });
+  }
+
+  void _onRenewalChanged() {
+    if (!mounted) return;
+    setState(() {
+      // A ride read that names a refusal again shows it again.
+      if (widget.cardRenewalNow?.call() == null) _renewalSettled = false;
+    });
+  }
+
+  void _settleRenewal() {
+    if (mounted) setState(() => _renewalSettled = true);
+  }
+
+  /// Change payment method from the note: a new method that took = done.
+  Future<void> _changeRenewalCard(BuildContext sheet) async {
+    final before = _payment.value;
+    await _changePayment(sheet);
+    if (_payment.value != before) _settleRenewal();
   }
 
   /// Decision 122 on the live page: the same card again (holdReconfirm),
   /// read first; a failure is told with the switch's own words.
   Future<void> _confirmRenewalCard() async {
     final id = _rideId;
-    if (id == null || !_payment.isBrand) return;
+    final brand = _payment.isBrand ? _payment.value : widget.paymentBrand;
+    if (id == null || brand == null || brand.isEmpty) return;
     final l10n = context.l10n;
     String? failure;
     try {
-      failure = await CardRenewalConfirm.app().run(
+      failure = await (widget.cardConfirm ?? CardRenewalConfirm.app()).run(
         tripId: id,
         label: _payment.label,
-        brand: _payment.value,
+        brand: brand,
         price: Money.fromLegacyMajor(_price, widget.currency),
         l10n: l10n,
+        onConfirmed: _settleRenewal,
       );
-    } catch (_) {
+    } catch (error, stack) {
+      // Recorded, as the booked ride page does (L 09:17).
+      AppScope.instance.crashes.record(
+        error,
+        stack,
+        operation: 'live_ride.card_renewal_confirm',
+      );
       failure = l10n.tryAgain;
     }
     if (failure != null && mounted) MoveraToast.show(context, failure);
@@ -356,6 +399,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     setWebOverlayOpen(false);
     _tracking.driver = widget.driver;
     _tracking.onPayment = _observePayment;
+    widget.cardRenewalChanges?.addListener(_onRenewalChanged);
     SafetyController.shared.load();
     final realtime = _realtime;
     if (realtime is MockRideRealtime) {
@@ -505,6 +549,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _sheetController.dispose();
     _tracking.dispose();
     _tracking.onPayment = null;
+    widget.cardRenewalChanges?.removeListener(_onRenewalChanged);
     _payName.dispose();
     _payment.dispose();
     final rideId = _rideId?.trim();

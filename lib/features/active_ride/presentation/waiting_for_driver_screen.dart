@@ -36,6 +36,10 @@ class WaitingForDriver extends StatefulWidget {
     this.moveraDiscountMinor = 0,
     this.cardOffMinor = 0,
     this.cardRenewal,
+    this.cardConfirm,
+    this.cardRenewalNow,
+    this.paymentBrand,
+    this.cardRenewalChanges,
     this.timeZone,
     this.currency = Money.defaultCurrency,
     required this.paymentMethod,
@@ -92,6 +96,20 @@ class WaitingForDriver extends StatefulWidget {
   /// refused new hold, as the booked ride page shows it; the live payment
   /// news replaces it. [timeZone]: the pickup zone's, for its time.
   final CardRenewal? cardRenewal;
+
+  /// The same-card confirm; null = the app's.
+  final CardRenewalConfirm? cardConfirm;
+
+  /// A booked ride: its cardRenewal as the reservations have it now (null
+  /// = none any more); the live news then does not decide.
+  final CardRenewal? Function()? cardRenewalNow;
+
+  /// A booked ride: its own method brand (`card:<pm>`, `apple`, ...), for
+  /// the same-card confirm.
+  final String? paymentBrand;
+
+  /// Tells when [cardRenewalNow] may have changed (the reservations).
+  final Listenable? cardRenewalChanges;
   final String? timeZone;
 
   /// Q7: the trip's currency (its pickup's zone).

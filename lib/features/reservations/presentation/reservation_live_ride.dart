@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/payments/application/card_renewal_confirm.dart';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
@@ -59,6 +60,7 @@ abstract final class ReservationLiveRide {
   static WaitingForDriver pageFor(
     Reservation ride, {
     ReservationController? controller,
+    CardRenewalConfirm? cardConfirm,
   }) {
     final reservations = _controller(controller);
     final realtime = ReservationRideRealtime(
@@ -93,6 +95,11 @@ abstract final class ReservationLiveRide {
       cardOffMinor: ride.cardOffMinor,
       // Row L-LIVE-CARD-RENEWAL-NOTE: the booked ride's card note goes live.
       cardRenewal: ride.cardRenewal,
+      // The booked ride as the controller has it now (its note may go).
+      cardRenewalNow: () => reservations.byId(ride.reservationId)?.cardRenewal,
+      paymentBrand: ride.paymentBrand,
+      cardRenewalChanges: reservations,
+      cardConfirm: cardConfirm,
       timeZone: ride.timeZone,
       currency: ride.currency,
       paymentMethod: ride.paymentMethod,
