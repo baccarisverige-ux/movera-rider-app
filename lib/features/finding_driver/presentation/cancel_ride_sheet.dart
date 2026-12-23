@@ -320,7 +320,7 @@ class _CancelRideSheetState extends State<CancelRideSheet> {
                 CancelPhase.searching,
                 published: widget.publishedReasons,
               ))
-                (r.id, r.label),
+                (r.id, r.tile),
           ],
           selected: _reason,
           onSelect: (code) => setState(() => _reason = code),

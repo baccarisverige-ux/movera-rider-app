@@ -786,12 +786,12 @@
     "description": "v0.18.66 §87 (owner 2026-11-11 'Add hint'): under 'Call failed' when the call could not connect within the connect time limit (inAppCalls.texts.connectFailedHint)."
   },
   "cancelRide": "Cancel ride",
-  "cancelReasonPickupIncorrect": "Wrong pickup",
-  "cancelReasonWrongRideOption": "Wrong car",
-  "cancelReasonByMistake": "By mistake",
-  "cancelReasonWaitTooLong": "Long wait",
-  "cancelReasonDestinationChange": "Wrong address",
-  "cancelReasonDriverNotSuitable": "Driver or car",
+  "cancelReasonPickupIncorrect": "Pickup point is incorrect",
+  "cancelReasonWrongRideOption": "I chose the wrong ride option",
+  "cancelReasonByMistake": "I requested the ride by mistake",
+  "cancelReasonWaitTooLong": "The wait is taking too long",
+  "cancelReasonDestinationChange": "Destination needs to be changed",
+  "cancelReasonDriverNotSuitable": "Driver/ride details are not suitable",
   "cancelReasonPlansChanged": "Plans changed",
   "cancelReasonSomethingElse": "Something else",
   "cancelOfflineQueued": "We couldn’t reach Movera. We’ll cancel your ride as soon as you’re back online.",
@@ -1032,6 +1032,38 @@
         "type": "String"
       }
     }
+  },
+  "cancelTilePickupIncorrect": "Wrong pickup",
+  "@cancelTilePickupIncorrect": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonPickupIncorrect."
+  },
+  "cancelTileWrongRideOption": "Wrong car",
+  "@cancelTileWrongRideOption": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonWrongRideOption."
+  },
+  "cancelTileByMistake": "By mistake",
+  "@cancelTileByMistake": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonByMistake."
+  },
+  "cancelTileWaitTooLong": "Long wait",
+  "@cancelTileWaitTooLong": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonWaitTooLong."
+  },
+  "cancelTileDestinationChange": "Wrong address",
+  "@cancelTileDestinationChange": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonDestinationChange."
+  },
+  "cancelTileDriverNotSuitable": "Driver or car",
+  "@cancelTileDriverNotSuitable": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonDriverNotSuitable."
+  },
+  "cancelTilePlansChanged": "Plans changed",
+  "@cancelTilePlansChanged": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonPlansChanged."
+  },
+  "cancelTileSomethingElse": "Something else",
+  "@cancelTileSomethingElse": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonSomethingElse."
   },
   "cardDebtWalletRow": "Ride on {date}",
   "@cardDebtWalletRow": {

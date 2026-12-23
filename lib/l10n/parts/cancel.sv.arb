@@ -1,11 +1,11 @@
 {
   "cancelRide": "Avbryt resan",
-  "cancelReasonPickupIncorrect": "Fel hämtplats",
-  "cancelReasonWrongRideOption": "Fel bil",
-  "cancelReasonByMistake": "Av misstag",
-  "cancelReasonWaitTooLong": "Lång väntan",
-  "cancelReasonDestinationChange": "Fel adress",
-  "cancelReasonDriverNotSuitable": "Förare eller bil",
+  "cancelReasonPickupIncorrect": "Upphämtningsplatsen är fel",
+  "cancelReasonWrongRideOption": "Jag valde fel resealternativ",
+  "cancelReasonByMistake": "Jag beställde resan av misstag",
+  "cancelReasonWaitTooLong": "Väntan tar för lång tid",
+  "cancelReasonDestinationChange": "Destinationen behöver ändras",
+  "cancelReasonDriverNotSuitable": "Föraren eller resans detaljer passar inte",
   "cancelReasonPlansChanged": "Ändrade planer",
   "cancelReasonSomethingElse": "Något annat",
   "cancelOfflineQueued": "Vi kunde inte nå Movera. Vi avbryter din resa så fort du är online igen.",
@@ -67,5 +67,13 @@
   "cancelSheetConfirm": "Avboka resan",
   "cancelBoxKeep": "Du behåller din resa",
   "cancelBoxUpgrade": "Hämtas snabbare med {category}",
-  "cancelBoxUpgradePrice": "{difference} · nytt pris {price}"
+  "cancelBoxUpgradePrice": "{difference} · nytt pris {price}",
+  "cancelTilePickupIncorrect": "Fel hämtplats",
+  "cancelTileWrongRideOption": "Fel bil",
+  "cancelTileByMistake": "Av misstag",
+  "cancelTileWaitTooLong": "Lång väntan",
+  "cancelTileDestinationChange": "Fel adress",
+  "cancelTileDriverNotSuitable": "Förare eller bil",
+  "cancelTilePlansChanged": "Ändrade planer",
+  "cancelTileSomethingElse": "Något annat"
 }

@@ -26,6 +26,19 @@ class CancellationReason {
     _ => _label,
   };
 
+  /// The short words on its tile of the cancel sheet (decision 301).
+  String get tile => switch (id) {
+    'pickup_incorrect' => L10n.current.cancelTilePickupIncorrect,
+    'wrong_ride_option' => L10n.current.cancelTileWrongRideOption,
+    'requested_by_mistake' => L10n.current.cancelTileByMistake,
+    'wait_too_long' => L10n.current.cancelTileWaitTooLong,
+    'destination_change' => L10n.current.cancelTileDestinationChange,
+    'driver_not_suitable' => L10n.current.cancelTileDriverNotSuitable,
+    'plans_changed' => L10n.current.cancelTilePlansChanged,
+    'something_else' => L10n.current.cancelTileSomethingElse,
+    _ => _label,
+  };
+
   static const pickupIncorrect = CancellationReason(
     id: 'pickup_incorrect',
     label: 'Pickup point is incorrect',

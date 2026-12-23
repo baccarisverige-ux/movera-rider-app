@@ -481,10 +481,10 @@ const UI = {
   findingFreeMap: [100, 90],
   findingMenu: [342, 705],
   findingCancelTrip: [195, 746],
-  // Cancel sheet since 0.18.186 (#722): "Keep ride" (black) above
-  // "Cancel trip" (red text); then "The ride is cancelled" with
+  // Cancel sheet (decisions 301 to 304): "Keep ride" (black) above
+  // "Cancel ride" (red text, its middle 52 over the edge); then "The ride is cancelled" with
   // "Book again" / "To the home screen".
-  findingCancelConfirm: [195, 805],
+  findingCancelConfirm: [195, 792],
   cancelledToHome: [195, 800],
   completedDone: [195, 800],
 };
@@ -598,7 +598,7 @@ async function cancelSearch(cycle) {
   await press('Cancel trip', UI.findingCancelTrip);
   await page.waitForTimeout(1200);
   if (shots) await page.screenshot({ path: path.join(shots, `c${cycle}-cancel-sheet.png`) });
-  await press('Cancel trip', UI.findingCancelConfirm);
+  await press('Cancel ride', UI.findingCancelConfirm);
   await page.waitForTimeout(1500);
   if (shots) await page.screenshot({ path: path.join(shots, `c${cycle}-after-cancel.png`) });
   // The reasons are optional and sit on the same sheet (0.18.186). The

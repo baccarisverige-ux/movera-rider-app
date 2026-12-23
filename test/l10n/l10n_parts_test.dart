@@ -323,20 +323,20 @@ void main() {
     // Decisions 301 to 303 (the cancel sheets): en 3280 -> 3290, fr and sv
     // 2300 -> 2305. Joined with rider main 8c5d47df (L-REFUND-SAME-METHOD H4,
     // + cardRefundRowTitleMethod) and decision 295 (searchPayInCarLine became
-    // searchPaymentLine): en 3292, fr and sv 2306; hashes recomputed on the
-    // merged files.
+    // searchPaymentLine), + cancelTile* (8, the short words of the tiles): en
+    // 3308, fr and sv 2314; hashes recomputed on the merged files.
     const before = {
       'en': (
-        'adc9ca76f3e9381da8bbf087f6fdbd0315ba7520f1ccfeaf99124222ec8e73e2',
-        3292,
+        '77f7611468a447da1ef985cc4c400abc2dab27ce0209c89e30bd3e281f6238b0',
+        3308,
       ),
       'fr': (
-        'cdfb97d5d0b546c9060590d3c86ed7b114f8f6f1ced4b548d782758d7509d358',
-        2306,
+        '687fb897b120265d2ba142cfc42d394fea3769dc4a4048bad2002bd7ab77c7a2',
+        2314,
       ),
       'sv': (
-        '1f0a15e6682f2bdfb9aeb5e4b5a23bed9972e1d5a5569aceff17354cdf87c0b8',
-        2306,
+        'd44070cb0a3eca9348c3529f96c3c1483193cf9e962d38cf58d12733c8284395',
+        2314,
       ),
     };
     for (final lang in _langs) {

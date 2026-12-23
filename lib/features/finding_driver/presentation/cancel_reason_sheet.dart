@@ -170,7 +170,7 @@ class _CancelReasonSheetState extends State<CancelReasonSheet> {
         ],
         CancelSheetMiddle(
           box: box,
-          reasons: [for (final r in reasons) (r.id, r.label)],
+          reasons: [for (final r in reasons) (r.id, r.tile)],
           selected: _selected,
           onSelect: (code) => setState(() => _selected = code),
         ),

@@ -326,6 +326,14 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cancelBoxKeep': l.cancelBoxKeep,
   'cancelBoxUpgrade': l.cancelBoxUpgrade('<category>'),
   'cancelBoxUpgradePrice': l.cancelBoxUpgradePrice('<difference>', '<price>'),
+  'cancelTilePickupIncorrect': l.cancelTilePickupIncorrect,
+  'cancelTileWrongRideOption': l.cancelTileWrongRideOption,
+  'cancelTileByMistake': l.cancelTileByMistake,
+  'cancelTileWaitTooLong': l.cancelTileWaitTooLong,
+  'cancelTileDestinationChange': l.cancelTileDestinationChange,
+  'cancelTileDriverNotSuitable': l.cancelTileDriverNotSuitable,
+  'cancelTilePlansChanged': l.cancelTilePlansChanged,
+  'cancelTileSomethingElse': l.cancelTileSomethingElse,
   'cardDebtWalletRow': l.cardDebtWalletRow('<date>'),
   'cardDebtPayNow': l.cardDebtPayNow,
   'cardDebtQuoteLine': l.cardDebtQuoteLine('<amount>'),
@@ -3347,6 +3355,22 @@ class _Exhaustive implements AppLocalizations {
   String cancelBoxUpgrade(String category) => '';
   @override
   String cancelBoxUpgradePrice(String difference, String price) => '';
+  @override
+  String get cancelTilePickupIncorrect => '';
+  @override
+  String get cancelTileWrongRideOption => '';
+  @override
+  String get cancelTileByMistake => '';
+  @override
+  String get cancelTileWaitTooLong => '';
+  @override
+  String get cancelTileDestinationChange => '';
+  @override
+  String get cancelTileDriverNotSuitable => '';
+  @override
+  String get cancelTilePlansChanged => '';
+  @override
+  String get cancelTileSomethingElse => '';
   @override
   String cardDebtWalletRow(String date) => '';
   @override
