@@ -146,7 +146,16 @@ class _LogoOverSheetState extends State<LogoOverSheet> {
   }
 
   void _moved() {
-    if (mounted && _read()) setState(() {});
+    if (!mounted || !_read()) return;
+    if (SchedulerBinding.instance.schedulerPhase !=
+        SchedulerPhase.persistentCallbacks) {
+      setState(() {});
+      return;
+    }
+    // Told in the middle of a build or layout: the box follows after it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
