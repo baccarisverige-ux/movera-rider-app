@@ -90,6 +90,7 @@ abstract final class ReservationLiveRide {
       rideType: ride.categoryName,
       price: ride.price,
       moveraDiscountMinor: ride.moveraDiscountMinor,
+      cardOffMinor: ride.cardOffMinor,
       currency: ride.currency,
       paymentMethod: ride.paymentMethod,
       notes: notesOf(ride),

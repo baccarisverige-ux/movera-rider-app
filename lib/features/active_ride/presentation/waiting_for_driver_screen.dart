@@ -34,6 +34,7 @@ class WaitingForDriver extends StatefulWidget {
     required this.rideType,
     required this.price,
     this.moveraDiscountMinor = 0,
+    this.cardOffMinor = 0,
     this.currency = Money.defaultCurrency,
     required this.paymentMethod,
     this.walletAmountMinor = 0,
@@ -80,6 +81,10 @@ class WaitingForDriver extends StatefulWidget {
   /// screen shows [price] less it; from boarding on the price and the
   /// pay-in-car line are Movera credit batch 1's. 0: none.
   final int moveraDiscountMinor;
+
+  /// Plan job 3: what the promotion takes off a card ride on board, as last
+  /// read (`RideSnapshot.cardOffMinor`); the live trip replaces it.
+  final int cardOffMinor;
 
   /// Q7: the trip's currency (its pickup's zone).
   final String currency;

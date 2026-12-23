@@ -7,6 +7,7 @@ import 'package:movera_rider/core/contracts/trip_eta.dart';
 import 'package:movera_rider/core/contracts/trip_terms.dart';
 import 'package:movera_rider/core/contracts/cancel_preview.dart';
 import 'package:movera_rider/core/contracts/on_trip.dart';
+import 'package:movera_rider/core/contracts/trip_long_ride.dart';
 import 'package:movera_rider/core/realtime/realtime_gate.dart';
 
 enum RideRealtimeSignal { driverArrived, riderOnTheWay }
@@ -31,6 +32,19 @@ const String acceptedAtKey = 'acceptedAt';
 
 /// N9: the projection's `fare` (Money) on a realtime event.
 const String fareKey = 'fare';
+
+/// Plan job 3: the projection's own fields that say what the card pays
+/// (`TripDiscount.cardOffOf` reads them), only when it has a `cardPart`.
+const String cardPriceKey = 'cardPrice';
+const Set<String> cardPriceFields = {
+  'fare',
+  'fareLines',
+  'cardPart',
+  'walletPaid',
+  'walletApplied',
+  'paymentMethod',
+  'appPaymentMethod',
+};
 
 /// G33 (contract v0.18.78 `finish.payInCarLine`): the projection's
 /// `finish.cashToCollect` (Money, what the rider pays the driver in the car)
@@ -279,6 +293,9 @@ class RideRealtimeEvent {
   /// v0.18.9: the rider's route change and the driver's answer, if any.
   TripRouteChange? get routeChange =>
       TripRouteChange.fromWire(payload[routeChangeKey]);
+
+  /// v0.18.236: the question about a longer ride and its answer, if any.
+  TripLongRide? get longRide => TripLongRide.fromWire(payload[longRideKey]);
 
   /// v0.18.13 `TripProjection.headingCheck.freeCancel`: a rider cancel now
   /// costs nothing because the driver is not heading to the pickup (the

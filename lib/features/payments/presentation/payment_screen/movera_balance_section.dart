@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/presentation/movera_credit_tile.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
+import 'package:movera_rider/features/payments/presentation/payment_screen/payment_quiet_blocks.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 
@@ -25,6 +26,7 @@ class MoveraBalanceSection extends StatelessWidget {
     required this.onWalletFirstChanged,
     required this.paidWith,
     required this.onAddVoucher,
+    this.amountUnknown = false,
     this.showHeading = true,
     this.openDebtRows = const [],
     this.paidDebtRows = const [],
@@ -59,6 +61,10 @@ class MoveraBalanceSection extends StatelessWidget {
   final ValueChanged<bool>? onWalletFirstChanged;
   final String? paidWith;
   final VoidCallback? onAddVoucher;
+
+  /// Job C9: the amount is not known yet: a quiet block in its place (no
+  /// "0,00 kr" that is then changed). Not on the Wallet tab.
+  final bool amountUnknown;
 
   static const Color _ink = Color(0xFF111111);
   static const Color _grey = Color(0xFF6E6E73);
@@ -124,7 +130,15 @@ class MoveraBalanceSection extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _creditLine(context, title, shown, paymentText(13.5)),
+                    if (amountUnknown)
+                      const PaymentQuietBlock(
+                        key: ValueKey('movera-balance-quiet'),
+                        height: 16,
+                        width: 150,
+                        radius: 6,
+                      )
+                    else
+                      _creditLine(context, title, shown, paymentText(13.5)),
                     if (on && paidWith != null && change != null)
                       Text(
                         l10n.usedFirstRestPaidWith(paidWith!),

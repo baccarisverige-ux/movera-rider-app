@@ -1,0 +1,116 @@
+{
+  "longRideTitle": "Your ride is taking longer than expected",
+  "@longRideTitle": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.title."
+  },
+  "longRideSubtitle": "It will take more time than planned",
+  "@longRideSubtitle": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.subtitle."
+  },
+  "longRideTitleKm": "Your ride is longer than expected",
+  "@longRideTitleKm": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.titleKm."
+  },
+  "longRideSubtitleKm": "The way is longer than planned",
+  "@longRideSubtitleKm": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.subtitleKm."
+  },
+  "longRideSubtitleBoth": "It will take more time and the way is longer than planned",
+  "@longRideSubtitleBoth": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.subtitleBoth."
+  },
+  "longRideNow": "Now",
+  "@longRideNow": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.now."
+  },
+  "longRideNewPrice": "New price",
+  "@longRideNewPrice": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.newPrice."
+  },
+  "longRideUpTo": "up to {max}",
+  "@longRideUpTo": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.upTo.",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "longRideAccept": "Accept up to {max}",
+  "@longRideAccept": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.accept.",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "longRideContinue": "Continue the ride",
+  "@longRideContinue": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.continue."
+  },
+  "longRideEnd": "End the ride",
+  "@longRideEnd": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.end."
+  },
+  "longRideInfo": "This ride is longer than planned",
+  "@longRideInfo": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.info."
+  },
+  "longRideEndTitle": "End the ride here?",
+  "@longRideEndTitle": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.endTitle."
+  },
+  "longRideEndText": "The driver will stop at the next safe place.",
+  "@longRideEndText": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.endText."
+  },
+  "longRideGoBack": "Go back",
+  "@longRideGoBack": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.goBack."
+  },
+  "longRideEndContinueText": "Or continue at your approved price of {agreed}.",
+  "@longRideEndContinueText": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.endContinueText.",
+    "placeholders": {
+      "agreed": {
+        "type": "String"
+      }
+    }
+  },
+  "longRideEndContinue": "Continue ride",
+  "@longRideEndContinue": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.endContinue."
+  },
+  "longRideBankSaidNo": "Your bank did not approve the higher amount. Your price stays {agreed}.",
+  "@longRideBankSaidNo": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): words by Fable 2, 2026-12-22.",
+    "placeholders": {
+      "agreed": {
+        "type": "String"
+      }
+    }
+  },
+  "longRideClosed": "This question is closed. Your price stays {agreed}.",
+  "@longRideClosed": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): words by Fable 2, 2026-12-22.",
+    "placeholders": {
+      "agreed": {
+        "type": "String"
+      }
+    }
+  },
+  "longRideAccepted": "You accepted a price up to {max}. The final price shows at the end.",
+  "@longRideAccepted": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): words by Fable 2, 2026-12-22.",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "longRideLine": "Longer ride",
+  "@longRideLine": {
+    "description": "Job 21 (contract longRide.texts.line): the receipt line for the part above the agreed price of a longer ride"
+  }
+}
