@@ -3222,6 +3222,14 @@
   "@paymentMethodNotAvailable": {
     "description": "Rider G8 (contract 0.18.10 finish)"
   },
+  "paymentMethodComingSoonOther": "This payment method is coming soon. Choose another one.",
+  "@paymentMethodComingSoonOther": {
+    "description": "L-PAY-REFUSAL-WORDS: 400 payment_method_coming_soon where the zone offers no Pay in car"
+  },
+  "paymentCardRemoved": "This card is no longer saved on your account. Choose another way to pay.",
+  "@paymentCardRemoved": {
+    "description": "L-PAY-REFUSAL-WORDS: 400 card_not_found when booking (the card was removed, e.g. on another phone)"
+  },
   "tipCustomAmount": "Other amount",
   "@tipCustomAmount": {
     "description": "Rider G8 (contract 0.18.10 finish)"
