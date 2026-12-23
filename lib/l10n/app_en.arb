@@ -3442,6 +3442,8 @@
   "@cardRenewalConfirmLine": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the ride screen line when the bank wants the rider to confirm the card (confirm_needed); {time} as in cardRenewalRefusedBody", "placeholders": {"time": {"type": "String"}}},
   "cardRenewalConfirmButton": "Confirm card",
   "@cardRenewalConfirmButton": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the button under cardRenewalConfirmLine: the same card is confirmed again (cardPayments.holdReconfirm)"},
+  "cardRefundRowTitleMethod": "{amount} refunded to {method}.",
+  "@cardRefundRowTitleMethod": {"description": "Contract v0.18.258 cardPayments.refundDestinationCardRow.method.title (L-REFUND-SAME-METHOD, H4): the card refund row when the ride was paid with Apple Pay or Google Pay; {method} is that name (walletNames).", "placeholders": {"amount": {"type": "String"}, "method": {"type": "String"}}},
   "walletSheetLabel": "Movera ride (estimate)",
   "@walletSheetLabel": {
     "description": "W2: the line label on the Apple Pay / Google Pay sheet (contract.json#walletSheet.label.en)."
