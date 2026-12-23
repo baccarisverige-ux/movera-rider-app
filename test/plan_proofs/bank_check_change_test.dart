@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -45,6 +46,7 @@ enum _Answer {
   acceptedNewVersion,
   blocked,
   noHigherPrice,
+  cardsDown,
   lost,
 }
 
@@ -126,6 +128,11 @@ class _Server {
           'message': 'm',
           'reason': 'wallet_no_higher_price',
         }, 402),
+        _Answer.cardsDown => _json({
+          'code': 'unavailable',
+          'message': 'm',
+          'reason': 'payments_unavailable',
+        }, 503),
         _Answer.lost => throw http.ClientException('connection lost'),
       };
     }),
@@ -168,6 +175,18 @@ RideSnapshot _ride([String brand = 'card:pm_visa']) => RideSnapshot(
 RideSession _session() => RideSession()
   ..rideId = 'trp_1'
   ..observeProjectionVersion('trp_1', 4);
+
+/// contract.json cardPayments.errorTexts.payments_unavailable[lang].
+String _cardsDownWords(String lang) {
+  final contract =
+      jsonDecode(File('contracts/contract.json').readAsStringSync())
+          as Map<String, dynamic>;
+  final texts =
+      ((contract['cardPayments'] as Map)['errorTexts']
+              as Map)['payments_unavailable']
+          as Map;
+  return texts[lang] as String;
+}
 
 Future<void> _until(bool Function() done) async {
   for (var i = 0; i < 100 && !done(); i++) {
@@ -377,6 +396,24 @@ void main() {
       expect(controller.editFeedback, L10n.current.cardAttemptsBlocked);
     });
 
+    // 503 payments_unavailable (Stripe cannot be asked, no raise): the
+    // contract gives the words; the general "could not update" was shown.
+    for (final lang in ['en', 'sv', 'fr']) {
+      test('card payments down ($lang): the contract\'s words', () async {
+        L10n.use(lang);
+        addTearDown(() => L10n.use('en'));
+        final server = _Server([_Answer.cardsDown, _Answer.cardsDown]);
+        final controller = open(server);
+        addTearDown(controller.dispose);
+        expect(await controller.confirmPriceIncrease(20), isFalse);
+        // A 503 is sent once more with the same key (rider-u97), as before.
+        expect(server.sent, hasLength(2));
+        expect(server.sent[1].$2, server.sent[0].$2);
+        expect(controller.editFeedback, _cardsDownWords(lang));
+        expect(controller.currentPrice, _fare / 100);
+      });
+    }
+
     test(
       'the check cannot start: the rider reads that the bank asks',
       () async {
@@ -527,6 +564,16 @@ void main() {
       final server = _Server([_Answer.blocked]);
       expect(await propose(open(server)), L10n.current.cardAttemptsBlocked);
     });
+
+    for (final lang in ['en', 'sv', 'fr']) {
+      test('card payments down ($lang): the contract\'s words', () async {
+        L10n.use(lang);
+        addTearDown(() => L10n.use('en'));
+        final server = _Server([_Answer.cardsDown]);
+        expect(await propose(open(server)), _cardsDownWords(lang));
+        expect(server.sent, hasLength(1));
+      });
+    }
 
     test(
       'the check cannot start: the rider reads that the bank asks',

@@ -59,18 +59,30 @@ extension FindingDriverUpgrade on FindingDriverController {
     final id = ownedRideId ?? ride.rideId;
     if (id == null || id.isEmpty) return const UpgradeFailed();
     try {
-      final response = await api.post(
-        '/api/v1/trips/${Uri.encodeComponent(id)}/upgrade',
-        body: {
+      final (key, body) = _upgradeSends[upgradeQuoteId] ??= (
+        newIdempotencyKey('upgrade'),
+        {
           'upgradeQuoteId': upgradeQuoteId,
           'expectedVersion': ?ride.projectionVersionOf(id),
         },
-        idempotencyKey: newIdempotencyKey('upgrade'),
       );
+      final response = await api.post(
+        '/api/v1/trips/${Uri.encodeComponent(id)}/upgrade',
+        body: body,
+        idempotencyKey: key,
+      );
+      _upgradeSends.remove(upgradeQuoteId);
       ride.observeProjection(response);
       await _adoptUpgradedPrice(id, response);
       return const UpgradeConfirmed();
     } on ApiError catch (error) {
+      // A real answer (4xx) ends the request: the next tap is a new one
+      // with the version the app sees then. Only a lost answer (no status,
+      // or 5xx) keeps it, to be sent again unchanged.
+      final status = error.statusCode;
+      if (status != null && status < 500) {
+        _upgradeSends.remove(upgradeQuoteId);
+      }
       if (error.reason == 'upgrade_quote_expired') {
         return UpgradeExpired(await fetchUpgradeQuote());
       }

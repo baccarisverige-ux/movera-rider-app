@@ -6,6 +6,7 @@ import 'package:movera_rider/features/safety/presentation/safety_marks.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/height_share.dart';
 
 /// rider-u203: runs a safety setting change and, when it failed, shows the
 /// controller's message (a failed switch has already snapped back).
@@ -91,37 +92,48 @@ class SafetyScaffold extends StatelessWidget {
         body: SafeArea(
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 4, 20, 0),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: solarBack
-                          ? const AppIconAsset(
-                              AppAssets.solarAltArrowLeft,
-                              size: 20,
-                              color: SafetyUi.ink,
-                            )
-                          : const Icon(
-                              Icons.arrow_back_ios_new_rounded,
-                              size: 18,
-                            ),
-                      color: SafetyUi.ink,
-                      tooltip: context.l10n.back,
-                    ),
-                    if (showTitle)
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: SafetyUi.text(17, weight: FontWeight.w600),
-                        ),
+              // 3B job 3: the title row keeps at most a quarter of a small
+              // phone at the largest text.
+              HeightShare(
+                share: 0.25,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 4, 20, 0),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => Navigator.pop(context),
+                        icon: solarBack
+                            ? const AppIconAsset(
+                                AppAssets.solarAltArrowLeft,
+                                size: 20,
+                                color: SafetyUi.ink,
+                              )
+                            : const Icon(
+                                Icons.arrow_back_ios_new_rounded,
+                                size: 18,
+                              ),
+                        color: SafetyUi.ink,
+                        tooltip: context.l10n.back,
                       ),
-                  ],
+                      if (showTitle)
+                        Expanded(
+                          child: MediaQuery.withClampedTextScaling(
+                            // A title word is never broken in two (3B job 3).
+                            maxScaleFactor: 2,
+                            child: Text(
+                              title,
+                              style: SafetyUi.text(17, weight: FontWeight.w600),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
               Expanded(child: child),
-              if (footer != null) footer!,
+              // 3B job 3: at the largest text the footer keeps at most
+              // 45 % of a small phone and scrolls inside it.
+              if (footer != null) HeightShare(share: 0.45, child: footer!),
             ],
           ),
         ),
