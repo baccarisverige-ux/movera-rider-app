@@ -582,7 +582,9 @@ class _ChoiceCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: Color(0xFF9AA19D)),
+            // 3B (ANSWERS 20:57): 0xFF9AA19D was 2.64:1 on white; the app's
+            // green-grey 0xFF65716B is above 3.
+            const Icon(Icons.chevron_right, color: Color(0xFF65716B)),
           ],
         ),
       ),

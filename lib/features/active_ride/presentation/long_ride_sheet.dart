@@ -110,7 +110,8 @@ class _LongRideSheetState extends State<LongRideSheet> {
               child: Icon(
                 Icons.arrow_right_alt,
                 size: 18,
-                color: Color(0xFF9A9A9A),
+                // 3B (ANSWERS 20:57): 0xFF9A9A9A was 2.81:1 on white.
+                color: Color(0xFF6E6E73),
               ),
             ),
             const SizedBox(width: 16),
