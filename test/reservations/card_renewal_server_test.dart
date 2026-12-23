@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/features/payments/application/card_renewal_confirm.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/features/reservations/data/api_reservation_repository.dart';
 import 'package:movera_rider/features/reservations/presentation/upcoming_reservation.dart';
@@ -104,8 +105,10 @@ Future<void> _open(WidgetTester t, _Server server) async {
       home: UpcomingReservationPage(
         reservationId: 'trp_1',
         controller: c,
-        cardApi: server.api,
-        cardSession: RideSession(),
+        cardConfirm: CardRenewalConfirm(
+          api: server.api,
+          session: RideSession(),
+        ),
       ),
     ),
   );

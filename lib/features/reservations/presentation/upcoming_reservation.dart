@@ -15,10 +15,8 @@ import 'package:movera_rider/features/reservations/application/reservation_error
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/reservations/domain/scheduled_ride_rules.dart';
-import 'package:movera_rider/core/api/api_client.dart';
-import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
 import 'package:movera_rider/core/contracts/money.dart';
-import 'package:movera_rider/features/payments/application/payment_switch_controller.dart';
+import 'package:movera_rider/features/payments/application/card_renewal_confirm.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
 import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart'
     deferred as pay_switch;
@@ -43,17 +41,14 @@ class UpcomingReservationPage extends StatefulWidget {
     super.key,
     required this.reservationId,
     this.controller,
-    this.cardApi,
-    this.cardSession,
+    this.cardConfirm,
   });
 
   final String reservationId;
   final ReservationController? controller;
 
-  /// Decision 122: the API and ride session of the same-card confirm;
-  /// null = the app's.
-  final ApiClient? cardApi;
-  final RideSession? cardSession;
+  /// Decision 122: the same-card confirm; null = the app's.
+  final CardRenewalConfirm? cardConfirm;
 
   /// Opens the ride's page over Home; the booking pages close.
   static Future<void> openFromHome(
@@ -205,34 +200,18 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
   Future<void> _confirmCard(Reservation ride) async {
     final brand = ride.paymentBrand;
     if (_actionBusy || brand == null || brand.isEmpty) return;
-    final id = ride.reservationId;
-    final api = widget.cardApi ?? AppScope.instance.api;
-    final session = widget.cardSession ?? AppScope.instance.ride;
     final l10n = context.l10n;
     setState(() => _actionBusy = true);
     String? failure;
     try {
-      // Supervisor NO (leading 06:27): read the ride first, as
-      // changeRidePayment does, so the PATCH carries its expectedVersion
-      // and the card is the server's own.
-      final method = RidePaymentMethod(label: ride.paymentMethod, id: brand);
-      final read = await method.reread(api, id, session: session);
-      final current = method.value;
-      if (!read || session.projectionVersionOf(id) == null) {
-        failure = l10n.tryAgain;
-      } else if (RidePaymentMethod.isCardRide(current)) {
-        await paymentSwitchControllerFor(api, session).switchTo(
-          tripId: id,
-          brand: current,
-          // A wallet ride: its sheet asks for the ride's price.
-          price: Money.fromLegacyMajor(ride.price, ride.currency),
-        );
-      }
-      // Not a card ride any more: nothing to confirm; the read shows it.
-    } on PaymentSwitchException catch (error) {
-      if (error.failure != PaymentSwitchFailure.cancelled) {
-        failure = error.message(l10n);
-      }
+      failure = await (widget.cardConfirm ?? CardRenewalConfirm.app()).run(
+        tripId: ride.reservationId,
+        label: ride.paymentMethod,
+        brand: brand,
+        // A wallet ride: its sheet asks for the ride's price.
+        price: Money.fromLegacyMajor(ride.price, ride.currency),
+        l10n: l10n,
+      );
     } catch (error, stack) {
       AppScope.instance.crashes.record(
         error,
