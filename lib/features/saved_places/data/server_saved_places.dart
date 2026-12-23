@@ -111,8 +111,11 @@ class ServerSavedPlaces {
     await _readServerContract();
     final prefs = await PreferencesStore.load();
     Map<String, dynamic> answer;
+    if (signIn != _signIn) return;
     if (prefs.getString(uploadedKey) != '1') {
       final local = await _store.load();
+      // L 3b: nothing of a signed-out rider goes up.
+      if (signIn != _signIn) return;
       answer = await _api.post(
         '$_path/import',
         body: {'items': requestsFor(local)},
