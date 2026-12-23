@@ -18,6 +18,7 @@ import 'package:movera_rider/features/payments/application/payment_switch_contro
 import 'package:movera_rider/features/payments/application/profile_payment_default_controller.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
 import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
+import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/payments/data/default_payment_store.dart';
 import 'package:movera_rider/features/payments/data/platform_pay_sheet.dart';
 import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
@@ -223,4 +224,137 @@ void main() {
     method.observeLive({'paymentMethod': 'apple_pay'});
     expect(method.value, 'apple');
   });
+
+  // contract.json#cardPayments.holdShown + 0.18.247 switchCardHold.
+  group('the card hold of a change of method', () {
+    const named = {
+      'amount': {'amountMinor': 26040, 'currency': 'SEK'},
+    };
+    Map<String, Object?> ride({bool hold = true}) => {
+      'tripId': 'trp_1',
+      'version': 4,
+      'paymentMethod': 'cash',
+      if (hold) 'switchCardHold': named,
+    };
+    final line = find.byKey(const ValueKey('card-hold-shown'));
+
+    Future<void> confirm(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('payment-switch-confirm')));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> pick(WidgetTester tester, String brand) async {
+      await tester.tap(find.byKey(ValueKey('payment-row-$brand')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('said before Confirm, for a card and Apple Pay, not for Pay '
+        'in car; sent with the change', (tester) async {
+      final server = _Server(ride());
+      final page = await open(tester, server, RidePaymentMethod(label: 'Cash'));
+      expect(line, findsNothing);
+      await pick(tester, 'apple');
+      expect(line, findsOneWidget);
+      await pick(tester, 'cash');
+      expect(line, findsNothing);
+      await pick(tester, 'card:pm_visa');
+      expect(tester.widget<Text>(line).data, contains('260,40'));
+      await confirm(tester);
+      await page.done;
+      expect(server.patches.single, {
+        'expectedVersion': 4,
+        'paymentMethod': 'card',
+        'paymentMethodId': 'pm_visa',
+        'cardHoldShown': {'amountMinor': 26040, 'currency': 'SEK'},
+      });
+    });
+
+    testWidgets("today's server names none: no amount is shown or sent", (
+      tester,
+    ) async {
+      final server = _Server(ride(hold: false));
+      final page = await open(tester, server, RidePaymentMethod(label: 'Cash'));
+      await pick(tester, 'card:pm_visa');
+      expect(line, findsNothing);
+      await confirm(tester);
+      await page.done;
+      expect(server.patches.single.containsKey('cardHoldShown'), isFalse);
+    });
+
+    testWidgets('the hold is higher now: the new amount is shown, asked '
+        'again, and the next Confirm sends it', (tester) async {
+      final server = _Server(ride());
+      server.patch = (body) =>
+          (body['cardHoldShown'] as Map)['amountMinor'] == 30000
+          ? (
+              200,
+              {
+                'projection': {...ride(), ...body, 'version': 5},
+              },
+            )
+          : (
+              409,
+              {
+                'code': 'conflict',
+                'message': 'changed',
+                'reason': 'card_hold_changed',
+                'details': ['cardHold:30000'],
+              },
+            );
+      final method = RidePaymentMethod(label: 'Cash');
+      final page = await open(tester, server, method);
+      await pick(tester, 'card:pm_visa');
+      await tester.tap(find.byKey(const ValueKey('payment-switch-confirm')));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text(L10n.current.cardHoldChanged), findsOneWidget);
+      expect(tester.widget<Text>(line).data, contains('300,00'));
+      expect(method.value, 'cash');
+      expect(server.patches, hasLength(1));
+      await confirm(tester);
+      await page.done;
+      expect(server.patches, hasLength(2));
+      expect(method.value, 'card:pm_visa');
+    });
+
+    test('after the bank check the same amount goes again', () async {
+      final server = _Server(ride());
+      server.patch = (body) => body['paymentMethodId'] == 'pi_1'
+          ? (
+              200,
+              {
+                'projection': {...ride(), 'version': 5},
+              },
+            )
+          : (
+              402,
+              {
+                'code': 'conflict',
+                'message': 'check',
+                'reason': 'payment_action_required',
+                'details': ['paymentIntentId:pi_1'],
+              },
+            );
+      await PaymentSwitchController(
+        api: server.api,
+        confirmer: _Checked(),
+      ).switchTo(
+        tripId: 'trp_1',
+        brand: 'card:pm_visa',
+        cardHoldShown: const Money(26040, 'SEK'),
+      );
+      expect(server.patches.map((b) => b['cardHoldShown']), [
+        {'amountMinor': 26040, 'currency': 'SEK'},
+        {'amountMinor': 26040, 'currency': 'SEK'},
+      ]);
+    });
+  });
+}
+
+class _Checked implements CardActionConfirmer {
+  @override
+  Future<CardActionResult> confirm(String paymentIntentId) async =>
+      const CardActionSucceeded();
 }
