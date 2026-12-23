@@ -299,18 +299,23 @@ void main() {
     // hashes recomputed.
     // + decision 122 card renewal words (E, 6 keys) on main f2588dc0:
     // hashes recomputed on the merged files.
+    // L-LATER-DOUBLE (contract 0.18.247 bookLater.sameBooked.texts): +
+    // laterSameBooked* (5): en 3193 -> 3203, fr and sv 2258 -> 2263; hashes
+    // recomputed.
+    // Both together on rider main: en 3193 + 10 + 12 = 3215, fr and sv
+    // 2258 + 5 + 6 = 2269; hashes recomputed on the merged files.
     const before = {
       'en': (
-        '3af55ee60ef97e9baa7d46718b61a25bd0fc6f63708949e097d448fc4861f498',
-        3205,
+        '84f19d4ee82901be136f1ed94e36a70149f0b73af777bb843016552e3b7b2049',
+        3215,
       ),
       'fr': (
-        '3af762d29a9fee236dc7b5e159584697c261f8dfcee5a3f9f16cf47fbe66a0c2',
-        2264,
+        'dd79c1e6461ee803ac4bb34b2de0828616b7940817b478e9ff438646ebe9f84f',
+        2269,
       ),
       'sv': (
-        'd2f473794025761848bc2569f257b12704509463cd9b2f6c59d34e361ae9c120',
-        2264,
+        '3496d0c1e0a27ae2bfb90850efe8019c28956bed4bfc19fd15cee094030911e2',
+        2269,
       ),
     };
     for (final lang in _langs) {

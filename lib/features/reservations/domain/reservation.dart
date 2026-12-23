@@ -176,7 +176,12 @@ class ReservationDraft {
     this.priceAccepted = false,
     this.guestName,
     this.moveraDiscountMinor = 0,
+    this.anotherCar = false,
   });
+
+  /// v0.18.247 (contract.json#bookLater.sameBooked): the rider really wants
+  /// one more car for the same later ride, sent as `anotherCar: true`.
+  final bool anotherCar;
 
   /// PROMOTIONS price (contract 0.18.213): what the server's applied
   /// discount takes off [price] on the quote the rider saw, in minor units

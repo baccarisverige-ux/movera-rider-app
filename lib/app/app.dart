@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/core/l10n/rider_framework_texts.dart';
 import 'package:movera_rider/core/preview/preview_mode.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/app/di.dart';
@@ -56,7 +57,8 @@ class MoveraApp extends StatelessWidget {
             navigatorObservers: [_homeHistoryObserver, _rideStageObserver],
             // Q48: the rider's choice, else the pickup zone's default.
             locale: language.locale,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            // L-WEB-DIET: Flutter's own words for en, fr, sv only.
+            localizationsDelegates: RiderFrameworkTexts.appDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             debugShowCheckedModeBanner: false,
             // Owner 2026-11-24: nothing bounces past its edge on iOS.

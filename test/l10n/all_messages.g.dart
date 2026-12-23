@@ -1324,6 +1324,11 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rideCardFinishedAt': l.rideCardFinishedAt('<place>'),
   'rideCardExpand': l.rideCardExpand,
   'rideCardCollapse': l.rideCardCollapse,
+  'laterSameBookedLine': l.laterSameBookedLine('<date>', '<time>'),
+  'laterSameBookedLineNoTime': l.laterSameBookedLineNoTime,
+  'laterSameBookedView': l.laterSameBookedView,
+  'laterSameBookedOneMore': l.laterSameBookedOneMore,
+  'laterSameBookedOneMoreNote': l.laterSameBookedOneMoreNote,
   'findingDriver': l.findingDriver,
   'findingYourAddress': l.findingYourAddress,
   'destinationLabel': l.destinationLabel('<address>'),
@@ -2497,6 +2502,7 @@ const messagePlaceholders = <String, List<String>>{
   'bookingFreeRule': ['time'],
   'bookingCancelCosts': ['min', 'fee'],
   'rideCardFinishedAt': ['place'],
+  'laterSameBookedLine': ['date', 'time'],
   'destinationLabel': ['address'],
   'stopNumber': ['number'],
   'routeSetFavourite': ['place'],
@@ -5283,6 +5289,16 @@ class _Exhaustive implements AppLocalizations {
   String get rideCardExpand => '';
   @override
   String get rideCardCollapse => '';
+  @override
+  String laterSameBookedLine(String date, String time) => '';
+  @override
+  String get laterSameBookedLineNoTime => '';
+  @override
+  String get laterSameBookedView => '';
+  @override
+  String get laterSameBookedOneMore => '';
+  @override
+  String get laterSameBookedOneMoreNote => '';
   @override
   String get findingDriver => '';
   @override
