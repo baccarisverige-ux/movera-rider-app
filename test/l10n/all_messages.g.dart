@@ -1198,6 +1198,10 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'pickupWalkMinutes': l.pickupWalkMinutes(37),
   'pickupWalkSpoken': l.pickupWalkSpoken(37),
   'walletSheetLabel': l.walletSheetLabel,
+  'promoInfoRidesLeft': l.promoInfoRidesLeft('<left>', 37),
+  'promoInfoValidUntil': l.promoInfoValidUntil('<date>'),
+  'promoInfoUpTo': l.promoInfoUpTo('<amount>'),
+  'promoInfoPrices': l.promoInfoPrices,
   'ridePriceNowWas': l.ridePriceNowWas('<price>', '<oldPrice>'),
   'promotionOfferEnded': l.promotionOfferEnded,
   'promotionOfferMethod': l.promotionOfferMethod,
@@ -2243,6 +2247,18 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rideHelpSend': l.rideHelpSend,
   'rideHelpSent': l.rideHelpSent,
   'rideHelpOpenMessages': l.rideHelpOpenMessages,
+  'topRatedTitle': l.topRatedTitle,
+  'topRatedIntro': l.topRatedIntro,
+  'topRatedVerifiedTitle': l.topRatedVerifiedTitle,
+  'topRatedVerifiedBody': l.topRatedVerifiedBody,
+  'topRatedRatedTitle': l.topRatedRatedTitle,
+  'topRatedStarsBody': l.topRatedStarsBody,
+  'topRatedBestStayTitle': l.topRatedBestStayTitle,
+  'topRatedBestStayBody': l.topRatedBestStayBody,
+  'topRatedSupportTitle': l.topRatedSupportTitle,
+  'topRatedSupportBody': l.topRatedSupportBody,
+  'topRatedRowTitle': l.topRatedRowTitle,
+  'topRatedRowBody': l.topRatedRowBody,
   'tripDetailsBadge': l.tripDetailsBadge,
   'tripRideWith': l.tripRideWith('<name>'),
   'tripRateYourRide': l.tripRateYourRide,
@@ -2293,6 +2309,7 @@ Map<String, String> allMessagesWithOne(AppLocalizations l) => {
   'promoTabRidesLeft': l.promoTabRidesLeft(1),
   'pickupWalkMinutes': l.pickupWalkMinutes(1),
   'pickupWalkSpoken': l.pickupWalkSpoken(1),
+  'promoInfoRidesLeft': l.promoInfoRidesLeft('<left>', 1),
   'resSeatsPayment': l.resSeatsPayment(1, '<payment>'),
   'resErrTooSoon': l.resErrTooSoon(1),
   'resErrTooFar': l.resErrTooFar(1),
@@ -2489,6 +2506,9 @@ const messagePlaceholders = <String, List<String>>{
   'pickupNearPlace': ['place'],
   'pickupWalkMinutes': [],
   'pickupWalkSpoken': [],
+  'promoInfoRidesLeft': ['left'],
+  'promoInfoValidUntil': ['date'],
+  'promoInfoUpTo': ['amount'],
   'ridePriceNowWas': ['price', 'oldPrice'],
   'bookForPrice': ['price'],
   'resCancelledFee': ['amount'],
@@ -2641,6 +2661,7 @@ const messageCounts = <String, List<String>>{
   'promoTabRidesLeft': ['count'],
   'pickupWalkMinutes': ['minutes'],
   'pickupWalkSpoken': ['minutes'],
+  'promoInfoRidesLeft': ['total'],
   'resSeatsPayment': ['count'],
   'resErrTooSoon': ['minutes'],
   'resErrTooFar': ['days'],
@@ -5053,6 +5074,14 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get walletSheetLabel => '';
   @override
+  String promoInfoRidesLeft(String left, int total) => '';
+  @override
+  String promoInfoValidUntil(String date) => '';
+  @override
+  String promoInfoUpTo(String amount) => '';
+  @override
+  String get promoInfoPrices => '';
+  @override
   String ridePriceNowWas(String price, String oldPrice) => '';
   @override
   String get promotionOfferEnded => '';
@@ -7142,6 +7171,30 @@ class _Exhaustive implements AppLocalizations {
   String get rideHelpSent => '';
   @override
   String get rideHelpOpenMessages => '';
+  @override
+  String get topRatedTitle => '';
+  @override
+  String get topRatedIntro => '';
+  @override
+  String get topRatedVerifiedTitle => '';
+  @override
+  String get topRatedVerifiedBody => '';
+  @override
+  String get topRatedRatedTitle => '';
+  @override
+  String get topRatedStarsBody => '';
+  @override
+  String get topRatedBestStayTitle => '';
+  @override
+  String get topRatedBestStayBody => '';
+  @override
+  String get topRatedSupportTitle => '';
+  @override
+  String get topRatedSupportBody => '';
+  @override
+  String get topRatedRowTitle => '';
+  @override
+  String get topRatedRowBody => '';
   @override
   String get tripDetailsBadge => '';
   @override

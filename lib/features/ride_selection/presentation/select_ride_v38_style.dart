@@ -117,10 +117,20 @@ const double _v38SmallTitleHeight = 19;
 const double _v38TitleBlock = 0;
 const double _v38ListTop = 10;
 
+/// The push: the empty space over the heading's letters, and how much of the
+/// space between two rows is left when they touch.
+const double _v38HeadingTop = 21;
+const double _v38PushTouch = 3;
+
 /// Exact-v2 mockup: the footer's room above the pay row (its 1 pt line
 /// drawn over 8 pt of white), gone at LOW where the chosen card sits on the
 /// pay row.
 const double _v38FooterTopGap = 8;
+
+/// The payment line at LOW: how far under the chosen card's frame it is, and
+/// how high its shadow is.
+const double _v38PayLineGap = 8;
+const double _v38PayLineShadow = 5;
 
 /// Exact-v2: one row with a description, top to top (rows carry no
 /// dividers).

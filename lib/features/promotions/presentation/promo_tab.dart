@@ -28,7 +28,10 @@ abstract final class HomePromotionRow {
 ///   promotions right now" with small teal "COMING SOON" caps circling its
 ///   border, and it tucks back by itself about 3 s later.
 /// - A promotion: it opens by itself once (per promotion and app run) and
-///   tucks back; a tap opens the "Where to?" search ([onOpenSearch]).
+///   tucks back. Owner 2026-12-21 (replaces "a tap opens the search"): a
+///   tap on the tucked tab slides the card out, a tap on the open card
+///   opens the "Where to?" search ([onOpenSearch]); with no tap it tucks
+///   back about 3 s later.
 /// - Reduce motion: no movement; it shows and hides at once.
 ///
 /// It never computes a price: it shows the server's percentage and rides
@@ -263,10 +266,16 @@ class PromoTabState extends State<PromoTab> with TickerProviderStateMixin {
   }
 
   void _tap() {
-    if (widget.promotion != null) {
+    final promotion = widget.promotion;
+    if (promotion != null) {
       _autoTimer?.cancel();
-      widget.onOpenSearch();
-      return;
+      // It showed itself now: no opening by itself on top of the tap.
+      PromoTab.autoOpened.add(promotion.id);
+      if (_morph.value > 0.5) {
+        _close();
+        widget.onOpenSearch();
+        return;
+      }
     }
     if (_morph.value > 0.05 || _morph.isAnimating) return;
     if (!_reduceMotion) {
