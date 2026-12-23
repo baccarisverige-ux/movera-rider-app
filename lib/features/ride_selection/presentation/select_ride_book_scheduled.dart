@@ -417,6 +417,8 @@ extension _SelectRideBookScheduled on _SelectRideState {
             if (!mounted) return;
             switch (choice) {
               case SameRideBookedChoice.viewBooked:
+                // The booking ends here: the next one starts as Me.
+                GuestRiderDraft.instance.clear();
                 await UpcomingReservationPage.openFromHome(
                   context,
                   reservationId: same.ride.reservationId,

@@ -142,5 +142,11 @@
   "bookCategoryForPrice": "Réserver {category} · {price}",
   "priceUpdatedClose": "Fermer",
   "payInCarCashOrCard": "Espèces ou carte au chauffeur",
-  "cardHoldCredit": "Si le prix dépasse votre crédit Movera pendant la course, le reste est réservé sur votre carte."
+  "cardHoldCredit": "Si le prix dépasse votre crédit Movera pendant la course, le reste est réservé sur votre carte.",
+  "cardRenewalRefusedTitle": "Votre carte a été refusée",
+  "cardRenewalRefusedBody": "Choisissez une autre carte avant {time}. Sinon, vous payez à bord.",
+  "cardRenewalPayInCarTitle": "Vous payez à bord",
+  "cardRenewalPayInCarBody": "Votre carte a été refusée. Votre trajet reste réservé, au même prix.",
+  "cardRenewalConfirmLine": "Votre banque demande de confirmer votre carte. Faites-le avant {time}.",
+  "cardRenewalConfirmButton": "Confirmer la carte"
 }

@@ -376,8 +376,9 @@ class ReservationController extends ChangeNotifier {
       created = await _store.createReservation(draft);
     } on SameRideBookedException {
       // L-LATER-DOUBLE: the same later ride is booked already (the list
-      // has it); the next booking starts as Me.
-      GuestRiderDraft.instance.clear();
+      // has it). The guest stays: the rider may book one more car for them,
+      // or close the popup and book again (#911). "View booked ride" or
+      // leaving the booking flow forgets the guest.
       notifyListeners();
       rethrow;
     } on EarlierRideBookedException {

@@ -42,13 +42,12 @@ void main() {
     expect(contract['version'], '0.18.253');
     // 0.18.253 on 2026-12-23 (contracts #275, tag v0.18.253), copied by
     // tool/sync_contract.sh. No server answer depends on a claim of 0.18.252
-    // or later, so the claim changes nothing the server does. Rider items of
-    // 0.18.252/0.18.253 not built in this app yet (each its own row):
-    // callsOn (hide the call button), reschedule 402 (bookLater.rider
-    // .changeCardHold), cardRenewal (decision 122, session E), the
-    // switchDeclined sentence, voucher_tries_limit 429, call_not_live 409,
-    // the new payment_method_locked words. 0.18.252 (1c) cardHold is read
-    // as sent, never added up (ride_projection.dart).
+    // or later, so the claim changes nothing the server does. 0.18.252 the
+    // same day (cardPayments.renewalRefused, shown on the booked ride,
+    // session E). Rider items of 0.18.252/0.18.253 built in Q48: callsOn,
+    // reschedule 402, switchDeclined, call_not_live, payment_method_locked
+    // words; voucher_tries_limit leaves with the voucher server (session F).
+    // 0.18.252 (1c) cardHold is read as sent, never added up.
     // Row L-RIDER-CLAIM-250 (session D, 2026-12-22): copy and claim 0.18.250;
     // 0.18.251 on 2026-12-23, when it was on contracts main.
     // From 0.18.247 a claim of 0.18.247 or later lets the server give the

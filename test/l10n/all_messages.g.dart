@@ -1190,6 +1190,12 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'priceUpdatedClose': l.priceUpdatedClose,
   'payInCarCashOrCard': l.payInCarCashOrCard,
   'cardHoldCredit': l.cardHoldCredit,
+  'cardRenewalRefusedTitle': l.cardRenewalRefusedTitle,
+  'cardRenewalRefusedBody': l.cardRenewalRefusedBody('<time>'),
+  'cardRenewalPayInCarTitle': l.cardRenewalPayInCarTitle,
+  'cardRenewalPayInCarBody': l.cardRenewalPayInCarBody,
+  'cardRenewalConfirmLine': l.cardRenewalConfirmLine('<time>'),
+  'cardRenewalConfirmButton': l.cardRenewalConfirmButton,
   'walletSheetLabel': l.walletSheetLabel,
   'ridePriceNowWas': l.ridePriceNowWas('<price>', '<oldPrice>'),
   'promotionOfferEnded': l.promotionOfferEnded,
@@ -2484,6 +2490,8 @@ const messagePlaceholders = <String, List<String>>{
   'riderDebtAboveMax': ['amount'],
   'walletYouOwe': ['amount'],
   'bookCategoryForPrice': ['category', 'price'],
+  'cardRenewalRefusedBody': ['time'],
+  'cardRenewalConfirmLine': ['time'],
   'ridePriceNowWas': ['price', 'oldPrice'],
   'bookForPrice': ['price'],
   'resCancelledFee': ['amount'],
@@ -5024,6 +5032,18 @@ class _Exhaustive implements AppLocalizations {
   String get payInCarCashOrCard => '';
   @override
   String get cardHoldCredit => '';
+  @override
+  String get cardRenewalRefusedTitle => '';
+  @override
+  String cardRenewalRefusedBody(String time) => '';
+  @override
+  String get cardRenewalPayInCarTitle => '';
+  @override
+  String get cardRenewalPayInCarBody => '';
+  @override
+  String cardRenewalConfirmLine(String time) => '';
+  @override
+  String get cardRenewalConfirmButton => '';
   @override
   String get walletSheetLabel => '';
   @override

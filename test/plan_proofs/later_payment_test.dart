@@ -10,6 +10,7 @@ import 'package:http/testing.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/booking/domain/later_ride_methods.dart';
+import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/features/booking/domain/trip_payment_fields.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/payments/presentation/card_hold_notice.dart';
@@ -573,6 +574,63 @@ void main() {
     expect(server.tripBodies, hasLength(1));
     expect(sameDialog, findsNothing);
     await close(tester);
+  });
+
+  // #911 supervisor NO: the guest's name stays on the second car and after
+  // the ✕ (the booking flow is not over); only "View booked ride" ends it.
+  group('a guest rides', () {
+    setUp(() {
+      GuestRiderDraft.instance
+        ..clear()
+        ..featureOn = true
+        ..choose('Anna Berg');
+    });
+    tearDown(() {
+      GuestRiderDraft.instance
+        ..clear()
+        ..featureOn = false;
+    });
+
+    testWidgets('Book one more car keeps the guest', (tester) async {
+      final server = await sameAgain(tester);
+      expect(server.tripBodies[0]['guestName'], 'Anna Berg');
+      await tester.tap(
+        find.byKey(const ValueKey('later-same-booked-one-more')),
+      );
+      await settle(tester, 30);
+      expect(server.tripBodies, hasLength(2));
+      expect(server.tripBodies[1]['anotherCar'], isTrue);
+      expect(server.tripBodies[1]['guestName'], 'Anna Berg');
+      await close(tester);
+    });
+
+    testWidgets('after the ✕ a new tap still books for the guest', (
+      tester,
+    ) async {
+      final server = await sameAgain(tester);
+      await tester.tap(find.byKey(const ValueKey('later-same-booked-close')));
+      await settle(tester, 15);
+      expect(GuestRiderDraft.instance.name, 'Anna Berg');
+      await tester.tap(find.text(L10n.current.ctaSchedule('Movera')));
+      await settle(tester, 30);
+      if (find.text(L10n.current.confirmAndSchedule).evaluate().isNotEmpty) {
+        await tester.tap(find.text(L10n.current.confirmAndSchedule));
+        await settle(tester, 15);
+      }
+      expect(server.tripBodies, hasLength(2));
+      expect(server.tripBodies[1]['guestName'], 'Anna Berg');
+      await close(tester);
+    });
+
+    testWidgets('View booked ride ends it: the guest is forgotten', (
+      tester,
+    ) async {
+      await sameAgain(tester);
+      await tester.tap(find.byKey(const ValueKey('later-same-booked-view')));
+      await settle(tester, 30);
+      expect(GuestRiderDraft.instance.name, isNull);
+      await close(tester);
+    });
   });
 
   for (final (brand, method, id, platform, shown) in [

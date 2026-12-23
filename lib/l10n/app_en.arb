@@ -3426,6 +3426,18 @@
   "@payInCarCashOrCard": {"description": "Payment screens D-6 / D-2 (owner pictures Bs, 1a, 3a, 2026-12-15): the line under \"Pay in car\" on the Set location pay row, the Payment sheet and the Payments tab."},
   "cardHoldCredit": "If the price rises above your credit during the ride, the rest is reserved on your card.",
   "@cardHoldCredit": {"description": "Contract 0.18.245 contract.json#cardPayments.holdShownCredit: in place of the reserve line when Movera credit covers the whole price"},
+  "cardRenewalRefusedTitle": "Your card was refused",
+  "@cardRenewalRefusedTitle": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the ride screen title of a booked card ride whose new hold the bank refused (cardRenewal.state refused); also the push title"},
+  "cardRenewalRefusedBody": "Choose another card by {time}. Otherwise you pay in the car.",
+  "@cardRenewalRefusedBody": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: under cardRenewalRefusedTitle; {time} = payInCarAt in the ride zone time, with the day when not today", "placeholders": {"time": {"type": "String"}}},
+  "cardRenewalPayInCarTitle": "You pay in the car",
+  "@cardRenewalPayInCarTitle": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the ride screen title after the server changed the booked card ride to pay in the car (moved_to_pay_in_car)"},
+  "cardRenewalPayInCarBody": "Your card was refused. Your ride stays booked, at the same price.",
+  "@cardRenewalPayInCarBody": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: under cardRenewalPayInCarTitle"},
+  "cardRenewalConfirmLine": "Your bank wants to confirm your card. Confirm it by {time}.",
+  "@cardRenewalConfirmLine": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the ride screen line when the bank wants the rider to confirm the card (confirm_needed); {time} as in cardRenewalRefusedBody", "placeholders": {"time": {"type": "String"}}},
+  "cardRenewalConfirmButton": "Confirm card",
+  "@cardRenewalConfirmButton": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the button under cardRenewalConfirmLine: the same card is confirmed again (cardPayments.holdReconfirm)"},
   "walletSheetLabel": "Movera ride (estimate)",
   "@walletSheetLabel": {
     "description": "W2: the line label on the Apple Pay / Google Pay sheet (contract.json#walletSheet.label.en)."
