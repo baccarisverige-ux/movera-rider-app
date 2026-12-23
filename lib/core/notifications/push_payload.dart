@@ -12,6 +12,7 @@ class PushPayload {
     this.messageId,
     this.sentAt,
     this.rideCheck,
+    this.moment,
   });
 
   final String type;
@@ -24,6 +25,11 @@ class PushPayload {
 
   /// The question a Ride check push carries (`onTrip.rideCheck.push`).
   final TripRideCheck? rideCheck;
+
+  /// What a trip_update push is about (`moment`), when the server says so:
+  /// v0.18.236 sends `long_ride` with the question and its reminder.
+  final String? moment;
+  static const String longRideMoment = 'long_ride';
 
   factory PushPayload.fromMap(
     Map<String, dynamic> data, {
@@ -66,6 +72,7 @@ class PushPayload {
           readString('messageId', 'message_id'),
       sentAt: sentAt,
       rideCheck: type == _rideCheckKind ? TripRideCheck.fromWire(data) : null,
+      moment: readString('moment', 'moment'),
     );
   }
 

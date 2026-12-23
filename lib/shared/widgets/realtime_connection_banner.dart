@@ -109,59 +109,134 @@ class _RealtimeConnectionBannerState extends State<RealtimeConnectionBanner> {
                       ),
                     ],
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 11,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(spec.icon, size: 18, color: Colors.white),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                spec.title,
-                                style: moveraFont(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final busy =
+                          state == RealtimeState.connecting ||
+                          state == RealtimeState.reconnecting;
+                      // Owner 22:10 UTC ("Shorter text there"): when a word
+                      // of the title or the sentence would not fit on its
+                      // line (320 wide, large text), only a short title,
+                      // never broken inside a word. Bigger phones unchanged.
+                      final textWidth =
+                          box.maxWidth - 28 - 18 - 10 - (busy ? 26 : 0);
+                      if (!_wordsFit(context, spec, textWidth)) {
+                        return _short(context, spec, busy);
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 11,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(spec.icon, size: 18, color: Colors.white),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(spec.title, style: _titleStyle),
+                                  const SizedBox(height: 1),
+                                  Text(spec.subtitle, style: _bodyStyle),
+                                ],
+                              ),
+                            ),
+                            if (state == RealtimeState.connecting ||
+                                state == RealtimeState.reconnecting) ...[
+                              const SizedBox(width: 10),
+                              const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
                                   color: Colors.white,
                                 ),
                               ),
-                              const SizedBox(height: 1),
-                              Text(
-                                spec.subtitle,
-                                style: moveraFont(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: const Color(0xFFD9E0E4),
-                                  height: 1.25,
-                                ),
-                              ),
                             ],
-                          ),
+                          ],
                         ),
-                        if (state == RealtimeState.connecting ||
-                            state == RealtimeState.reconnecting) ...[
-                          const SizedBox(width: 10),
-                          const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+                      );
+                    },
                   ),
                 ),
               ),
             ),
+    );
+  }
+
+  static TextStyle get _titleStyle => moveraFont(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w700,
+    color: Colors.white,
+  );
+
+  static TextStyle get _bodyStyle => moveraFont(
+    fontSize: 11.5,
+    fontWeight: FontWeight.w500,
+    color: const Color(0xFFD9E0E4),
+    height: 1.25,
+  );
+
+  /// Every word of the title and the sentence fits on a line [width] wide.
+  bool _wordsFit(BuildContext context, _ConnectionSpec spec, double width) {
+    final base = DefaultTextStyle.of(context).style;
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    for (final (text, style) in [
+      (spec.title, _titleStyle),
+      (spec.subtitle, _bodyStyle),
+    ]) {
+      for (final word in text.split(RegExp(r'\s+'))) {
+        if (word.isEmpty) continue;
+        final painter = TextPainter(
+          text: TextSpan(text: word, style: base.merge(style)),
+          textDirection: direction,
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout();
+        final wide = painter.width;
+        painter.dispose();
+        if (wide > width) return false;
+      }
+    }
+    return true;
+  }
+
+  /// The short banner: the short title alone (no icon, no sentence); the
+  /// title scales down rather than break inside a word.
+  Widget _short(BuildContext context, _ConnectionSpec spec, bool busy) {
+    return Padding(
+      key: const ValueKey('connection-banner-short'),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                spec.shortTitle,
+                maxLines: 1,
+                softWrap: false,
+                style: _titleStyle,
+              ),
+            ),
+          ),
+          if (busy) ...[
+            const SizedBox(width: 10),
+            const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -189,6 +264,7 @@ class _RealtimeConnectionBannerState extends State<RealtimeConnectionBanner> {
         return _ConnectionSpec(
           icon: Icons.wifi_off_rounded,
           title: L10n.current.rtLost,
+          shortTitle: L10n.current.rtNoConnection,
           subtitle: L10n.current.rtLostBody,
           semantics: '${L10n.current.rtLost}. ${L10n.current.rtLostBody}',
         );
@@ -209,10 +285,14 @@ class _ConnectionSpec {
     required this.title,
     required this.subtitle,
     required this.semantics,
-  });
+    String? shortTitle,
+  }) : shortTitle = shortTitle ?? title;
 
   final IconData icon;
   final String title;
   final String subtitle;
   final String semantics;
+
+  /// The title of the short banner (owner 22:10 UTC).
+  final String shortTitle;
 }

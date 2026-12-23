@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/presentation/movera_credit_tile.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
+import 'package:movera_rider/features/payments/presentation/payment_screen/payment_quiet_blocks.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 
@@ -25,6 +26,7 @@ class MoveraBalanceSection extends StatelessWidget {
     required this.onWalletFirstChanged,
     required this.paidWith,
     required this.onAddVoucher,
+    this.amountUnknown = false,
     this.showHeading = true,
     this.openDebtRows = const [],
     this.paidDebtRows = const [],
@@ -60,6 +62,10 @@ class MoveraBalanceSection extends StatelessWidget {
   final String? paidWith;
   final VoidCallback? onAddVoucher;
 
+  /// Job C9: the amount is not known yet: a quiet block in its place (no
+  /// "0,00 kr" that is then changed). Not on the Wallet tab.
+  final bool amountUnknown;
+
   static const Color _ink = Color(0xFF111111);
   static const Color _grey = Color(0xFF6E6E73);
   static const Color _line = Color(0xFFE5E5EA);
@@ -74,9 +80,12 @@ class MoveraBalanceSection extends StatelessWidget {
     // Large text (job C4, session A 21:05): the amount never breaks before
     // "kr" (non-breaking spaces), at every text size.
     const amount = formatMoneyFull;
+    final shown = owes
+        ? amount(Money(-money.amountMinor, money.currency))
+        : amount(money);
     final title = owes
-        ? l10n.walletYouOwe(amount(Money(-money.amountMinor, money.currency)))
-        : l10n.moveraCreditAmount(amount(money));
+        ? l10n.walletYouOwe(shown)
+        : l10n.moveraCreditAmount(shown);
     final change = onWalletFirstChanged;
     final switchWidget = change == null
         ? null
@@ -87,7 +96,7 @@ class MoveraBalanceSection extends StatelessWidget {
             activeTrackColor: _ink,
           );
     if (walletTab) {
-      return _walletTabBody(context, title, switchWidget);
+      return _walletTabBody(context, title, shown, switchWidget);
     }
     return Column(
       key: const ValueKey('movera-balance-section'),
@@ -121,11 +130,15 @@ class MoveraBalanceSection extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      key: const ValueKey('movera-credit-line'),
-                      style: paymentText(13.5),
-                    ),
+                    if (amountUnknown)
+                      const PaymentQuietBlock(
+                        key: ValueKey('movera-balance-quiet'),
+                        height: 16,
+                        width: 150,
+                        radius: 6,
+                      )
+                    else
+                      _creditLine(context, title, shown, paymentText(13.5)),
                     if (on && paidWith != null && change != null)
                       Text(
                         l10n.usedFirstRestPaidWith(paidWith!),
@@ -207,9 +220,62 @@ class MoveraBalanceSection extends StatelessWidget {
   /// Wave 2 (e, pictures e-wallet-1..3): the Wallet tab card. A card debt
   /// row takes the credit line's place (e-wallet-2); the balance is the
   /// one given, never computed here.
+  /// The credit line ("Movera credit: 50,00 kr", "You owe 35,00 kr").
+  /// Large text (job C7 (d)): from text 1.6 the amount is one piece that
+  /// never breaks, not even inside "kr"; if it is wider than the line it is
+  /// made a little smaller inside its own line (a price is never broken,
+  /// session A 15:05). Below 1.6 the line is exactly as before.
+  static Widget _creditLine(
+    BuildContext context,
+    String title,
+    String shown,
+    TextStyle style,
+  ) {
+    const key = ValueKey('movera-credit-line');
+    final large = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
+    if (!large || !title.endsWith(shown)) {
+      return Text(title, key: key, style: style);
+    }
+    final words = title.substring(0, title.length - shown.length);
+    // Flutter already scales a WidgetSpan's child by the text size (H,
+    // 19:28): the amount is laid out unscaled, and its width limit is in
+    // those unscaled points, so on the screen it is the size of its words
+    // and never wider than the line.
+    final scaler = MediaQuery.textScalerOf(context);
+    final fontSize = style.fontSize ?? 14;
+    final factor = scaler.scale(fontSize) / fontSize;
+    return LayoutBuilder(
+      builder: (context, box) => Text.rich(
+        key: key,
+        TextSpan(
+          children: [
+            TextSpan(text: words),
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: box.maxWidth / factor),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    shown,
+                    maxLines: 1,
+                    style: style,
+                    textScaler: TextScaler.noScaling,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        style: style,
+      ),
+    );
+  }
+
   Widget _walletTabBody(
     BuildContext context,
     String title,
+    String shown,
     Widget? switchWidget,
   ) {
     final l10n = context.l10n;
@@ -230,10 +296,11 @@ class MoveraBalanceSection extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
+                          child: _creditLine(
+                            context,
                             title,
-                            key: const ValueKey('movera-credit-line'),
-                            style: paymentText(15, weight: FontWeight.w600),
+                            shown,
+                            paymentText(15, weight: FontWeight.w600),
                           ),
                         ),
                         if (switchWidget != null)

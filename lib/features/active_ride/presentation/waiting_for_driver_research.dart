@@ -10,6 +10,7 @@ extension _WaitingResearch on _WaitingForDriverState {
     final lostDriver = _tracking.driver ?? widget.driver;
     final byDriver = _tracking.droppedByDriver;
     final unsure = _tracking.driverChangeUnsure;
+    final byAdmin = _tracking.reassignedByAdmin;
     _tracking.dispose();
 
     // The rider is not asked anything: their ride is still on, so the search
@@ -22,9 +23,11 @@ extension _WaitingResearch on _WaitingForDriverState {
     // Q13: an admin reassign is not the driver's doing; the rider just sees
     // the search, then the next driver assigned. A drop learned from a plain
     // read does not say who gave the ride back: the neutral words.
+    // Row L-BACK-TO-SEARCH-WORDS: a return to the search the feed did not
+    // call a cancel (it never saw the match) gets the neutral words too.
     if (byDriver) {
       showDriverCancelledNotice(context, driverName: lostDriver?.firstName);
-    } else if (unsure) {
+    } else if (unsure || !byAdmin) {
       showNewDriverSearchNotice(context);
     }
 

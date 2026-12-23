@@ -86,13 +86,21 @@ class RidePaymentMethod extends ValueNotifier<String> {
   static String labelOf(String brand) => switch (brand) {
     'apple' || 'apple_pay' => 'Apple Pay',
     'google_pay' => 'Google Pay',
-    // Never a pm_… id on screen: a card reads "Card" (translated).
-    final String b when b.startsWith('card:') => 'Card',
+    // Never a pm_… id on screen: the rider's saved card by its name, one
+    // that is not known here reads "Card" (translated).
+    final String b when b.startsWith('card:') =>
+      AppScope.instance.savedCards.byMethodBrand(b)?.displayName ?? 'Card',
     _ => brand,
   };
 
   /// [labelOf] the current brand.
-  String get label => value == _bookedBrand ? _bookedLabel : labelOf(value);
+  /// After the app was opened again the server's answer says only "Card":
+  /// then too the card's own name.
+  String get label =>
+      value == _bookedBrand &&
+          !(_bookedLabel == 'Card' && value.startsWith('card:'))
+      ? _bookedLabel
+      : labelOf(value);
 
   /// The same value as labels (for the Ride details Payment row).
   late final ValueListenable<String> labels = _Labels(this);
@@ -108,6 +116,11 @@ class RidePaymentMethod extends ValueNotifier<String> {
     final method = ride['paymentMethod'];
     if (method is! String || method.trim().isEmpty) return null;
     final id = ride['paymentMethodId'];
+    // L-METHOD-CARD-EMPTY-ID: a card without its id names no card to book
+    // with: no brand, the method known here stays.
+    if (method.trim() == 'card' && (id is! String || id.trim().isEmpty)) {
+      return null;
+    }
     return PaymentDefault(
       method: method.trim(),
       paymentMethodId: id is String && id.isNotEmpty ? id : null,

@@ -86,7 +86,9 @@ extension _WaitingLive on _WaitingForDriverState {
         '|${_tracking.connectionDegraded}|$arriveBy'
         // The wait paused or went on: the clock's line is drawn again.
         '|${_tracking.waitingAwaySince}|${_tracking.waitingFreeUntil}'
-        '|${_tracking.stopAway}';
+        '|${_tracking.stopAway}'
+        // On board: a new fare or promotion is shown at once.
+        '|${DriverEta.isInTrip(status) ? _price : ''}';
   }
 
   /// rider-u23: the feed went straight from the dropped driver to the next
@@ -102,8 +104,16 @@ extension _WaitingLive on _WaitingForDriverState {
     _arrivalAnnounced = false;
     // The next driver's arrival is news again, after a reload too.
     unawaited(_saveArrivalAnnounced(false));
-    if (_tracking.droppedByDriver) {
-      showDriverCancelledNotice(context, driverName: lost.firstName);
+    // Row L-BACK-TO-SEARCH-WORDS: the next driver is already here, so
+    // never "finding another one"; a change nobody named says "Your driver
+    // changed". An admin move stays silent (Q13).
+    if (_tracking.droppedByDriver || _tracking.driverChangeUnsure) {
+      showDriverChangedNotice(
+        context,
+        previous: lost.firstName,
+        current: _tracking.driver?.firstName,
+        told: _tracking.droppedByDriver,
+      );
     }
   }
 

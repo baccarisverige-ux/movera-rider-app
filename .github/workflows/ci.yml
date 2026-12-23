@@ -231,8 +231,10 @@ jobs:
   # It now runs in 6 parts at the same time (tool/test_parts.py deals the files out by measured time), and the job
   # "test" below puts the parts together under the old name. 6 parts, not 4 (L-CI-DOUBLE-RUNS choice 1): the slowest of 4
   # decided the wait (median 14 min until green over 13 runs).
+  # L-CI-MORE-PARTS (2026-12-22): 12 parts, not 6. By the measured seconds (tool/test_part_seconds.json) the
+  # slowest part goes from 698 s to 349 s of tests; every test file is still in exactly one part (tool/tests).
   test-parts:
-    name: Unit and widget tests, part ${{ matrix.part }} of 6
+    name: Unit and widget tests, part ${{ matrix.part }} of 12
     needs: [changes]
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.proof == ''
     runs-on: ubuntu-latest
@@ -241,7 +243,7 @@ jobs:
       # A red part does not stop the others, so one run shows every failing test.
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2

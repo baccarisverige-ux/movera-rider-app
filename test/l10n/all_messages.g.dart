@@ -963,6 +963,27 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'liveShareSwitch': l.liveShareSwitch,
   'liveRiderShareBody': l.liveRiderShareBody('<driver>'),
   'livePrivacyNote': l.livePrivacyNote,
+  'longRideTitle': l.longRideTitle,
+  'longRideSubtitle': l.longRideSubtitle,
+  'longRideTitleKm': l.longRideTitleKm,
+  'longRideSubtitleKm': l.longRideSubtitleKm,
+  'longRideSubtitleBoth': l.longRideSubtitleBoth,
+  'longRideNow': l.longRideNow,
+  'longRideNewPrice': l.longRideNewPrice,
+  'longRideUpTo': l.longRideUpTo('<max>'),
+  'longRideAccept': l.longRideAccept('<max>'),
+  'longRideContinue': l.longRideContinue,
+  'longRideEnd': l.longRideEnd,
+  'longRideInfo': l.longRideInfo,
+  'longRideEndTitle': l.longRideEndTitle,
+  'longRideEndText': l.longRideEndText,
+  'longRideGoBack': l.longRideGoBack,
+  'longRideEndContinueText': l.longRideEndContinueText('<agreed>'),
+  'longRideEndContinue': l.longRideEndContinue,
+  'longRideBankSaidNo': l.longRideBankSaidNo('<agreed>'),
+  'longRideClosed': l.longRideClosed('<agreed>'),
+  'longRideAccepted': l.longRideAccepted('<max>'),
+  'longRideLine': l.longRideLine,
   'receiptFareInclVat': l.receiptFareInclVat,
   'receiptMoveraPromotion': l.receiptMoveraPromotion,
   'receiptPaidToDriver': l.receiptPaidToDriver,
@@ -1236,6 +1257,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'resPlanReturnBody': l.resPlanReturnBody,
   'resThingsToKnow': l.resThingsToKnow,
   'resPausedCancel': l.resPausedCancel,
+  'resBlockedCancel': l.resBlockedCancel,
   'resViewTerms': l.resViewTerms,
   'resYourDriverName': l.resYourDriverName('<name>'),
   'resPlateLabel': l.resPlateLabel('<plate>'),
@@ -1569,6 +1591,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'payRowTapToChange': l.payRowTapToChange,
   'payRowMoveraCredit': l.payRowMoveraCredit,
   'payRowCreditFirst': l.payRowCreditFirst('<amount>', '<method>'),
+  'rtNoConnection': l.rtNoConnection,
+  'g7RouteNotMadeAfterYes': l.g7RouteNotMadeAfterYes,
   'rcYes': l.rcYes,
   'rcNo': l.rcNo,
   'rcNotSure': l.rcNotSure,
@@ -1975,6 +1999,9 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'searchStepNoDriverFound': l.searchStepNoDriverFound,
   'dropoffTooClose': l.dropoffTooClose,
   'chooseOnMapBar': l.chooseOnMapBar,
+  'lateSearchHeading': l.lateSearchHeading,
+  'lateSearchKeep': l.lateSearchKeep,
+  'lateSearchShort': l.lateSearchShort,
   'scSearchingTitle': l.scSearchingTitle,
   'scSearchingSub': l.scSearchingSub,
   'scSearchingEdit': l.scSearchingEdit,
@@ -2038,6 +2065,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'dmReplyOneTap': l.dmReplyOneTap,
   'arrivedTitle': l.arrivedTitle,
   'arrivedSubtitle': l.arrivedSubtitle('<name>'),
+  'payCardInApp': l.payCardInApp,
   'swTripStatusDraft': l.swTripStatusDraft,
   'swTripStatusQuoted': l.swTripStatusQuoted,
   'swTripStatusRequested': l.swTripStatusRequested,
@@ -2208,6 +2236,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'tripInvoiceDownload': l.tripInvoiceDownload,
   'tripInvoiceNone': l.tripInvoiceNone,
   'tripInvoiceNotYet': l.tripInvoiceNotYet,
+  'tripInvoiceReceiptNotReady': l.tripInvoiceReceiptNotReady,
   'tripInvoiceFailed': l.tripInvoiceFailed,
   'walletHistoryTitle': l.walletHistoryTitle,
   'walletHistoryEmpty': l.walletHistoryEmpty,
@@ -2391,6 +2420,12 @@ const messagePlaceholders = <String, List<String>>{
   'termsPickupMove': ['meters'],
   'liveAdjustPickupTitle': ['meters'],
   'liveRiderShareBody': ['driver'],
+  'longRideUpTo': ['max'],
+  'longRideAccept': ['max'],
+  'longRideEndContinueText': ['agreed'],
+  'longRideBankSaidNo': ['agreed'],
+  'longRideClosed': ['agreed'],
+  'longRideAccepted': ['max'],
   'receiptMoveraPromotionNote': ['trip'],
   'moveraCreditAmount': ['amount'],
   'usedFirstRestPaidWith': ['method'],
@@ -4514,6 +4549,48 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get livePrivacyNote => '';
   @override
+  String get longRideTitle => '';
+  @override
+  String get longRideSubtitle => '';
+  @override
+  String get longRideTitleKm => '';
+  @override
+  String get longRideSubtitleKm => '';
+  @override
+  String get longRideSubtitleBoth => '';
+  @override
+  String get longRideNow => '';
+  @override
+  String get longRideNewPrice => '';
+  @override
+  String longRideUpTo(String max) => '';
+  @override
+  String longRideAccept(String max) => '';
+  @override
+  String get longRideContinue => '';
+  @override
+  String get longRideEnd => '';
+  @override
+  String get longRideInfo => '';
+  @override
+  String get longRideEndTitle => '';
+  @override
+  String get longRideEndText => '';
+  @override
+  String get longRideGoBack => '';
+  @override
+  String longRideEndContinueText(String agreed) => '';
+  @override
+  String get longRideEndContinue => '';
+  @override
+  String longRideBankSaidNo(String agreed) => '';
+  @override
+  String longRideClosed(String agreed) => '';
+  @override
+  String longRideAccepted(String max) => '';
+  @override
+  String get longRideLine => '';
+  @override
   String get receiptFareInclVat => '';
   @override
   String get receiptMoveraPromotion => '';
@@ -5059,6 +5136,8 @@ class _Exhaustive implements AppLocalizations {
   String get resThingsToKnow => '';
   @override
   String get resPausedCancel => '';
+  @override
+  String get resBlockedCancel => '';
   @override
   String get resViewTerms => '';
   @override
@@ -5725,6 +5804,10 @@ class _Exhaustive implements AppLocalizations {
   String get payRowMoveraCredit => '';
   @override
   String payRowCreditFirst(String amount, String method) => '';
+  @override
+  String get rtNoConnection => '';
+  @override
+  String get g7RouteNotMadeAfterYes => '';
   @override
   String get rcYes => '';
   @override
@@ -6538,6 +6621,12 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get chooseOnMapBar => '';
   @override
+  String get lateSearchHeading => '';
+  @override
+  String get lateSearchKeep => '';
+  @override
+  String get lateSearchShort => '';
+  @override
   String get scSearchingTitle => '';
   @override
   String get scSearchingSub => '';
@@ -6663,6 +6752,8 @@ class _Exhaustive implements AppLocalizations {
   String get arrivedTitle => '';
   @override
   String arrivedSubtitle(String name) => '';
+  @override
+  String get payCardInApp => '';
   @override
   String get swTripStatusDraft => '';
   @override
@@ -7003,6 +7094,8 @@ class _Exhaustive implements AppLocalizations {
   String get tripInvoiceNone => '';
   @override
   String get tripInvoiceNotYet => '';
+  @override
+  String get tripInvoiceReceiptNotReady => '';
   @override
   String get tripInvoiceFailed => '';
   @override

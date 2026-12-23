@@ -160,6 +160,7 @@ void main() {
   Future<int> countOneSecond(
     WidgetTester tester, {
     void Function()? start,
+    void Function()? onPump,
   }) async {
     Set<Polyline> line() =>
         tester.widget<CustomGoogleMap>(find.byType(CustomGoogleMap)).polylines!;
@@ -172,6 +173,7 @@ void main() {
     final at = <int>[];
     for (var i = 0; i < 300; i++) {
       await tester.pump(const Duration(milliseconds: 10));
+      onPump?.call();
       final now = line();
       if (!identical(now, last)) at.add(i);
       last = now;
@@ -208,10 +210,59 @@ void main() {
     expect(built, 0);
   });
 
-  testWidgets('no car, no location: the grey marker pulses', (tester) async {
+  // Job 16 (#850, joined by session G; leading session 2026-12-22 18:55):
+  // the grey pin no longer pulses by building the map again. Only its own
+  // marker changes, about 10 times a second, and the route line is built
+  // 0 times. Stricter than the old 2 to 3 builds for the same job 9 goal:
+  // nothing heavy while the rider waits.
+  testWidgets('no car, no location: the grey pin moves, the route line rests', (
+    tester,
+  ) async {
     await open(tester, location: _Location(null));
-    final built = await countOneSecond(tester);
-    debugPrint('JOB 9 pulse: route line built $built times in 1 s');
-    expect(built, inInclusiveRange(2, 3));
+    Marker? greyPin() {
+      final marks = tester
+          .widget<CustomGoogleMap>(find.byType(CustomGoogleMap))
+          .markers;
+      for (final m in marks ?? const <Marker>{}) {
+        if (m.markerId == const MarkerId('rider-unknown')) return m;
+      }
+      return null;
+    }
+
+    bool hasWave() =>
+        tester
+            .widget<CustomGoogleMap>(find.byType(CustomGoogleMap))
+            .markers
+            ?.any((m) => m.markerId == const MarkerId('rider-wave')) ??
+        false;
+
+    // The pin's pictures are drawn for real (image work), outside the
+    // test clock: let them finish, as job16_rider_pin_test.dart does.
+    for (var i = 0; i < 300 && !hasWave(); i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(greyPin(), isNotNull, reason: 'set-up: the grey pin is drawn');
+    expect(hasWave(), isTrue, reason: 'set-up: the pin moves');
+    var changes = 0;
+    var last = greyPin()!.icon;
+    final built = await countOneSecond(
+      tester,
+      onPump: () {
+        final now = greyPin()?.icon;
+        if (now != null && now != last) changes++;
+        if (now != null) last = now;
+      },
+    );
+    // countOneSecond looks at 3 s: changes per second.
+    final perSecond = changes / 3;
+    debugPrint(
+      'JOB 9 grey pin: route line built $built times in 1 s, '
+      'pin changed ${perSecond.toStringAsFixed(1)} times a second',
+    );
+    expect(built, 0);
+    expect(perSecond, inInclusiveRange(8, 11));
   });
 }

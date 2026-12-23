@@ -26,6 +26,7 @@ import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/search_payment_name.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_opening.dart';
 import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart'
@@ -56,7 +57,9 @@ import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
 import 'package:movera_rider/core/realtime/realtime_connection.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';
 import 'package:movera_rider/features/active_ride/application/active_ride_controller.dart';
+import 'package:movera_rider/features/active_ride/application/long_ride_controller.dart';
 import 'package:movera_rider/features/active_ride/application/pickup_move_controller.dart';
+import 'package:movera_rider/features/active_ride/presentation/long_ride_prompt.dart';
 import 'package:movera_rider/features/active_ride/application/live_location_share.dart'
     show liveLocationSenders;
 import 'package:movera_rider/features/active_ride/application/adjust_pickup.dart';
@@ -124,6 +127,9 @@ import 'package:movera_rider/features/active_ride/presentation/route_change_pend
 import 'package:movera_rider/features/profile/domain/rider_outstanding.dart';
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
 
+import 'route_change_outcome_text.dart';
+import 'top_row_height_probe.dart';
+
 part 'waiting_for_driver_alerts.dart';
 part 'waiting_for_driver_camera.dart';
 part 'waiting_for_driver_cancel.dart';
@@ -135,6 +141,7 @@ part 'waiting_for_driver_feed.dart';
 part 'waiting_for_driver_layout.dart';
 part 'waiting_for_driver_live.dart';
 part 'waiting_for_driver_location.dart';
+part 'waiting_for_driver_long_ride.dart';
 part 'waiting_for_driver_map.dart';
 part 'waiting_for_driver_research.dart';
 part 'waiting_for_driver_screen.dart';
@@ -215,6 +222,9 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   bool _routeWithdrawing = false;
   String? _routeChangeShown;
 
+  /// Plan job 21: the longer-ride question, once the server asked it.
+  LongRidePrompt? _longRide;
+
   /// Natural height of the sheet's content; the full stop ends there.
   double? _contentHeight;
   final GlobalKey _headerKey = GlobalKey(debugLabel: 'waiting-header');
@@ -224,6 +234,9 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   /// job-rider-sheet-drag (owner 2026-12-03) - only the map listens, so the
   /// settle reframes the map once without rebuilding the screen.
   final ValueNotifier<double?> _settledSheet = ValueNotifier<double?>(null);
+
+  /// M18: the top row's height (48 until it reports), for the banners.
+  final ValueNotifier<double> _topRowHeight = ValueNotifier<double>(48);
   Timer? _settleTimer;
 
   /// job-rider-sheet-drag: true from a drag start until the sheet lands; no
@@ -276,6 +289,12 @@ class _WaitingForDriverState extends State<WaitingForDriver>
       )..addListener(() {
         if (mounted) setState(() {});
       });
+
+  /// The method's name, also for a card chosen during the ride.
+  late final SearchPaymentName _payName = SearchPaymentName(_payment)
+    ..addListener(() {
+      if (mounted) setState(() {});
+    });
 
   final RidePaymentOpening _payOpening = RidePaymentOpening();
 
@@ -428,6 +447,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
 
   @override
   void dispose() {
+    _topRowHeight.dispose();
     unawaited(_outboxSub?.cancel());
     _alertTimer?.cancel();
     _alertResume.dispose();
@@ -441,11 +461,13 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _compactOn.dispose();
     _compactTappable.dispose();
     _rideCheckStillTimer?.cancel();
+    _longRide?.dispose();
     _messages?.removeListener(_onTripChatChanged);
     _messages?.dispose();
     _sheetController.dispose();
     _tracking.dispose();
     _tracking.onPayment = null;
+    _payName.dispose();
     _payment.dispose();
     final rideId = _rideId?.trim();
     if (rideId != null && rideId.isNotEmpty) {
@@ -619,53 +641,34 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                 ),
               ),
             ),
+            // M18: the banners stand 8 under the top row (the Safety Kit
+            // button grows with the text), never over the button; the row
+            // reports its height for them.
             Positioned(
               top: media.padding.top + 8,
               left: 12,
               right: 12,
-              child: PointerInterceptor(
-                child: Row(
-                  children: [
-                    // Owner 2026-11-23: no top-left ✕ on screens 2 and 3;
-                    // cancelling / ending is the last red row of the ⋯ menu
-                    // (always reachable, tested in every state).
-                    // As on the searching screen (UI-10): the button gets
-                    // the row and never pushes past the screen edge.
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: SafetyKitMapButton(rideId: _rideId),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (widget.realtime == null || _tracking.connectionDegraded)
-              Positioned(
-                top: media.padding.top + 62,
-                left: 12,
-                right: 12,
+              child: TopRowHeightProbe(
+                onHeight: (h) => _topRowHeight.value = h,
                 child: PointerInterceptor(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
+                  child: Row(
                     children: [
-                      // N10: a trip that is over has no live feed to lose;
-                      // no "connection lost" over its end sheet.
-                      if (widget.realtime == null && !_leaving)
-                        RealtimeConnectionBanner(
-                          connection: AppScope.instance.realtime,
+                      // Owner 2026-11-23: no top-left ✕ on screens 2 and 3;
+                      // cancelling / ending is the last red row of the ⋯ menu
+                      // (always reachable, tested in every state).
+                      // As on the searching screen (UI-10): the button gets
+                      // the row and never pushes past the screen edge.
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: SafetyKitMapButton(rideId: _rideId),
                         ),
-                      // D-015: a dead ride feed used to look exactly like a
-                      // stationary driver. Say so, and offer to reconnect.
-                      if (_tracking.connectionDegraded && !_leaving) ...[
-                        if (widget.realtime == null) const SizedBox(height: 8),
-                        LiveFeedDegradedBanner(onRetry: _retryLiveFeed),
-                      ],
+                      ),
                     ],
                   ),
                 ),
               ),
+            ),
             // v0.18.9: the confirmed route change waits for the driver.
             if (_tracking.routeChange case final change?
                 when change.pending && !_leaving)
@@ -847,6 +850,37 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                 ),
               ),
             ),
+            // M18 / ANSWERS-G 21:44: the banners are drawn over the sheet
+            // (on a small phone the sheet reaches them), 8 under the top row.
+            if (widget.realtime == null || _tracking.connectionDegraded)
+              ValueListenableBuilder<double>(
+                valueListenable: _topRowHeight,
+                builder: (context, rowHeight, child) => Positioned(
+                  top: media.padding.top + 8 + rowHeight + 8,
+                  left: 12,
+                  right: 12,
+                  child: child!,
+                ),
+                child: PointerInterceptor(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // N10: a trip that is over has no live feed to lose;
+                      // no "connection lost" over its end sheet.
+                      if (widget.realtime == null && !_leaving)
+                        RealtimeConnectionBanner(
+                          connection: AppScope.instance.realtime,
+                        ),
+                      // D-015: a dead ride feed used to look exactly like a
+                      // stationary driver. Say so, and offer to reconnect.
+                      if (_tracking.connectionDegraded && !_leaving) ...[
+                        if (widget.realtime == null) const SizedBox(height: 8),
+                        LiveFeedDegradedBanner(onRetry: _retryLiveFeed),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
             if (_cancelling)
               Positioned.fill(
                 child: PointerInterceptor(

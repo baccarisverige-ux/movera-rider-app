@@ -252,23 +252,51 @@ void main() {
     // supportTicketLimit, supportMessageLimit,
     // supportStatusSolved, - supportCommentSend;
     // supportCommentHint as in the approved picture.
+    // 2026-12-22 (job 16): fdAdjustPill = "Adjust location" (searching_screen).
+    // 2026-12-22 (owner: the same selected payment method): + payCardInApp
+    // (searching_sheet area): en 3119 -> 3121, fr and sv 2221 -> 2222.
+    // Row L-SUPPORT-RIDER-SMALL (session G, G4): + resBlockedCancel
+    // (reservations area), supportTicketClosedNote new words: en 3121 ->
+    // 3123, fr and sv 2222 -> 2223.
+    // Rider train 7 (E8, D17): fr resPausedCancel keeps main's "programmée"
+    // next to resBlockedCancel, with G11's new words; fr hash recomputed.
     // 2026-12-22 (job 13, B8): + cardRefundRowTitle, cardRefundRowDays,
     // cardRefundRowRest (payments). Merged onto the support head (C8):
     // en 3119 -> 3125, fr and sv 2221 -> 2224, hashes recomputed.
     // Decision 98 (owner 2026-12-22): fr whereTo is "Où allez-vous ?", one
     // line on a small phone; fr hash recomputed, counts unchanged.
+    // Rider train 8 (D, 2026-12-22): train 7 and main 79424e46 (#897) both
+    // add words: en 3125 + 6 = 3131, fr and sv 2224 + 3 = 2227; hashes
+    // recomputed on the merged files.
+    // Decision 96 (late-search words): + lateSearchHeading, lateSearchKeep
+    // (search): en 3125 -> 3129, fr and sv 2224 -> 2226; merged with
+    // decision 98, fr hash recomputed. ANSWERS-G 21:12: + lateSearchShort:
+    // en 3129 -> 3131, fr and sv 2226 -> 2227. ANSWERS-G 21:26: sv
+    // lateSearchKeep "Fortsätt" (as fr "Continuer"); sv hash recomputed.
+    // Rider train 8: + decision 96 (9992a6f2) on train 7 and #897: en 3131
+    // + 6 = 3139, fr and sv 2227 + 3 = 2230; hashes recomputed on the merged
+    // files.
+    // + rtNoConnection (M18 short banner 65fff9a1): en +2, fr and sv +1;
+    // hashes recomputed on the merged files (train 10).
+    // + g7RouteNotMadeAfterYes (493a1447, train 11): en 3139 -> 3141, fr
+    // and sv 2231 -> 2232; hashes recomputed on the merged files.
+    // Plan job 21 (contract 0.18.244 longRide): + longRide* (20). Receipt
+    // train on #903: en 3141 -> 3181, fr and sv 2232 -> 2252; hashes
+    // recomputed on the merged files.
+    // Job 21 (long_ride area): + longRideLine (en with its @ note):
+    // en 3181 -> 3183, fr and sv 2252 -> 2253 (receipt train).
     const before = {
       'en': (
-        '08f818418a2edac043586cd07f56c02baf833333fe8d3bc9485a4bd54fa4e8ae',
-        3125,
+        '1390400f24cb95abf5ff88b840814a0c81ecce727532c84ab67ba44a153846d2',
+        3183,
       ),
       'fr': (
-        '936d5dd00b3712341457990969f22efca0e30c67fbaef9597e5c09021f8a0e12',
-        2224,
+        '30d734a2bbca866a2596d6c4ff19e6e8534a8df6c0250eef450fa4035705301b',
+        2253,
       ),
       'sv': (
-        'dd64aa5ae4acd567fc9485ffe884f52ea3c68deef5ef4c4dcbc655112a3b6c53',
-        2224,
+        '5e0872ed0f369096bc3700c26309f75970eae64cf1f141e373f9f9df69e6ed4f',
+        2253,
       ),
     };
     for (final lang in _langs) {

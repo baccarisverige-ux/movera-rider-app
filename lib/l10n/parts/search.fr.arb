@@ -90,5 +90,8 @@
   "searchStepNoDriverNearby": "Aucun chauffeur à proximité pour le moment. Nous continuons à chercher.",
   "searchStepNoDriverFound": "Aucun chauffeur n’a été trouvé pour votre course programmée. Vous ne payez rien.",
   "dropoffTooClose": "Le point de dépose est trop proche du point de prise en charge",
-  "chooseOnMapBar": "Choisir sur la carte"
+  "chooseOnMapBar": "Choisir sur la carte",
+  "lateSearchHeading": "Toujours en recherche",
+  "lateSearchKeep": "Continuer",
+  "lateSearchShort": "Aucun chauffeur n'a encore accepté."
 }

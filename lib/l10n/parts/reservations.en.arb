@@ -166,6 +166,10 @@
   "resPlanReturnBody": "Choose category, then confirm a new reservation",
   "resThingsToKnow": "Things to know",
   "resPausedCancel": "Your account is paused. To cancel this booked ride, write to support.",
+  "resBlockedCancel": "Your account is blocked. To cancel this booked ride, write to support.",
+  "@resBlockedCancel": {
+    "description": "Row L-SUPPORT-RIDER-SMALL (leading session 2026-12-22): resPausedCancel for a banned account."
+  },
   "resViewTerms": "View scheduled ride terms",
   "resYourDriverName": "Your driver {name}",
   "@resYourDriverName": {

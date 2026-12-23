@@ -17,6 +17,15 @@ class TripPinCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final digits = pin.split('').join(' ');
+    final large = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
+    final tell = Text(
+      context.l10n.tripPinTellDriver,
+      style: moveraFont(
+        fontSize: compact ? 12.5 : 13.5,
+        fontWeight: FontWeight.w500,
+        color: const Color(0xFF3F4850),
+      ),
+    );
     return Semantics(
       container: true,
       label: '${context.l10n.tripPinTellDriver}: $digits',
@@ -32,19 +41,16 @@ class TripPinCard extends StatelessWidget {
           color: const Color(0xFFF1F3F5),
           borderRadius: BorderRadius.circular(14),
         ),
-        child: Row(
+        // M1 (large text, from 1.6): the sentence stands above the PIN;
+        // beside it, it was squeezed to a letter per line. Below 1.6
+        // exactly as before.
+        child: (large ? Column.new : Row.new)(
+          crossAxisAlignment: large
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.center,
           children: [
-            Expanded(
-              child: Text(
-                context.l10n.tripPinTellDriver,
-                style: moveraFont(
-                  fontSize: compact ? 12.5 : 13.5,
-                  fontWeight: FontWeight.w500,
-                  color: const Color(0xFF3F4850),
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
+            if (large) tell else Expanded(child: tell),
+            if (large) const SizedBox(height: 8) else const SizedBox(width: 10),
             FittedBox(
               fit: BoxFit.scaleDown,
               child: PinBadge(pin: pin, size: compact ? 17 : 20),

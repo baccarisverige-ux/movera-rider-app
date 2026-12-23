@@ -150,6 +150,7 @@ extension _WaitingSheet on _WaitingForDriverState {
         destinationAddress: _destinationAddress,
         rideType: widget.rideType,
         paymentMethod: _payment.label,
+        paymentName: _payName.name,
         walletAmountMinor: widget.walletAmountMinor,
         price: _price,
         currency: widget.currency,
@@ -172,6 +173,7 @@ extension _WaitingSheet on _WaitingForDriverState {
         moveraCredit: _tracking.moveraCredit,
         payInCar: _tracking.payInCar,
         paidInCar: _payment.paidInCar,
+        longRide: _longRide?.controller,
         onCancel: _confirmCancel,
       );
     }
@@ -241,8 +243,9 @@ extension _WaitingSheet on _WaitingForDriverState {
           // Owner 2026-11-30 (decision 1): the same 3D card stack.
           RideSheetCardStack(
             rideId: _rideId,
+            paymentName: _payName.name,
+            onDetails: _openDetails,
             active: !_tracking.status.isTerminal,
-            payInCar: _payment.paidInCar,
           ),
         ],
       ),

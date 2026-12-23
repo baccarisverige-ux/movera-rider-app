@@ -135,6 +135,7 @@ abstract final class RideProjection {
       },
       // PROMOTIONS price (0.18.213): the trip's own Movera-paid discount
       // line; `fare` stays the full fare.
+      cardOffMinor: TripDiscount.cardOffOf(ride),
       moveraDiscountMinor: TripDiscount.minorOf(
         ride,
         currency: fare.currency,

@@ -60,6 +60,28 @@ platform :ios do
     UI.success("Bundle id #{id} ready (team #{bundle.seed_id}).")
   end
 
+  # Store build (.github/workflows/store-build-ios.yml): only LOOKS at Apple, never creates or changes anything.
+  # Stops when the app id, a capability of APP_CAPABILITIES or the team APPLE_TEAM_ID is not as expected.
+  lane :check_bundle_id do
+    id = ENV.fetch('APP_BUNDLE_ID')
+    begin
+      movera_api_key
+      bundle = Spaceship::ConnectAPI::BundleId.find(id)
+      have = bundle ? bundle.get_capabilities.map(&:capability_type) : []
+    rescue StandardError => e
+      UI.user_error!("Apple did not answer the look-up (#{e.class}). Is the saved App Store Connect key right, and may it read app ids?")
+    end
+    UI.user_error!("The app id #{id} does not exist at Apple. Nothing was created: the owner registers it.") unless bundle
+    missing = ENV.fetch('APP_CAPABILITIES').split - have
+    unless missing.empty?
+      UI.user_error!("The app id #{id} has no #{missing.join(', ')} at Apple. Nothing was added: the owner turns it on, then makes a new profile.")
+    end
+    team = ENV.fetch('APPLE_TEAM_ID')
+    UI.user_error!("The app id #{id} is not of the Apple team #{team}.") unless bundle.seed_id == team
+    gh_output('team_id', bundle.seed_id)
+    UI.success("App id #{id} is ready (team #{team}, #{have.sort.join(', ')}).")
+  end
+
   # Step 4 gate: the App Store Connect app record cannot be created with an API key.
   lane :check_app_record do
     movera_api_key

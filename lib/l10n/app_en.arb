@@ -2638,6 +2638,120 @@
   "@livePrivacyNote": {
     "description": "Consent / privacy line under the switch (v0.18.144, owner + legal OK pending)."
   },
+  "longRideTitle": "Your ride is taking longer than expected",
+  "@longRideTitle": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.title."
+  },
+  "longRideSubtitle": "It will take more time than planned",
+  "@longRideSubtitle": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.subtitle."
+  },
+  "longRideTitleKm": "Your ride is longer than expected",
+  "@longRideTitleKm": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.titleKm."
+  },
+  "longRideSubtitleKm": "The way is longer than planned",
+  "@longRideSubtitleKm": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.subtitleKm."
+  },
+  "longRideSubtitleBoth": "It will take more time and the way is longer than planned",
+  "@longRideSubtitleBoth": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.subtitleBoth."
+  },
+  "longRideNow": "Now",
+  "@longRideNow": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.now."
+  },
+  "longRideNewPrice": "New price",
+  "@longRideNewPrice": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.newPrice."
+  },
+  "longRideUpTo": "up to {max}",
+  "@longRideUpTo": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.upTo.",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "longRideAccept": "Accept up to {max}",
+  "@longRideAccept": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.accept.",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "longRideContinue": "Continue the ride",
+  "@longRideContinue": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.continue."
+  },
+  "longRideEnd": "End the ride",
+  "@longRideEnd": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.end."
+  },
+  "longRideInfo": "This ride is longer than planned",
+  "@longRideInfo": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.info."
+  },
+  "longRideEndTitle": "End the ride here?",
+  "@longRideEndTitle": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.endTitle."
+  },
+  "longRideEndText": "The driver will stop at the next safe place.",
+  "@longRideEndText": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.endText."
+  },
+  "longRideGoBack": "Go back",
+  "@longRideGoBack": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.goBack."
+  },
+  "longRideEndContinueText": "Or continue at your approved price of {agreed}.",
+  "@longRideEndContinueText": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.endContinueText.",
+    "placeholders": {
+      "agreed": {
+        "type": "String"
+      }
+    }
+  },
+  "longRideEndContinue": "Continue ride",
+  "@longRideEndContinue": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.endContinue."
+  },
+  "longRideBankSaidNo": "Your bank did not approve the higher amount. Your price stays {agreed}.",
+  "@longRideBankSaidNo": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): words by Fable 2, 2026-12-22.",
+    "placeholders": {
+      "agreed": {
+        "type": "String"
+      }
+    }
+  },
+  "longRideClosed": "This question is closed. Your price stays {agreed}.",
+  "@longRideClosed": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): words by Fable 2, 2026-12-22.",
+    "placeholders": {
+      "agreed": {
+        "type": "String"
+      }
+    }
+  },
+  "longRideAccepted": "You accepted a price up to {max}. The final price shows at the end.",
+  "@longRideAccepted": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): words by Fable 2, 2026-12-22.",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "longRideLine": "Longer ride",
+  "@longRideLine": {
+    "description": "Job 21 (contract longRide.texts.line): the receipt line for the part above the agreed price of a longer ride"
+  },
   "receiptFareInclVat": "Fare incl. VAT",
   "@receiptFareInclVat": {
     "description": "Lane B job 1 (contract 0.18.209 contract.json#moveraCredit.texts.receiptFare, tax labels 2026-12-11): the receipt's first row when Movera paid a part of the trip, the full fare incl. VAT (Receipt.total); the receipt is in the driver's name"
@@ -3479,6 +3593,10 @@
   "resPlanReturnBody": "Choose category, then confirm a new reservation",
   "resThingsToKnow": "Things to know",
   "resPausedCancel": "Your account is paused. To cancel this booked ride, write to support.",
+  "resBlockedCancel": "Your account is blocked. To cancel this booked ride, write to support.",
+  "@resBlockedCancel": {
+    "description": "Row L-SUPPORT-RIDER-SMALL (leading session 2026-12-22): resPausedCancel for a banned account."
+  },
   "resViewTerms": "View scheduled ride terms",
   "resYourDriverName": "Your driver {name}",
   "@resYourDriverName": {
@@ -4326,6 +4444,10 @@
   "@payRowMoveraCredit": {"description": "Payment screens D-7 (owner picture 6f): the pay row title while the Movera credit pays first."},
   "payRowCreditFirst": "{amount} used first, rest {method}",
   "@payRowCreditFirst": {"description": "Payment screens D-7 (owner picture 6f): the line under \"Movera credit\" on the pay row; {amount} is the credit used on this ride (the ride's own split), {method} the method that pays the rest.", "placeholders": {"amount": {"type": "String"}, "method": {"type": "String"}}},
+  "rtNoConnection": "No connection",
+  "@rtNoConnection": {"description": "M18, owner 22:10 UTC: the short title of the connection-lost banner when it does not fit (320 wide, large text). sv and fr are NEW words, for the words reader."},
+  "g7RouteNotMadeAfterYes": "Your route did not change. You can ask for a new price.",
+  "@g7RouteNotMadeAfterYes": {"description": "L-ROUTE-CHANGE-EXPIRED-WORDS: the driver said yes after the rider boarded, and the server did not make the new route (status expired, answeredBy driver). sv and fr are NEW words, for the words reader."},
   "rcYes": "Yes",
   "rcNo": "No",
   "rcNotSure": "Not sure",
@@ -5038,6 +5160,12 @@
   "@dropoffTooClose": {"description": "v0.18.44 §67 (same-address fix, boss answer decisions/driver-g15.md): the server refused the quote with dropoff_too_close (drop-off closer than the zone's minTripMeters, default 300 m); the rider stays on the destination step"},
   "chooseOnMapBar": "Choose on map",
   "@chooseOnMapBar": {"description": "#759 round 2 (owner 2026-12-06, mockup-choose-on-map-v6 A): the bar on top of the keyboard on Plan your ride; opens Choose on map for the focused field"},
+  "lateSearchHeading": "Still looking",
+  "@lateSearchHeading": {"description": "Decision 96 (owner, picture 1 Text only, 2026-12-22): the searching sheet's heading when the search runs late; Cancel and Keep searching stand beside it as plain words"},
+  "lateSearchKeep": "Keep searching",
+  "@lateSearchKeep": {"description": "Decision 96: the plain word beside the late-search heading that keeps the search going (black, 600)"},
+  "lateSearchShort": "No driver has accepted yet.",
+  "@lateSearchShort": {"description": "Decision 96 (ANSWERS-G 21:12): the short sentence under the late-search heading when the step sent no message (the approved picture)"},
   "scSearchingTitle": "Looking for your driver",
   "@scSearchingTitle": {
     "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.searchingTitle (owner 2026-11-29 mockup-v1 \"Everything now\")."
@@ -5284,9 +5412,9 @@
       }
     }
   },
-  "fdAdjustPill": "Adjust",
+  "fdAdjustPill": "Adjust location",
   "@fdAdjustPill": {
-    "description": "Small pill next to the locked pickup pin on the searching map; opens the pickup edit mode (owner 2026-11-23)."
+    "description": "Small pill next to the locked pickup pin on the searching map; opens the pickup edit mode (owner 2026-11-23; words 2026-12-22, job 16)."
   },
   "fdAdjustSubtitle": "Move the map to move the pin",
   "@fdAdjustSubtitle": {
@@ -5411,6 +5539,10 @@
         "type": "String"
       }
     }
+  },
+  "payCardInApp": "You pay in the app. Nothing to pay in the car.",
+  "@payCardInApp": {
+    "description": "Owner 2026-12-22: text of the payment picture card on a ride whose method changed from paying in the car to one paid in the app; its title is the method."
   },
   "swTripStatusDraft": "Draft",
   "@swTripStatusDraft": {"description": "Contract status word statusWords.families.tripStatus.draft (tool/gen_status_words.py)."},
@@ -5617,7 +5749,7 @@
   "@supportAgentLine": {"placeholders": {"name": {"type": "String"}}},
   "supportReplyHint": "Write a message",
   "supportReplySend": "Send",
-  "supportTicketClosedNote": "This conversation is solved. Open a new ticket if you need more help.",
+  "supportTicketClosedNote": "This conversation is closed. To write again, go to Support.",
   "supportTopicClosed": "This topic is closed. Please choose another one. Your message is still here.",
   "supportTopicClosedNoChooser": "This topic is closed. Your message is kept. Open Support and choose another topic.",
   "@supportTopicClosed": {"description": "Job 19 (owner approved 2026-12-22): the picked support topic is switched off (400 topic_off)."},
@@ -5742,6 +5874,10 @@
   "tripInvoiceNotYet": "The invoice is not available yet. Try again later.",
   "@tripInvoiceNotYet": {
     "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: contract.json#sellerDetails.texts.invoice.invoice_vat_rules_missing / invoice_seller_vat_unknown / invoice_seller_details_missing (409 reasons, same words)"
+  },
+  "tripInvoiceReceiptNotReady": "Your receipt is not ready yet. Try again in a few minutes.",
+  "@tripInvoiceReceiptNotReady": {
+    "description": "G11 (leading session 2026-12-22): rider trip details page / receipt: the invoice download refused with 409 reason receipt_not_ready (the trip's payment is not taken yet); no retry by itself"
   },
   "tripInvoiceFailed": "The invoice could not be downloaded. Try again.",
   "@tripInvoiceFailed": {

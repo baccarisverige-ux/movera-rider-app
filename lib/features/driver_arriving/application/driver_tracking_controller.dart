@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/trip_eta.dart';
 import 'package:movera_rider/core/contracts/trip_terms.dart';
 import 'package:movera_rider/core/contracts/cancel_preview.dart';
 import 'package:movera_rider/core/contracts/on_trip.dart';
+import 'package:movera_rider/core/contracts/trip_long_ride.dart';
 import 'package:movera_rider/core/maps/geo_distance.dart';
 import 'package:movera_rider/core/realtime/api_ride_realtime.dart';
 import 'package:movera_rider/core/realtime/realtime_gate.dart';
@@ -54,6 +56,11 @@ class DriverTrackingController {
   /// N9: the trip's fare as the last accepted projection carried it (the
   /// server's final fare once the trip ends). Null until the wire says.
   Money? fare;
+
+  /// Plan job 3: what the promotion takes off [fare] on a card ride, from
+  /// the same projection ([TripDiscount.cardOffOf]). Null until the wire
+  /// says a fare.
+  int? cardOffMinor;
 
   /// G33: the projection's `finish.cashToCollect` (what the rider pays the
   /// driver in the car), and whether `finish.endedEarly` was set.
@@ -162,6 +169,9 @@ class DriverTrackingController {
 
   /// v0.18.9 (G7 decision 3): the newest route change and its answer.
   TripRouteChange? routeChange;
+
+  /// v0.18.236 (plan job 21): the question about a longer ride.
+  TripLongRide? longRide;
 
   /// v0.18.13 `headingCheck.freeCancel` (deep re-check M5): the server
   /// waives the cancel fee now; the preview must say free.
@@ -359,7 +369,20 @@ class DriverTrackingController {
     pickupLat = pickup.lat;
     pickupLng = pickup.lng;
     _movedPickup = pickup;
+    // M32 (L-MOVED-ETA-JUMP): the server empties the trip's time on a move
+    // until the road answer for the NEW pickup is there. The kept time was
+    // to the OLD pickup: drop it and the carried seconds, so the card says
+    // "on the way" until the new time comes (a time sent with the move is
+    // the new one and stays).
+    if (event.eta == null && event.etaSeconds == null) {
+      serverEta = null;
+      _pickupMovedNoTime = true;
+    }
   }
+
+  /// M32: a pickup move came without a time; the seconds the screen
+  /// carried were to the old pickup and are not carried on.
+  bool _pickupMovedNoTime = false;
 
   /// v0.18.7: the server facts an event carries whatever the ordering
   /// verdict on its status: the ETA (no version change on the tick), the
@@ -392,11 +415,13 @@ class DriverTrackingController {
     }
     rideCheck = event.rideCheck ?? rideCheck;
     routeChange = event.routeChange ?? routeChange;
+    longRide = event.longRide ?? longRide;
     headingFreeCancel = event.headingFreeCancel ?? headingFreeCancel;
     final eta = event.eta;
     if (eta != null) {
       final known = serverEta;
       if (known == null || !eta.at.isBefore(known.at)) serverEta = eta;
+      _pickupMovedNoTime = false;
     }
     final cancellation = event.cancellation;
     if (cancellation != null) this.cancellation = cancellation;
@@ -588,6 +613,14 @@ class DriverTrackingController {
                 _clearWaitingDeadlines();
               }
               fare = event.fare ?? fare;
+              if (event.fare != null) {
+                cardOffMinor = switch (event.payload[cardPriceKey]) {
+                  final Map<dynamic, dynamic> trip => TripDiscount.cardOffOf(
+                    trip,
+                  ),
+                  _ => 0,
+                };
+              }
               // Lane B job 1 (owner D6): every whole projection says the
               // credit and the pay-in-car amount again; absent = none.
               if (event.payload[wholeProjectionKey] == true) {
@@ -664,7 +697,8 @@ class DriverTrackingController {
             final eventSeconds = onBoard && event.eta?.toPickup == true
                 ? null
                 : event.etaSeconds;
-            final carriedSeconds = onBoard && !_etaOnBoard
+            final carriedSeconds =
+                (onBoard && !_etaOnBoard) || _pickupMovedNoTime
                 ? null
                 : eta?.seconds;
             final routedAt = routed == null
