@@ -313,17 +313,20 @@ void main() {
     // Joined with rider main dbd86556 (+ receiptNotPaidYet, 0.18.247
     // Receipt.cardOpen): en 3217 + 2 + 2 = 3221, fr and sv 2270 + 1 + 1 =
     // 2272; hashes recomputed on the merged files.
+    // L-SWITCH-COUNT-FIRST: paymentSwitchLimit takes the contract's words
+    // without a number (cardPayments.errorTexts.payment_switch_limit);
+    // counts unchanged, hashes recomputed.
     const before = {
       'en': (
-        '609c440805ff20a3ba603f5b8b9cf8c05e2b40e9110f67f095f800f156461e1c',
+        '825fb2e7bcd930cd94993345e897d80cc29d30015974bf832ff4131c025448c1',
         3221,
       ),
       'fr': (
-        '12da659ed994afb7459aa130e1261450fb3dbcbfd1567c3c216352fa05dd1961',
+        '4b8301ec87a9f98bce8af1118fb77e61f45be8510f96117ef571b2e74b8de524',
         2272,
       ),
       'sv': (
-        '7c9a2e524c95d0231cda845e003c723ff648b39d9b5b31f0b6f919882159e166',
+        '710f83e5f9bfd82f8681cd075e23ccb6309afc3aea17a507359846bd5a812401',
         2272,
       ),
     };
