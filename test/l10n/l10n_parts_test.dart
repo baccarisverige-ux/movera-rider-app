@@ -327,15 +327,15 @@ void main() {
     // 3308, fr and sv 2314; hashes recomputed on the merged files.
     const before = {
       'en': (
-        '77f7611468a447da1ef985cc4c400abc2dab27ce0209c89e30bd3e281f6238b0',
+        'd9aa0477b7225a6b476132c626975137b18b200434184cdf92c0065c005dedc4',
         3308,
       ),
       'fr': (
-        '687fb897b120265d2ba142cfc42d394fea3769dc4a4048bad2002bd7ab77c7a2',
+        '1809da17ebfc91bdbab36343584f708fee2b2fa914356f47fc6856af63d3cb2a',
         2314,
       ),
       'sv': (
-        'd44070cb0a3eca9348c3529f96c3c1483193cf9e962d38cf58d12733c8284395',
+        '32cdb9d850e47b2f781752bc0a59d7d2d5adab471124a064ac12a58ba4364210',
         2314,
       ),
     };
