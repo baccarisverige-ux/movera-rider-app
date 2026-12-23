@@ -8,11 +8,25 @@ import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/active_ride/application/adjust_pickup.dart';
 import 'package:movera_rider/features/active_ride/application/live_location_share.dart';
 import 'package:movera_rider/features/finding_driver/presentation/adjust_pickup_banner.dart';
+import 'package:movera_rider/features/ride_booking/application/share_location_memory.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/tokens.dart';
 
 /// One GPS fix: the point and its accuracy (m).
 typedef RideFix = ({GeoPoint point, double? accuracyMeters});
+
+/// Whether location is allowed now. Never asks.
+Future<bool> rideLocationAllowed([
+  LocationRepository repo = const LocationRepository(),
+]) async {
+  try {
+    final permission = await repo.checkPermission();
+    return permission == LocationPermission.always ||
+        permission == LocationPermission.whileInUse;
+  } catch (_) {
+    return false;
+  }
+}
 
 /// The phone's fix, only when location is already allowed (this widget
 /// never asks for the permission itself). Null: no fix now.
@@ -20,11 +34,7 @@ Future<RideFix?> currentRideFix([
   LocationRepository repo = const LocationRepository(),
 ]) async {
   try {
-    final permission = await repo.checkPermission();
-    if (permission != LocationPermission.always &&
-        permission != LocationPermission.whileInUse) {
-      return null;
-    }
+    if (!await rideLocationAllowed(repo)) return null;
     final at = await repo.getCurrentPosition(
       locationSettings: const LocationSettings(
         accuracy: LocationAccuracy.high,
@@ -57,6 +67,7 @@ class RideLocationTools extends StatefulWidget {
     this.maxMoveMeters,
     this.driverName,
     this.fix = currentRideFix,
+    this.allowed = rideLocationAllowed,
     this.bannerAllowed = true,
   });
 
@@ -81,6 +92,10 @@ class RideLocationTools extends StatefulWidget {
   final Future<bool> Function(GeoPoint to) onAdjust;
   final Future<RideFix?> Function() fix;
 
+  /// Whether location is allowed: without a fix this tells "try again" from
+  /// "off".
+  final Future<bool> Function() allowed;
+
   @override
   State<RideLocationTools> createState() => RideLocationToolsState();
 }
@@ -102,6 +117,20 @@ class RideLocationToolsState extends State<RideLocationTools>
   bool _sharing = false;
   bool _zoneOff = false;
   LiveLocationSender? _sender;
+
+  /// Decision 274: the ride he switched sharing on for ([ShareLocationMemory]);
+  /// null: not on, or switched off. While the app is away sharing is off, and
+  /// it starts again from here.
+  String? _wantedFor;
+
+  /// He used the switch: the saved choice, read later, is old.
+  bool _switched = false;
+
+  /// An on that still waits for its first fix.
+  bool _starting = false;
+
+  /// The last "sharing off" on its way to the server.
+  Future<void>? _stopping;
 
   Duration get _every => Duration(seconds: widget.settings.sendEverySeconds);
 
@@ -140,23 +169,75 @@ class RideLocationToolsState extends State<RideLocationTools>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _away = _isAway(WidgetsBinding.instance.lifecycleState);
     _arm();
+    // Killed and opened again: the choice for this ride is on the phone.
+    unawaited(
+      ShareLocationMemory.tripId().then((id) {
+        if (!mounted || _switched) return;
+        _wantedFor = id;
+        _comeBack();
+      }),
+    );
   }
 
-  /// Hidden or paused: no GPS read and no send; sharing turns off (it comes
-  /// back only on a tap). Back in front: the banner's reads start again.
+  static bool _isAway(AppLifecycleState? state) =>
+      state == AppLifecycleState.paused ||
+      state == AppLifecycleState.hidden ||
+      state == AppLifecycleState.detached;
+
+  /// Starts sharing again on the ride he had it on for, when all of it still
+  /// holds: this ride, the driver comes, the zone allows it, the app is in
+  /// front.
+  void _comeBack() {
+    if (_wantedFor == null ||
+        _wantedFor != widget.tripId ||
+        _sharing ||
+        _starting ||
+        _away ||
+        _zoneOff ||
+        !widget.settings.share ||
+        widget.phase != AdjustPickupPhase.driverComing) {
+      return;
+    }
+    unawaited(_setSharing(true));
+  }
+
+  /// Sharing does not come back by itself any more.
+  void _forget() {
+    _switched = true;
+    if (_wantedFor == null) return;
+    _wantedFor = null;
+    unawaited(ShareLocationMemory.forget());
+  }
+
+  /// The switch, by hand.
+  void _switch(bool on) {
+    final id = widget.tripId;
+    if (id == null) return;
+    if (on) {
+      _switched = true;
+      _wantedFor = id;
+      unawaited(ShareLocationMemory.remember(id));
+    } else {
+      _forget();
+    }
+    unawaited(_setSharing(on));
+  }
+
+  /// Hidden or paused: no GPS read and no send; sharing turns off. Back in
+  /// front: the banner's reads start again, and sharing if he had it on for
+  /// this ride (decision 274).
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final away =
-        state == AppLifecycleState.paused ||
-        state == AppLifecycleState.hidden ||
-        state == AppLifecycleState.detached;
+    final away = _isAway(state);
     if (away == _away && state != AppLifecycleState.resumed) return;
     _away = away;
     if (away && _sharing) {
       unawaited(_setSharing(false));
     } else {
       _arm();
+      _comeBack();
     }
   }
 
@@ -183,8 +264,15 @@ class RideLocationToolsState extends State<RideLocationTools>
     super.didUpdateWidget(oldWidget);
     _arm();
     // Sharing is only while the driver comes (accept until pickup).
-    if (widget.phase != AdjustPickupPhase.driverComing && _sharing) {
+    if (widget.phase != AdjustPickupPhase.driverComing) {
+      if (oldWidget.phase == AdjustPickupPhase.driverComing) _forget();
+      if (_sharing) unawaited(_setSharing(false));
+    } else if (oldWidget.tripId != widget.tripId && _sharing) {
+      // Another ride: never on by itself.
       unawaited(_setSharing(false));
+    } else {
+      // The zone's settings or the ride's id came later.
+      _comeBack();
     }
   }
 
@@ -205,11 +293,14 @@ class RideLocationToolsState extends State<RideLocationTools>
       setState(() => _lastReadFailed = true);
       return;
     }
+    final was = _lastReadFailed;
     setState(() {
       _fix = fix;
       _fixAt = DateTime.now();
       _lastReadFailed = false;
     });
+    // Indoors a read can fail for a while: the first good one goes out now.
+    if (was) unawaited(_sender?.tick());
   }
 
   int? get _meters {
@@ -252,6 +343,9 @@ class RideLocationToolsState extends State<RideLocationTools>
   /// one after an await gives up, so overlapping taps leave one sender.
   int _shareGen = 0;
 
+  /// The last turn-on found location not allowed: the card says so.
+  bool _notAllowed = false;
+
   /// The live sender (tests).
   @visibleForTesting
   LiveLocationSender? get sender => _sender;
@@ -265,19 +359,28 @@ class RideLocationToolsState extends State<RideLocationTools>
     final id = widget.tripId;
     if (id == null) return;
     final gen = ++_shareGen;
+    _starting = on;
     if (on) {
       final first = await widget.fix();
       if (gen != _shareGen || !mounted) return;
+      // Indoors the first read can take too long: with the permission there it
+      // stays on and tries again with every read; nothing is sent until then.
+      final allowed = first != null || await widget.allowed();
+      if (gen != _shareGen || !mounted) return;
       // The screen moved past "driver coming", the app went away, or no
-      // location permission / no fix: the switch stays off.
-      if (_away ||
-          widget.phase != AdjustPickupPhase.driverComing ||
-          first == null) {
+      // location permission: the switch stays off.
+      if (_away || widget.phase != AdjustPickupPhase.driverComing || !allowed) {
+        _starting = false;
+        if (!allowed && !_away) _forget();
         final old = _sender;
         _sender = null;
         await old?.stop();
         if (gen != _shareGen || !mounted) return;
-        setState(() => _sharing = false);
+        setState(() {
+          _sharing = false;
+          // The switch jumped back: say why (only for the permission).
+          _notAllowed = !allowed && !_away;
+        });
         _arm();
         return;
       }
@@ -285,11 +388,20 @@ class RideLocationToolsState extends State<RideLocationTools>
       final old = _sender;
       _sender = null;
       await old?.stop(tellServer: false);
+      // Back very soon: the "off" of the going away lands first.
+      await _stopping?.timeout(const Duration(seconds: 3), onTimeout: () {});
       if (gen != _shareGen || !mounted) return;
+      if (_away) {
+        _starting = false;
+        return;
+      }
       setState(() {
-        _fix = first;
-        _fixAt = DateTime.now();
-        _lastReadFailed = false;
+        _notAllowed = false;
+        if (first != null) {
+          _fix = first;
+          _fixAt = DateTime.now();
+        }
+        _lastReadFailed = first == null;
       });
       _sender = widget.senders(
         tripId: id,
@@ -297,6 +409,7 @@ class RideLocationToolsState extends State<RideLocationTools>
         position: () async => freshPoint,
         onStopped: (why) {
           if (!mounted) return;
+          _forget();
           setState(() {
             _sharing = false;
             if (why == LiveShareStop.zoneOff) _zoneOff = true;
@@ -304,10 +417,15 @@ class RideLocationToolsState extends State<RideLocationTools>
           _arm();
         },
       )..start();
+      _starting = false;
     } else {
       final sender = _sender;
       _sender = null;
-      await sender?.stop();
+      // Off from now, also while the server is still told: he may be back
+      // before that is done.
+      _sharing = false;
+      if (sender != null) _stopping = sender.stop();
+      await _stopping;
       if (gen != _shareGen) return;
     }
     if (mounted) setState(() => _sharing = on);
@@ -339,7 +457,8 @@ class RideLocationToolsState extends State<RideLocationTools>
           ShareLocationCard(
             on: _sharing,
             driverName: widget.driverName,
-            onChanged: (on) => unawaited(_setSharing(on)),
+            notAllowed: _notAllowed && !_sharing,
+            onChanged: _switch,
           ),
           const SizedBox(height: 12),
         ],
@@ -355,10 +474,14 @@ class ShareLocationCard extends StatelessWidget {
     required this.on,
     required this.onChanged,
     this.driverName,
+    this.notAllowed = false,
   });
 
   final bool on;
   final String? driverName;
+
+  /// A turn-on found location not allowed: one line says so.
+  final bool notAllowed;
   final ValueChanged<bool> onChanged;
 
   @override
@@ -399,6 +522,15 @@ class ShareLocationCard extends StatelessWidget {
                     color: MoveraTokens.subtle,
                   ),
                 ),
+                if (notAllowed)
+                  Text(
+                    l10n.locOffTitle,
+                    key: const Key('share-location-not-allowed'),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: MoveraTokens.ink,
+                    ),
+                  ),
               ],
             ),
           ),
