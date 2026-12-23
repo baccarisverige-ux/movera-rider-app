@@ -431,10 +431,10 @@ class SearchAddressCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text(
+                // L-SEARCH-LARGE-CUTS: the whole meeting place, between its
+                // words, at every text size (no "…" after two lines).
+                _WholeWords(
                   meetAt,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: moveraFont(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w700,
