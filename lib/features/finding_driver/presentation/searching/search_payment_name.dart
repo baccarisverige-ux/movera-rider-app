@@ -14,9 +14,17 @@ import 'package:movera_rider/l10n/l10n.dart';
 ///
 /// After a switch to a saved card the method knows only `card:<pm>`; its
 /// brand and last four digits come from the rider's saved cards.
-class SearchPaymentName extends ChangeNotifier {
-  SearchPaymentName(this._method, {SavedCardsController Function()? cards})
-    : _cards = cards ?? _appCards {
+class SearchPaymentName extends ChangeNotifier
+    implements ValueListenable<String?> {
+  SearchPaymentName(
+    this._method, {
+    SavedCardsController Function()? cards,
+    this.retryDelays = const [
+      Duration(seconds: 3),
+      Duration(seconds: 15),
+      Duration(minutes: 1),
+    ],
+  }) : _cards = cards ?? _appCards {
     _method.addListener(_changed);
     unawaited(_findCard());
   }
@@ -27,7 +35,15 @@ class SearchPaymentName extends ChangeNotifier {
   final SavedCardsController Function() _cards;
   bool _disposed = false;
 
+  /// Row L-SEARCH-CARD-NAME-EMPTY: when the card is still not known after
+  /// a read, it is read again after each of these waits, then no more.
+  final List<Duration> retryDelays;
+  Timer? _retry;
+  int _tries = 0;
+
   void _changed() {
+    _retry?.cancel();
+    _tries = 0;
     notifyListeners();
     unawaited(_findCard());
   }
@@ -36,19 +52,30 @@ class SearchPaymentName extends ChangeNotifier {
       _method.value.startsWith('card:') &&
       paymentLabelFor(_method.label) == L10n.current.payCard;
 
-  /// Reads the saved cards once when only the card's id is known. A failed
-  /// read keeps the plain "Card".
+  /// Reads the saved cards when only the card's id is known. A failed read
+  /// (the store answers it with an empty list, or throws) shows the plain
+  /// "Card" for now; the read is tried again a few times ([retryDelays]).
   Future<void> _findCard() async {
-    if (!_cardWithoutName) return;
+    if (_disposed || !_cardWithoutName) return;
     final cards = _cards();
     if (cards.byMethodBrand(_method.value) != null) return;
     try {
       await cards.load();
     } catch (_) {
-      return;
+      // Tried again below, as an empty answer is.
     }
-    if (!_disposed) notifyListeners();
+    if (_disposed) return;
+    notifyListeners();
+    if (cards.byMethodBrand(_method.value) == null &&
+        _tries < retryDelays.length) {
+      _retry?.cancel();
+      _retry = Timer(retryDelays[_tries++], () => unawaited(_findCard()));
+    }
   }
+
+  /// [name], so a sheet can follow it while it is open.
+  @override
+  String? get value => name;
 
   /// The method's name; null = Pay in the car.
   String? get name {
@@ -71,6 +98,7 @@ class SearchPaymentName extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _retry?.cancel();
     _method.removeListener(_changed);
     super.dispose();
   }

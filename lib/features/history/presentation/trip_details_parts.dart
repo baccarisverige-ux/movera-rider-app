@@ -237,6 +237,10 @@ class TripInvoiceButton extends StatefulWidget {
         case 'invoice_seller_vat_unknown':
         case 'invoice_seller_details_missing':
           return l10n.tripInvoiceNotYet;
+        // G11: the trip's payment is not taken yet; the rider taps again
+        // later (no retry by itself).
+        case 'receipt_not_ready':
+          return l10n.tripInvoiceReceiptNotReady;
       }
     }
     return l10n.tripInvoiceFailed;

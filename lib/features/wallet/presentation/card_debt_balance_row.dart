@@ -264,10 +264,15 @@ class _PayNowPill extends StatefulWidget {
 class _PayNowPillState extends State<_PayNowPill> {
   bool _down = false;
 
+  /// Large text (job C7): from this text scale the pill grows with its
+  /// label instead of keeping 32 pt; below it nothing changes.
+  static const _largeFrom = 1.6;
+
   @override
   Widget build(BuildContext context) {
     final dim = _down || widget.onPressed == null;
-    return Semantics(
+    final large = MediaQuery.textScalerOf(context).scale(1) >= _largeFrom;
+    final pill = Semantics(
       button: true,
       enabled: widget.onPressed != null,
       label: widget.label,
@@ -281,8 +286,11 @@ class _PayNowPillState extends State<_PayNowPill> {
           duration: const Duration(milliseconds: 120),
           opacity: dim ? 0.6 : 1,
           child: Container(
-            height: 32,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            height: large ? null : 32,
+            constraints: large ? const BoxConstraints(minHeight: 32) : null,
+            padding: large
+                ? const EdgeInsets.symmetric(horizontal: 16, vertical: 6)
+                : const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
               color: Colors.black,
               borderRadius: BorderRadius.circular(16),
@@ -300,9 +308,12 @@ class _PayNowPillState extends State<_PayNowPill> {
                           color: Colors.white,
                         ),
                       )
-                    : ExcludeSemantics(
-                        child: Text(
+                    : _label(
+                        large,
+                        Text(
                           widget.label,
+                          maxLines: large ? 2 : null,
+                          textAlign: large ? TextAlign.center : null,
                           style: moveraFont(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -316,5 +327,15 @@ class _PayNowPillState extends State<_PayNowPill> {
         ),
       ),
     );
+    // The label is held at 2.0 inside the pill (a button), never under.
+    return large
+        ? MediaQuery.withClampedTextScaling(maxScaleFactor: 2.0, child: pill)
+        : pill;
+  }
+
+  /// From 1.6 the label may wrap inside the pill; below, as before.
+  static Widget _label(bool large, Text text) {
+    final label = ExcludeSemantics(child: text);
+    return large ? Flexible(child: label) : label;
   }
 }

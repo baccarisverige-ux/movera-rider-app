@@ -252,23 +252,42 @@ void main() {
     // supportTicketLimit, supportMessageLimit,
     // supportStatusSolved, - supportCommentSend;
     // supportCommentHint as in the approved picture.
+    // 2026-12-22 (job 16): fdAdjustPill = "Adjust location" (searching_screen).
+    // 2026-12-22 (owner: the same selected payment method): + payCardInApp
+    // (searching_sheet area): en 3119 -> 3121, fr and sv 2221 -> 2222.
+    // Row L-SUPPORT-RIDER-SMALL (session G, G4): + resBlockedCancel
+    // (reservations area), supportTicketClosedNote new words: en 3121 ->
+    // 3123, fr and sv 2222 -> 2223.
+    // Rider train 7 (E8, D17): fr resPausedCancel keeps main's "programmée"
+    // next to resBlockedCancel, with G11's new words; fr hash recomputed.
     // 2026-12-22 (job 13, B8): + cardRefundRowTitle, cardRefundRowDays,
     // cardRefundRowRest (payments). Merged onto the support head (C8):
     // en 3119 -> 3125, fr and sv 2221 -> 2224, hashes recomputed.
     // Decision 98 (owner 2026-12-22): fr whereTo is "Où allez-vous ?", one
     // line on a small phone; fr hash recomputed, counts unchanged.
+    // Rider train 8 (D, 2026-12-22): train 7 and main 79424e46 (#897) both
+    // add words: en 3125 + 6 = 3131, fr and sv 2224 + 3 = 2227; hashes
+    // recomputed on the merged files.
+    // Decision 96 (late-search words): + lateSearchHeading, lateSearchKeep
+    // (search): en 3125 -> 3129, fr and sv 2224 -> 2226; merged with
+    // decision 98, fr hash recomputed. ANSWERS-G 21:12: + lateSearchShort:
+    // en 3129 -> 3131, fr and sv 2226 -> 2227. ANSWERS-G 21:26: sv
+    // lateSearchKeep "Fortsätt" (as fr "Continuer"); sv hash recomputed.
+    // Rider train 8: + decision 96 (9992a6f2) on train 7 and #897: en 3131
+    // + 6 = 3137, fr and sv 2227 + 3 = 2230; hashes recomputed on the merged
+    // files.
     const before = {
       'en': (
-        '08f818418a2edac043586cd07f56c02baf833333fe8d3bc9485a4bd54fa4e8ae',
-        3125,
+        '3d8d5a7cda0554b33b1b5f1ef49c3f37b49ee9a70c9d4ef34f04328dc87fe904',
+        3137,
       ),
       'fr': (
-        '936d5dd00b3712341457990969f22efca0e30c67fbaef9597e5c09021f8a0e12',
-        2224,
+        '411f07b2736e3d8c258b423f323c7b23ccbb30f434830e1dc3b3fb23ecb4c64f',
+        2230,
       ),
       'sv': (
-        'dd64aa5ae4acd567fc9485ffe884f52ea3c68deef5ef4c4dcbc655112a3b6c53',
-        2224,
+        'b47e04b83554b9cfe7acb96158a4b84906845e82e94b83aa50a5299bf4c6a905',
+        2230,
       ),
     };
     for (final lang in _langs) {

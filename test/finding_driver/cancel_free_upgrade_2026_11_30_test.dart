@@ -222,7 +222,9 @@ void main() {
       'no_driver_nearby',
     );
     final stop = find.byKey(
-      const ValueKey('search-step-stop'),
+      // Decision 96: the step's "Cancel free" is the plain word Cancel
+      // beside the late heading; it answers "stop" as before.
+      const ValueKey('late-search-cancel'),
       skipOffstage: false,
     );
     await tester.pump(const Duration(seconds: 1));

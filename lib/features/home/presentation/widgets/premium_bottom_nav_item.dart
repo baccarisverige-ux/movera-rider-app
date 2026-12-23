@@ -130,18 +130,24 @@ class PremiumBottomNavItem extends StatelessWidget {
                   if (!compact) 2.height,
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: ResSize.w * 2),
-                    child: Text(
+                    child: tabLabelFit(
+                      context,
                       label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
                       // UI-8: no text-scale clamp; the icon box gives way.
-                      style: TextStyle(
+                      TextStyle(
                         color: color,
                         fontSize: ResSize.setSp(9.5),
                         fontWeight: active ? fwSemiBold : fwMedium,
                         // TF120: tight line box (Apple's stack).
                         height: compact ? 1.0 : null,
+                      ),
+                      (scaler, style) => Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        textScaler: scaler,
+                        style: style,
                       ),
                     ),
                   ),
@@ -158,3 +164,70 @@ class PremiumBottomNavItem extends StatelessWidget {
 /// Owner 2026-11-02: the selected tab's icon and label stay black with the
 /// sheet open. Set to false to return to the teal docked colour.
 const bool kNavInkAlways = true;
+
+/// Large text (job C7, session A 18:08): from text 1.6 a tab's name is
+/// whole. It grows only as far as it fits its tab, never below 1.0; the bar
+/// keeps its height. Below 1.6 [build] gets no scaler of its own (null) and
+/// the label is exactly as before.
+Widget tabLabelFit(
+  BuildContext context,
+  String label,
+  TextStyle style,
+  Widget Function(TextScaler? scaler, TextStyle style) build,
+) {
+  final scaler = MediaQuery.textScalerOf(context);
+  if (scaler.scale(1) < tabLabelFitFrom) return build(null, style);
+  return LayoutBuilder(
+    builder: (context, box) => build(
+      tabLabelScaler(
+        DefaultTextStyle.of(context).style.merge(style),
+        label,
+        scaler,
+        box.maxWidth,
+        Directionality.of(context),
+      ),
+      style,
+    ),
+  );
+}
+
+/// The text scale from which a tab's name grows only as far as it fits.
+const double tabLabelFitFrom = 1.6;
+
+/// The largest text scale, between 1.0 and [scaler]'s, at which [label]
+/// stays on one line in [maxWidth].
+TextScaler tabLabelScaler(
+  TextStyle style,
+  String label,
+  TextScaler scaler,
+  double maxWidth,
+  TextDirection direction,
+) {
+  if (!maxWidth.isFinite) return scaler;
+  bool fits(double scale) {
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: style),
+      textDirection: direction,
+      textScaler: TextScaler.linear(scale),
+      maxLines: 1,
+    )..layout(maxWidth: maxWidth);
+    final whole = !painter.didExceedMaxLines;
+    painter.dispose();
+    return whole;
+  }
+
+  final full = scaler.scale(1);
+  if (fits(full)) return scaler;
+  var low = 1.0;
+  var high = full;
+  if (!fits(low)) return const TextScaler.linear(1);
+  for (var i = 0; i < 12; i++) {
+    final middle = (low + high) / 2;
+    if (fits(middle)) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  return TextScaler.linear(low);
+}

@@ -695,21 +695,24 @@ class _LensTabItem extends StatelessWidget {
                   ),
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: ResSize.w * 2),
-                    child: RichText(
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      textScaler: MediaQuery.textScalerOf(context),
-                      text: TextSpan(
-                        text: entry.label,
-                        style: DefaultTextStyle.of(context).style.merge(
-                          TextStyle(
-                            color: activeInk,
-                            fontSize: ResSize.setSp(9.5),
-                            fontWeight: fwSemiBold,
-                            height: 1.0,
-                          ),
+                    // Large text (job C7): the same fit as the tab's name.
+                    child: tabLabelFit(
+                      context,
+                      entry.label,
+                      DefaultTextStyle.of(context).style.merge(
+                        TextStyle(
+                          color: activeInk,
+                          fontSize: ResSize.setSp(9.5),
+                          fontWeight: fwSemiBold,
+                          height: 1.0,
                         ),
+                      ),
+                      (scaler, style) => RichText(
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        textScaler: scaler ?? MediaQuery.textScalerOf(context),
+                        text: TextSpan(text: entry.label, style: style),
                       ),
                     ),
                   ),

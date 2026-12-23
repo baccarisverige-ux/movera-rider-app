@@ -323,10 +323,30 @@ void main() {
 
   _testWidgets('semantics read plain words', (tester) async {
     final handle = tester.ensureSemantics();
+    // #898: the row reads the server's clock when it is built and the test
+    // read the device clock a moment later; across a minute change the two
+    // differed (row 23:12, test 23:13). The server's clock is set to the
+    // first second of a minute, and both read it, so the minute is the same.
+    final device = DateTime.now().toUtc();
+    final server = DateTime.utc(
+      device.year,
+      device.month,
+      device.day,
+      device.hour,
+      device.minute,
+    ).add(const Duration(minutes: 2, seconds: 1));
+    ServerClock.observeDateHeader(HttpDate.format(server), receivedAt: device);
+    addTearDown(ServerClock.reset);
+    expect(ServerClock.offset, isNot(Duration.zero));
     await open(tester);
+    final at = ServerClock.now().add(const Duration(minutes: 17));
+    String two(int v) => v.toString().padLeft(2, '0');
     // The row reads as one button; its time part is plain words.
     final label = tester.getSemantics(tile).label;
-    expect(label, contains('Arrive by ${clock(17)}, Pickup in 5 min'));
+    expect(
+      label,
+      contains('Arrive by ${two(at.hour)}:${two(at.minute)}, Pickup in 5 min'),
+    );
     expect(label, isNot(contains('·')));
     handle.dispose();
     await close(tester);

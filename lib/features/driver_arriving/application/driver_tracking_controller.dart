@@ -359,7 +359,20 @@ class DriverTrackingController {
     pickupLat = pickup.lat;
     pickupLng = pickup.lng;
     _movedPickup = pickup;
+    // M32 (L-MOVED-ETA-JUMP): the server empties the trip's time on a move
+    // until the road answer for the NEW pickup is there. The kept time was
+    // to the OLD pickup: drop it and the carried seconds, so the card says
+    // "on the way" until the new time comes (a time sent with the move is
+    // the new one and stays).
+    if (event.eta == null && event.etaSeconds == null) {
+      serverEta = null;
+      _pickupMovedNoTime = true;
+    }
   }
+
+  /// M32: a pickup move came without a time; the seconds the screen
+  /// carried were to the old pickup and are not carried on.
+  bool _pickupMovedNoTime = false;
 
   /// v0.18.7: the server facts an event carries whatever the ordering
   /// verdict on its status: the ETA (no version change on the tick), the
@@ -397,6 +410,7 @@ class DriverTrackingController {
     if (eta != null) {
       final known = serverEta;
       if (known == null || !eta.at.isBefore(known.at)) serverEta = eta;
+      _pickupMovedNoTime = false;
     }
     final cancellation = event.cancellation;
     if (cancellation != null) this.cancellation = cancellation;
@@ -664,7 +678,8 @@ class DriverTrackingController {
             final eventSeconds = onBoard && event.eta?.toPickup == true
                 ? null
                 : event.etaSeconds;
-            final carriedSeconds = onBoard && !_etaOnBoard
+            final carriedSeconds =
+                (onBoard && !_etaOnBoard) || _pickupMovedNoTime
                 ? null
                 : eta?.seconds;
             final routedAt = routed == null

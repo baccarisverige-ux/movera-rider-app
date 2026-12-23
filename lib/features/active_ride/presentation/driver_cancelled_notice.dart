@@ -23,6 +23,20 @@ void showDriverCancelledNotice(BuildContext context, {String? driverName}) =>
 void showNewDriverSearchNotice(BuildContext context) =>
     _show(context, const NewDriverSearchNotice());
 
+/// Row L-BACK-TO-SEARCH-WORDS: the ride already has its next driver, so
+/// never "finding another one". [told]: the driver's cancel was said (its
+/// own title); else nobody named who made the change: "Your driver
+/// changed".
+void showDriverChangedNotice(
+  BuildContext context, {
+  required String? previous,
+  required String? current,
+  bool told = false,
+}) => _show(
+  context,
+  DriverChangedNotice(previous: previous, current: current, told: told),
+);
+
 void _show(BuildContext context, Widget content) {
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
@@ -63,11 +77,40 @@ class NewDriverSearchNotice extends StatelessWidget {
   );
 }
 
+class DriverChangedNotice extends StatelessWidget {
+  const DriverChangedNotice({
+    super.key,
+    this.previous,
+    this.current,
+    this.told = false,
+  });
+
+  final String? previous;
+  final String? current;
+  final bool told;
+
+  static bool _named(String? name) => name != null && name.trim().isNotEmpty;
+
+  @override
+  Widget build(BuildContext context) => _NoticeLines(
+    title: told
+        ? DriverCancelledNotice(
+            driverName: _named(previous) ? previous : null,
+          ).title
+        : L10n.current.driverChangedTitle,
+    body: _named(previous) && _named(current)
+        ? L10n.current.driverChangedBody(previous!.trim(), current!.trim())
+        : null,
+  );
+}
+
 class _NoticeLines extends StatelessWidget {
   const _NoticeLines({required this.title, required this.body});
 
   final String title;
-  final String body;
+
+  /// Null: the title alone.
+  final String? body;
 
   @override
   Widget build(BuildContext context) {
@@ -92,15 +135,17 @@ class _NoticeLines extends StatelessWidget {
                   color: Colors.white,
                 ),
               ),
-              const SizedBox(height: 2),
-              Text(
-                body,
-                style: moveraFont(
-                  fontSize: 13,
-                  height: 1.35,
-                  color: const Color(0xFFD5DADE),
+              if (body case final body?) ...[
+                const SizedBox(height: 2),
+                Text(
+                  body,
+                  style: moveraFont(
+                    fontSize: 13,
+                    height: 1.35,
+                    color: const Color(0xFFD5DADE),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

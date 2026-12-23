@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/core/auth/secure_token_store.dart';
 import 'package:movera_rider/core/config/api_rider_config_repository.dart';
+import 'package:movera_rider/features/notifications/application/notification_navigation.dart';
 import 'package:movera_rider/core/config/rider_zones_controller.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/realtime/api_ride_realtime.dart';
@@ -64,7 +66,16 @@ class AppLifecycleObserver with WidgetsBindingObserver {
         if (RiderModeration.current.value.blocksRiding) {
           unawaited((_levelSeam ?? AppScope.instance.profile.readLevel)());
         }
-        RideRestoreCoordinator.instance.resumeIfNeeded();
+        // RIDER-KEYCHAIN: a pair the Keychain refused is written now; a
+        // notification open held while the session was unreadable is
+        // performed once the gate has looked again.
+        final tokens = AppScope.instance.tokens;
+        if (tokens is SecureTokenStore) unawaited(tokens.retryUnsaved());
+        unawaited(
+          RideRestoreCoordinator.instance.resumeIfNeeded().then(
+            (_) => replayHeldNotificationOpen(),
+          ),
+        );
         // v0.18.32 P21 (bookedRideSeen.pollFallback): Home polls again.
         if (AppScope.instance.api.contractWire) RiderTripWatch.instance.start();
         // v0.18.5 legal.read: again when the app comes back (no stream

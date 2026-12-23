@@ -105,4 +105,52 @@ void main() {
       _expectWholeLabel(tester, find.byType(ReservationGhostButton));
     });
   }
+
+  // D17 (follow-up c1c05af0): in a parent with a fixed height and loose
+  // constraints (here 300 high, the button aligned to the top), the button
+  // still takes only what its text needs: 54 at 1.0, not the parent's 300.
+  for (final name in buttons.keys) {
+    for (final scale in [1.0, 2.0, 3.12]) {
+      testWidgets('$name in a 300-high parent at text size $scale: '
+          'only as high as its text needs', (tester) async {
+        await _phone(tester);
+        await tester.pumpWidget(
+          _app(
+            SizedBox(
+              height: 300,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: buttons[name],
+              ),
+            ),
+            scale: scale,
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        final button = find.byType(types[name]!);
+        final height = tester.getSize(button).height;
+        if (scale == 1.0) {
+          expect(height, 54);
+        } else {
+          expect(height, lessThan(300));
+        }
+        _expectWholeLabel(tester, button);
+        final label = find.descendant(
+          of: button,
+          matching: find.byType(RichText),
+        );
+        // No more than the text and its padding: 12 above and below.
+        expect(
+          height,
+          lessThanOrEqualTo(
+            [
+              54.0,
+              tester.getSize(label).height + 24 + 1,
+            ].reduce((a, b) => a > b ? a : b),
+          ),
+        );
+      });
+    }
+  }
 }

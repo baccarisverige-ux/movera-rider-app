@@ -117,6 +117,7 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
         quote.fare!.currency,
       ),
       paymentName: _payName.name,
+      paymentNames: _payName,
     );
     if (!ok || !mounted) return;
     final result = await _match.confirmUpgrade(quote.upgradeQuoteId!);

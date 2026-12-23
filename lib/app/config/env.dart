@@ -81,7 +81,16 @@ class AppEnv {
       firebaseProjectId.trim().isNotEmpty;
 
   bool get allowsMockTransport =>
-      flavor == AppFlavor.demo ||
-      flavor == AppFlavor.dev ||
-      flavor == AppFlavor.test;
+      // #898 web size: a staging or production binary never serves the
+      // in-process mock, so the compiler leaves its code out of that build
+      // (_releaseBinary is a compile-time constant). Demo, dev and test
+      // binaries are unchanged.
+      !_releaseBinary &&
+      (flavor == AppFlavor.demo ||
+          flavor == AppFlavor.dev ||
+          flavor == AppFlavor.test);
+
+  /// The binary was built with MOVERA_FLAVOR staging or production.
+  static const _releaseBinary =
+      _flavorName == 'staging' || _flavorName == 'production';
 }

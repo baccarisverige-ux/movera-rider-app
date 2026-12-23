@@ -23,6 +23,7 @@ class RiderInTripPanel extends StatelessWidget {
     required this.destinationAddress,
     required this.rideType,
     required this.paymentMethod,
+    this.paymentName,
     this.walletAmountMinor = 0,
     required this.price,
     this.currency = Money.defaultCurrency,
@@ -83,6 +84,9 @@ class RiderInTripPanel extends StatelessWidget {
   final String destinationAddress;
   final String rideType;
   final String paymentMethod;
+
+  /// The method's full name ("Visa •••• 4242"); null = [paymentMethod]'s.
+  final String? paymentName;
 
   /// The part of [price] booked to the Movera Wallet, in öre.
   final int walletAmountMinor;
@@ -326,7 +330,13 @@ class RiderInTripPanel extends StatelessWidget {
           // Owner 2026-11-23: the games row at the bottom of the sheet.
           const SizedBox(height: 16),
           // Owner 2026-11-30 (decision 1): the same 3D card stack.
-          RideSheetCardStack(rideId: rideId, payInCar: _inCar),
+          RideSheetCardStack(
+            rideId: rideId,
+            paymentName: _inCar
+                ? null
+                : paymentName ?? paymentLabelFor(paymentMethod),
+            onDetails: onMore,
+          ),
         ],
       ),
     );

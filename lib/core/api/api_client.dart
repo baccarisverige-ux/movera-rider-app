@@ -470,7 +470,11 @@ class ApiClient {
             'Authorization': 'Bearer $replacement',
           }, body);
         }
-        if (replacement == null || response.statusCode == 401) {
+        // G12: a refresh dropped by a sign-out ends no session: the rider
+        // already signed out, and may have signed in again since.
+        if (refresh.cause == signedOutCause) {
+          // The call fails with its own 401 below.
+        } else if (replacement == null || response.statusCode == 401) {
           await _expireSession(
             replacement ?? access,
             cause: replacement == null ? refresh.cause : 'retry_401',
@@ -609,12 +613,23 @@ class ApiClient {
   /// Anything that says nothing about the token itself (no network, timeout,
   /// 5xx, 429, an unreadable 200) keeps the tokens for a later retry.
   Future<_Refresh> _performRefresh(String failedAccess) async {
+    // G12 / G15: a sign-out from here on drops the answer. Noted first,
+    // before the token reads: a sign-out while one of them waits is missed
+    // otherwise (the old refresh token, read before the wipe, is sent).
+    final signOutsBefore = signOutsOf(_tokens);
     final current = await _tokens?.readAccess();
     if (current != null && current != failedAccess) {
       return _Refresh.refreshed(current);
     }
     final refresh = await _tokens?.readRefresh();
     if (refresh == null || refresh.isEmpty) {
+      // RIDER-KEYCHAIN: the Keychain could not be read (iOS, locked before
+      // the first unlock): that says nothing about the session. The tokens
+      // stay, the rider stays signed in, and the call is tried again later.
+      if (tokensUnreadable(_tokens)) {
+        AppLog.warning('api.refresh_tokens_unreadable');
+        return const _Refresh.unavailable();
+      }
       return const _Refresh.rejected('no_refresh_token');
     }
     // Contract v0.18.5 `auth.tokens.refreshRetry` (G1-B6): one refresh at a
@@ -666,6 +681,13 @@ class ApiClient {
             nextRefresh.isEmpty) {
           return const _Refresh.unavailable();
         }
+        // G12 (K on G10): the rider signed out while this refresh was on
+        // its way. Its pair is not saved (that would sign them in again
+        // and clear the signed-out mark); the waiting call fails.
+        if (signOutsOf(_tokens) != signOutsBefore) {
+          AppLog.warning('api.refresh_after_sign_out');
+          return const _Refresh.rejected(signedOutCause);
+        }
         await _tokens?.save(access: access, refresh: nextRefresh);
         return _Refresh.refreshed(access);
       } catch (error) {
@@ -677,6 +699,10 @@ class ApiClient {
       }
     }
   }
+
+  /// G12: the cause of a refresh dropped because the rider signed out
+  /// while it was on its way.
+  static const signedOutCause = 'signed_out';
 
   /// How many times one refresh token is sent when no answer comes back
   /// (`auth.tokens.refreshRetry`: the first try and one retry at once).

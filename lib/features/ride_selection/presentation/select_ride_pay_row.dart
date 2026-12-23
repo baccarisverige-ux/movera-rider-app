@@ -82,6 +82,23 @@ class SelectRidePayRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Large text (job C7 (e)): the pay row is a control, so above 2.0 its
+    // text is held at 2.0. At 3.12 on 320 x 568 it otherwise took two
+    // thirds of the screen and covered the chosen ride's minutes. Up to 2.0
+    // nothing changes.
+    if (MediaQuery.textScalerOf(context).scale(1) > _maxTextScale) {
+      return MediaQuery.withClampedTextScaling(
+        maxScaleFactor: _maxTextScale,
+        child: Builder(builder: _row),
+      );
+    }
+    return _row(context);
+  }
+
+  /// Never under 2.0 (the rule for text held inside a control).
+  static const _maxTextScale = 2.0;
+
+  Widget _row(BuildContext context) {
     // A narrow phone, or text so large that the width left in text points
     // is small (390 pt at 200 %), shows the compact chip: it never clips.
     final width = MediaQuery.sizeOf(context).width;
@@ -94,7 +111,13 @@ class SelectRidePayRow extends StatelessWidget {
     // Large text (job C1, session A 14:35 and 15:58): from text 1.6 (the
     // app's large text) the method's name wraps instead of ending in "…";
     // the line under it keeps one line. Below, as before.
-    final large = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final large = scale >= 1.6;
+    // G9 (L-RIDE-CASH-NAME-CUT) below 1.6, D17 (H's proposal, 19:28): the
+    // line under the name may take two lines at normal text (the row's 63 pt
+    // still hold, "Espèces ou carte au chauffeur" was cut at 375 pt) and all
+    // the lines it needs above 1.0; from 1.6 it stays one line as on main.
+    final sublineLines = large ? 1 : (scale > 1 ? null : 2);
     return Material(
       color: Colors.white,
       child: InkWell(
@@ -155,10 +178,13 @@ class SelectRidePayRow extends StatelessWidget {
                       Text(
                         subline,
                         key: const ValueKey('select-ride-pay-subline'),
-                        // Session A (15:58): the line under the name stays
-                        // one line; the chosen ride's price comes first.
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        // Session A (15:58): from 1.6 the line under the
+                        // name stays one line; the chosen ride's price
+                        // comes first. Below 1.6, G9 (above).
+                        maxLines: sublineLines,
+                        overflow: sublineLines == null
+                            ? null
+                            : TextOverflow.ellipsis,
                         style: sublineStyle,
                       ),
                     ],

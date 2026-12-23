@@ -18,6 +18,7 @@ class SearchingCardSettings {
   final bool on;
 
   /// An https link or a `data:image/...;base64,` picture; null = built-in.
+  /// Set by the app itself, never by the server: an `assets/` picture.
   final String? image;
   final Map<String, String> title;
   final Map<String, String> text;
@@ -97,11 +98,11 @@ class SearchingSheetSettings {
     ),
     SearchingCardSettings(
       id: 'game',
-      title: {'sv': 'Movera Park', 'fr': 'Movera Park', 'en': 'Movera Park'},
+      title: {'sv': 'Movera Race', 'fr': 'Movera Race', 'en': 'Movera Race'},
       text: {
-        'sv': 'Parkera bilen i den gröna rutan.',
-        'fr': 'Garez la voiture dans la case verte.',
-        'en': 'Park the car in the green spot.',
+        'sv': 'Väj för bilarna och ta M-mynten.',
+        'fr': 'Évitez les voitures et attrapez les pièces M.',
+        'en': 'Dodge the cars and take the M coins.',
       },
       button: {'sv': 'Spela', 'fr': 'Jouer', 'en': 'Play'},
     ),
