@@ -13,7 +13,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/card_refund_row.dart';
 import 'package:movera_rider/features/wallet/domain/rider_refund.dart';
-import 'package:movera_rider/l10n/generated/app_localizations.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 
