@@ -401,6 +401,7 @@ void main() {
   test('FAULT: a raised hold (a stop is added, the app is open): the bank '
       'check runs and the change goes out again', () async {
     final sent = <Map<String, dynamic>>[];
+    final confirmer = _Confirmer();
     final changes = RouteChangeController(
       api: ApiClient(
         env: _live,
@@ -421,6 +422,9 @@ void main() {
       geocoding: _Geo(),
       zoneAllows: true,
       maxStops: 3,
+      // Q46 (leading 2026-12-23): the test confirmer, as in the switch
+      // test above; without it the real Stripe confirmer runs.
+      confirmer: confirmer,
     );
     final quote = await changes.preview(
       ride: _ride(),
@@ -439,5 +443,6 @@ void main() {
       null,
       'pi_9',
     ], reason: 'told: $told');
+    expect(confirmer.asked, ['pi_9']);
   });
 }
