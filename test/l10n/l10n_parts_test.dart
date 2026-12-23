@@ -307,18 +307,21 @@ void main() {
     // Q48 on #909: + paymentSwitchKeepsMethod (0.18.252 switchDeclined) and
     // the new paymentSwitchLocked words (0.18.253): en 3215 -> 3217, fr and sv
     // 2269 -> 2270; hashes recomputed.
+    // Point 25 (rider half): + paymentMethodNotForBusiness (contract
+    // appPaymentMethods.errorTexts): en 3217 -> 3219, fr and sv 2270 -> 2271;
+    // hashes recomputed.
     const before = {
       'en': (
-        '712e1aeafab1248c80d66eddcfbe2a51f6ebc7936820ead1cd90e90d491bc66d',
-        3217,
+        '7ab5e304b045195fb646529d4c02397232a7b4bcabbdb850f3202ed07d0771c5',
+        3219,
       ),
       'fr': (
-        '2c7c0bb716ada8b6180b68ad7b88356cbb1c34574d01b568928cc2ff142e2339',
-        2270,
+        '1b00894a252abddd58154397dd16e89aa73fe21f69bc5dd29bc6981e9adbd9b7',
+        2271,
       ),
       'sv': (
-        '739e84ca6ad0a0670cc1226ddb21453ffdf714be677d1cc4114067d8f18e29a4',
-        2270,
+        'abc496d6fbc6d28249370faf710fa0fb254416ceb0a51cdcfa88942632842775',
+        2271,
       ),
     };
     for (final lang in _langs) {

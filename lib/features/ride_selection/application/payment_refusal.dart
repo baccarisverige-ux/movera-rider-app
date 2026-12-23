@@ -41,6 +41,9 @@ abstract final class PaymentRefusal {
           ? l10n.paymentMethodComingSoon
           : l10n.paymentMethodComingSoonOther,
     cardRemoved => l10n.paymentCardRemoved,
+    // Point 25: Klarna is never for a Business ride (contract
+    // appPaymentMethods.errorTexts).
+    'payment_method_not_for_business' => l10n.paymentMethodNotForBusiness,
     _ => l10n.paymentMethodNotAvailable,
   };
 }

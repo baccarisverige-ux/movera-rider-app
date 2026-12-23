@@ -3438,6 +3438,10 @@
   "@cardRenewalConfirmLine": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the ride screen line when the bank wants the rider to confirm the card (confirm_needed); {time} as in cardRenewalRefusedBody", "placeholders": {"time": {"type": "String"}}},
   "cardRenewalConfirmButton": "Confirm card",
   "@cardRenewalConfirmButton": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the button under cardRenewalConfirmLine: the same card is confirmed again (cardPayments.holdReconfirm)"},
+  "paymentMethodNotForBusiness": "Klarna cannot be used for business rides. Choose another method.",
+  "@paymentMethodNotForBusiness": {
+    "description": "Point 25: booking refused, 400 payment_method_not_for_business (contract appPaymentMethods.errorTexts)"
+  },
   "walletSheetLabel": "Movera ride (estimate)",
   "@walletSheetLabel": {
     "description": "W2: the line label on the Apple Pay / Google Pay sheet (contract.json#walletSheet.label.en)."

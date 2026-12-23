@@ -148,5 +148,6 @@
   "cardRenewalPayInCarTitle": "Du betalar i bilen",
   "cardRenewalPayInCarBody": "Ditt kort nekades. Resan är kvar, till samma pris.",
   "cardRenewalConfirmLine": "Din bank vill att du bekräftar kortet. Gör det före {time}.",
-  "cardRenewalConfirmButton": "Bekräfta kortet"
+  "cardRenewalConfirmButton": "Bekräfta kortet",
+  "paymentMethodNotForBusiness": "Klarna kan inte användas för företagsresor. Välj en annan metod."
 }

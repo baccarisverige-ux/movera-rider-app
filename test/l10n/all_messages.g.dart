@@ -1191,6 +1191,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cardRenewalPayInCarBody': l.cardRenewalPayInCarBody,
   'cardRenewalConfirmLine': l.cardRenewalConfirmLine('<time>'),
   'cardRenewalConfirmButton': l.cardRenewalConfirmButton,
+  'paymentMethodNotForBusiness': l.paymentMethodNotForBusiness,
   'walletSheetLabel': l.walletSheetLabel,
   'ridePriceNowWas': l.ridePriceNowWas('<price>', '<oldPrice>'),
   'promotionOfferEnded': l.promotionOfferEnded,
@@ -5024,6 +5025,8 @@ class _Exhaustive implements AppLocalizations {
   String cardRenewalConfirmLine(String time) => '';
   @override
   String get cardRenewalConfirmButton => '';
+  @override
+  String get paymentMethodNotForBusiness => '';
   @override
   String get walletSheetLabel => '';
   @override
