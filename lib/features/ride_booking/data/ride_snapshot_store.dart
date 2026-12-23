@@ -14,6 +14,7 @@ import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:movera_rider/features/ride_booking/data/share_location_memory.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 
 class RideSnapshot {
@@ -660,5 +661,7 @@ class RideSnapshotStore {
     rideLive.value = false;
     final prefs = await PreferencesStore.load();
     await prefs.remove(key);
+    // No ride any more: nor a choice to share the place on it.
+    await ShareLocationMemory.forget();
   }
 }

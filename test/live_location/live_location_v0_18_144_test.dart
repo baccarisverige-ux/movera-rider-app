@@ -13,10 +13,12 @@ import 'package:movera_rider/features/active_ride/application/adjust_pickup.dart
 import 'package:movera_rider/features/active_ride/application/live_location_share.dart';
 import 'package:movera_rider/features/active_ride/presentation/ride_location_tools.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Contract v0.18.144 (`contract.json#liveLocation`, owner 2026-11-20):
 /// the adjust-pickup banner and the rider's "Share my location" switch.
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   const live = AppEnv(
     flavor: AppFlavor.staging,
     apiBaseUrl: 'https://x.invalid',
@@ -452,7 +454,7 @@ void main() {
     });
 
     testWidgets(
-      'app paused: sharing stops and reads pause; resumed: reads again, switch stays off',
+      'app paused: sharing stops and reads pause; resumed: reads again, sharing on again (decision 274)',
       (tester) async {
         var reads = 0;
         final bodies = <Object?>[];
@@ -488,7 +490,11 @@ void main() {
         );
         await tester.pump();
         expect(reads, greaterThan(paused));
-        expect(tester.widget<Switch>(key).value, isFalse);
+        // Decision 274: he had it on for this ride. Before, it stayed off and
+        // nothing told him; the driver kept an old place.
+        await tester.pump();
+        await tester.pump();
+        expect(tester.widget<Switch>(key).value, isTrue);
         await tester.pumpWidget(const SizedBox());
       },
     );
