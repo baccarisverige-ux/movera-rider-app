@@ -39,9 +39,9 @@ void main() {
 
   test('the copy is contract v0.18.258 and the app claims 0.18.258', () {
     expect(contract['contract'], 'movera');
-    // Copy 0.18.262 (frozen d5fa63a4, cleaning fee); the claim stays
+    // Copy 0.18.263 (tag v0.18.263, cleaning fee); the claim stays
     // 0.18.258 (the cleaning routes depend on no claim).
-    expect(contract['version'], '0.18.262');
+    expect(contract['version'], '0.18.263');
     // 0.18.258 on 2026-12-23 (tag v0.18.258), copied by tool/sync_contract.sh
     // (L-REFUND-SAME-METHOD H4: RiderRefund.paymentMethod, the method named
     // on the Wallet refund row). Session D searched the whole contract: the
