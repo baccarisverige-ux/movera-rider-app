@@ -12,6 +12,7 @@ import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/features/reservations/data/local_reservation_repository.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
+import 'package:movera_rider/features/reservations/presentation/card_renewal_note.dart';
 import 'package:movera_rider/features/reservations/presentation/upcoming_reservation.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -61,7 +62,7 @@ Future<ReservationController> _ride(Map<String, Object?> renewal) async {
   );
 }
 
-Future<void> _show(WidgetTester t, {required bool cash}) async {
+Future<void> _show(WidgetTester t, {bool? cash}) async {
   t.view.physicalSize = const Size(390, 2400);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
@@ -76,7 +77,9 @@ Future<void> _show(WidgetTester t, {required bool cash}) async {
       home: UpcomingReservationPage(
         reservationId: _id,
         controller: c,
-        pickupZoneConfig: (_, _) async => _zone(cash: cash),
+        // cash null: the zone's config cannot be read.
+        pickupZoneConfig: (_, _) async =>
+            cash == null ? throw StateError('offline') : _zone(cash: cash),
       ),
     ),
   );
@@ -100,11 +103,40 @@ void main() {
     expect(find.text(L10n.current.cardRenewalRefusedTitle), findsOneWidget);
     expect(find.byKey(const ValueKey('card-renewal-change')), findsOneWidget);
     expect(_saysPayInCar(), isFalse);
+    // L 09:12: the deadline stays (the server's notice says it too).
+    expect(find.textContaining('Choose another card by'), findsOneWidget);
+  });
+
+  testWidgets('zone not known (read failed): the whole body', (t) async {
+    await _show(t, cash: null);
+    expect(find.text(L10n.current.cardRenewalRefusedTitle), findsOneWidget);
+    expect(find.textContaining('Choose another card by'), findsOneWidget);
+    expect(_saysPayInCar(), isTrue);
   });
 
   testWidgets('pay in the car in the zone: the whole body stays', (t) async {
     await _show(t, cash: true);
     expect(find.text(L10n.current.cardRenewalRefusedTitle), findsOneWidget);
     expect(_saysPayInCar(), isTrue);
+  });
+
+  test('the first sentence in every language, also with a dot in the date', () {
+    const time = 'fre, 25 dec., 08:54';
+    for (final (lang, first) in [
+      ('en', 'Choose another card by $time.'),
+      ('sv', 'Välj ett annat kort före $time.'),
+      ('fr', 'Choisissez une autre carte avant $time.'),
+    ]) {
+      L10n.use(lang);
+      expect(
+        CardRenewalNote.firstSentence(
+          L10n.current.cardRenewalRefusedBody(time),
+          time,
+        ),
+        first,
+        reason: lang,
+      );
+    }
+    L10n.use('en');
   });
 }

@@ -25,12 +25,21 @@ class CardRenewalNote extends StatelessWidget {
   /// The pickup zone's IANA time zone; null = the device's.
   final String? timeZone;
 
-  /// Row L-RENEWAL-NOTE-NO-CASH-ZONE: true when the ride's zone offers pay in
-  /// the car. Otherwise (no pay in the car, or not known) the server never
-  /// moves the ride (contract renewalRefused.noPayInCar), so the refused
-  /// body ("Otherwise you pay in the car") is not shown; the title and the
-  /// choice of another card stay. The contract has no other body text.
+  /// Row L-RENEWAL-NOTE-NO-CASH-ZONE: false when the ride's zone has no pay
+  /// in the car: the server never moves the ride there (contract
+  /// renewalRefused.noPayInCar), so the refused body keeps only its first
+  /// sentence ("Choose another card by {time}.") and drops "Otherwise you
+  /// pay in the car". True or not known (L 09:12): the whole body, so a
+  /// rider in a pay-in-car zone is always warned.
   final bool? payInCarOffered;
+
+  /// The contract body up to the end of its first sentence, the one with
+  /// [time] (the same words in every language).
+  static String firstSentence(String body, String time) {
+    final at = body.indexOf(time);
+    final end = body.indexOf('.', at < 0 ? 0 : at + time.length);
+    return end < 0 ? body : body.substring(0, end + 1);
+  }
 
   /// refused: another card or wallet (the payment choice of the ride).
   final VoidCallback? onChange;
@@ -62,9 +71,11 @@ class CardRenewalNote extends StatelessWidget {
       Key? key,
       onTap,
     ) = switch (renewal.state) {
-      CardRenewal.refused when time != null && payInCarOffered == true => (
+      CardRenewal.refused when time != null => (
         l10n.cardRenewalRefusedTitle,
-        l10n.cardRenewalRefusedBody(time),
+        payInCarOffered == false
+            ? firstSentence(l10n.cardRenewalRefusedBody(time), time)
+            : l10n.cardRenewalRefusedBody(time),
         l10n.declinedChange,
         const ValueKey('card-renewal-change'),
         onChange,
