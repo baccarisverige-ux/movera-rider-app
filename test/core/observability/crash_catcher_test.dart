@@ -35,6 +35,9 @@ void main() {
         files: files,
         send: events.add,
         clock: () => now,
+        // Plan point 9: the freeze watch reads monotonic time; here it
+        // follows the same fake clock.
+        elapsed: () => now.difference(DateTime.utc(2026)),
         appVersion: '1.0.0',
         build: '7',
       );

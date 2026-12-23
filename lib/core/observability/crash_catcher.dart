@@ -114,6 +114,7 @@ class CrashCatcher with WidgetsBindingObserver {
     required this.send,
     CrashBreadcrumbs? breadcrumbs,
     DateTime Function()? clock,
+    Duration Function()? elapsed,
     this.freezeLimit = const Duration(seconds: 5),
     this.tick = const Duration(seconds: 1),
     this.appVersion,
@@ -121,6 +122,7 @@ class CrashCatcher with WidgetsBindingObserver {
     this.markerSupported = true,
   }) : _files = files,
        _clock = clock ?? DateTime.now,
+       _elapsed = elapsed ?? _monotonic(),
        crumbs = breadcrumbs ?? CrashBreadcrumbs.instance,
        outbox = CrashOutbox(files);
 
@@ -129,6 +131,17 @@ class CrashCatcher with WidgetsBindingObserver {
 
   final CrashFiles _files;
   final DateTime Function() _clock;
+
+  /// Plan point 9 (B20): the freeze watch measures with this monotonic
+  /// time (a Stopwatch), never the wall clock: a clock that is set or
+  /// corrected is no frozen screen. The wall clock is kept for report times.
+  final Duration Function() _elapsed;
+
+  static Duration Function() _monotonic() {
+    final watch = Stopwatch()..start();
+    return () => watch.elapsed;
+  }
+
   final void Function(CrashEvent event) send;
   final CrashBreadcrumbs crumbs;
   final CrashOutbox outbox;
@@ -139,7 +152,7 @@ class CrashCatcher with WidgetsBindingObserver {
   final bool markerSupported;
 
   Timer? _ticker;
-  DateTime? _lastTick;
+  Duration? _lastTick;
   bool _foreground = true;
   String? _device;
   bool _deviceRead = false;
@@ -197,7 +210,7 @@ class CrashCatcher with WidgetsBindingObserver {
       crumbs.clear();
       crumbs.onChange = _saveCrumbs;
     }
-    _lastTick = _clock();
+    _lastTick = _elapsed();
     _ticker?.cancel();
     _ticker = Timer.periodic(tick, (_) => checkFreeze());
     try {
@@ -308,7 +321,9 @@ class CrashCatcher with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) => lifecycle(state);
 
   /// Resumed: in front again (marker back). Paused / hidden / detached:
-  /// a clean way out (marker gone). Inactive changes nothing.
+  /// a clean way out (marker gone). Inactive (screen locking, Control
+  /// Center, a system sheet): not in front for the freeze watch (plan point
+  /// 9), the marker stays.
   void lifecycle(AppLifecycleState state) {
     crumbs.add('lifecycle', state.name);
     // v0.18.193 (contract.json#diagnosticTrace, area app).
@@ -316,7 +331,7 @@ class CrashCatcher with WidgetsBindingObserver {
     switch (state) {
       case AppLifecycleState.resumed:
         _foreground = true;
-        _lastTick = _clock();
+        _lastTick = _elapsed();
         _writeMarker();
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
@@ -324,17 +339,17 @@ class CrashCatcher with WidgetsBindingObserver {
         _foreground = false;
         if (markerSupported) _files.delete(CrashFileNames.running);
       case AppLifecycleState.inactive:
-        break;
+        _foreground = false;
     }
   }
 
   /// One tick of the freeze watch (the timer calls it; tests call it).
   void checkFreeze() {
-    final now = _clock();
+    final now = _elapsed();
     final last = _lastTick;
     _lastTick = now;
     if (last == null || !_foreground) return;
-    final gap = now.difference(last) - tick;
+    final gap = now - last - tick;
     if (gap < freezeLimit) return;
     final screen = CrashReport.currentScreen ?? crumbs.lastScreen;
     final seconds = (gap.inMilliseconds / 1000).round();
