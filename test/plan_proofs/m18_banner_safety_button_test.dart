@@ -233,6 +233,64 @@ bool _bannerTakes(WidgetTester t, Offset at) {
   return t.hitTestOnBinding(at).path.any((e) => parts.contains(e.target));
 }
 
+/// Words of the banner's texts that the line breaks cut in two.
+List<String> _brokenWords(WidgetTester t) {
+  final broken = <String>[];
+  for (final e
+      in find
+          .descendant(of: _banner, matching: find.byType(RichText))
+          .evaluate()) {
+    final paragraph = e.renderObject! as RenderParagraph;
+    final text = paragraph.text.toPlainText();
+    for (final m in RegExp(r'\S+').allMatches(text)) {
+      final tops = {
+        for (final b in paragraph.getBoxesForSelection(
+          TextSelection(baseOffset: m.start, extentOffset: m.end),
+        ))
+          b.top.round(),
+      };
+      if (tops.length > 1) broken.add(m.group(0)!);
+    }
+  }
+  return broken;
+}
+
+/// ANSWERS-G 22:45: the buttons the banner must never cover: Safety Kit,
+/// Call, Chat, the dots, Cancel (and the ✕ that cancels a search).
+final _buttons = find.byWidgetPredicate((w) {
+  final key = w.key;
+  if (key is ValueKey<String> &&
+      const {
+        'trip-safety-button',
+        'waiting-call',
+        'waiting-chat',
+        'search-more-menu',
+        'ride-details-cancel',
+        'late-search-cancel',
+        'late-search-keep',
+      }.contains(key.value)) {
+    return true;
+  }
+  return w is Icon &&
+      (w.icon == Icons.more_horiz_rounded || w.icon == Icons.close_rounded);
+});
+
+/// The buttons a tap reaches now (not under the sheet or off screen), with
+/// where they are.
+List<(String, Rect)> _tappable(WidgetTester t, Size size) {
+  final out = <(String, Rect)>[];
+  for (final e in _buttons.evaluate()) {
+    final box = e.renderObject;
+    if (box is! RenderBox || !box.hasSize || !box.attached) continue;
+    final rect = box.localToGlobal(Offset.zero) & box.size;
+    if (!(Offset.zero & size).contains(rect.center)) continue;
+    final path = t.hitTestOnBinding(rect.center).path;
+    if (!path.any((h) => h.target == box)) continue;
+    out.add(('${e.widget.key ?? (e.widget as Icon).icon}', rect));
+  }
+  return out;
+}
+
 Future<void> _picture(WidgetTester t, String name) async {
   final boundary =
       _shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -272,9 +330,20 @@ void main() {
           _screen(t, size, top, text);
           _skipOldOverflows();
           await open(t);
+          final before = _tappable(t, size);
           // The connection drops while the screen is open.
           AppScope.instance.realtime.markDisconnected();
           await _rest(t);
+          // ANSWERS-G 22:45, every size: the banner never covers a button
+          // (it may cover a heading while there is no connection).
+          final over = t.getRect(_banner);
+          for (final (name, rect) in before) {
+            expect(
+              over.overlaps(rect),
+              isFalse,
+              reason: 'the banner $over covers the button $name $rect',
+            );
+          }
           expect(_banner, findsOneWidget, reason: 'connection lost shown');
           final button = t.getRect(_safety);
           final banner = t.getRect(_banner);
@@ -310,4 +379,67 @@ void main() {
       }
     }
   }
+
+  // Owner 22:10 UTC ("Shorter text there"): when the banner does not fit
+  // (320 wide, text 3.12) it shows only the short title "No connection",
+  // never breaking inside a word, and does not cover "Driver found".
+  // Bigger phones are unchanged.
+  for (final (screen, open) in [('searching', _searching), ('ride', _ride)]) {
+    testWidgets(
+      '$screen 320 x 568, 3.12: only "No connection", no word '
+      'broken${screen == 'ride' ? ', only the top of "Driver found" covered' : ''}',
+      (t) async {
+        _screen(t, const Size(320, 568), 20, 3.12);
+        _skipOldOverflows();
+        await open(t);
+        AppScope.instance.realtime.markDisconnected();
+        await _rest(t);
+        expect(_banner, findsOneWidget);
+        await _picture(t, 'short_${screen}_320x568_3.12');
+        expect(_brokenWords(t), isEmpty, reason: 'no word broken');
+        expect(
+          find.descendant(of: _banner, matching: find.text('No connection')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: _banner, matching: find.text('Connection lost')),
+          findsNothing,
+        );
+        if (screen == 'ride') {
+          // ANSWERS-G 22:33 (b): at this one size (320 x 568, text 3.12) the
+          // short banner may cover the top of "Driver found"; its lower half
+          // stays free.
+          final banner = t.getRect(_banner);
+          for (final e in find.text('Driver found').evaluate()) {
+            final r = t.getRect(find.byWidget(e.widget).first);
+            expect(
+              banner.bottom,
+              lessThanOrEqualTo(r.center.dy),
+              reason: '$banner covers only the top of $r',
+            );
+          }
+        }
+        await t.pumpWidget(const SizedBox());
+        await t.pump(const Duration(seconds: 30));
+      },
+    );
+  }
+
+  testWidgets('ride 390 x 844, 3.12: unchanged, the whole banner', (t) async {
+    _screen(t, const Size(390, 844), 47, 3.12);
+    _skipOldOverflows();
+    await _ride(t);
+    AppScope.instance.realtime.markDisconnected();
+    await _rest(t);
+    expect(
+      find.descendant(of: _banner, matching: find.text('Connection lost')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: _banner, matching: find.text('No connection')),
+      findsNothing,
+    );
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 30));
+  });
 }

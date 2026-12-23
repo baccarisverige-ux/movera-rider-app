@@ -1564,6 +1564,7 @@
   "payRowTapToChange": "Tryck för att ändra",
   "payRowMoveraCredit": "Movera-kredit",
   "payRowCreditFirst": "{amount} används först, resten {method}",
+  "rtNoConnection": "Ingen anslutning",
   "rcYes": "Ja",
   "rcNo": "Nej",
   "rcNotSure": "Osäker",

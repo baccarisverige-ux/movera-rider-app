@@ -1570,6 +1570,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'payRowTapToChange': l.payRowTapToChange,
   'payRowMoveraCredit': l.payRowMoveraCredit,
   'payRowCreditFirst': l.payRowCreditFirst('<amount>', '<method>'),
+  'rtNoConnection': l.rtNoConnection,
   'rcYes': l.rcYes,
   'rcNo': l.rcNo,
   'rcNotSure': l.rcNotSure,
@@ -5733,6 +5734,8 @@ class _Exhaustive implements AppLocalizations {
   String get payRowMoveraCredit => '';
   @override
   String payRowCreditFirst(String amount, String method) => '';
+  @override
+  String get rtNoConnection => '';
   @override
   String get rcYes => '';
   @override

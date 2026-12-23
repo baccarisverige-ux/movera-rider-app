@@ -274,20 +274,22 @@ void main() {
     // en 3129 -> 3131, fr and sv 2226 -> 2227. ANSWERS-G 21:26: sv
     // lateSearchKeep "Fortsätt" (as fr "Continuer"); sv hash recomputed.
     // Rider train 8: + decision 96 (9992a6f2) on train 7 and #897: en 3131
-    // + 6 = 3137, fr and sv 2227 + 3 = 2230; hashes recomputed on the merged
+    // + 6 = 3139, fr and sv 2227 + 3 = 2230; hashes recomputed on the merged
     // files.
+    // + rtNoConnection (M18 short banner 65fff9a1): en +2, fr and sv +1;
+    // hashes recomputed on the merged files (train 10).
     const before = {
       'en': (
-        '3d8d5a7cda0554b33b1b5f1ef49c3f37b49ee9a70c9d4ef34f04328dc87fe904',
-        3137,
+        'e0cf7e56e87c60c8b4dca962bd4bb282ba23fb2ad44bb555704084296d5aef64',
+        3139,
       ),
       'fr': (
-        '411f07b2736e3d8c258b423f323c7b23ccbb30f434830e1dc3b3fb23ecb4c64f',
-        2230,
+        '9bc9813f74c22c558b20ebfee52b95e45bf87f0e9c263e4ea417869ea18e4c5c',
+        2231,
       ),
       'sv': (
-        'b47e04b83554b9cfe7acb96158a4b84906845e82e94b83aa50a5299bf4c6a905',
-        2230,
+        'e4aadb625d0a88018b4ca1e5b86f13568c28467c41c9682e5cf7868e0776a6ec',
+        2231,
       ),
     };
     for (final lang in _langs) {
