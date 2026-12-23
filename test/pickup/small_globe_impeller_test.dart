@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -8,7 +7,8 @@ import 'package:movera_rider/shared/widgets/small_globe.dart';
 /// TestFlight 161 closed by itself as soon as Set pickup opened: the globe's
 /// land aborted Impeller, the iPhone's drawing engine. The other tests draw
 /// with Skia and stayed green, so CI runs this file once more with
-/// `flutter test --enable-impeller`.
+/// `flutter test --enable-impeller`. The check that no drawing in the app
+/// uses vertices with BlendMode.dst is in tool/tests/test_no_vertices_dst.py.
 void main() {
   testWidgets('the picture globe is drawn at every turn', (tester) async {
     await tester.runAsync(() async {
@@ -29,17 +29,5 @@ void main() {
         image.dispose();
       }
     });
-  });
-
-  test('no drawing in the app uses vertices with BlendMode.dst', () {
-    final bad = [
-      for (final file in Directory('lib').listSync(recursive: true))
-        if (file is File && file.path.endsWith('.dart'))
-          if (RegExp(
-            r'drawVertices\([^;]*?BlendMode\.dst\b',
-          ).hasMatch(file.readAsStringSync()))
-            file.path,
-    ];
-    expect(bad, isEmpty);
   });
 }
