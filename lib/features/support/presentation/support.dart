@@ -75,14 +75,18 @@ class SupportHome extends StatelessWidget {
                   icon: const Icon(Icons.close_rounded, color: ink),
                   tooltip: context.l10n.close,
                 ),
-                const Spacer(),
-                Flexible(
-                  child: _PillButton(
-                    icon: Icons.mail_outline_rounded,
-                    label: context.l10n.supportMessages,
-                    onTap: () => guardedPush(
-                      context,
-                      RightToLeftTransition(const SupportMessages()),
+                // 3B job 5: the pill has the whole free width, on the right
+                // (a Spacer took half of it: "Meddel…" at 320 in Swedish).
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: _PillButton(
+                      icon: Icons.mail_outline_rounded,
+                      label: context.l10n.supportMessages,
+                      onTap: () => guardedPush(
+                        context,
+                        RightToLeftTransition(const SupportMessages()),
+                      ),
                     ),
                   ),
                 ),
