@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:movera_rider/core/api/api_error.dart';
+import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/vouchers/data/voucher_repository.dart';
@@ -16,8 +17,8 @@ enum VoucherStage { editing, submitting, added, refused }
 /// No retry loop.
 ///
 /// [reason]: `voucher_invalid`, `voucher_expired`, `voucher_used` (also when
-/// the server answers alreadyRedeemed: nothing was credited now) or
-/// `network`.
+/// the server answers alreadyRedeemed: nothing was credited now),
+/// `too_many` (429: the server stops for [retryAfter]) or `network`.
 class VoucherController extends ChangeNotifier {
   VoucherController({
     required VoucherRepository repository,
@@ -36,6 +37,7 @@ class VoucherController extends ChangeNotifier {
   VoucherStage _stage = VoucherStage.editing;
   String _code = '';
   String? _reason;
+  Duration? _retryAfter;
   Money? _credited;
   bool _disposed = false;
 
@@ -46,6 +48,9 @@ class VoucherController extends ChangeNotifier {
 
   VoucherStage get stage => _stage;
   String? get reason => _reason;
+
+  /// With `too_many`: how long the server asks to wait; null = it did not say.
+  Duration? get retryAfter => _retryAfter;
   Money? get credited => _credited;
 
   /// The code as the server reads it.
@@ -96,11 +101,14 @@ class VoucherController extends ChangeNotifier {
       );
       if (_disposed) return false;
       _stage = VoucherStage.refused;
+      _retryAfter = error is ApiError ? error.retryAfter : null;
       _reason = switch (error) {
+        _ when riderErrorKind(error) == RiderErrorKind.rateLimited =>
+          'too_many',
         ApiError(reason: 'voucher_expired') => 'voucher_expired',
         ApiError(reason: 'voucher_used') => 'voucher_used',
         ApiError(statusCode: final int s)
-            when s >= 400 && s < 500 && s != 408 && s != 429 =>
+            when s >= 400 && s < 500 && s != 408 =>
           'voucher_invalid',
         _ => 'network',
       };
