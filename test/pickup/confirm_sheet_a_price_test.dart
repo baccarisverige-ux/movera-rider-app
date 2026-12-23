@@ -142,8 +142,10 @@ Future<void> _open(
                 ),
                 fare: _chosen,
                 payment: const SetPickupPayment(
-                  brand: 'cash',
-                  name: 'Cash',
+                  // The words with "pay" are for every other way to pay
+                  // (decision 248; pay_in_car_note_test).
+                  brand: 'apple',
+                  name: 'Apple Pay',
                   detail: '',
                 ),
                 brandMark: (_) => const Icon(Icons.credit_card_rounded),

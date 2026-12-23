@@ -292,6 +292,16 @@ extension _SelectRideBookNow on _SelectRideState {
           hold?.startSearching(waitForZoom: waitForZoom),
       sheetOpen: (open) => _platformPayChecks[this]!.sheetOpen = open,
     );
+    // Decision 248: a ride paid in the car goes to the zoomed-out searching
+    // look too; the booking is sent at once.
+    final inCar = paidInCar(
+      payment.brand,
+      walletMinor: walletSplit.walletMinor,
+    );
+    if (inCar) {
+      PayInCarNote.prepare(context);
+      unawaited(hold?.startSearching(waitForZoom: false));
+    }
     var sheetAmount = Money(quote.payMinor, quote.currency);
     for (var priceAsk = 0; ; priceAsk++) {
       try {
@@ -524,6 +534,9 @@ extension _SelectRideBookNow on _SelectRideState {
       }
     }
 
+    // The ride is booked; only the next screen waits for the rest of the
+    // zoom (650 ms from the tap, never over 900).
+    if (inCar) await hold?.startSearching();
     // v0.18.169 (contract.json#riderTripRouteLine): the line the booking
     // saved with this ride, so Finding drivers keeps it.
     final routeLine = await savedTripRouteLine(rideId);
@@ -560,6 +573,10 @@ extension _SelectRideBookNow on _SelectRideState {
           etaMinutes: quote.pickupMinutes,
           tripMinutes: quote.tripMinutes,
           routePolyline: routeLine,
+          showPayInCarNote: showsPayInCarNote(
+            payment.brand,
+            walletMinor: walletSplit.walletMinor,
+          ),
         ),
         settings: const RouteSettings(name: AppRoutes.findingDriver),
       );

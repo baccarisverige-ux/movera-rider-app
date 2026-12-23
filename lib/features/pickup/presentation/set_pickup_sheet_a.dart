@@ -721,15 +721,26 @@ extension _SetPickupSheetA on _SetPickupPageState {
 
   /// The price on Confirm (owner 2026-12-13): "231 kr" for a whole amount,
   /// "231,50 kr" otherwise ([formatMoneyOnConfirmButton], used only here).
-  String _buttonPriceA(SetPickupFare fare) => formatMoneyOnConfirmButton(
-    Money.fromLegacyMajor(fare.totalKr, fare.currency),
-  );
+  /// Paid in the car: "165,00 kr" (the owner's picture, decision 249).
+  String _buttonPriceA(SetPickupFare fare) => _paidInCar
+      ? fare.format(fare.totalKr)
+      : formatMoneyOnConfirmButton(
+          Money.fromLegacyMajor(fare.totalKr, fare.currency),
+        );
+
+  /// The rider pays all of it to the driver: the button never says pay.
+  bool get _paidInCar =>
+      paidInCar(_payment.brand, walletMinor: _fare.split.walletMinor);
 
   /// Confirm: black, "Confirm and pay" centred, no price while it is the
   /// price the rider chose (owner 2026-12-12); a new price goes on the
   /// button, "Confirm and pay · 231 kr" (owner 2026-12-13, design A).
   Widget _confirmButtonA() {
-    final label = widget.confirmLabel ?? context.l10n.confirmSheetPickup;
+    final label =
+        widget.confirmLabel ??
+        (_paidInCar
+            ? context.l10n.confirmSheetShort
+            : context.l10n.confirmSheetPickup);
     // Large text (job C2): above 1.0 the text inside Confirm is held at
     // 2.0 (never under), the words may take two lines and the button grows
     // from 56 to fit. At 1.0 it is the 56 pt one-line button as before.

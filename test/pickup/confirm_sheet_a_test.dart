@@ -197,7 +197,7 @@ void main() {
   });
 
   testWidgets('sheet down: the chosen car, name and grey seats only (no '
-      'times, no price), the pickup row, and "Confirm and pay" centred with '
+      'times, no price), the pickup row, and "Confirm" centred with '
       'no price (owner 2026-12-12)', (tester) async {
     // Owner 2026-12-23: the car row is only left at an airport.
     SetPickupPage.spotLook = false;
@@ -225,7 +225,7 @@ void main() {
     final label = tester.widget<Text>(
       find.byKey(const ValueKey('set-pickup-confirm-label')),
     );
-    expect(label.data, 'Confirm and pay');
+    expect(label.data, 'Confirm');
     expect(label.textAlign, TextAlign.center);
     expect(
       find.byKey(const ValueKey('set-pickup-confirm-price')),
@@ -319,9 +319,7 @@ void main() {
       L10n.use(language);
       await _pumpSheet(tester);
       expect(
-        find.text(
-          language == 'sv' ? 'Bekräfta och betala' : 'Confirmer et payer',
-        ),
+        find.text(language == 'sv' ? 'Bekräfta' : 'Confirmer'),
         findsOneWidget,
       );
       await _close(tester);

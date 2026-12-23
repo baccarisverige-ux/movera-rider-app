@@ -317,7 +317,9 @@ void main() {
     );
   });
 
-  testWidgets('Pay in car: no stage (Set pickup as before)', (tester) async {
+  testWidgets('Pay in car: sent at once, before anything is painted', (
+    tester,
+  ) async {
     final booking = _SearchBooking([]);
     await confirm(tester, booking, brand: 'cash', wait: 3);
     expect(booking.posts, ['POST:cash']);
