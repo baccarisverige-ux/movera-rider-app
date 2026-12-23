@@ -393,6 +393,46 @@ void main() {
     });
   });
 
+  testWidgets('at rest nothing is sent to the map: no camera, no padding, no '
+      'build', (tester) async {
+    CustomGoogleMap.debugWaitForMaps = false;
+    final old = GoogleMapsFlutterPlatform.instance;
+    addTearDown(() {
+      CustomGoogleMap.debugWaitForMaps = null;
+      GoogleMapsFlutterPlatform.instance = old;
+    });
+    phone.at = far;
+    for (final used in [true, false]) {
+      final maps = CountingMaps();
+      GoogleMapsFlutterPlatform.instance = maps;
+      final stand = SpotStand(tester)..maps = maps;
+      await stand.open(
+        used: used ? [usedAt(pickupHome)] : const [],
+        walk: FakeWalk(),
+      );
+      // It opens where the streets are in the phone already, then comes
+      // closer in one move.
+      expect(maps.firstZoom, 16.2);
+      await stand.settle(20);
+      expect(maps.cameraUpdates, hasLength(1));
+      expect(maps.camera!.zoom, greaterThan(16.3));
+      maps.calls.clear();
+      var builds = 0;
+      debugOnRebuildDirtyWidget = (_, _) => builds++;
+      for (var i = 0; i < 300; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      debugOnRebuildDirtyWidget = null;
+      expect(
+        tester.state<SmallGlobeState>(find.byType(SmallGlobe)).turning,
+        isTrue,
+      );
+      expect(maps.calls, isEmpty);
+      expect(builds, 0);
+      await stand.close();
+    }
+  });
+
   group('the globe', () {
     testWidgets('beside the logo, 44 to touch, does what the button did', (
       tester,
@@ -407,12 +447,20 @@ void main() {
       expect(button.bottom, sheet.top);
       expect(globe.left, 90);
       // Google's logo keeps its free space (their rule: 10 points at the
-      // left, the right and the top, 5 below), the globe's shadow counted.
-      // The logo ends at 63.2 on the owner's iPhone (his picture
-      // plan/screens-2026-12-04-home-sheet-gap-reference.png) and at 71 on
-      // the web (Chromium, point 18). Android is not measured: free up to 80.
-      for (final logoEnd in [63.2, 71.0, 80.0]) {
-        expect(globe.left - logoEnd, greaterThanOrEqualTo(10));
+      // left, the right and the top, 5 below). On the owner's iPhone it goes
+      // from 5.2 to 63.2 right of the padding (his picture plan/
+      // screens-2026-12-04-home-sheet-gap-reference.png), on the web to 71
+      // (Chromium, point 18). Android is not measured.
+      // Owner 2026-12-23: both stand as in his picture: the logo from 21,
+      // the globe's drawn edge at about 92.
+      await stand.settle(12);
+      final padding = stand.map.livePadding!.value;
+      expect(padding.left + 5.2, closeTo(21, 1), reason: 'logo, iPhone');
+      expect(padding.right, padding.left, reason: "the map's middle stays");
+      final drawn = globe.left + 2.65;
+      expect(drawn, closeTo(92.6, .1));
+      for (final logoEnd in [padding.left + 63.2, 71.0]) {
+        expect(drawn - logoEnd, greaterThanOrEqualTo(10));
         expect(button.left, greaterThan(logoEnd));
       }
       expect(globe.width, closeTo(25.65, .01));
@@ -546,6 +594,47 @@ void main() {
     expect(results[1].fareTotalKr, results[0].fareTotalKr);
     expect(results[1].keptQuote, results[0].keptQuote);
   });
+
+  for (final look in [true, false]) {
+    for (final way in ['a drag', 'My location']) {
+      testWidgets('back inside the circle by $way: the address is the '
+          "circle's again, not the street outside (${look ? 'new' : 'old'} "
+          'look)', (tester) async {
+        SetPickupPage.spotLook = look;
+        addTearDown(() => SetPickupPage.spotLook = true);
+        phone.at = metresFrom(pickupHome, north: 4);
+        final stand = SpotStand(tester);
+        await stand.open();
+        stand.newPrice = (_) =>
+            const SetPickupFare(totalKr: 245, quoteId: 'q2', lockMeters: 300);
+        stand.geocoder.street = 'Karlslundsgatan 30, 151 38 Södertälje, Sweden';
+        await stand.startDrag(north: 600);
+        await stand.endDrag();
+        expect(find.textContaining('Karlslundsgatan 30'), findsWidgets);
+        if (way == 'a drag') {
+          await stand.startDrag(north: -580);
+          await stand.endDrag();
+        } else {
+          await tester.tap(
+            look ? _key('my-location') : find.byIcon(Icons.my_location_rounded),
+          );
+          await stand.settle();
+        }
+        await tester.tap(_key('confirm'));
+        await stand.settle();
+        expect(
+          stand.result!.address,
+          'Klockarvägen 37, 151 38 Södertälje, Sweden',
+        );
+        expect(
+          pickupSpotDistanceM(stand.result!.position, pickupHome),
+          lessThan(30),
+        );
+        expect(stand.result!.fareQuoteId, 'q1');
+        await stand.close();
+      });
+    }
+  }
 
   testWidgets('the back arrow goes back without a booking', (tester) async {
     final stand = SpotStand(tester);

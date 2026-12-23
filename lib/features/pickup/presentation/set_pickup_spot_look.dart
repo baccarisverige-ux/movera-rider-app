@@ -23,6 +23,10 @@ final RegExp _spotHouseNumber = RegExp(
   r'\s+\d+\s*[A-Za-z]?$|^\d+(\s?(bis|ter))?,?\s+',
 );
 
+/// Google's logo starts at 21 points in the owner's picture. On his iPhone
+/// it starts 5.2 points right of the map's padding.
+const double _logoSide = 15.8;
+
 const BoxShadow _spotRound = BoxShadow(
   color: Color(0x1A000000),
   blurRadius: 12,
@@ -104,16 +108,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
   /// The app moves the camera so that the pin keeps its ground.
   void _zoomTo(double zoom) {
     final map = _map;
-    if ((zoom - _zoom).abs() < .05) return;
-    if (map == null) {
-      // No map yet: it opens there, or goes there once it has come.
-      if (_mapReady) {
-        _zoomDue = zoom;
-      } else {
-        _zoom = zoom;
-      }
-      return;
-    }
+    if (map == null || (zoom - _zoom).abs() < .05) return;
     _ownMove = true;
     unawaited(
       map
@@ -122,13 +117,31 @@ extension _SetPickupSpotLook on _SetPickupPageState {
               setPickupCameraFor(_center, zoom, _pinAboveCentrePx),
               zoom,
             ),
+            duration: SetPickupZoom.closerIn,
           )
           .catchError((Object _) {}),
     );
   }
 
   /// The rider has not zoomed himself yet.
-  bool get _zoomAsOpened => (_zoom - SetPickupZoom.near).abs() < .05;
+  bool get _zoomAsOpened =>
+      (_zoom - SetPickupZoom.near).abs() < .05 ||
+      (_zoom - SetPickupZoom.opened).abs() < .05;
+
+  void _comeCloserSoon() {
+    _closerTimer?.cancel();
+    if (!_spotLook) return;
+    _closerTimer = Timer(SetPickupZoom.closerAfter, () {
+      _closerTimer = null;
+      if (!mounted || !_spotLook || _staged || _held) return;
+      if (_moving || !_zoomAsOpened) return;
+      if (_walk != null) {
+        _showWholeWalk();
+      } else {
+        _zoomTo(SetPickupZoom.near);
+      }
+    });
+  }
 
   /// The camera of the zoom-out before a payment screen: around the pickup,
   /// which stays where it stands on the screen.

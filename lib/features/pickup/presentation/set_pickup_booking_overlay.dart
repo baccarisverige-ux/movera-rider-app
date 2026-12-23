@@ -67,6 +67,12 @@ abstract final class SetPickupZoom {
   /// The new look (owner's picture 2026-12-23): close enough to see the
   /// streets and the houses. An airport keeps [opened].
   static const near = 17.7;
+
+  /// A phone's map opens at [opened] and comes to [near] after this: at
+  /// 17.7 a new map had no streets yet (owner's iPhone, 2026-12-23), while
+  /// those of 16.2 are in the phone from the screen before.
+  static const closerAfter = Duration(milliseconds: 900);
+  static const closerIn = Duration(milliseconds: 700);
 }
 
 /// The timing of the approved video (D15 v2): the veil and spinner at

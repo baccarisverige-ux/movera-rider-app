@@ -24,7 +24,8 @@ extension _SetPickupWalkLine on _SetPickupPageState {
   /// Once the map is there and the sheet, now with the minutes, has its
   /// height (it is read at the end of a frame).
   void _showWholeWalkSoon() {
-    if (_map == null || _walk == null) return;
+    // Not before the map has come closer: then it goes there at once.
+    if (_map == null || _walk == null || _closerTimer != null) return;
     final frames = WidgetsBinding.instance;
     frames.addPostFrameCallback((_) {
       frames

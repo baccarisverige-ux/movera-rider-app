@@ -247,6 +247,10 @@ class DrawingMaps extends FakeMapsPlatform {
       _ => now,
     };
     _told.value++;
+    // As a phone's map reports it.
+    emit(CameraMoveStartedEvent(mapId));
+    emit(CameraMoveEvent(mapId, _cameras[mapId]!));
+    emit(CameraIdleEvent(mapId));
   }
 
   @override
@@ -356,7 +360,6 @@ class _MapPainter extends CustomPainter {
         ..drawCircle(at(here), 10, Paint()..color = Colors.white)
         ..drawCircle(at(here), 7, Paint()..color = const Color(0xFF3B7DF0));
     }
-    // Google's logo: its box on the web as measured by point 18.
     final logo = TextPainter(
       text: const TextSpan(
         text: 'Google',
@@ -369,12 +372,77 @@ class _MapPainter extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    logo.paint(canvas, Offset(10, size.height - pad.bottom - 24));
+    // On the owner's iPhone: 5.2 from the padding, 6 over it.
+    logo.paint(canvas, Offset(pad.left + 5.2, size.height - pad.bottom - 27));
     logo.dispose();
   }
 
   @override
   bool shouldRepaint(_MapPainter oldDelegate) => true;
+}
+
+/// Notes every call that reaches the map.
+class CountingMaps extends DrawingMaps {
+  final List<String> calls = <String>[];
+  double? firstZoom;
+
+  @override
+  Widget buildViewWithConfiguration(
+    int creationId,
+    PlatformViewCreatedCallback onPlatformViewCreated, {
+    required MapWidgetConfiguration widgetConfiguration,
+    MapConfiguration mapConfiguration = const MapConfiguration(),
+    MapObjects mapObjects = const MapObjects(),
+  }) {
+    calls.add('build');
+    firstZoom ??= widgetConfiguration.initialCameraPosition.zoom;
+    return super.buildViewWithConfiguration(
+      creationId,
+      onPlatformViewCreated,
+      widgetConfiguration: widgetConfiguration,
+      mapConfiguration: mapConfiguration,
+      mapObjects: mapObjects,
+    );
+  }
+
+  @override
+  Future<void> updateMapConfiguration(
+    MapConfiguration update, {
+    required int mapId,
+  }) {
+    calls.add('configuration');
+    return super.updateMapConfiguration(update, mapId: mapId);
+  }
+
+  @override
+  Future<void> updatePolylines(
+    PolylineUpdates polylineUpdates, {
+    required int mapId,
+  }) async => calls.add('polylines');
+
+  @override
+  Future<void> updateCircles(
+    CircleUpdates circleUpdates, {
+    required int mapId,
+  }) async => calls.add('circles');
+
+  @override
+  Future<void> updateMarkers(
+    MarkerUpdates markerUpdates, {
+    required int mapId,
+  }) async => calls.add('markers');
+
+  @override
+  Future<void> animateCamera(CameraUpdate cameraUpdate, {required int mapId}) {
+    calls.add('camera');
+    return super.animateCamera(cameraUpdate, mapId: mapId);
+  }
+
+  @override
+  Future<void> moveCamera(
+    CameraUpdate cameraUpdate, {
+    required int mapId,
+  }) async => calls.add('camera');
 }
 
 /// Set pickup on a drawn map, as the app opens it.

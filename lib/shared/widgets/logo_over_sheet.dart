@@ -31,6 +31,7 @@ class LogoOverSheet extends StatefulWidget {
     this.covered,
     this.covers,
     this.fixedLift,
+    this.side = 0,
   });
 
   /// The map box's height.
@@ -42,6 +43,9 @@ class LogoOverSheet extends StatefulWidget {
   /// A still pin reads the ground under it, so the box may not move with the
   /// sheet: it stands this far up all the time. Null: [SheetMapRule].
   final double? fixedLift;
+
+  /// Phones: room at the left and the right, for the logo's place.
+  final double side;
   final Widget Function(
     BuildContext context,
     ValueListenable<EdgeInsets> padding,
@@ -133,7 +137,10 @@ class _LogoOverSheetState extends State<LogoOverSheet> {
       fixedLift: widget.fixedLift,
     );
     double whole(double v) => (v * _pixelRatio).roundToDouble() / _pixelRatio;
+    final side = LogoOverSheet.web ? 0.0 : widget.side;
     _padding.value = EdgeInsets.only(
+      left: whole(side),
+      right: whole(side),
       top: whole(pad.top),
       bottom: whole(pad.bottom),
     );

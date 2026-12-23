@@ -424,14 +424,17 @@ class _SetPickupPageState extends State<SetPickupPage>
 
   /// Point 18: what stands over the map: the sheet, the booking's panels.
   final MapCovers _covers = MapCovers();
-  late double _zoom = widget.initialAirport == null && _spotLook
+  late double _zoom = kIsWeb && widget.initialAirport == null && _spotLook
       ? SetPickupZoom.near
       : SetPickupZoom.opened;
+
+  /// Phones: the map comes closer once its streets are there
+  /// ([SetPickupZoom.closerAfter]).
+  Timer? _closerTimer;
 
   /// The app itself moves the camera (to show the way to walk, or an
   /// airport): not the rider's move.
   bool _ownMove = false;
-  double? _zoomDue;
   bool _resolving = false;
   bool _confirming = false;
 
@@ -524,6 +527,7 @@ class _SetPickupPageState extends State<SetPickupPage>
     widget.bookingStage?.removeListener(_bookingStageChanged);
     _flashTimer?.cancel();
     _spotsTimer?.cancel();
+    _closerTimer?.cancel();
     _mapTouch?.cancel();
     _covers.dispose();
     _globeStill.dispose();
@@ -1255,6 +1259,9 @@ class _SetPickupPageState extends State<SetPickupPage>
     return LogoOverSheet(
       height: MediaQuery.sizeOf(context).height + _mapAbove,
       covers: _covers,
+      // The logo's place in the owner's picture; the same on the right, so
+      // the map's middle stays.
+      side: _spotLook ? _logoSide : 0,
       // The still pin reads the ground under it.
       fixedLift: 0,
       builder: (context, padding) => CustomGoogleMap(
@@ -1278,9 +1285,7 @@ class _SetPickupPageState extends State<SetPickupPage>
         onMapCreated: (controller) {
           _map = controller;
           AppScope.instance.maps.attach(controller, owner: MapOwners.pickup);
-          if (_zoomDue case final due?) _zoomTo(due);
-          _zoomDue = null;
-          _showWholeWalkSoon();
+          _comeCloserSoon();
         },
         onCameraMoveStarted: _onMoveStarted,
         onCameraMove: (position) {

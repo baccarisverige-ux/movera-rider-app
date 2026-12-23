@@ -53,7 +53,7 @@ void main() {
   });
 
   testWidgets('1 used before, without an answer', (tester) async {
-    final stand = SpotStand(tester)..dot = far;
+    final stand = SpotStand(tester)..maps = drawn();
     await stand.open(used: [usedAt(pickupHome)], still: true);
     await picture(tester, 'used');
     await tester.tap(find.byKey(const ValueKey('set-pickup-handle')));
@@ -63,7 +63,7 @@ void main() {
   });
 
   testWidgets('2 new place, 3 the map moves', (tester) async {
-    final stand = SpotStand(tester)..dot = pickupHome;
+    final stand = SpotStand(tester)..maps = (drawn()..dot = pickupHome);
     await stand.open(still: true);
     await picture(tester, 'new');
     await stand.startDrag(north: 25, east: -20);
@@ -72,7 +72,7 @@ void main() {
   });
 
   testWidgets('small phone, large text', (tester) async {
-    final stand = SpotStand(tester)..dot = far;
+    final stand = SpotStand(tester)..maps = drawn();
     await stand.open(
       size: const Size(320, 568),
       padding: const FakeViewPadding(top: 20),
