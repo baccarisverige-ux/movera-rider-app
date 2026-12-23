@@ -13,6 +13,7 @@ import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/core/location/location_repository.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
+import 'package:movera_rider/features/promotions/presentation/promo_tab.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/l10n/generated/app_localizations.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
@@ -138,30 +139,23 @@ void main() {
       final padded = find.byKey(const ValueKey('padded-map'));
       final box = find.byKey(const ValueKey('home-map-layer'));
 
-      /// The tab never moves; its rightmost point, tilt and all.
+      /// The tab never moves. The logo stands at its own place at the left
+      /// (owner 2026-12-23) and gives way to the right only where the sheet
+      /// brings it as high as the tab.
       void beside(Rect logoCorner) {
-        final tab = find.byKey(const ValueKey('promo-tab'));
-        final box = t.renderObject<RenderBox>(
-          find
-              .descendant(of: tab, matching: find.byType(GestureDetector))
-              .first,
-        );
-        final right = [
-          for (final p in [
-            Offset.zero,
-            Offset(box.size.width, 0),
-            Offset(0, box.size.height),
-            Offset(box.size.width, box.size.height),
-          ])
-            box.localToGlobal(p).dx,
+        final tab = PromoTab.place.value;
+        expect(tab.right, greaterThan(20), reason: 'the tab is there');
+        final bottom = logoCorner.bottom - LogoOverSheet.ownUnder;
+        final free = [
+          logoCorner.left - tab.right,
+          tab.top - bottom,
+          bottom - LogoOverSheet.logoHeight - tab.bottom,
         ].reduce((a, b) => a > b ? a : b);
-        expect(right, greaterThan(20), reason: 'the tab is there');
         expect(
-          logoCorner.left,
-          greaterThanOrEqualTo(right + LogoOverSheet.around),
-          reason: 'free space beside the tab',
+          free,
+          greaterThanOrEqualTo(LogoOverSheet.around - 0.6),
+          reason: 'free space round the tab: $logoCorner, $tab',
         );
-        expect(logoCorner.left, lefts.isEmpty ? anything : lefts.first);
         lefts.add(logoCorner.left);
         expect(logoCorner.center.dx, closeTo(size.width / 2, 0.01));
       }
@@ -222,6 +216,8 @@ void main() {
         await t.pump(const Duration(milliseconds: 100));
       }
       final low = sheetTop();
+      read();
+      expect(lefts.single, 0, reason: 'sheet down: its own place');
       await slide('LOW to MIDDLE', -120);
       final middle = sheetTop();
       await slide('MIDDLE to FULL', -160);
@@ -229,6 +225,7 @@ void main() {
       await slide('FULL to MIDDLE', 160);
       await slide('MIDDLE to LOW', 120);
       final end = sheetTop();
+      expect(lefts.last, 0, reason: 'and back');
       final out = Platform.environment['LOGO_TRACE'];
       if (out != null) File(out).writeAsStringSync(trace.toString());
       debugPrint('stops: LOW $low MIDDLE $middle FULL $full; worst: $worst');
