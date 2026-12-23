@@ -127,8 +127,8 @@ const double _v38PushTouch = 3;
 /// pay row.
 const double _v38FooterTopGap = 8;
 
-/// The payment line at LOW: how far under the chosen card's frame it is, and
-/// how high its shadow is.
+/// The payment line at LOW: how much lower it is than the old low stop's card
+/// ended (the chosen car's frame stands on it), and how high its shadow is.
 const double _v38PayLineGap = 8;
 const double _v38PayLineShadow = 5;
 

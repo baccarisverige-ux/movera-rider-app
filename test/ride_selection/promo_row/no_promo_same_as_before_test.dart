@@ -71,7 +71,9 @@ void main() {
         language: language,
         quotes: R5Quotes(fallbackEta: 6, tripSeconds: 20 * 60),
       );
-      for (final stop in ['low', 'middle', 'full']) {
+      // Not LOW any more: owner 2026-12-23 (decision 197), the whole sheet
+      // stands 8 pt lower there, its frame on the line (pay_line_test.dart).
+      for (final stop in ['middle', 'full']) {
         await v38JumpTo(t, stop);
         await precacheShownImages(t);
         // The line and its 5 pt shadow; above LOW also the old shadow, which

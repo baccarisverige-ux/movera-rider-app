@@ -52,12 +52,16 @@ void main() {
             }
             await v38JumpTo(t, stop);
             final list = t
-                .widget<ListView>(find.byKey(const ValueKey('select-ride-list')))
+                .widget<ListView>(
+                  find.byKey(const ValueKey('select-ride-list')),
+                )
                 .controller!
                 .position;
             if (stop == 'full') list.jumpTo(scroll);
             await v38Frames(t, 40);
-            final pay = t.getRect(find.byKey(kPay)).top;
+            final pay = t
+                .getRect(find.byKey(const ValueKey('select-ride-pay-line')))
+                .bottom;
             final edge = t
                 .getRect(find.byKey(const ValueKey('select-ride-list-stack')))
                 .top;
@@ -71,11 +75,17 @@ void main() {
                 skipOffstage: false,
               ),
             );
-            // The cars that are seen whole.
+            // Every car of which a finger can reach at least 24 pt, also one
+            // half under the payment part (decision 199).
+            double low(String id) {
+              final bottom = v38ListTileRect(t, id).bottom;
+              return bottom < pay ? bottom : pay;
+            }
+
             final seen = [
               for (final id in v38RowsSeen(t))
                 if (v38ListTileRect(t, id).top >= edge - 12 &&
-                    v38ListTileRect(t, id).bottom <= pay - 8)
+                    low(id) - v38ListTileRect(t, id).top >= 24)
                   id,
             ];
             expect(seen.length, greaterThan(1));
@@ -83,7 +93,9 @@ void main() {
               if (id == v38ChosenId(t)) continue;
               final sheet = v38SheetPixels(t);
               final where = {for (final s in seen) s: name(s).top};
-              await t.tapAt(v38ListTileRect(t, id).center);
+              await t.tapAt(
+                Offset(120, (v38ListTileRect(t, id).top + low(id)) / 2),
+              );
               for (var i = 0; i < 70; i++) {
                 await t.pump(_step);
                 expect(

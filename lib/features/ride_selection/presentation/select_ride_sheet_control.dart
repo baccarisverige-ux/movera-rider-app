@@ -87,16 +87,19 @@ extension _SelectRideSheetControl on _SelectRideState {
               // the pay card starts.
               _v38ListTop +
               (_lowCardHeight ?? _SelectRideState._rowHeight - 1) -
-              _v38FooterTopGap +
+              _v38FooterTopGap -
+              // Owner 2026-12-23 (decision 197, frame-line.png): the frame
+              // stands on the payment line, which is this much lower.
+              _v38PayLineGap +
               _footerHeight(media))
           // Fable risk (320x568, text 2.0): the LOW card stays whole; the
           // map keeps a strip above it.
           // Large text (x 1.6 and up, owner's badge line on the LOW card):
           // the map strip shrinks to 100 so the card stays whole.
           .clamp(
-            240.0,
+            240.0 - _v38PayLineGap,
             math.max(
-              240.0,
+              240.0 - _v38PayLineGap,
               media.size.height -
                   media.padding.top -
                   (media.textScaler.scale(1) >= 1.6 ? 100 : 140),
@@ -131,14 +134,43 @@ extension _SelectRideSheetControl on _SelectRideState {
   }
 
   /// Middle stop: about three short rows.
-  double _midSheet(MediaQueryData media) => math.min(
+  double _midSheet(MediaQueryData media) {
+    final kept = _r5.middle;
+    if (kept != null && kept.key == _middleKey(media)) {
+      return kept.height.clamp(_minSheet(media), _maxSheet(media));
+    }
+    return _midSheetNow(media);
+  }
+
+  /// Owner 2026-12-23: a tap on a category never moves the sheet. The middle
+  /// stop is counted from the low one, which changes with the chosen car (a
+  /// line more in the later ride's rule text): the sheet that rests there
+  /// keeps its height, until it has been at another stop.
+  void _keepMiddle() {
+    final media = _media;
+    if (media == null || !_sheetController.isAttached) return;
+    final px = _sheetController.pixels;
+    if ((px - _midSheet(media)).abs() > 1) return;
+    _r5.middle = (key: _middleKey(media), height: px);
+  }
+
+  Object _middleKey(MediaQueryData media) => (
+    media.size,
+    media.padding,
+    media.textScaler.scale(1),
+    _scheduledPickup != null,
+    _promoBandPercent != null,
+  );
+
+  double _midSheetNow(MediaQueryData media) => math.min(
     // Plan job 10: with the promotion's lower full stop the middle stays
     // between the two on a short screen with large text.
     // Exact-v2 mockup: two more rows with their descriptions (+205: the
     // sheet's top at 312 on 402 x 874).
     // final-set-v2.png: MIDDLE is 227 above LOW (sheet top 310 on 402 x
     // 874).
-    _minSheet(media) + _v38RowPitch * 2 + 25,
+    // The low stop is lower by the line's gap, the middle one is not.
+    _minSheet(media) + _v38PayLineGap + _v38RowPitch * 2 + 25,
     math.max(
       _maxSheet(media) - (_promoBandPercent == null ? 60 : 40),
       (_minSheet(media) + _maxSheet(media)) / 2,
@@ -214,6 +246,7 @@ extension _SelectRideSheetControl on _SelectRideState {
   void _onHeaderDragEnd(DragEndDetails details, MediaQueryData media) {
     _sheetDragging = false;
     _headerDragging = false;
+    _r5.push.lifted = _frameTime;
     final velocity = details.primaryVelocity ?? 0;
     final current = _sheetSlide.value;
     final from = _headerDragFrom ?? current;
@@ -364,6 +397,7 @@ extension _SelectRideSheetControl on _SelectRideState {
     }
     _r5.caught = false;
     _sheetFingerDown = false;
+    _r5.push.lifted = _frameTime;
     _liftExtent = _sheetController.isAttached ? _sheetController.size : null;
     if (!_cameraStoppedByFinger) return;
     _cameraStoppedByFinger = false;
@@ -661,7 +695,12 @@ extension _SelectRideSheetControl on _SelectRideState {
     }
     final before = r5.selectedId;
     r5.selectedId = ride.id;
-    if (before != null && before != ride.id) {
+    // Owner 2026-12-23 (decision 199): a tap moves nothing, also for a car
+    // half under the payment part. Only for a screen reader the chosen car
+    // still comes into view.
+    if (before != null &&
+        before != ride.id &&
+        MediaQuery.accessibleNavigationOf(context)) {
       unawaited(_scrollSelectedIntoViewSoon());
     }
     final time = _rowTimeFor(ride);
@@ -785,7 +824,10 @@ extension _SelectRideSheetControl on _SelectRideState {
       // room (no grab line); the card sits that much over the pay row, as
       // on the approved picture.
       final spare = _SelectRideState._handleHeight - _handleRow;
-      final floor = payLine + (_v38FooterTopGap - spare) * (1 - reveal) + 0.5;
+      final floor =
+          payLine +
+          (_v38FooterTopGap - spare + _v38PayLineGap) * (1 - reveal) +
+          0.5;
       final listBox = viewport.findRenderObject();
       final listTop = listBox is RenderBox && listBox.attached
           ? listBox.localToGlobal(Offset.zero).dy - 0.5
@@ -1090,6 +1132,9 @@ class _SelectRideR5 {
         ? AppScope.instance.maps.placePose(pose)
         : Future<void>.value(),
   );
+
+  /// The middle stop's height kept over a tap ([_keepMiddle]).
+  ({Object key, double height})? middle;
 
   /// Plan job 11: the sheet runs to a stop by [runs]' last animation; a
   /// finger caught it on the way.

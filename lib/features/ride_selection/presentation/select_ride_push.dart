@@ -2,10 +2,10 @@
 
 part of 'select_ride.dart';
 
-/// The push (owner 2026-12-23, "that's exactly what I want",
-/// job-11-push-both-ways.mp4): between full and the middle stop the chosen
-/// ride goes to the list's top and takes the rows over it along, touch by
-/// touch; opening is the other way round ([PushChain] has the sums).
+/// The push (owner 2026-12-23, his words in [PushChain]): the list goes down
+/// with the sheet; the chosen ride's frame is stuck when it reaches the
+/// payment line, and the rows over it come down onto it, touch by touch.
+/// Opening is the same way back. A tap on a ride moves nothing.
 ///
 /// ONE place holds both positions: below the full stop the list's own scroll
 /// is always 0 and [PushChain.lifts] says how far each row is drawn over its
@@ -33,17 +33,16 @@ extension _SelectRidePush on _SelectRideState {
       // Other rows, or another order: each row is in its own place first.
       push.list = list;
       push.slots.clear();
+      push.base = null;
       push.chain.clear();
     }
     final other = push.chosen != chosen;
     push.chosen = chosen;
 
     final px = _sheetController.pixels;
-    final middle = _midSheet(media);
+    final low = _minSheet(media);
     final full = _maxSheet(media);
-    final range = full - middle;
-    if (range <= 0) return;
-    final closed = ((full - px) / range).clamp(0.0, 1.0);
+    if (full <= low) return;
 
     // Room under the view: a row whose own place is under the sheet's lower
     // edge is only painted when the view reaches it. Set before a slide, so
@@ -54,16 +53,31 @@ extension _SelectRidePush on _SelectRideState {
         : ((top + rows[chosen].height + 40) / 80).ceilToDouble() * 80;
     if (room > _r5.swapRoom.value) _r5.swapRoom.value = room;
 
-    if (closed <= 0.0005) {
+    if (px >= full - 0.2) {
       if (!push.full) {
         push.full = true;
+        push.settle = push.ownHome ? 0 : 4;
         final home = push.home.clamp(0.0, position.maxScrollExtent);
         push.chain.clear();
         if ((position.pixels - home).abs() > 0.05) position.forcePixels(home);
       }
+      if (push.settle > 0) {
+        // The chips' row has its whole height only now: the chosen ride is
+        // still whole over the payment line.
+        push.settle--;
+        final need = _pushNeeded(
+          media,
+          rows[chosen],
+          full,
+        ).clamp(0.0, position.maxScrollExtent);
+        if (position.pixels < need - 0.5) position.forcePixels(need);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _pushSelected(again: true);
+        });
+      }
       push.home = position.pixels;
       push.ownHome = true;
-      push.rest = null;
+      push.base = null;
       _r5.under.value = false;
       _drawPush(rows.length, chosen, media, glide: false);
       return;
@@ -74,55 +88,103 @@ extension _SelectRidePush on _SelectRideState {
       push.home = position.pixels;
       push.ownHome = true;
       push.chain.clear();
+      // How far its frame is under the line with the sheet still at full
+      // (this frame may already be further down).
+      push.under = (
+        by: math.max(
+          0,
+          top +
+              rows[chosen].height -
+              push.home -
+              (full - _footerHeight(media) - _pushHeader() - _v38ListTop),
+        ),
+        at: full,
+      );
       if (push.home != 0) position.forcePixels(0);
     } else if (position.pixels != 0 && !_fingerOnSheet) {
       position.forcePixels(0);
     }
-    if (closed >= 1 || other) push.ownHome = false;
-    // CHOOSE-RIDE-REDESIGN R-5 (kept): after the low stop the list starts at
-    // its top again, or as little lower as the chosen ride needs.
-    final low = _minSheet(media);
-    if (px <= low + 0.5) push.home = 0;
-    // The list's place at the middle stop: the chosen ride at its top. But a
-    // tap AT the middle stop moves nothing (no car goes out of sight while
-    // the rider compares): the new choice pushes when the sheet goes down.
+    // A tap moves nothing: every row keeps the lift it has. From there the
+    // new choice is stuck when IT reaches the line, and while the sheet opens
+    // the rows go back to their own places.
     if (other) {
-      push.rest = (px - middle).abs() < 1 && push.chain.lifts.isNotEmpty
-          ? push.chain.lifts.last
-          : null;
-    }
-    if (px <= low + 0.5) push.rest = null;
-    final rest = switch (push.rest) {
-      null => top,
-      final double at => math.min(
-        top,
-        math.max(at, _pushNeeded(media, rows[chosen], middle)),
-      ),
-    };
-    final double from, to, share;
-    if (px >= middle || rest >= top - 0.5) {
-      // Where the chosen ride comes to rest at full: where it was, or, after
-      // another choice or a rest lower down, whole over the pay row.
-      if (!push.ownHome) {
-        push.home = math.min(
-          math.max(push.home, _pushNeeded(media, rows[chosen], full)),
-          rest,
-        );
+      push.ownHome = false;
+      if (push.chain.lifts.length == rows.length) {
+        push.base = (lifts: [...push.chain.lifts], at: px);
       }
-      (from, to, share) = (push.home, rest, closed);
-    } else {
-      (from, to, share) = (rest, top, (middle - px) / (middle - low));
+      push.under = null;
+    }
+    if (px <= low + 0.5) {
+      // CHOOSE-RIDE-REDESIGN R-5 (kept): after the low stop the list starts at
+      // its top again, or as little lower as the chosen ride needs.
+      push.base = null;
+      push.under = (by: 0, at: px);
+      push.home = 0;
+      push.ownHome = false;
+    }
+    if (!push.ownHome) {
+      push.home = math.min(
+        math.max(push.home, _pushNeeded(media, rows[chosen], full)),
+        top,
+      );
+    }
+    final kept = push.base;
+    final part = kept == null || full - kept.at < 1
+        ? 0.0
+        : ((full - px) / (full - kept.at)).clamp(0.0, 1.0);
+    final base = [
+      for (var i = 0; i < rows.length; i++)
+        kept == null
+            ? push.home
+            : push.home + (kept.lifts[i] - push.home) * part,
+    ];
+    // The chosen ride stands over the list's top edge (the list was scrolled
+    // on): while the sheet closes the list comes down with it, softly, so it
+    // is in view long before the low stop.
+    final hidden = base[chosen] - top;
+    if (hidden > 0) {
+      final from = kept?.at ?? full;
+      final way = ((from - px) / math.max(1, (from - low) * 0.6)).clamp(
+        0.0,
+        1.0,
+      );
+      final down = hidden * Curves.easeInOut.transform(way);
+      for (var i = 0; i < base.length; i++) {
+        base[i] -= down;
+      }
+    }
+    // How much the frame's lower edge would be under the line.
+    final frame =
+        media.size.height -
+        px +
+        _pushHeader() +
+        _v38ListTop +
+        top +
+        rows[chosen].height;
+    var stuck = frame - _payLineAt(media);
+    // Chosen while it was half under the payment part: it stays there (a tap
+    // moves nothing) and comes up onto the line softly while the sheet closes.
+    final under = push.under ??= (
+      by: math.max(0.0, stuck - base[chosen]),
+      at: px,
+    );
+    if (under.by > 0) {
+      final way = ((under.at - px) / (under.by * 1.2 + 30)).clamp(0.0, 1.0);
+      stuck -= under.by * (1 - Curves.easeInOut.transform(way));
     }
     push.chain.move(
+      base: base,
+      chosen: chosen,
       gaps: _pushGaps(rows, chosen),
-      home: from,
-      top: to,
-      share: share,
+      stuck: stuck,
       sheet: full - px,
-      hides: to >= top - 0.5,
+      tuck: (1 - (px - low) / 60).clamp(0.0, 1.0),
+      edge: _v38ListTop + 1,
     );
-    _r5.under.value = share < 0.97 && push.chain.lifts.last > from + 4;
-    _drawPush(rows.length, chosen, media, glide: other);
+    push.chain.drawnHeldBack(_pushHold());
+    _r5.under.value =
+        px > low + 2 && push.chain.lifts.first > rows.first.at + 1;
+    _drawPush(rows.length, chosen, media, glide: false);
     if (push.felt != push.chain.touches) {
       push.felt = push.chain.touches;
       // One light tap a touch; the web has none.
@@ -131,12 +193,39 @@ extension _SelectRidePush on _SelectRideState {
     // Rows that change their height (the description, the badge; another
     // choice takes its frame a while) are read again once they are laid out.
     if (other) push.looks = 40;
+    if (!listEquals(rows, push.seen) || push.foot != _r5.foot.value) {
+      // The frame's own growth (3.3 pt at the low stop) takes 340 ms.
+      push.seen = rows;
+      push.foot = _r5.foot.value;
+      push.looks = 40;
+    }
     if (!again || push.looks > 0) {
       if (push.looks > 0) push.looks--;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _pushSelected(again: true);
       });
     }
+  }
+
+  /// Where the payment line is on the screen, for the sheet where it is
+  /// ([_footer] draws it there).
+  double _payLineAt(MediaQueryData media) {
+    final mid = _midValue(media);
+    final low = _minSheet(media);
+    // The footer goes by the drawn sheet.
+    final drawn = _sheetController.pixels + _pushHold();
+    final slide = (drawn - low) / (_maxSheet(media) - low);
+    final t = mid <= 0 ? 1.0 : (slide / mid).clamp(0.0, 1.0);
+    return media.size.height - _footerHeight(media) + _payLineDown(media, t);
+  }
+
+  /// The sheet's fixed top over the list: the grab line's row and the chips.
+  double _pushHeader() {
+    final body = _r5.bodyKey.currentContext?.findRenderObject();
+    final list = _r5.listKey.currentContext?.findRenderObject();
+    if (body is! RenderBox || list is! RenderBox) return _handleRow;
+    if (!body.hasSize || !list.hasSize) return _handleRow;
+    return body.size.height - list.size.height;
   }
 
   /// Each row's lift goes to the screen, on whole pixels.
@@ -149,7 +238,7 @@ extension _SelectRidePush on _SelectRideState {
     final chain = _r5.push.chain;
     final px = media.devicePixelRatio;
     double drawn(int i) {
-      final lift = chain.drawn(i, edge: _v38ListTop + 1);
+      final lift = i < chain.lifts.length ? chain.lifts[i] : 0.0;
       return -(lift * px).roundToDouble() / px;
     }
 
@@ -163,9 +252,11 @@ extension _SelectRidePush on _SelectRideState {
     if (was.into != next.into || !mapEquals(was.moves, next.moves)) {
       _r5.swaps.value = next;
     }
+    // The touch is felt as long as the sheet is held; let go, it is gone.
+    final felt = chain.hold <= 0 ? 0.0 : _pushHold() / chain.hold;
     final press = {
       for (var i = 0; i <= chosen; i++)
-        if (chain.pressOn(i) > 0.01) i: chain.pressOn(i),
+        if (chain.pressOn(i) * felt > 0.01) i: chain.pressOn(i) * felt,
     };
     if (!mapEquals(press, _r5.press.value)) _r5.press.value = press;
   }
@@ -175,13 +266,22 @@ extension _SelectRidePush on _SelectRideState {
   double _pushHold() {
     if (MoveraMotion.reduced(context)) return 0;
     final push = _r5.push;
+    // Nothing is held at the stops.
+    final media = _media!;
+    final px = _sheetController.pixels;
+    final held =
+        push.chain.hold *
+        math.min(
+          ((px - _minSheet(media)) / 24).clamp(0.0, 1.0),
+          ((_maxSheet(media) - px) / 8).clamp(0.0, 1.0),
+        );
     if (_fingerOnSheet) {
       push.lifted = null;
-      return push.chain.hold;
+      return held;
     }
     final since = push.lifted ??= _frameTime;
     final gone = (_frameTime - since).inMicroseconds / 160000;
-    return gone >= 1 ? 0 : push.chain.hold * (1 - gone);
+    return gone >= 1 ? 0 : held * (1 - gone);
   }
 
   /// The rows as they are laid out in the list, without any move: place and
@@ -262,13 +362,8 @@ extension _SelectRidePush on _SelectRideState {
     ({double at, double height}) row,
     double sheet,
   ) {
-    final body = _r5.bodyKey.currentContext?.findRenderObject();
-    final list = _r5.listKey.currentContext?.findRenderObject();
-    if (body is! RenderBox || list is! RenderBox) return 0;
-    if (!body.hasSize || !list.hasSize) return 0;
-    final header = body.size.height - list.size.height;
-    final view = sheet - _footerHeight(media) - header - _v38ListTop;
-    return math.max(0, row.at + row.height + 8 - view);
+    final view = sheet - _footerHeight(media) - _pushHeader() - _v38ListTop;
+    return math.max(0, row.at + row.height - view);
   }
 }
 
@@ -287,24 +382,39 @@ class _PushState {
   int? chosen;
   String? list;
 
-  /// The list's lift at the middle stop after a choice made there; null: the
-  /// chosen ride is at the list's top.
-  double? rest;
+  /// Every row's lift at the last tap below full, and the sheet's height
+  /// then; null: the list as it is under the sheet's top.
+  ({List<double> lifts, double at})? base;
 
   /// One more for every other choice below full: those glide.
   int turn = 0;
+
+  /// How far the chosen ride's frame was under the payment line when it was
+  /// chosen, and the sheet's height then; null: not looked at yet.
+  ({double by, double at})? under;
+
+  /// The chosen row's foot at the last look.
+  double foot = 0;
+
+  /// The rows as they were laid out at the last look.
+  List<({double at, double height})>? seen;
+
+  /// How many more frames the chosen ride's place at full is looked after.
+  int settle = 0;
 
   /// How many more frames the rows are read again after another choice.
   int looks = 0;
 
   /// The touches the finger has felt.
   int felt = 0;
-  Duration? lifted;
+
+  /// When the finger left the sheet; null: it is on it.
+  Duration? lifted = Duration.zero;
   final Map<String, Element> slots = {};
 }
 
-/// A row that is touched gives a little (7 % at most, at the edge that is
-/// touched); the ride that pushes has a light shadow.
+/// A row that comes down onto the next gives a little (3 % at most); the ride
+/// on the line has a light shadow.
 class _PushPress extends StatelessWidget {
   const _PushPress({
     required this.press,
@@ -340,8 +450,9 @@ class _PushPress extends StatelessWidget {
                 ],
         ),
         child: Transform(
-          alignment: chosen ? Alignment.topCenter : Alignment.bottomCenter,
-          transform: Matrix4.diagonal3Values(1, 1 - 0.05 * own, 1),
+          // It stands on the line, or on the row under it.
+          alignment: Alignment.bottomCenter,
+          transform: Matrix4.diagonal3Values(1, 1 - 0.03 * own, 1),
           child: child,
         ),
       );

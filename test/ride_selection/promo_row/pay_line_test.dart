@@ -145,20 +145,24 @@ void main() {
           );
           // The chosen car over the line: its black frame is whole, nothing
           // white lies over it (at the low stop always).
-          if (where == 'low' || card.bottom < line) {
+          if (where == 'low' || card.bottom < line - 1) {
             expect(seen.frame, lessThan(12), reason: '$where: frame whole');
           }
           if (where == 'low') {
+            // Owner 2026-12-23 (decision 197, frame-line.png): the frame
+            // stands ON the line, for every car.
             expect(
               line - v38ListTileRect(t, chosen).bottom,
-              inInclusiveRange(7, 10),
-              reason: 'the chosen car stands clear of it',
+              closeTo(0, 0.4),
+              reason: 'low: the frame is on the line',
             );
           }
         }
 
         for (final stop in ['full', 'middle', 'low']) {
           await v38JumpTo(t, stop);
+          // The frame's own height settles in 340 ms.
+          await v38Frames(t, 25);
           await check(stop);
         }
         // Under the finger, all the way up.

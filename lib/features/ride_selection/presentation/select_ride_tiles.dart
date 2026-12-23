@@ -133,7 +133,9 @@ extension _SelectRideTiles on _SelectRideState {
                         // the edge badge's top half).
                         _v38ListTop,
                         _v38Inset,
-                        _footerHeight(media) + 8 + room,
+                        // Owner 2026-12-23: no empty space between the end of
+                        // the list and the payment part.
+                        _footerHeight(media) + room,
                       ),
                       itemCount: items.length + 1,
                       // Each ride keeps its own row (and its price's state)

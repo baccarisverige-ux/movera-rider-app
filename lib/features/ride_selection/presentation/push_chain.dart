@@ -58,6 +58,7 @@ class PushChain {
     _apart.clear();
     _hold = 0;
     _last = null;
+    _again = null;
   }
 
   /// [base]: every row's lift with nothing stuck (the list as the rider left
@@ -65,8 +66,8 @@ class PushChain {
   /// line (less than its base: it is still over the line). [gaps]: the empty
   /// space under each row over the chosen one (0: that row is one part with
   /// the next, a heading). [sheet]: the sheet's way down in points. [tuck]:
-  /// how much more the rows over the chosen one go up, at the very end, to be
-  /// wholly under the sheet's top.
+  /// how far (0 to 1) the rows over the chosen one are on their way under the
+  /// sheet's top, at the very end; [edge]: the empty strip there.
   void move({
     required List<double> base,
     required int chosen,
@@ -74,9 +75,11 @@ class PushChain {
     required double stuck,
     required double sheet,
     double tuck = 0,
+    double edge = 0,
   }) {
     final last = _last;
     _last = sheet;
+    _again = (held) => _place(base, chosen, gaps, stuck - held, tuck, edge);
     final lifts = [...base];
     lifts[chosen] = math.max(base[chosen], stuck);
     final closing = last != null && sheet > last;
@@ -91,10 +94,7 @@ class PushChain {
       final left = gaps[i] - (lifts[i + 1] - lifts[i]);
       _contact(contact, left, i, sheet, holdRow, closing);
     }
-    for (var i = 0; i < chosen; i++) {
-      lifts[i] += tuck;
-    }
-    _lifts = lifts;
+    _place(base, chosen, gaps, stuck, tuck, edge);
     _press.clear();
     var held = 0.0;
     _touches.removeWhere((t) => (sheet - t.at).abs() > holdOver * 9);
@@ -106,6 +106,32 @@ class PushChain {
       _press[t.row] = math.max(_press[t.row] ?? 0, force);
     }
     _hold = held;
+  }
+
+  /// The rows' lifts under a sheet that is DRAWN [held] points higher than the
+  /// finger has it: the frame stands on the line all the same.
+  void drawnHeldBack(double held) => _again?.call(held);
+  void Function(double held)? _again;
+
+  void _place(
+    List<double> base,
+    int chosen,
+    List<double> gaps,
+    double stuck,
+    double tuck,
+    double edge,
+  ) {
+    final lifts = [...base];
+    lifts[chosen] = math.max(base[chosen], stuck);
+    var room = 0.0;
+    for (var i = chosen - 1; i >= 0; i--) {
+      room += gaps[i];
+      lifts[i] = math.max(base[i], lifts[chosen] - room);
+    }
+    for (var i = 0; i < chosen; i++) {
+      lifts[i] += (lifts[chosen] + edge - lifts[i]) * tuck;
+    }
+    _lifts = lifts;
   }
 
   void _contact(

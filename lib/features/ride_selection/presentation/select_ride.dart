@@ -748,6 +748,7 @@ class _SelectRideState extends State<SelectRide>
       }
     }
     if (selected == null) return;
+    _keepMiddle();
     setState(() {
       _selection.selectRide(
         selected!.id,
@@ -832,6 +833,14 @@ class _SelectRideState extends State<SelectRide>
         : slide > 1 - 1e-9
         ? 1
         : slide;
+    if (_r5.middle != null &&
+        (_sheetSlide.value == 0 || _sheetSlide.value == 1)) {
+      // At another stop: the middle one is counted anew.
+      _r5.middle = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    }
     final mid = _midValue(media);
     final reveal = mid <= 0 ? 1.0 : (_sheetSlide.value / mid).clamp(0.0, 1.0);
     _r5.foot.value = (3.3 * (1 - reveal) * 100).roundToDouble() / 100;

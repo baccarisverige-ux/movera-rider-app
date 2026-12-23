@@ -79,16 +79,17 @@ void main() {
             await v38JumpTo(t, stop);
             order(stop);
           }
+          await v38Frames(t, 25);
           final card = v38ListTileRect(t, v38ChosenId(t));
-          expect(
-            card.bottom,
-            lessThanOrEqualTo(t.getRect(line).bottom + 0.5),
-            reason: 'low: frame, line',
-          );
           // Not on 320 x 568 with double text for later: there the rule text
           // alone fills the screen and the car has no room, as before the
           // line (main dcf55d6a: the card's top at -54).
           if (!(later && size.width == 320 && scale == 2)) {
+            expect(
+              card.bottom,
+              lessThanOrEqualTo(t.getRect(line).bottom + 0.5),
+              reason: 'low: frame, line',
+            );
             final list = find.byKey(const ValueKey('select-ride-list-stack'));
             expect(
               card.top,

@@ -276,7 +276,8 @@ void main() {
     expect(selection.selectedRideId, 'c');
     await v38JumpTo(t, 'low');
     final pay = t.getRect(find.byKey(kPay)).top;
-    expect(v38ListTileRect(t, 'c').bottom, closeTo(pay - 8, 0.5));
+    // On the payment line (owner 2026-12-23, decision 197).
+    expect(v38ListTileRect(t, 'c').bottom, closeTo(v38FrameLine(t), 0.5));
     // Under it only the next row's empty top edge, none of its content.
     for (final id in ['a', 'b']) {
       final name = find.byKey(

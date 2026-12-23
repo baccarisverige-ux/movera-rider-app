@@ -17,7 +17,8 @@ import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/features/ride_selection/application/live_eta_poller.dart';
 import 'package:movera_rider/features/ride_selection/domain/live_pickup_eta.dart';
 import '../zone_config/zone_config_fakes.dart';
-import 'choose_ride_v38_harness.dart' show v38ListTile, v38RowsSeen;
+import 'choose_ride_v38_harness.dart'
+    show v38FrameLine, v38ListTile, v38RowsSeen;
 
 /// Owner (iPhone PWA): the categories sheet was slow to slide. The sheet
 /// moves over the map, which on the web is a platform view, so every frame
@@ -293,10 +294,7 @@ void main() {
     expect(v38RowsSeen(tester), ['economy']);
     expect(
       tester.getRect(v38ListTile('economy')).bottom,
-      closeTo(
-        tester.getRect(find.byKey(const ValueKey('select-ride-payment'))).top,
-        0.5,
-      ),
+      closeTo(v38FrameLine(tester), 0.5),
     );
   });
 
