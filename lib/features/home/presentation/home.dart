@@ -1146,7 +1146,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               _followSheet(
                                 (bottom) => Positioned(
                                   right: ResSize.w * 18,
-                                  bottom: bottom + ResSize.h * 14,
+                                  bottom:
+                                      bottom +
+                                      ResSize.h * 14 +
+                                      LogoOverSheet.legalRoom,
                                   child: PointerInterceptor(
                                     child: Tooltip(
                                       message: context.l10n.homeRecenterMap,

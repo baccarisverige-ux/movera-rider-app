@@ -20,6 +20,7 @@ import 'package:movera_rider/features/finding_driver/application/finding_driver_
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Gps extends GeolocatorPlatform {
@@ -137,7 +138,11 @@ void main() {
     await frames(15);
     final lowSheet = t.getRect(sheet).top;
     final low = t.getRect(padded);
-    expect(low.bottom, closeTo(lowSheet, 1.0), reason: 'logo on the sheet');
+    expect(
+      low.bottom,
+      closeTo(lowSheet - LogoOverSheet.under, 1.0),
+      reason: 'logo on the sheet',
+    );
 
     // MIDDLE.
     final r = t.getRect(sheet);
@@ -150,7 +155,11 @@ void main() {
     final midSheet = t.getRect(sheet).top;
     expect(midSheet, lessThan(lowSheet - 50), reason: 'the sheet rose');
     final mid = t.getRect(padded);
-    expect(mid.bottom, closeTo(midSheet, 1.0), reason: 'logo on the sheet');
+    expect(
+      mid.bottom,
+      closeTo(midSheet - LogoOverSheet.under, 1.0),
+      reason: 'logo on the sheet',
+    );
 
     await t.pumpWidget(const SizedBox.shrink());
     await t.pump(const Duration(seconds: 30));

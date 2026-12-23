@@ -14,7 +14,9 @@ import 'package:movera_rider/core/location/location_repository.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:movera_rider/l10n/generated/app_localizations.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Gps extends GeolocatorPlatform {
@@ -100,107 +102,153 @@ void main() {
   // padded map's lower edge, from the real padding and the real map place)
   // against the sheet's top edge. It measures what the app ASKS for; how
   // fast Google's map draws it is not measured here.
-  testWidgets('job 18: the logo stays on the sheet edge in every frame', (
-    t,
-  ) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    CustomGoogleMap.debugStandIn = _map;
-    t.view.physicalSize = const Size(390 * 2, 844 * 2);
-    t.view.devicePixelRatio = 2;
-    t.view.padding = const FakeViewPadding(top: 47 * 2, bottom: 34 * 2);
-    t.view.viewPadding = const FakeViewPadding(top: 47 * 2, bottom: 34 * 2);
-    addTearDown(t.view.reset);
-    await t.pumpWidget(
-      MoveraScreenUtilInit(
-        builder: (_, __) =>
-            MaterialApp(navigatorKey: moveraNavigatorKey, home: const Home()),
-      ),
-    );
-    for (var i = 0; i < 40; i++) {
-      await t.pump(const Duration(milliseconds: 100));
-    }
-    final sheet = find.byKey(const ValueKey('home-sheet-surface'));
-    final padded = find.byKey(const ValueKey('padded-map'));
-    final box = find.byKey(const ValueKey('home-map-layer'));
-    double sheetTop() => t.getRect(sheet).top;
-    final trace = StringBuffer(
-      'move,frame,ms,sheet_top,logo_corner,gap,padding_bottom,map_centre\n',
-    );
-    final worst = <String, double>{};
-    var move = '';
-    var frame = 0;
-    void read() {
-      final p = t.getRect(padded);
-      final top = sheetTop();
-      // Above 0: the logo floats over the sheet; below 0: the sheet covers
-      // the logo.
-      final gap = top - p.bottom;
-      trace.writeln(
-        '$move,$frame,${(frame * 1000 / 60).round()},'
-        '${top.toStringAsFixed(1)},${p.bottom.toStringAsFixed(1)},'
-        '${gap.toStringAsFixed(1)},'
-        '${(t.getRect(box).bottom - p.bottom).toStringAsFixed(1)},'
-        '${p.center.dy.toStringAsFixed(1)}',
+  for (final (size, language) in const [
+    (Size(390, 844), 'en'),
+    (Size(390, 844), 'sv'),
+    (Size(390, 844), 'fr'),
+    (Size(320, 568), 'en'),
+    (Size(320, 568), 'sv'),
+    (Size(320, 568), 'fr'),
+  ]) {
+    testWidgets('point 18: the logo stays on the sheet edge and beside the '
+        'promotion tab in every frame, $size $language', (t) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      CustomGoogleMap.debugStandIn = _map;
+      t.view.physicalSize = size * 2;
+      t.view.devicePixelRatio = 2;
+      t.view.padding = const FakeViewPadding(top: 47 * 2, bottom: 34 * 2);
+      t.view.viewPadding = const FakeViewPadding(top: 47 * 2, bottom: 34 * 2);
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MoveraScreenUtilInit(
+          builder: (_, __) => MaterialApp(
+            navigatorKey: moveraNavigatorKey,
+            locale: Locale(language),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: const Home(),
+          ),
+        ),
       );
-      if (gap.abs() > (worst[move] ?? 0).abs()) worst[move] = gap;
-      frame++;
-    }
-
-    const step = Duration(microseconds: 16667);
-    Future<void> slide(String name, double by) async {
-      move = name;
-      frame = 0;
-      final r = t.getRect(sheet);
-      final g = await t.startGesture(Offset(r.left + 30, r.top + 12));
-      read();
-      const parts = 12;
-      for (var i = 0; i < parts; i++) {
-        await g.moveBy(Offset(0, by / parts), timeStamp: step * (i + 1));
-        await t.pump(step);
-        read();
+      for (var i = 0; i < 40; i++) {
+        await t.pump(const Duration(milliseconds: 100));
       }
-      await g.up(timeStamp: step * (parts + 1));
-      for (var i = 0; i < 90; i++) {
-        await t.pump(step);
-        read();
+      final sheet = find.byKey(const ValueKey('home-sheet-surface'));
+      final lefts = <double>[];
+      final padded = find.byKey(const ValueKey('padded-map'));
+      final box = find.byKey(const ValueKey('home-map-layer'));
+
+      /// The tab never moves; its rightmost point, tilt and all.
+      void beside(Rect logoCorner) {
+        final tab = find.byKey(const ValueKey('promo-tab'));
+        final box = t.renderObject<RenderBox>(
+          find
+              .descendant(of: tab, matching: find.byType(GestureDetector))
+              .first,
+        );
+        final right = [
+          for (final p in [
+            Offset.zero,
+            Offset(box.size.width, 0),
+            Offset(0, box.size.height),
+            Offset(box.size.width, box.size.height),
+          ])
+            box.localToGlobal(p).dx,
+        ].reduce((a, b) => a > b ? a : b);
+        expect(right, greaterThan(20), reason: 'the tab is there');
+        expect(
+          logoCorner.left,
+          greaterThanOrEqualTo(right + LogoOverSheet.around),
+          reason: 'free space beside the tab',
+        );
+        expect(logoCorner.left, lefts.isEmpty ? anything : lefts.first);
+        lefts.add(logoCorner.left);
+        expect(logoCorner.center.dx, closeTo(size.width / 2, 0.01));
       }
-    }
 
-    // To LOW first, as the rider flings it down.
-    final start = t.getRect(sheet);
-    await t.flingFrom(
-      Offset(start.left + 30, start.top + 12),
-      const Offset(0, 80),
-      2000,
-    );
-    for (var i = 0; i < 15; i++) {
-      await t.pump(const Duration(milliseconds: 100));
-    }
-    final low = sheetTop();
-    await slide('LOW to MIDDLE', -120);
-    final middle = sheetTop();
-    await slide('MIDDLE to FULL', -160);
-    final full = sheetTop();
-    await slide('FULL to MIDDLE', 160);
-    await slide('MIDDLE to LOW', 120);
-    final end = sheetTop();
-    final out = Platform.environment['LOGO_TRACE'];
-    if (out != null) File(out).writeAsStringSync(trace.toString());
-    debugPrint('stops: LOW $low MIDDLE $middle FULL $full; worst: $worst');
+      double sheetTop() => t.getRect(sheet).top;
+      final trace = StringBuffer(
+        'move,frame,ms,sheet_top,logo_corner,gap,padding_bottom,map_centre\n',
+      );
+      final worst = <String, double>{};
+      var move = '';
+      var frame = 0;
+      void read() {
+        final p = t.getRect(padded);
+        final top = sheetTop();
+        // Above 0: the logo floats over the sheet; below 0: the sheet covers
+        // the logo.
+        final gap = top - LogoOverSheet.under - p.bottom;
+        beside(p);
+        trace.writeln(
+          '$move,$frame,${(frame * 1000 / 60).round()},'
+          '${top.toStringAsFixed(1)},${p.bottom.toStringAsFixed(1)},'
+          '${gap.toStringAsFixed(1)},'
+          '${(t.getRect(box).bottom - p.bottom).toStringAsFixed(1)},'
+          '${p.center.dy.toStringAsFixed(1)}',
+        );
+        if (gap.abs() > (worst[move] ?? 0).abs()) worst[move] = gap;
+        frame++;
+      }
 
-    await t.pumpWidget(const SizedBox.shrink());
-    await t.pump(const Duration(seconds: 30));
-    debugDefaultTargetPlatformOverride = null;
-    CustomGoogleMap.debugStandIn = null;
+      const step = Duration(microseconds: 16667);
+      Future<void> slide(String name, double by) async {
+        move = name;
+        frame = 0;
+        final r = t.getRect(sheet);
+        final g = await t.startGesture(Offset(r.left + 30, r.top + 12));
+        read();
+        const parts = 12;
+        for (var i = 0; i < parts; i++) {
+          await g.moveBy(Offset(0, by / parts), timeStamp: step * (i + 1));
+          await t.pump(step);
+          read();
+        }
+        await g.up(timeStamp: step * (parts + 1));
+        for (var i = 0; i < 90; i++) {
+          await t.pump(step);
+          read();
+        }
+      }
 
-    // The slides really went there and back.
-    expect(middle, lessThan(low - 50));
-    expect(full, lessThan(middle - 50));
-    expect(end, closeTo(low, 1.5));
-    expect(
-      worst.values.map((g) => g.abs()).fold<double>(0, (a, b) => a > b ? a : b),
-      lessThanOrEqualTo(1.0),
-      reason: 'the logo leaves the sheet edge: $worst',
-    );
-  });
+      // To LOW first, as the rider flings it down.
+      final start = t.getRect(sheet);
+      await t.flingFrom(
+        Offset(start.left + 30, start.top + 12),
+        const Offset(0, 80),
+        2000,
+      );
+      for (var i = 0; i < 15; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      final low = sheetTop();
+      await slide('LOW to MIDDLE', -120);
+      final middle = sheetTop();
+      await slide('MIDDLE to FULL', -160);
+      final full = sheetTop();
+      await slide('FULL to MIDDLE', 160);
+      await slide('MIDDLE to LOW', 120);
+      final end = sheetTop();
+      final out = Platform.environment['LOGO_TRACE'];
+      if (out != null) File(out).writeAsStringSync(trace.toString());
+      debugPrint('stops: LOW $low MIDDLE $middle FULL $full; worst: $worst');
+
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pump(const Duration(seconds: 30));
+      debugDefaultTargetPlatformOverride = null;
+      CustomGoogleMap.debugStandIn = null;
+
+      // The slides really went there and back.
+      expect(middle, lessThan(low - (size.height < 600 ? 40 : 50)));
+      expect(full, lessThan(middle - 50));
+      expect(end, closeTo(low, 1.5));
+      expect(
+        worst.values
+            .map((g) => g.abs())
+            .fold<double>(0, (a, b) => a > b ? a : b),
+        lessThanOrEqualTo(1.0),
+        reason: 'the logo leaves the sheet edge: $worst',
+      );
+    });
+  }
 }

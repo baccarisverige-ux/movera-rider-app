@@ -115,13 +115,6 @@
        with a frame around the rider's dot. The hit area's <div> still takes
        taps; only its image is hidden. */
     .gm-style img[src*="/mapfiles/transparent.png"] { visibility: hidden !important; }
-    /* Point 18 (owner 2026-12-23): Google's logo (bottom left) and its legal
-       text (bottom right) stand on the sheet over the map and move with it
-       (legalUp in rider_map_camera.js). Only their place changes. */
-    .gm-style > div > div:has(> a[href*="maps.google."] img),
-    .gm-style > div > div:has(> .gm-style-cc) {
-      translate: 0 calc(-1 * var(--movera-legal-up, 0px));
-    }
   </style>
   <script>
     // Owner 2026-11-23 (same as the driver app, LT-4 "load on open"): the google_sign_in web plugin

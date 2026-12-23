@@ -31,6 +31,7 @@ class LogoOverSheet extends StatefulWidget {
     this.covered,
     this.covers,
     this.fixedLift,
+    this.beside = 0,
   });
 
   /// The map box's height.
@@ -42,6 +43,11 @@ class LogoOverSheet extends StatefulWidget {
   /// A still pin reads the ground under it, so the box may not move with the
   /// sheet: it stands this far up all the time. Null: [SheetMapRule].
   final double? fixedLift;
+
+  /// Room at the left of the logo for this screen (something stands there, or
+  /// its picture asks for it), on top of the map's own small margin. The
+  /// right side gets the same, so the map's centre stays.
+  final double beside;
   final Widget Function(
     BuildContext context,
     ValueListenable<EdgeInsets> padding,
@@ -51,17 +57,37 @@ class LogoOverSheet extends StatefulWidget {
   /// The web's way. Tests may set it.
   static bool web = kIsWeb;
 
+  /// The switch: a build with `--dart-define=MOVERA_LOGO_ON_SHEET=false`
+  /// leaves Google's logo where the map draws it, on phones and the web.
+  static bool enabled = const bool.fromEnvironment(
+    'MOVERA_LOGO_ON_SHEET',
+    defaultValue: true,
+  );
+
+  /// Google's free space around its logo: under it, and over and beside it.
+  static const double under = 5;
+  static const double around = 10;
+
+  /// The most height Google's logo is counted with.
+  static const double logoHeight = 26;
+
+  /// More room under a round button on the right that stands on the sheet:
+  /// in the browser Google's legal text is there.
+  static double get legalRoom => web && enabled ? 10 : 0;
+
   /// How far the box stands up for [covered] points in a box [height] high.
   /// A camera fit takes this off the bottom and adds it to the top: then
   /// the route stands on the screen where it stood without it.
-  static double lift(double covered, double height) =>
-      web ? 0 : SheetMapRule.lift(math.max(0, covered), room: height);
+  static double lift(double covered, double height) => web || !enabled
+      ? 0
+      : SheetMapRule.lift(math.max(0, covered) + under, room: height);
 
   /// Phones, a map that may not move ([fixedLift]): how far its box must
   /// run on above the screen so that the logo can stand on a sheet of
   /// [highest] in a screen of [height]. The web needs none.
-  static double roomAbove(double height, double highest) =>
-      web ? 0 : math.max(0.0, 2 * highest + SheetMapRule.minRoom - height);
+  static double roomAbove(double height, double highest) => web || !enabled
+      ? 0
+      : math.max(0.0, 2 * (highest + under) + SheetMapRule.minRoom - height);
 
   /// The map's padding for the same.
   static EdgeInsets padding(
@@ -69,9 +95,10 @@ class LogoOverSheet extends StatefulWidget {
     double height, {
     double? fixedLift,
   }) {
-    final cover = math.max(0.0, covered);
+    if (!enabled) return EdgeInsets.zero;
+    final cover = math.max(0.0, covered) + under;
     if (web) return EdgeInsets.only(bottom: math.min(cover, height));
-    final up = fixedLift ?? lift(cover, height);
+    final up = fixedLift ?? lift(covered, height);
     final most = math.max(0.0, (height - SheetMapRule.minRoom) / 2);
     return EdgeInsets.symmetric(vertical: (cover - up).clamp(0.0, most));
   }
@@ -133,11 +160,14 @@ class _LogoOverSheetState extends State<LogoOverSheet> {
       fixedLift: widget.fixedLift,
     );
     double whole(double v) => (v * _pixelRatio).roundToDouble() / _pixelRatio;
-    _padding.value = EdgeInsets.only(
-      top: whole(pad.top),
-      bottom: whole(pad.bottom),
+    final beside = LogoOverSheet.enabled ? widget.beside : 0.0;
+    _padding.value = EdgeInsets.fromLTRB(
+      beside,
+      whole(pad.top),
+      beside,
+      whole(pad.bottom),
     );
-    final lift = LogoOverSheet.web
+    final lift = LogoOverSheet.web || !LogoOverSheet.enabled
         ? 0.0
         : widget.fixedLift ?? LogoOverSheet.lift(covered, widget.height);
     if (lift == _lift) return false;

@@ -4,7 +4,7 @@ void tiltFollowsZoom(int mapId, bool enabled) {}
 void Function() listen(int mapId, void Function() onGesture) => () {};
 void claim(int mapId) {}
 void redraw(int mapId) {}
-void legalUp(int mapId, double pixels) {}
+void legalUp(int mapId, double pixels, double left) {}
 
 void release(int mapId) {}
 ({

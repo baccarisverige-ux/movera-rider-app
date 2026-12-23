@@ -215,6 +215,24 @@ extension _FindingDriversMapPanel on _FindingDriversState {
     return sheet ?? _smallSheet(media);
   }
 
+  /// The note stands over Google's logo and its free space, never on it.
+  Widget _approximateBadge(MediaQueryData media, double rest) =>
+      ListenableBuilder(
+        listenable: Listenable.merge([_sheetController, _covers]),
+        builder: (_, child) => Positioned(
+          left: 12,
+          bottom: math.max(
+            rest,
+            math.max(_coveredBelow(media), _covers.covered) +
+                LogoOverSheet.under +
+                LogoOverSheet.logoHeight +
+                LogoOverSheet.around,
+          ),
+          child: child!,
+        ),
+        child: const ApproximateRouteBadge(),
+      );
+
   /// The upgrade popup is gone and the sheet stands in its place again.
   void _sheetIsBack() {
     if (mounted && !_popupOn && _sheetAway) setState(() => _sheetAway = false);

@@ -1301,7 +1301,12 @@ class _SetPickupPageState extends State<SetPickupPage>
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(0, 0, 16, 12),
+            padding: EdgeInsets.fromLTRB(
+              0,
+              0,
+              16,
+              12 + LogoOverSheet.legalRoom,
+            ),
             child: MoveraIconButton.round(
               icon: Icons.my_location_rounded,
               onPressed: _useCurrentLocation,

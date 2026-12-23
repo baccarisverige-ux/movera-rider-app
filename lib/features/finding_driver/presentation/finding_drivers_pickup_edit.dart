@@ -193,7 +193,7 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
   /// phone or with large text. Always the same, whatever the card shows: the
   /// ground under the still pin never moves by it.
   double get _editMapLift {
-    if (LogoOverSheet.web) return 0;
+    if (LogoOverSheet.web || !LogoOverSheet.enabled) return 0;
     final text = MediaQuery.textScalerOf(context).scale(1);
     final reach = MediaQuery.sizeOf(context).height / 2 - 24;
     return (340 * text - reach).clamp(0.0, 120 * text);

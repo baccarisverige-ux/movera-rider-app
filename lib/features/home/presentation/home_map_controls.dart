@@ -283,7 +283,7 @@ extension _HomeMapControls on _HomeState {
         -_mapLowExtra,
         SheetMapRule.lift(
           rise,
-          room: mapHeight - _sheetMinPixels,
+          room: mapHeight - _sheetMinPixels - 2 * LogoOverSheet.under,
           share: 1 / 3,
         ),
       );
@@ -408,11 +408,12 @@ extension _HomeLowStopMap on _HomeState {
     if (!Home.logoAboveSheet || stop == null || !stop.isFinite) {
       return EdgeInsets.only(top: top, bottom: bottom);
     }
-    final wanted = stop - _mapLiftAt(stop, mapHeight);
+    // Google's free space under its logo.
+    final wanted = stop - _mapLiftAt(stop, mapHeight) + LogoOverSheet.under;
     // Never a negative padding: both sides move by the same amount.
     if (_logoFollows && LogoOverSheet.web) {
       // The page moves Google's logo itself, at any height.
-      return EdgeInsets.only(top: top, bottom: wanted);
+      return EdgeInsets.fromLTRB(_logoBeside, top, _logoBeside, wanted);
     }
     var shift = (wanted - bottom).clamp(-math.min(top, bottom), mapHeight);
     if (_logoFollows) {
@@ -422,12 +423,27 @@ extension _HomeLowStopMap on _HomeState {
       final px = MediaQuery.devicePixelRatioOf(context);
       shift = (math.min(shift, math.max(0.0, most)) * px).roundToDouble() / px;
     }
-    return EdgeInsets.only(top: top + shift, bottom: bottom + shift);
+    return EdgeInsets.fromLTRB(
+      _logoBeside,
+      top + shift,
+      _logoBeside,
+      bottom + shift,
+    );
   }
+
+  /// Owner 2026-12-23: the promotion tab never moves, so the logo stands
+  /// beside it at every position of the sheet. The same on both sides: the
+  /// map's centre stays.
+  double get _logoBeside => PromoTab.enabled && _logoFollows
+      ? PromoTab.reach + LogoOverSheet.around
+      : 0;
 
   /// Point 18: the logo goes with the sheet in every frame.
   bool get _logoFollows =>
-      Home.logoFollowsSheet && Home.logoAboveSheet && Home.mapFollowsLow;
+      LogoOverSheet.enabled &&
+      Home.logoFollowsSheet &&
+      Home.logoAboveSheet &&
+      Home.mapFollowsLow;
 
   /// The padding of this very frame for the map layer; null: only the
   /// padding of the last settle.
@@ -440,9 +456,14 @@ extension _HomeLowStopMap on _HomeState {
       : _homeMapPadding(mapHeight);
 
   /// The map's extra height above the screen top: [_mapLowExtra] (it sits
-  /// that much lower at LOW), and as much again for the logo's padding.
-  double get _mapTopRoom =>
-      Home.logoAboveSheet ? 2 * _mapLowExtra : _mapLowExtra;
+  /// that much lower at LOW), and as much again for the logo's padding; a
+  /// little more for a sheet pulled under LOW ([_pullRoom]).
+  double get _mapTopRoom => Home.logoAboveSheet
+      ? 2 * _mapLowExtra + (_logoFollows && !LogoOverSheet.web ? _pullRoom : 0)
+      : _mapLowExtra;
+
+  /// The sheet gives way about this much when it is pulled under LOW.
+  static const double _pullRoom = 20;
 
   /// The camera padding: the stop the sheet last settled on (never during a
   /// drag; owner 2026-12-03, no map jump), at most MIDDLE.

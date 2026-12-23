@@ -18,6 +18,7 @@ import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platf
     show GoogleMapsFlutterPlatform, MapConfiguration;
 
 import '../styles/reference_map_style.dart';
+import 'logo_over_sheet.dart';
 
 export '../styles/reference_map_style.dart' show moveraReferenceMapStyle;
 
@@ -193,7 +194,11 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
     if (controller == null || now == _told) return;
     _told = now;
     if (kIsWeb) {
-      RiderMapBridge.legalUp(controller.mapId, now.bottom);
+      RiderMapBridge.legalUp(
+        controller.mapId,
+        LogoOverSheet.enabled ? now.bottom : 0,
+        now.left,
+      );
       return;
     }
     unawaited(
