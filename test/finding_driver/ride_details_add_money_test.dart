@@ -282,9 +282,10 @@ void main() {
         ),
         findsNothing,
       );
+      // Owner 2026-12-23 (decision 295): no price in the card either.
       expect(
         find.descendant(of: card, matching: find.textContaining('200,00')),
-        findsOneWidget,
+        findsNothing,
       );
       // The pencil on white: nothing coloured between it and the box.
       expect(
@@ -361,7 +362,8 @@ void main() {
   });
 
   group('the closed box is whole on the first look (owner 2026-12-22)', () {
-    const long = 'Klockarvägen 39, 151 62 Södertälje';
+    // Two lines, also without its postcode (decision 296).
+    const long = 'Norra Klockarvägsbacken 139, 151 62 Södertälje';
     const waited = Duration(seconds: 200);
     final sheet = find.byKey(const ValueKey('finding-sheet-card'));
     double low(WidgetTester tester, Size size) =>
@@ -406,7 +408,7 @@ void main() {
           size: const Size(402, 874),
           bar: bar,
           ago: waited,
-          pickup: long,
+          pickup: 'Klockarvägen 39, 151 62 Södertälje',
         );
         await wait(tester, 20);
         expect(low(tester, const Size(402, 874)), closeTo(874 * 0.34, 0.1));

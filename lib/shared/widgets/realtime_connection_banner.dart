@@ -191,7 +191,12 @@ class _RealtimeConnectionBannerState extends State<RealtimeConnectionBanner> {
       for (final word in text.split(RegExp(r'\s+'))) {
         if (word.isEmpty) continue;
         final painter = TextPainter(
-          text: TextSpan(text: word, style: base.merge(style)),
+          // Measured with the app's usual letters, also where the screen
+          // draws them tighter: the short banner comes at the same sizes.
+          text: TextSpan(
+            text: word,
+            style: base.merge(style).copyWith(letterSpacing: .25),
+          ),
           textDirection: direction,
           textScaler: scaler,
           maxLines: 1,

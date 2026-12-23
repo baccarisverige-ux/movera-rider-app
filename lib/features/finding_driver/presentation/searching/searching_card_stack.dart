@@ -466,9 +466,9 @@ class SearchingCardStackState extends State<SearchingCardStack>
                     card.titleIn(widget.lang),
                     maxLines: 1,
                     style: moveraFont(
-                      fontSize: 21,
+                      fontSize: 21.5,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: -0.3,
+                      letterSpacing: -.65,
                       color: Colors.white,
                     ),
                   ),
@@ -479,7 +479,8 @@ class SearchingCardStackState extends State<SearchingCardStack>
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: moveraFont(
-                    fontSize: 14,
+                    fontSize: 14.5,
+                    letterSpacing: -.15,
                     height: 1.4,
                     color: Colors.white.withValues(alpha: 0.88),
                   ),
@@ -511,8 +512,9 @@ class SearchingCardStackState extends State<SearchingCardStack>
                           child: Text(
                             card.buttonIn(widget.lang),
                             style: moveraFont(
-                              fontSize: 14,
+                              fontSize: 14.5,
                               fontWeight: FontWeight.w600,
+                              letterSpacing: -.2,
                               color: band,
                             ),
                           ),

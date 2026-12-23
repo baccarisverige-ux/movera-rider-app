@@ -2072,7 +2072,7 @@
   "searchRaiseBid": "Lägg till pengar för snabbare upphämtning",
   "searchRaiseButton": "Höj",
   "searchAddStopChip": "Stopp",
-  "searchPayInCarLine": "Betala i bilen · {price}",
+  "searchPaymentLine": "Betalning: {method}",
   "searchMoreMenu": "Resans meny",
   "payInCarInfoTitle": "Betala i bilen",
   "payInCarInfoBody": "Du betalar föraren direkt när resan är klar: kort, mobil eller kontant. Priset du ser i appen är priset du betalar.",

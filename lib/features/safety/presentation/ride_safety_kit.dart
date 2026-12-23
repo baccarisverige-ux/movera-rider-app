@@ -53,7 +53,10 @@ class SafetyKitMapButton extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 13.6,
+                vertical: 8,
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -75,8 +78,9 @@ class SafetyKitMapButton extends StatelessWidget {
                         context.l10n.safetyKit,
                         maxLines: 1,
                         style: moveraFont(
-                          fontSize: 13,
+                          fontSize: 13.8,
                           fontWeight: FontWeight.w600,
+                          letterSpacing: -.15,
                           color: _ink,
                         ),
                       ),

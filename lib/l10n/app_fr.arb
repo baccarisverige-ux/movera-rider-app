@@ -2072,7 +2072,7 @@
   "searchRaiseBid": "Prise en charge plus rapide",
   "searchRaiseButton": "Augmenter",
   "searchAddStopChip": "Arrêt",
-  "searchPayInCarLine": "Payer à bord · {price}",
+  "searchPaymentLine": "Paiement : {method}",
   "searchMoreMenu": "Menu de la course",
   "payInCarInfoTitle": "Payer à bord",
   "payInCarInfoBody": "Vous payez le chauffeur à la fin de la course : carte, mobile ou espèces. Le prix affiché dans l'appli est le prix que vous payez.",

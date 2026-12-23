@@ -5565,11 +5565,11 @@
   "@searchAddStopChip": {
     "description": "Small + chip next to the category on the address card (opens add stop)."
   },
-  "searchPayInCarLine": "Pay in the car · {price}",
-  "@searchPayInCarLine": {
-    "description": "Address card line while searching; price = the current fare.",
+  "searchPaymentLine": "Payment: {method}",
+  "@searchPaymentLine": {
+    "description": "The blue line of the ride card while searching: how the ride is paid, no price.",
     "placeholders": {
-      "price": {
+      "method": {
         "type": "String"
       }
     }

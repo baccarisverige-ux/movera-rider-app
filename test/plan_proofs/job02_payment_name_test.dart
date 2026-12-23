@@ -46,7 +46,7 @@ void main() {
     var told = 0;
     name.addListener(() => told++);
     expect(name.name, isNull);
-    expect(name.line(L10n.current, '3,00 kr'), 'Pay in the car · 3,00 kr');
+    expect(name.line(L10n.current), 'Payment: Pay in the car');
     method.observeProjection({
       'paymentMethod': 'card',
       'paymentMethodId': 'pm_1',
@@ -55,10 +55,10 @@ void main() {
     expect(name.name, 'Card');
     await pumpEventQueue();
     expect(name.name, 'Visa •••• 1234');
-    expect(name.line(L10n.current, '3,00 kr'), 'Visa •••• 1234 · 3,00 kr');
+    expect(name.line(L10n.current), 'Payment: Visa •••• 1234');
     expect(told, 2);
     method.observeProjection({'paymentMethod': 'apple_pay'});
-    expect(name.line(L10n.current, '3,00 kr'), 'Apple Pay · 3,00 kr');
+    expect(name.line(L10n.current), 'Payment: Apple Pay');
   });
 
   test('an unknown card, or cards that cannot be read: "Card"', () async {
@@ -70,7 +70,7 @@ void main() {
       await pumpEventQueue();
       expect(name.name, 'Card');
       L10n.use('sv');
-      expect(name.line(L10n.current, '3,00 kr'), 'Kort · 3,00 kr');
+      expect(name.line(L10n.current), 'Betalning: Kort');
       L10n.use('en');
     }
   });

@@ -2078,7 +2078,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'searchRaiseBid': l.searchRaiseBid,
   'searchRaiseButton': l.searchRaiseButton,
   'searchAddStopChip': l.searchAddStopChip,
-  'searchPayInCarLine': l.searchPayInCarLine('<price>'),
+  'searchPaymentLine': l.searchPaymentLine('<method>'),
   'searchMoreMenu': l.searchMoreMenu,
   'payInCarInfoTitle': l.payInCarInfoTitle,
   'payInCarInfoBody': l.payInCarInfoBody,
@@ -2620,7 +2620,7 @@ const messagePlaceholders = <String, List<String>>{
   'scCancelWithFee': ['amount'],
   'scCancelScheduledNote': ['window', 'amount'],
   'bumpSliderHint': ['amount'],
-  'searchPayInCarLine': ['price'],
+  'searchPaymentLine': ['method'],
   'waitRowFree': ['time'],
   'waitRowPaid': ['time', 'price'],
   'arrivedSubtitle': ['name'],
@@ -6821,7 +6821,7 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get searchAddStopChip => '';
   @override
-  String searchPayInCarLine(String price) => '';
+  String searchPaymentLine(String method) => '';
   @override
   String get searchMoreMenu => '';
   @override

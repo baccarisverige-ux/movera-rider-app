@@ -6,8 +6,8 @@ import 'package:movera_rider/l10n/l10n.dart';
 
 /// Decision 96 (owner 2026-12-22, picture 1 "Text only"): the searching
 /// sheet's heading when the search runs late. "Still looking" with two
-/// plain words beside it, right: Cancel (grey, 500) and Keep searching
-/// (black, 600). No box, no line, no fill. The sentence under it is the
+/// plain words beside it, right: Cancel (grey) and Keep searching (black),
+/// both 600 (decision 298). No box, no line, no fill. The sentence under it is the
 /// step's own message (server / admin) or today's short one.
 ///
 /// Each word is a button with a touch area at least 48 high. On the
@@ -37,17 +37,22 @@ class LateSearchHeading extends StatelessWidget {
 
   /// The sheet's normal heading look.
   static TextStyle get headingStyle => moveraFont(
-    fontSize: 22,
+    fontSize: 21.5,
     fontWeight: FontWeight.w700,
+    letterSpacing: -.65,
     color: const Color(0xFF111111),
   );
 
-  static TextStyle get _lineStyle =>
-      moveraFont(fontSize: 13.5, color: const Color(0xFF666666));
+  static TextStyle get _lineStyle => moveraFont(
+    fontSize: 14,
+    letterSpacing: -.12,
+    color: const Color(0xFF666666),
+  );
 
   static TextStyle _wordStyle(bool keep) => moveraFont(
     fontSize: 15,
-    fontWeight: keep ? FontWeight.w600 : FontWeight.w500,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -.25,
     color: keep ? const Color(0xFF111111) : const Color(0xFF8A9196),
   );
 

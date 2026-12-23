@@ -312,17 +312,19 @@ void main() {
     // recomputed.
     // Owner 2026-12-23, the pay in the car story (searching_sheet area): + 6
     // texts: en 3233 -> 3245, fr and sv 2278 -> 2284; hashes recomputed.
+    // Decision 295: searchPayInCarLine became searchPaymentLine (no price);
+    // the same counts, hashes recomputed.
     const before = {
       'en': (
-        '99813bfc57a8cbb57c43025713caf0bbe2682ef7e6dac0087f0ac46f0970aeb4',
+        'f77335fe595e2649ea8a8fb4df7f70d6f820a0d96ef22c7cc1ab3a775cab5b21',
         3245,
       ),
       'fr': (
-        'a90e9f6998a9f93d3e644d8f52d9cc99adfdf7ad181dca2f5cfe299e242bf5a2',
+        '983289aebe42d09a2e94d0dcda924b44631709593ef1083cfd4dca7422fe36f9',
         2284,
       ),
       'sv': (
-        '0ec2511de42be6668a3941562e93a61f271e15ed2cc1df483d9b52ad79fbe56c',
+        '8dbd27c794d43820877a7eb8596c342b51445484758fe6e4d9c0c32b8bc4685f',
         2284,
       ),
     };

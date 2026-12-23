@@ -111,7 +111,7 @@ void main() {
         SearchAddressCard(
           category: 'Movera',
           meetAt: 'Möt vid Klockarvägen 35',
-          payLine: 'Betala i bilen · 259 kr',
+          payLine: 'Betalning: Betala i bilen',
           onAddStop: () => stop++,
           onMenu: () => menu++,
         ),

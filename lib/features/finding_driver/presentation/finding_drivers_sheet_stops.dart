@@ -221,7 +221,7 @@ extension _FindingDriversSheetStops on _FindingDriversState {
   double _safetyBottom(MediaQueryData media) =>
       media.padding.top +
       8 +
-      math.max(48.0, media.textScaler.scale(13) * 1.5 + 16);
+      math.max(48.0, media.textScaler.scale(13.8) * 1.5 + 16);
 
   double _minSheet(MediaQueryData media) {
     return math.min(332.0 + media.padding.bottom, _sheetCeiling(media));

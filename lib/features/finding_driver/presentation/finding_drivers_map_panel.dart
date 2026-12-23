@@ -330,9 +330,9 @@ extension _FindingDriversMapPanel on _FindingDriversState {
           Text(
             message,
             key: const ValueKey('search-step-message'),
-            style: moveraFont(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
+            style: searchText(
+              size: 14,
+              weight: FontWeight.w600,
               color: const Color(0xFF1F2A30),
             ),
           ),
@@ -346,7 +346,10 @@ extension _FindingDriversMapPanel on _FindingDriversState {
                     onPressed: _match.keepWaitingInFlight
                         ? null
                         : () => _answerStep(wait: false),
-                    child: Text(l10n.searchStepStop),
+                    child: Text(
+                      l10n.searchStepStop,
+                      style: searchText(size: 14, weight: FontWeight.w500),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -356,7 +359,10 @@ extension _FindingDriversMapPanel on _FindingDriversState {
                     onPressed: _match.keepWaitingInFlight
                         ? null
                         : () => _answerStep(wait: true),
-                    child: Text(l10n.keepWaiting),
+                    child: Text(
+                      l10n.keepWaiting,
+                      style: searchText(size: 14, weight: FontWeight.w500),
+                    ),
                   ),
                 ),
               ],
@@ -396,11 +402,6 @@ extension _FindingDriversMapPanel on _FindingDriversState {
     final l10n = context.l10n;
     final sheet = _zoneConfig?.searchingSheet ?? const SearchingSheetSettings();
     final lang = Localizations.localeOf(context).languageCode;
-    // PROMOTIONS price (0.18.213): what the rider pays, the trip's fare
-    // less its Movera discount; the fare itself without one (as before).
-    final price = formatMoney(
-      Money.fromLegacyMajor(_match.payPrice, _match.currency),
-    );
     final raiseSteps = _raiseSteps(_match.currency);
     final maxIncrease = _match.maxOfferPrice - _match.currentPrice;
     _syncGameActive();
@@ -464,9 +465,10 @@ extension _FindingDriversMapPanel on _FindingDriversState {
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(
                   headline,
-                  style: moveraFont(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
+                  style: searchText(
+                    size: 21.5,
+                    weight: FontWeight.w700,
+                    spacing: -.65,
                     color: const Color(0xFF111111),
                   ),
                 ),
@@ -477,8 +479,9 @@ extension _FindingDriversMapPanel on _FindingDriversState {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
                 subtitle,
-                style: moveraFont(
-                  fontSize: 13.5,
+                style: searchText(
+                  size: 14,
+                  spacing: -.12,
                   color: const Color(0xFF666666),
                 ),
               ),
@@ -488,9 +491,9 @@ extension _FindingDriversMapPanel on _FindingDriversState {
             const SizedBox(height: 10),
             Text(
               _match.offerConfirmation!,
-              style: moveraFont(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+              style: searchText(
+                size: 13,
+                weight: FontWeight.w600,
                 color: const Color(0xFF2D5878),
               ),
             ),
@@ -506,8 +509,8 @@ extension _FindingDriversMapPanel on _FindingDriversState {
           const SizedBox(height: 14),
           SearchAddressCard(
             category: rideNameFor(widget.rideType),
-            meetAt: l10n.meetAt(_shortPlace(_pickupAddress)),
-            payLine: _payName.line(l10n, price),
+            meetAt: l10n.meetAt(placeWithoutPostcode(_pickupAddress)),
+            payLine: _payName.line(l10n),
             onAddStop: RiderModeration.noRideChanges
                 ? null
                 : () => unawaited(_changeRoute(null, RouteChangeEntry.newStop)),

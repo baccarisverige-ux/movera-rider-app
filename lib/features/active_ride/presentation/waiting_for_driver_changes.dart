@@ -354,7 +354,7 @@ extension _WaitingChanges on _WaitingForDriverState {
   double _safetyBottom(MediaQueryData media) =>
       media.padding.top +
       8 +
-      math.max(48.0, media.textScaler.scale(13) * 1.5 + 16);
+      math.max(48.0, media.textScaler.scale(13.8) * 1.5 + 16);
 
   double _maxSheet(MediaQueryData media) {
     final minH = _minSheet(media);
