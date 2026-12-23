@@ -59,7 +59,17 @@ class _Gps extends GeolocatorPlatform {
 
 /// The SDK's logo corner and the padded centre, from the real padding.
 Widget _map(BuildContext context) {
-  final pad = (context.widget as CustomGoogleMap).padding;
+  final map = context.widget as CustomGoogleMap;
+  // Point 18: under a sheet the live padding is the one the map is told.
+  final live = map.livePadding;
+  if (live == null) return _padded(map.padding);
+  return ValueListenableBuilder<EdgeInsets>(
+    valueListenable: live,
+    builder: (_, pad, _) => _padded(pad),
+  );
+}
+
+Widget _padded(EdgeInsets pad) {
   return Stack(
     children: [
       const Positioned.fill(child: ColoredBox(color: Color(0xFFE9EEF1))),
