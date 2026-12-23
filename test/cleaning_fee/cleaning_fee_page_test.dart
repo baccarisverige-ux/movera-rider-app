@@ -12,26 +12,42 @@ import 'package:movera_rider/l10n/l10n.dart';
 /// Never charged by itself: only the rider's own tap pays.
 void main() {
   final now = DateTime(2026, 12, 23, 14, 20);
-  CleaningFeeClaim claim({int amountMinor = 60000, String currency = 'SEK'}) =>
-      CleaningFeeClaim(
-        id: 'c1',
-        tripId: 't1',
-        amount: Money(amountMinor, currency),
-        rideEndedAt: DateTime(2026, 12, 23, 13, 52),
-        driverFirstName: 'Ahmed',
-        photoUrls: const ['p1', 'p2'],
-        supportChecked: true,
-        answerBy: DateTime(2026, 12, 30, 14, 20),
-        state: CleaningFeeState.open,
-      );
+  // Contract 0.18.258 CleaningClaim, session D's names (not frozen).
+  Map<String, Object?> wire({
+    int amountMinor = 60000,
+    String currency = 'SEK',
+    String state = 'approved',
+    String answerBy = '2026-12-30T14:20:00',
+    Object? canPay,
+  }) => {
+    'claimId': 'c1',
+    'tripId': 't1',
+    'state': state,
+    'amountAsked': {'amountMinor': 80000, 'currency': currency},
+    'amountApproved': {'amountMinor': amountMinor, 'currency': currency},
+    'words': 'Coffee on the back seat',
+    'photos': [
+      {'photoId': 'p1', 'url': 'u1', 'expiresAt': '2026-12-23T15:00:00Z'},
+      {'photoId': 'p2', 'url': 'u2', 'expiresAt': '2026-12-23T15:00:00Z'},
+    ],
+    'askedAt': '2026-12-23T14:00:00',
+    'decidedAt': '2026-12-23T14:10:00',
+    'answerBy': answerBy,
+    'canPay': ?canPay,
+  };
+  final today = CleaningFeeRide(
+    endedAt: DateTime(2026, 12, 23, 13, 52),
+    driverFirstName: 'Ahmed',
+  );
 
   Future<FakeCleaningFeeRepository> open(
     WidgetTester t, {
     Locale locale = const Locale('en'),
-    CleaningFeeClaim? c,
+    Map<String, Object?>? c,
+    CleaningFeeRide? ride,
     List<Object?>? popped,
   }) async {
-    final repo = FakeCleaningFeeRepository(c ?? claim());
+    final repo = FakeCleaningFeeRepository([c ?? wire()]);
     // The app's language, as the language picker sets it.
     L10n.use(locale.languageCode);
     addTearDown(() => L10n.use('en'));
@@ -49,6 +65,7 @@ void main() {
                     builder: (_) => CleaningFeePage(
                       claimId: 'c1',
                       repository: repo,
+                      ride: ride ?? today,
                       now: () => now,
                       photo: (_) => const _Blank(),
                     ),
@@ -134,7 +151,7 @@ void main() {
   ) async {
     final popped = <Object?>[];
     final repo = await open(t, popped: popped);
-    repo.nextPay = CleaningFeePayResult.failed;
+    repo.nextPayRefusal = (500, 'internal');
     await t.tap(find.text('Pay 600 kr'));
     await t.pumpAndSettle();
     expect(find.text("Couldn't send. Try again."), findsOneWidget);
@@ -145,16 +162,10 @@ void main() {
   testWidgets('a ride on another day names the day', (t) async {
     await open(
       t,
-      c: CleaningFeeClaim(
-        id: 'c1',
-        tripId: 't1',
-        amount: const Money(60000),
-        rideEndedAt: DateTime(2026, 12, 21, 9, 5),
+      c: wire(answerBy: '2026-12-28T09:05:00'),
+      ride: CleaningFeeRide(
+        endedAt: DateTime(2026, 12, 21, 9, 5),
         driverFirstName: 'Ahmed',
-        photoUrls: const ['p1'],
-        supportChecked: true,
-        answerBy: DateTime(2026, 12, 28, 9, 5),
-        state: CleaningFeeState.open,
       ),
     );
     expect(
@@ -168,7 +179,7 @@ void main() {
   });
 
   testWidgets('euros and part amounts keep their decimals', (t) async {
-    await open(t, c: claim(amountMinor: 4550, currency: 'EUR'));
+    await open(t, c: wire(amountMinor: 4550, currency: 'EUR'));
     expect(find.text('45,50'), findsOneWidget);
     expect(find.text('€'), findsOneWidget);
     expect(find.text('Pay 45,50 €'), findsOneWidget);
@@ -185,6 +196,73 @@ void main() {
       expect(find.text(no), findsOneWidget);
     });
   }
+  for (final (status, reason, words) in [
+    (409, 'cleaning_charging_off', "Paying in the app isn't open yet."),
+    (409, 'cleaning_no_card', 'Add a card to pay.'),
+    (409, 'cleaning_claim_settled', 'This fee is already settled.'),
+    (402, 'payment_declined', 'Your card was declined.'),
+    (
+      402,
+      'payment_action_required',
+      'Your bank needs to confirm this payment. Try again.',
+    ),
+  ]) {
+    testWidgets('Pay refused $status $reason: its own words, the page stays', (
+      t,
+    ) async {
+      final popped = <Object?>[];
+      final repo = await open(t, popped: popped);
+      repo.nextPayRefusal = (status, reason);
+      await t.tap(find.text('Pay 600 kr'));
+      await t.pumpAndSettle();
+      expect(find.text(words), findsOneWidget);
+      expect(repo.payCalls, 1);
+      expect(popped, isEmpty);
+    });
+  }
+
+  testWidgets('the support amount is asked, not the driver\'s', (t) async {
+    await open(t);
+    expect(find.text('Pay 600 kr'), findsOneWidget);
+    expect(find.text('Pay 800 kr'), findsNothing);
+  });
+
+  testWidgets('canPay false: Pay cannot be tapped', (t) async {
+    final repo = await open(t, c: wire(canPay: false));
+    await t.tap(find.text('Pay 600 kr'), warnIfMissed: false);
+    await t.pumpAndSettle();
+    expect(repo.payCalls, 0);
+  });
+
+  testWidgets('already paid (state paid): Pay cannot be tapped', (t) async {
+    final repo = await open(t, c: wire(state: 'paid'));
+    await t.tap(find.text('Pay 600 kr'), warnIfMissed: false);
+    await t.pumpAndSettle();
+    expect(repo.payCalls, 0);
+  });
+
+  test('CleaningClaim read from the wire (0.18.258 names)', () {
+    final c = CleaningFeeClaim.fromWire(wire())!;
+    expect(c.claimId, 'c1');
+    expect(c.tripId, 't1');
+    expect(c.state, CleaningFeeState.approved);
+    expect(c.amountAsked, const Money(80000));
+    expect(c.amountApproved, const Money(60000));
+    expect(c.photos.map((p) => p.photoId), ['p1', 'p2']);
+    expect(c.supportChecked, isTrue);
+    expect(c.answerBy, DateTime(2026, 12, 30, 14, 20));
+    for (final (w, s) in [
+      ('asked', CleaningFeeState.asked),
+      ('refused', CleaningFeeState.refused),
+      ('paid', CleaningFeeState.paid),
+      ('disagreed', CleaningFeeState.disagreed),
+      ('no_answer', CleaningFeeState.noAnswer),
+      ('upheld', CleaningFeeState.upheld),
+    ]) {
+      expect(CleaningFeeState.fromWire(w), s);
+    }
+    expect(CleaningFeeClaim.fromWire({'claimId': 'x'}), isNull);
+  });
 }
 
 class _Blank extends ImageProvider<_Blank> {

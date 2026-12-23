@@ -5,47 +5,159 @@ import 'package:movera_rider/core/contracts/money.dart';
 /// of it; the rider pays it now or says "I don't agree"; it is never charged
 /// by itself (no answer in 7 days = back to support).
 ///
-/// Built ahead of contract 0.18.258: these fields follow ANSWERS.md:388 (a
-/// claim on a finished ride: photos, amount, state, answer-by time). When the
-/// contract is frozen, the wire names are read in the repository; nothing in
-/// the app opens this page until then.
-enum CleaningFeeState { open, paid, disagreed, closed }
+/// Wire names: contract 0.18.258 `CleaningClaim` as session D wrote it (NOT
+/// frozen yet; to be checked against the copied contract): claimId, tripId,
+/// state, amountAsked, amountApproved?, words, photos[{photoId, url,
+/// expiresAt}], askedAt, decidedAt?, answerBy?, paidAt?, canPay?,
+/// canDisagree?. Nothing in the app opens the page until it is frozen.
+enum CleaningFeeState {
+  asked,
+  refused,
+  approved,
+  paid,
+  disagreed,
+  noAnswer,
+  upheld,
+  unknown;
+
+  static CleaningFeeState fromWire(Object? v) => switch (v) {
+    'asked' => asked,
+    'refused' => refused,
+    'approved' => approved,
+    'paid' => paid,
+    'disagreed' => disagreed,
+    'no_answer' => noAnswer,
+    'upheld' => upheld,
+    _ => unknown,
+  };
+}
+
+class CleaningFeePhoto {
+  const CleaningFeePhoto({
+    required this.photoId,
+    required this.url,
+    this.expiresAt,
+  });
+
+  final String photoId;
+
+  /// A short-lived link (read again after [expiresAt]).
+  final String url;
+  final DateTime? expiresAt;
+
+  static CleaningFeePhoto? fromWire(Object? j) {
+    if (j is! Map) return null;
+    final id = j['photoId'];
+    final url = j['url'];
+    if (id is! String || url is! String) return null;
+    return CleaningFeePhoto(
+      photoId: id,
+      url: url,
+      expiresAt: DateTime.tryParse('${j['expiresAt']}'),
+    );
+  }
+}
+
+/// The ride the claim is about, for the page's sentence ("after your ride
+/// today at 13:52 with Ahmed"). NOT in `CleaningClaim`: read from the trip
+/// ([CleaningFeeClaim.tripId]); without it the sentence is left out.
+class CleaningFeeRide {
+  const CleaningFeeRide({required this.endedAt, required this.driverFirstName});
+
+  final DateTime endedAt;
+  final String driverFirstName;
+}
 
 class CleaningFeeClaim {
   const CleaningFeeClaim({
-    required this.id,
+    required this.claimId,
     required this.tripId,
-    required this.amount,
-    required this.rideEndedAt,
-    required this.driverFirstName,
-    required this.photoUrls,
-    required this.supportChecked,
-    required this.answerBy,
     required this.state,
+    required this.amountAsked,
+    this.amountApproved,
+    this.words = '',
+    this.photos = const [],
+    required this.askedAt,
+    this.decidedAt,
+    this.answerBy,
+    this.paidAt,
+    this.canPay,
+    this.canDisagree,
   });
 
-  final String id;
+  final String claimId;
   final String tripId;
+  final CleaningFeeState state;
 
-  /// What the rider is asked to pay (support's approved amount, never more
-  /// than the zone's cleaningFeeMax).
-  final Money amount;
+  /// What the driver asked.
+  final Money amountAsked;
 
-  /// When the ride ended (the page says "today at 13:52").
-  final DateTime rideEndedAt;
+  /// What support approved (never more than the zone's cleaningFeeMax).
+  final Money? amountApproved;
 
-  final String driverFirstName;
+  /// The driver's words.
+  final String words;
+  final List<CleaningFeePhoto> photos;
+  final DateTime askedAt;
 
-  /// The driver's photos, in the order taken.
-  final List<String> photoUrls;
-
-  /// Support looked at the photos and approved the claim.
-  final bool supportChecked;
+  /// Support's decision (set = "Checked by our support").
+  final DateTime? decidedAt;
 
   /// The last moment to answer (7 days after support's yes).
-  final DateTime answerBy;
+  final DateTime? answerBy;
+  final DateTime? paidAt;
 
-  final CleaningFeeState state;
+  /// The server's own word on the two buttons (null = by [state]).
+  final bool? canPay;
+  final bool? canDisagree;
+
+  /// What the rider is asked to pay: support's amount, else the driver's.
+  Money get amount => amountApproved ?? amountAsked;
+
+  bool get supportChecked => decidedAt != null;
+
+  bool get payable => canPay ?? state == CleaningFeeState.approved;
+
+  bool get disagreeable => canDisagree ?? state == CleaningFeeState.approved;
+
+  static CleaningFeeClaim? fromWire(Object? j) {
+    if (j is! Map) return null;
+    final id = j['claimId'];
+    final trip = j['tripId'];
+    final asked = _money(j['amountAsked']);
+    final askedAt = DateTime.tryParse('${j['askedAt']}');
+    if (id is! String || trip is! String || asked == null || askedAt == null) {
+      return null;
+    }
+    final photos = j['photos'];
+    return CleaningFeeClaim(
+      claimId: id,
+      tripId: trip,
+      state: CleaningFeeState.fromWire(j['state']),
+      amountAsked: asked,
+      amountApproved: _money(j['amountApproved']),
+      words: j['words'] is String ? j['words'] as String : '',
+      photos: [
+        if (photos is List)
+          for (final p in photos) ?CleaningFeePhoto.fromWire(p),
+      ],
+      askedAt: askedAt,
+      decidedAt: DateTime.tryParse('${j['decidedAt']}'),
+      answerBy: DateTime.tryParse('${j['answerBy']}'),
+      paidAt: DateTime.tryParse('${j['paidAt']}'),
+      canPay: j['canPay'] is bool ? j['canPay'] as bool : null,
+      canDisagree: j['canDisagree'] is bool ? j['canDisagree'] as bool : null,
+    );
+  }
+
+  /// A Money object `{amountMinor, currency}` (the contract's money shape).
+  static Money? _money(Object? j) {
+    if (j is! Map) return null;
+    final minor = j['amountMinor'];
+    final currency = j['currency'];
+    if (minor is! int || currency is! String) return null;
+    return Money(minor, currency);
+  }
 }
 
 /// How the page was left.

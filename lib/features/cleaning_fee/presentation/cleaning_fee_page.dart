@@ -21,12 +21,16 @@ class CleaningFeePage extends StatefulWidget {
     super.key,
     required this.claimId,
     required this.repository,
+    this.ride,
     this.now = DateTime.now,
     this.photo = _network,
   });
 
   final String claimId;
   final CleaningFeeRepository repository;
+
+  /// The ride, for the sentence (not in the claim; see [CleaningFeeRide]).
+  final CleaningFeeRide? ride;
 
   /// The clock (days left, "today").
   final DateTime Function() now;
@@ -58,14 +62,21 @@ class _CleaningFeePageState extends State<CleaningFeePage> {
 
   CleaningFeeClaim? _claim;
   bool _sending = false;
-  bool _failed = false;
+
+  /// Why the last send did not go through (null = none).
+  CleaningFeePayResult? _refused;
   int _page = 0;
 
   @override
   void initState() {
     super.initState();
-    widget.repository.claim(widget.claimId).then((c) {
-      if (mounted) setState(() => _claim = c);
+    widget.repository.claims().then((all) {
+      if (!mounted) return;
+      setState(() {
+        for (final c in all) {
+          if (c.claimId == widget.claimId) _claim = c;
+        }
+      });
     });
   }
 
@@ -73,7 +84,7 @@ class _CleaningFeePageState extends State<CleaningFeePage> {
     if (_sending) return;
     setState(() {
       _sending = true;
-      _failed = false;
+      _refused = null;
     });
     CleaningFeePayResult r;
     try {
@@ -88,7 +99,7 @@ class _CleaningFeePageState extends State<CleaningFeePage> {
     }
     setState(() {
       _sending = false;
-      _failed = true;
+      _refused = r;
     });
   }
 
@@ -96,7 +107,7 @@ class _CleaningFeePageState extends State<CleaningFeePage> {
     if (_sending) return;
     setState(() {
       _sending = true;
-      _failed = false;
+      _refused = null;
     });
     var ok = false;
     try {
@@ -111,7 +122,7 @@ class _CleaningFeePageState extends State<CleaningFeePage> {
     }
     setState(() {
       _sending = false;
-      _failed = true;
+      _refused = CleaningFeePayResult.failed;
     });
   }
 
@@ -173,7 +184,7 @@ class _CleaningFeePageState extends State<CleaningFeePage> {
   );
 
   Widget _photos(CleaningFeeClaim c) {
-    final urls = c.photoUrls;
+    final urls = [for (final p in c.photos) p.url];
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -233,17 +244,21 @@ class _CleaningFeePageState extends State<CleaningFeePage> {
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toLanguageTag();
     final now = widget.now();
-    final ended = c.rideEndedAt.toLocal();
-    final time = DateFormat.Hm(locale).format(ended);
-    final today = DateUtils.isSameDay(ended, now);
-    final body = today
-        ? l10n.cleaningFeeBodyToday(time, c.driverFirstName)
-        : l10n.cleaningFeeBodyOn(
-            DateFormat('d MMMM', locale).format(ended),
-            time,
-            c.driverFirstName,
-          );
-    final left = c.answerBy.difference(now).inHours;
+    final ride = widget.ride;
+    String? body;
+    if (ride != null) {
+      final ended = ride.endedAt.toLocal();
+      final time = DateFormat.Hm(locale).format(ended);
+      body = DateUtils.isSameDay(ended, now)
+          ? l10n.cleaningFeeBodyToday(time, ride.driverFirstName)
+          : l10n.cleaningFeeBodyOn(
+              DateFormat('d MMMM', locale).format(ended),
+              time,
+              ride.driverFirstName,
+            );
+    }
+    final answerBy = c.answerBy;
+    final left = answerBy == null ? 0 : answerBy.difference(now).inHours;
     final days = left <= 0 ? 0 : (left + 23) ~/ 24;
     final (number, unit) = _split(c.amount);
     final bottom = MediaQuery.paddingOf(context).bottom;
@@ -320,18 +335,24 @@ class _CleaningFeePageState extends State<CleaningFeePage> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    body,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      height: 23 / 16,
-                      letterSpacing: -0.1,
-                      color: _grey,
+                  if (body != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      body,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        height: 23 / 16,
+                        letterSpacing: -0.1,
+                        color: _grey,
+                      ),
                     ),
-                  ),
+                  ],
                   const SizedBox(height: 28),
-                  _step(l10n.cleaningFeePhotos, done: true, line: true),
+                  _step(
+                    l10n.cleaningFeePhotos,
+                    done: c.photos.isNotEmpty,
+                    line: true,
+                  ),
                   _step(
                     l10n.cleaningFeeChecked,
                     done: c.supportChecked,
@@ -341,19 +362,24 @@ class _CleaningFeePageState extends State<CleaningFeePage> {
                     l10n.cleaningFeeYourAnswer,
                     done: false,
                     line: false,
-                    trailing: l10n.cleaningFeeUntil(
-                      DateFormat('d MMMM', locale).format(c.answerBy.toLocal()),
-                    ),
+                    trailing: answerBy == null
+                        ? null
+                        : l10n.cleaningFeeUntil(
+                            DateFormat(
+                              'd MMMM',
+                              locale,
+                            ).format(answerBy.toLocal()),
+                          ),
                   ),
                 ],
               ),
             ),
           ),
-          if (_failed)
+          if (_refused case final r?)
             Padding(
               padding: const EdgeInsets.fromLTRB(22, 0, 22, 10),
               child: Text(
-                l10n.cleaningFeeSendFailed,
+                _refusalWords(l10n, r),
                 key: const ValueKey('cleaning-fee-failed'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 14, color: _red),
@@ -365,7 +391,7 @@ class _CleaningFeePageState extends State<CleaningFeePage> {
               height: 58,
               child: FilledButton(
                 key: const ValueKey('cleaning-fee-pay'),
-                onPressed: _sending ? null : _pay,
+                onPressed: _sending || !c.payable ? null : _pay,
                 style: FilledButton.styleFrom(
                   backgroundColor: _ink,
                   disabledBackgroundColor: _ink.withValues(alpha: 0.6),
@@ -390,7 +416,7 @@ class _CleaningFeePageState extends State<CleaningFeePage> {
               height: 44,
               child: TextButton(
                 key: const ValueKey('cleaning-fee-disagree'),
-                onPressed: _sending ? null : _disagree,
+                onPressed: _sending || !c.disagreeable ? null : _disagree,
                 style: TextButton.styleFrom(
                   foregroundColor: _ink,
                   disabledForegroundColor: _ink.withValues(alpha: 0.5),
@@ -409,6 +435,19 @@ class _CleaningFeePageState extends State<CleaningFeePage> {
       ),
     );
   }
+
+  /// DRAFT words for each refusal (not in the picture: a question for the
+  /// owner).
+  static String _refusalWords(AppLocalizations l10n, CleaningFeePayResult r) =>
+      switch (r) {
+        CleaningFeePayResult.chargingOff => l10n.cleaningFeeChargingOff,
+        CleaningFeePayResult.noCard => l10n.cleaningFeeNoCard,
+        CleaningFeePayResult.settled => l10n.cleaningFeeSettled,
+        CleaningFeePayResult.declined => l10n.cleaningFeeDeclined,
+        CleaningFeePayResult.actionRequired => l10n.cleaningFeeBankCheck,
+        CleaningFeePayResult.paid ||
+        CleaningFeePayResult.failed => l10n.cleaningFeeSendFailed,
+      };
 
   Widget _step(
     String label, {

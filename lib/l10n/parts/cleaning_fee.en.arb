@@ -76,5 +76,25 @@
   "cleaningFeeSendFailed": "Couldn't send. Try again.",
   "@cleaningFeeSendFailed": {
     "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): DRAFT (not in the picture): Pay or I don't agree failed"
+  },
+  "cleaningFeeChargingOff": "Paying in the app isn't open yet.",
+  "@cleaningFeeChargingOff": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): DRAFT: 409 cleaning_charging_off"
+  },
+  "cleaningFeeNoCard": "Add a card to pay.",
+  "@cleaningFeeNoCard": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): DRAFT: 409 cleaning_no_card"
+  },
+  "cleaningFeeSettled": "This fee is already settled.",
+  "@cleaningFeeSettled": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): DRAFT: 409 cleaning_claim_settled"
+  },
+  "cleaningFeeDeclined": "Your card was declined.",
+  "@cleaningFeeDeclined": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): DRAFT: 402 payment_declined"
+  },
+  "cleaningFeeBankCheck": "Your bank needs to confirm this payment. Try again.",
+  "@cleaningFeeBankCheck": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): DRAFT: 402 payment_action_required (the bank check itself comes with 0.18.258)"
   }
 }

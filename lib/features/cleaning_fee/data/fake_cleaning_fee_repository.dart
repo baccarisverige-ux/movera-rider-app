@@ -5,16 +5,19 @@ import 'package:movera_rider/features/cleaning_fee/domain/cleaning_fee_repositor
 
 export 'package:movera_rider/features/cleaning_fee/domain/cleaning_fee_repository.dart';
 
-/// A claim in memory, for tests and pictures until 0.18.258.
+/// The server's answers in memory, on the wire names of contract 0.18.258
+/// (session D, not frozen), for tests and pictures until it is frozen.
 class FakeCleaningFeeRepository implements CleaningFeeRepository {
-  FakeCleaningFeeRepository(this._claim);
+  FakeCleaningFeeRepository(List<Map<String, Object?>> wire)
+    : _wire = [for (final w in wire) Map<String, Object?>.of(w)];
 
-  CleaningFeeClaim _claim;
+  final List<Map<String, Object?>> _wire;
   int payCalls = 0;
   int disagreeCalls = 0;
+  final List<String?> disagreeWords = [];
 
-  /// The next answer to Pay.
-  CleaningFeePayResult nextPay = CleaningFeePayResult.paid;
+  /// The next refusal of Pay, as the server sends it (null = 200).
+  (int, String)? nextPayRefusal;
 
   /// The next answer to I don't agree.
   bool nextDisagree = true;
@@ -35,38 +38,35 @@ class FakeCleaningFeeRepository implements CleaningFeeRepository {
   }
 
   @override
-  Future<CleaningFeeClaim> claim(String claimId) async {
+  Future<List<CleaningFeeClaim>> claims() async {
     await _wait();
-    return _claim;
+    return [for (final w in _wire) ?CleaningFeeClaim.fromWire(w)];
   }
 
   @override
   Future<CleaningFeePayResult> pay(String claimId) async {
     payCalls++;
     await _wait();
-    if (nextPay == CleaningFeePayResult.paid) {
-      _claim = _with(CleaningFeeState.paid);
+    final refusal = nextPayRefusal;
+    if (refusal != null) {
+      return CleaningFeePayResult.ofRefusal(refusal.$1, refusal.$2);
     }
-    return nextPay;
+    _set(claimId, 'paid');
+    return CleaningFeePayResult.paid;
   }
 
   @override
-  Future<bool> disagree(String claimId) async {
+  Future<bool> disagree(String claimId, {String? words}) async {
     disagreeCalls++;
+    disagreeWords.add(words);
     await _wait();
-    if (nextDisagree) _claim = _with(CleaningFeeState.disagreed);
+    if (nextDisagree) _set(claimId, 'disagreed');
     return nextDisagree;
   }
 
-  CleaningFeeClaim _with(CleaningFeeState state) => CleaningFeeClaim(
-    id: _claim.id,
-    tripId: _claim.tripId,
-    amount: _claim.amount,
-    rideEndedAt: _claim.rideEndedAt,
-    driverFirstName: _claim.driverFirstName,
-    photoUrls: _claim.photoUrls,
-    supportChecked: _claim.supportChecked,
-    answerBy: _claim.answerBy,
-    state: state,
-  );
+  void _set(String claimId, String state) {
+    for (final w in _wire) {
+      if (w['claimId'] == claimId) w['state'] = state;
+    }
+  }
 }

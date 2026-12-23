@@ -9,5 +9,10 @@
   "cleaningFeeUntil": "Jusqu’au {date}",
   "cleaningFeePay": "Payer {amount}",
   "cleaningFeeDisagree": "Je ne suis pas d’accord",
-  "cleaningFeeSendFailed": "Envoi impossible. Réessayez."
+  "cleaningFeeSendFailed": "Envoi impossible. Réessayez.",
+  "cleaningFeeChargingOff": "Le paiement dans l’app n’est pas encore ouvert.",
+  "cleaningFeeNoCard": "Ajoutez une carte pour payer.",
+  "cleaningFeeSettled": "Ces frais sont déjà réglés.",
+  "cleaningFeeDeclined": "Votre carte a été refusée.",
+  "cleaningFeeBankCheck": "Votre banque doit confirmer ce paiement. Réessayez."
 }

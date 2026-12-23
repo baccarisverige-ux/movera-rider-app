@@ -1,20 +1,42 @@
 import 'package:movera_rider/features/cleaning_fee/domain/cleaning_fee_claim.dart';
 
-/// The answer to Pay.
-enum CleaningFeePayResult { paid, failed }
+/// The answer to Pay (contract 0.18.258, session D's names, not frozen):
+/// 200 = [paid]; 409 cleaning_charging_off / cleaning_no_card /
+/// cleaning_claim_settled; 402 payment_declined / payment_action_required;
+/// anything else = [failed].
+enum CleaningFeePayResult {
+  paid,
+  chargingOff,
+  noCard,
+  settled,
+  declined,
+  actionRequired,
+  failed;
+
+  static CleaningFeePayResult ofRefusal(int? status, String? reason) =>
+      switch ((status, reason)) {
+        (409, 'cleaning_charging_off') => chargingOff,
+        (409, 'cleaning_no_card') => noCard,
+        (409, 'cleaning_claim_settled') => settled,
+        (402, 'payment_declined') => declined,
+        (402, 'payment_action_required') => actionRequired,
+        _ => failed,
+      };
+}
 
 /// J23b: the rider's side of a cleaning claim. Only the rider's own tap
 /// sends [pay] or [disagree]; nothing here charges by itself.
 ///
-/// The server's routes come with contract 0.18.258; until it is frozen only
-/// [FakeCleaningFeeRepository] exists and the page is linked nowhere.
+/// Routes (0.18.258, not frozen): GET /rider/cleaning-claims (only claims
+/// support approved at least once); POST /rider/cleaning-claims/{claimId}/pay
+/// (the trip's card, else the default card); POST
+/// /rider/cleaning-claims/{claimId}/disagree { words? }. Until it is frozen
+/// only the fake exists and the page is linked nowhere.
 abstract interface class CleaningFeeRepository {
-  Future<CleaningFeeClaim> claim(String claimId);
+  Future<List<CleaningFeeClaim>> claims();
 
-  /// Pays the claim now with the rider's card (one charge; the same claim
-  /// paid twice is the server's to refuse).
   Future<CleaningFeePayResult> pay(String claimId);
 
   /// "I don't agree": support looks at it again; nothing is charged.
-  Future<bool> disagree(String claimId);
+  Future<bool> disagree(String claimId, {String? words});
 }
