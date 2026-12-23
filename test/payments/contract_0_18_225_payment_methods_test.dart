@@ -33,8 +33,8 @@ void main() {
   group('contract 0.18.225', () {
     test('the app claims the copy\'s version (X-Contract-Version)', () {
       // The three app methods stay locked in the app until K5b.
-      expect(contract['version'], '0.18.251');
-      expect(TripStateMachine.contractVersion, '0.18.251');
+      expect(contract['version'], '0.18.253');
+      expect(TripStateMachine.contractVersion, '0.18.253');
       expect(ApiClient.contractVersion, TripStateMachine.contractVersion);
     });
 
