@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/reservations/domain/card_renewal.dart';
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/config/zone_clock.dart';
@@ -378,6 +379,7 @@ class Reservation {
     this.endedEarly = false,
     this.chargedFare,
     this.cardOffMinor = 0,
+    this.cardRenewal,
     this.paymentFailed = false,
     this.timeZone,
     this.stops = const <ReservationPlace>[],
@@ -470,6 +472,10 @@ class Reservation {
   /// checked against the server's `cardPart` (`TripDiscount.cardOffOf`).
   final int cardOffMinor;
 
+  /// Decision 122 (contract 0.18.252): the state of a refused new hold
+  /// (`TripProjection.cardRenewal`); null while the hold is fine.
+  final CardRenewal? cardRenewal;
+
   /// rider-63: the pickup zone's IANA time zone. [scheduledPickupAt] and
   /// [estimatedDropoffAt] are instants; screens show them as this zone's
   /// wall-clock time. Null: an older ride booked in device-local time.
@@ -550,6 +556,7 @@ class Reservation {
     Money? chargedFare,
     bool? paymentFailed,
     int? cardOffMinor,
+    CardRenewal? cardRenewal,
     String? timeZone,
     List<ReservationPlace>? stops,
     bool? assignedByServer,
@@ -589,6 +596,7 @@ class Reservation {
       paymentFailed: paymentFailed ?? this.paymentFailed,
       // It belongs to one price: a new price needs a new check.
       cardOffMinor: cardOffMinor ?? (price == null ? this.cardOffMinor : 0),
+      cardRenewal: cardRenewal ?? this.cardRenewal,
       timeZone: timeZone ?? this.timeZone,
       stops: stops ?? this.stops,
       assignedByServer: assignedByServer ?? this.assignedByServer,
@@ -638,6 +646,7 @@ class Reservation {
     if (chargedFare != null) 'chargedFare': chargedFare!.toJson(),
     if (paymentFailed) 'paymentFailed': true,
     if (cardOffMinor > 0) 'cardOffMinor': cardOffMinor,
+    if (cardRenewal != null) 'cardRenewal': cardRenewal!.toJson(),
     if (timeZone != null) 'timeZone': timeZone,
     if (stops.isNotEmpty) 'stops': [for (final stop in stops) stop.toJson()],
     if (assignedByServer) 'driverAssigned': true,
@@ -728,6 +737,7 @@ class Reservation {
           final int minor when minor > 0 => minor,
           _ => 0,
         },
+        cardRenewal: CardRenewal.fromWire(map['cardRenewal']),
         timeZone: map['timeZone'] as String?,
         assignedByServer: map['driverAssigned'] == true,
         endPlace: _endPlace(map['endPlace']),

@@ -292,16 +292,16 @@ void main() {
     // recomputed on the merged files.
     const before = {
       'en': (
-        'eb261cea00088cfd94d9b483a125a47a47b099cb6a9d298111aceae0dff0e59a',
-        3187,
+        'bfb50c52b9e46fd780267670c9319f1028b517e42694c789a35fa96f10cc4181',
+        3199,
       ),
       'fr': (
-        'a7baff0c1f2f513b1f1ea4077b1b210a25b086d69250db6ece87284bee073dfd',
-        2255,
+        '2a76c3dd94122bce68bc5658ac0d00540549a419acd42f61b3057dd680902ee0',
+        2261,
       ),
       'sv': (
-        '580a2bb95166366b70d3d9f621a04b19f11efb96d4eb6c8494f29f586fbb1a2e',
-        2255,
+        '3243e5716f465c58a8f9305b888d7e42d0b0c91c77bee2b81268e7ff31d6e265',
+        2261,
       ),
     };
     for (final lang in _langs) {
