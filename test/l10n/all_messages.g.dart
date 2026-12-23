@@ -1216,6 +1216,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'resErrEditRate': l.resErrEditRate('<retry>'),
   'resErrEditServer': l.resErrEditServer,
   'resErrEditRefused': l.resErrEditRefused,
+  'resErrEditCardCheck': l.resErrEditCardCheck,
+  'resErrEditCardDeclined': l.resErrEditCardDeclined,
   'resErrEditUnknown': l.resErrEditUnknown,
   'resNoChangeCharge': l.resNoChangeCharge,
   'resNotFound': l.resNotFound,
@@ -5027,6 +5029,10 @@ class _Exhaustive implements AppLocalizations {
   String get resErrEditServer => '';
   @override
   String get resErrEditRefused => '';
+  @override
+  String get resErrEditCardCheck => '';
+  @override
+  String get resErrEditCardDeclined => '';
   @override
   String get resErrEditUnknown => '';
   @override

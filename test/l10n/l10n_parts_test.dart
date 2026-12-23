@@ -280,18 +280,20 @@ void main() {
     // hashes recomputed on the merged files (train 10).
     // + g7RouteNotMadeAfterYes (493a1447, train 11): en 3139 -> 3141, fr
     // and sv 2231 -> 2232; hashes recomputed on the merged files.
+    // L-RESCHEDULE-402-WORDS: + resErrEditCardCheck, resErrEditCardDeclined:
+    // en 3141 -> 3145, fr and sv 2232 -> 2234; hashes recomputed.
     const before = {
       'en': (
-        'b5a65545efed9f075f1fe7c0be55b7f17249f1e78cc7bd6f25d450ea3765c04e',
-        3141,
+        'e6099ede3b0532d1501a55ee9b96fdf804d048a0d682a57f67a23b894071f33e',
+        3145,
       ),
       'fr': (
-        'b657a3ad9d91df6ec587e3f65a2ccba2ed07009faa5900deceb501d71816a10b',
-        2232,
+        '916b4be5d2ce82abc462be41afc8e7097f0dbf5c812b407a6bab7755660e46b6',
+        2234,
       ),
       'sv': (
-        '554f952f88376d735ce902dc47986db043fa1af2aebedf784852df1e55e27f77',
-        2232,
+        '6fd19d8d977788b9680aa3afbb5453efb2b3085c8468ba100103a208a9c8fd54',
+        2234,
       ),
     };
     for (final lang in _langs) {
