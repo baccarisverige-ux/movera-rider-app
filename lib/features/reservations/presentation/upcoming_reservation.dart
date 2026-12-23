@@ -19,8 +19,6 @@ import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/application/card_renewal_confirm.dart';
 import 'package:movera_rider/features/payments/application/zone_method_offer.dart';
-import 'package:movera_rider/features/payments/application/profile_payment_default_controller.dart'
-    show MethodOffer;
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
 import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart'
@@ -119,11 +117,7 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
       final read =
           widget.pickupZoneConfig ?? AppScope.instance.riderConfig.forPickup;
       final config = await read(ride.pickup.lat, ride.pickup.lng);
-      cash = switch (methodOfferIn(config, 'cash')) {
-        MethodOffer.available => true,
-        MethodOffer.unknown => null,
-        _ => false,
-      };
+      cash = payInCarOfferedIn(config);
     } catch (_) {
       cash = null;
     }
@@ -534,9 +528,10 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                   value: ride.destination.label,
                 ),
                 // Decision 122 (contract 0.18.252): a refused new hold.
-                if (ride.cardRenewal != null)
+                if (ride.cardRenewal case final renewal?)
                   CardRenewalNote(
-                    ride: ride,
+                    renewal: renewal,
+                    timeZone: ride.timeZone,
                     payInCarOffered: _payInCarOffered(ride),
                     onChange: _actionBusy ? null : () => _changeCard(ride),
                     onConfirm: _actionBusy ? null : () => _confirmCard(ride),

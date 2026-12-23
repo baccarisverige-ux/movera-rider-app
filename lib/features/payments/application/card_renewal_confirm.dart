@@ -34,6 +34,7 @@ class CardRenewalConfirm {
     required String brand,
     required Money? price,
     required AppLocalizations l10n,
+    void Function()? onConfirmed,
   }) async {
     final method = RidePaymentMethod(label: label, id: brand);
     final read = await method.reread(_api, tripId, session: _session);
@@ -48,6 +49,7 @@ class CardRenewalConfirm {
         _api,
         _session,
       ).switchTo(tripId: tripId, brand: current, price: price);
+      onConfirmed?.call();
       return null;
     } on PaymentSwitchException catch (error) {
       return error.failure == PaymentSwitchFailure.cancelled
