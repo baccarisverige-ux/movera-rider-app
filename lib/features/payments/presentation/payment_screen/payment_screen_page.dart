@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/api/rider_error_kind.dart';
+import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
 import 'package:movera_rider/features/business_receipts/presentation/receipts_section.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_wiring.dart';
@@ -18,6 +19,7 @@ export 'package:movera_rider/features/payments/presentation/wallet_agreement_she
 export 'package:movera_rider/features/payments/presentation/declined/card_attempts_blocked_dialog.dart';
 export 'package:movera_rider/features/payments/presentation/declined/declined_sheet.dart'
     show DeclinedChoice;
+import 'package:movera_rider/features/payments/presentation/card_hold_notice.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -44,6 +46,7 @@ class PaymentSwitchConfirm {
     this.debtLine,
     this.live,
     this.locksCash,
+    this.holdFor,
   });
 
   /// The Confirm button: enabled, the press, phase busy, error, done.
@@ -77,6 +80,10 @@ class PaymentSwitchConfirm {
 
   /// [cashLocked] for a method that came in from [live].
   final bool Function(String brand)? locksCash;
+
+  /// The card hold the server names for this change, said before Confirm
+  /// (contract `cardPayments.holdShown`); null: nothing is said.
+  final Money? Function(String brand)? holdFor;
 }
 
 /// Payment screens D-2 (pictures 3a / 3b / 3c / 4a / Ac / Ad): "Payment" with
@@ -209,12 +216,15 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
     if (!mounted || confirm == null) return;
     if (_takeLive()) return _say(rideJustChangedMessage);
     final text = confirm.errorText(error, context.l10n);
+    // The hold may be another one now: drawn again.
+    setState(() {});
     if (text != null) _say(text);
   }
 
   Widget _confirmButton(PaymentSwitchConfirm confirm) {
     final picked = _picked;
     final changed = picked != null && picked != _current;
+    final hold = changed ? confirm.holdFor?.call(picked) : null;
     return SafeArea(
       top: false,
       child: Padding(
@@ -224,6 +234,8 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (changed) ?confirm.debtLine?.call(picked),
+            if (hold != null)
+              CardHoldNotice(hold: hold, style: paymentText(13)),
             confirm.button(
               enabled: changed,
               onConfirm: () => confirm.onConfirm(picked!),
