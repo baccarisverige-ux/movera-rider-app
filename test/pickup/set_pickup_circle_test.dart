@@ -15,14 +15,19 @@
 // the centre of a new 300 m circle); back inside the FIRST circle, the
 // first price shows and Confirm books the first quote again.
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/core/location/app_geocoding.dart';
 import 'package:movera_rider/core/location/geocoding_repository.dart';
+import 'package:movera_rider/features/pickup/presentation/set_pickup_circle.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
+import 'package:movera_rider/shared/design_system/movera_icon_button.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/features/airport/application/airport_repository.dart';
 
@@ -34,10 +39,13 @@ const _degPerMeter = 1 / 111195.08;
 class _CountingGeocoder extends AppGeocoding {
   int reverseCalls = 0;
   int forwardCalls = 0;
+  Completer<void>? wait;
 
   @override
   Future<String?> reverseGeocodeAddress(double latitude, double longitude) {
     reverseCalls += 1;
+    final wait = this.wait;
+    if (wait != null) return wait.future.then((_) => 'Vasagatan 10');
     return Future.value('Vasagatan 10');
   }
 
@@ -352,5 +360,98 @@ void main() {
       expect(result!.fareQuoteId, 'q-new');
       await close(tester);
     },
+  );
+
+  // The owner's iPhone, 2026-12-23: the pin on Klockarvägen 37 inside the
+  // circle, with the street of a place outside it. That text went with the
+  // booking to the driver.
+  group('back inside the circle the address is the circle\'s again', () {
+    testWidgets('by a drag, together with the first price', (tester) async {
+      await open(tester);
+      await movePinNorth(tester, 600);
+      expect(find.text('Vasagatan 10'), findsWidgets);
+      await movePinNorth(tester, 40);
+      expect(find.text('Vasagatan 10'), findsNothing);
+      await tapConfirm(tester);
+      expect(result?.address, 'Drottninggatan 1');
+      expect(result?.fareQuoteId, 'q-first');
+      expect(geocoder.reverseCalls, 1, reason: 'none for the way back');
+      await close(tester);
+    });
+
+    testWidgets('by My location', (tester) async {
+      final before = GeolocatorPlatform.instance;
+      GeolocatorPlatform.instance = _Here(
+        LatLng(_start.latitude + 20 * _degPerMeter, _start.longitude),
+      );
+      addTearDown(() => GeolocatorPlatform.instance = before);
+      await open(tester);
+      await movePinNorth(tester, 600);
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is MoveraIconButton && w.icon == Icons.my_location_rounded,
+        ),
+      );
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tapConfirm(tester);
+      expect(result?.address, 'Drottninggatan 1');
+      expect(setPickupCircleMeters(result!.position, _start), closeTo(20, 1));
+      await close(tester);
+    });
+
+    testWidgets('also while the street outside is still looked up', (
+      tester,
+    ) async {
+      await open(tester);
+      final late = geocoder.wait = Completer<void>();
+      await movePinNorth(tester, 600);
+      await movePinNorth(tester, 40);
+      late.complete();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tapConfirm(tester);
+      expect(result?.address, 'Drottninggatan 1');
+      await close(tester);
+    });
+
+    testWidgets('outside it stays the street outside', (tester) async {
+      await open(tester);
+      await movePinNorth(tester, 600);
+      await tapConfirm(tester);
+      expect(result?.address, 'Vasagatan 10');
+      expect(result?.fareQuoteId, 'q-new');
+      await close(tester);
+    });
+  });
+}
+
+/// The phone stands at [at], its position allowed.
+class _Here extends GeolocatorPlatform {
+  _Here(this.at);
+
+  final LatLng at;
+
+  @override
+  Future<bool> isLocationServiceEnabled() async => true;
+
+  @override
+  Future<LocationPermission> checkPermission() async =>
+      LocationPermission.whileInUse;
+
+  @override
+  Future<Position> getCurrentPosition({
+    LocationSettings? locationSettings,
+  }) async => Position(
+    latitude: at.latitude,
+    longitude: at.longitude,
+    timestamp: DateTime.now(),
+    accuracy: 5,
+    altitude: 0,
+    altitudeAccuracy: 0,
+    heading: 0,
+    headingAccuracy: 0,
+    speed: 0,
+    speedAccuracy: 0,
   );
 }
