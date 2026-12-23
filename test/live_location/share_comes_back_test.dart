@@ -303,6 +303,29 @@ void main() {
     await end(t);
   });
 
+  // Supervisor's list 18:15: with location not allowed the switch jumped back
+  // and said nothing. It says why, in words the app already has.
+  testWidgets('not allowed: the switch stays off and says location access is '
+      'off; allowed again, a tap shares and the line goes', (t) async {
+    final why = find.text('Location access is off');
+    phone.allowed = false;
+    await t.pumpWidget(phone.app());
+    await settle(t);
+    expect(why, findsNothing);
+    await t.tap(toggle);
+    await settle(t);
+    expect(on(t), isFalse);
+    expect(phone.points, isEmpty);
+    expect(why, findsOneWidget);
+    phone.allowed = true;
+    await t.tap(toggle);
+    await settle(t);
+    expect(on(t), isTrue);
+    expect(phone.points, hasLength(1));
+    expect(why, findsNothing);
+    await end(t);
+  });
+
   for (final reason in ['live_location_off', 'live_location_not_active']) {
     testWidgets('the server says $reason after he is back: off for good', (
       t,
