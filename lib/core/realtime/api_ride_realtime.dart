@@ -1041,6 +1041,10 @@ class ApiRideRealtime implements RideRealtime {
               // L-METHOD-NEWS-CASH (H): the news keeps its version, so the
               // ride's method can refuse an older one.
               'version': ?version,
+              // Decision 122 (0.18.252): the server's own change of a booked
+              // card ride to pay in the car comes with its state.
+              if (ride['cardRenewal'] is Map)
+                'cardRenewal': ride['cardRenewal'],
               // The version is the ride's own: Search again starts another.
               'tripId': poll.id,
             },

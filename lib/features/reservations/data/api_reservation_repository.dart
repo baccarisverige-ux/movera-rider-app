@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/reservations/domain/card_renewal.dart';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -746,6 +747,7 @@ class ApiReservationRepository
                 RidePaymentMethod.labelOf(brand),
       paymentBrand: brand,
       cardOffMinor: TripDiscount.cardOffOf(trip),
+      cardRenewal: CardRenewal.fromWire(trip['cardRenewal']),
       status: statusOf(trip['status']),
       // v0.18.152 (bookLater.liveFixes.driverShown): a list driver holds
       // the ride; no driver details until he drives to the pickup.
