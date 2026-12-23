@@ -33,14 +33,20 @@ void main() {
     'pickup': {'address': 'Vasagatan 1', 'lat': 59.3293, 'lng': 18.0686},
   };
 
-  Map<String, Object?> event(int seq, String kind, String id, DateTime at) => {
+  Map<String, Object?> event(
+    int seq,
+    String kind,
+    String id,
+    DateTime at, {
+    bool serverTime = true,
+  }) => {
     'eventId': 'ev-$seq',
     'tripId': 'trp_1',
     'sequence': seq,
     'version': 1,
     'kind': kind,
     'occurredAt': at.toIso8601String(),
-    'serverTime': now.toIso8601String(),
+    if (serverTime) 'serverTime': now.toIso8601String(),
     'call': {'callId': id, 'tripId': 'trp_1', 'from': 'driver', 'to': 'rider'},
   };
 
@@ -48,6 +54,59 @@ void main() {
       'id: ${e['sequence']}\ndata: ${jsonEncode(e)}\n\n';
 
   tearDown(() => RideCallEvents.sink = null);
+
+  Future<(List<String>, StreamController<List<int>>)> open() async {
+    final streams = <StreamController<List<int>>>[];
+    final rt = ApiRideRealtime(
+      api: ApiClient(
+        env: live,
+        client: MockClient.streaming((request, _) async {
+          if (request.url.path.endsWith('/events')) {
+            final lines = StreamController<List<int>>();
+            streams.add(lines);
+            return http.StreamedResponse(lines.stream, 200);
+          }
+          return http.StreamedResponse(
+            Stream.value(utf8.encode(jsonEncode(projection()))),
+            200,
+          );
+        }),
+      ),
+      pollInterval: const Duration(milliseconds: 20),
+      streamRetryWait: const Duration(milliseconds: 150),
+    );
+    addTearDown(rt.dispose);
+    final calls = <String>[];
+    RideCallEvents.sink = (tripId, kind, payload) =>
+        calls.add('$kind:${payload['callId']}');
+    final sub = rt.subscribe('trp_1').listen((_) {});
+    addTearDown(sub.cancel);
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(streams, hasLength(1));
+    addTearDown(() => streams.first.close());
+    return (calls, streams.first);
+  }
+
+  // L-RING-NO-SERVERTIME (Fable L 2026-12-22, rider part): a ring without
+  // the server's clock cannot be measured, so it is never too old: the
+  // phone's own clock is never used for its age (a phone whose clock runs
+  // ahead would drop a live call). Lock: main already does this.
+  for (final (label, at) in [
+    ('occurredAt 20 minutes before the phone clock', 20),
+    ('occurredAt just now', 0),
+  ]) {
+    test('a ring without serverTime still rings ($label)', () async {
+      final (calls, stream) = await open();
+      final occurred = DateTime.now().toUtc().subtract(Duration(minutes: at));
+      stream.add(
+        utf8.encode(
+          sse(event(2, 'call_ringing', 'call_x', occurred, serverTime: false)),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(calls, ['call_ringing:call_x']);
+    });
+  }
 
   test('a first-open replay drops rings older than the ring limit', () async {
     final streams = <StreamController<List<int>>>[];
