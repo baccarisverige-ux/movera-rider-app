@@ -9,6 +9,7 @@ import 'package:movera_rider/core/observability/sentry_extras.dart';
 import 'package:movera_rider/core/observability/sentry_start.dart';
 import 'package:movera_rider/core/observability/trace_log.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:movera_rider/core/observability/app_in_front.dart';
 
 /// v0.18.196 (`contract.json#sentry`; owner 2026-12-02): starts Sentry (EU)
 /// next to the crash catcher, only with the SENTRY_DSN define and the
@@ -68,8 +69,11 @@ Future<void> startRiderSentry() async {
     close: Sentry.close,
   );
   await starter.check();
-  // Every minute: the switch again (off closes at once) and the signed-in id.
+  // Every minute while in front: the switch again (off closes at once) and
+  // the signed-in id. Away, nothing is asked (3B job 6): the return to the
+  // front asks at once, below.
   Timer.periodic(const Duration(minutes: 1), (_) async {
+    if (!appInFront()) return;
     await starter.check();
     if (starter.started) await applySentryIdentity(await userId(), 'rider');
   });
