@@ -15,8 +15,13 @@ import 'package:movera_rider/features/reservations/application/reservation_error
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/reservations/domain/scheduled_ride_rules.dart';
+import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/application/card_renewal_confirm.dart';
+import 'package:movera_rider/features/payments/application/zone_method_offer.dart';
+import 'package:movera_rider/features/payments/application/profile_payment_default_controller.dart'
+    show MethodOffer;
+import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
 import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart'
     deferred as pay_switch;
@@ -42,6 +47,7 @@ class UpcomingReservationPage extends StatefulWidget {
     required this.reservationId,
     this.controller,
     this.cardConfirm,
+    this.pickupZoneConfig,
   });
 
   final String reservationId;
@@ -49,6 +55,11 @@ class UpcomingReservationPage extends StatefulWidget {
 
   /// Decision 122: the same-card confirm; null = the app's.
   final CardRenewalConfirm? cardConfirm;
+
+  /// The pickup zone's config (does it offer pay in the car?); null = the
+  /// app's (`riderConfig.forPickup`).
+  final Future<RiderAppConfig?> Function(double? lat, double? lng)?
+  pickupZoneConfig;
 
   /// Opens the ride's page over Home; the booking pages close.
   static Future<void> openFromHome(
@@ -85,6 +96,35 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
     RiderModeration.current.addListener(_refresh);
     moveraNavigationEpoch.addListener(_onNavigationChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handoffIfLive());
+  }
+
+  /// Row L-RENEWAL-NOTE-NO-CASH-ZONE: does the ride's pickup zone offer pay
+  /// in the car? Read once per pickup; null while unknown.
+  String? _zoneOf;
+  bool? _zoneCash;
+
+  bool? _payInCarOffered(Reservation ride) {
+    final key = '${ride.pickup.lat},${ride.pickup.lng}';
+    if (_zoneOf != key) {
+      _zoneOf = key;
+      _zoneCash = null;
+      _readZoneCash(ride, key);
+    }
+    return _zoneCash;
+  }
+
+  Future<void> _readZoneCash(Reservation ride, String key) async {
+    bool? cash;
+    try {
+      final read =
+          widget.pickupZoneConfig ?? AppScope.instance.riderConfig.forPickup;
+      final config = await read(ride.pickup.lat, ride.pickup.lng);
+      cash = methodOfferIn(config, 'cash') == MethodOffer.available;
+    } catch (_) {
+      cash = null;
+    }
+    if (!mounted || _zoneOf != key) return;
+    setState(() => _zoneCash = cash);
   }
 
   @override
@@ -493,6 +533,7 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                 if (ride.cardRenewal != null)
                   CardRenewalNote(
                     ride: ride,
+                    payInCarOffered: _payInCarOffered(ride),
                     onChange: _actionBusy ? null : () => _changeCard(ride),
                     onConfirm: _actionBusy ? null : () => _confirmCard(ride),
                   ),
