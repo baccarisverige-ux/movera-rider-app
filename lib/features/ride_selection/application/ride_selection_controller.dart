@@ -503,6 +503,16 @@ class RideSelectionController {
     creditMinor: walletSplitFor(quote.totalMinor).walletMinor,
   );
 
+  /// The card hold a price-rise popup asks with for [quote] paid by
+  /// [brand]: the hold less the part Movera credit pays, 0 when the credit
+  /// pays it all, null when [brand] holds nothing. Book now and Book later
+  /// ask with the same hold (L-LATER-POPUP-HOLD).
+  Money? holdToAsk(String brand, RideQuote quote) => CardHold.shownFor(
+    brand,
+    cardHoldFor(quote),
+    creditPaysAll: walletSplitFor(quote.payMinor).paidByWallet,
+  );
+
   /// Whether the rider has a saved card. Without one, the generic "Card"
   /// method opens Add card first.
   bool get hasSavedCard => _savedCards.usable().isNotEmpty;
