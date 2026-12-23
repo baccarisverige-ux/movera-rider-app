@@ -228,6 +228,7 @@ abstract final class OnDemandRideHistoryStore {
       price: snapshot.price,
       currency: snapshot.currency,
       paymentMethod: snapshot.paymentMethod,
+      cardOffMinor: snapshot.cardOffMinor,
       status: reservationStatus,
       driver: _driver(snapshot),
       note: snapshot.notes.selected.isEmpty

@@ -123,7 +123,7 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
   Widget build(BuildContext context) {
     final ctl = controller ?? AppScope.instance.rideComplete;
     final local = ctl.receipt(rideId: rideId);
-    final trip = ctl.receiptWithServerTotal(local, _server?.total);
+    final trip = ctl.receiptWithServerTotal(local, _server?.riderTotal);
     final hasRoute = local != null;
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: screenHorizPadding),
