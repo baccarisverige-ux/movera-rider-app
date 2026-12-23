@@ -185,7 +185,18 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
 
   double get _editPinAboveCentre {
     final height = MediaQuery.sizeOf(context).height;
-    return height / 2 - _editPinY(height);
+    return height / 2 - _editMapLift - _editPinY(height);
+  }
+
+  /// Point 18: the map box stands up a little while the pickup is changed,
+  /// so that Google's logo can stand on the card with its price on a small
+  /// phone or with large text. Always the same, whatever the card shows: the
+  /// ground under the still pin never moves by it.
+  double get _editMapLift {
+    if (LogoOverSheet.web) return 0;
+    final text = MediaQuery.textScalerOf(context).scale(1);
+    final reach = MediaQuery.sizeOf(context).height / 2 - 24;
+    return (340 * text - reach).clamp(0.0, 120 * text);
   }
 
   /// The camera that puts [point] under the pin's tip.
@@ -484,20 +495,23 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
                   label: context.l10n.recenterMap,
                 ),
               ),
-              PickupEditCard(
-                address: _editAddress,
-                busy: _editBusy || _editSettling,
-                oldPrice: quote?.oldPriceKr,
-                newPrice: quote?.newPriceKr,
-                currency: quote?.currency ?? _match.currency,
-                // Fable research M1: the extra card hold, never for cash.
-                cardHold: isCashPayment(_payment.value)
-                    ? null
-                    : quote?.cardHold,
-                onSearch: () => unawaited(_searchPickup()),
-                onConfirm: _editBeyond && quote == null
-                    ? null
-                    : () => unawaited(_confirmPickupEdit()),
+              MapCover(
+                covers: _covers,
+                child: PickupEditCard(
+                  address: _editAddress,
+                  busy: _editBusy || _editSettling,
+                  oldPrice: quote?.oldPriceKr,
+                  newPrice: quote?.newPriceKr,
+                  currency: quote?.currency ?? _match.currency,
+                  // Fable research M1: the extra card hold, never for cash.
+                  cardHold: isCashPayment(_payment.value)
+                      ? null
+                      : quote?.cardHold,
+                  onSearch: () => unawaited(_searchPickup()),
+                  onConfirm: _editBeyond && quote == null
+                      ? null
+                      : () => unawaited(_confirmPickupEdit()),
+                ),
               ),
             ],
           ),

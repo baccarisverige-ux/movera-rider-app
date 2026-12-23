@@ -13,6 +13,7 @@ import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart'
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_icon_button.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 
 /// What the map under the airport screen reports (the real map or a test
 /// stand-in): camera moves, and a way to move the camera.
@@ -149,6 +150,12 @@ class AirportTerminalPageState extends State<AirportTerminalPage>
   double get _sheetTop => _size.height * (1 - _share);
 
   /// The pin's tip: the middle of the map left above the sheet.
+  /// The middle of the map box on the screen: it stands up over a high
+  /// sheet, with the Google logo ([LogoOverSheet]).
+  double get _mapCentreY =>
+      _size.height / 2 -
+      LogoOverSheet.lift(_size.height * _share, _size.height);
+
   double get _pinTipY => _sheetTop / 2 + 20;
 
   /// Screen pixels of [at] with the camera at [_target] (map fills screen).
@@ -160,18 +167,23 @@ class AirportTerminalPageState extends State<AirportTerminalPage>
         math.cos(_target.latitude * math.pi / 180) /
         mpp;
     final dy = -(at.latitude - _target.latitude) * 111320 / mpp;
-    return Offset(_size.width / 2 + dx, _size.height / 2 + dy);
+    return Offset(_size.width / 2 + dx, _mapCentreY + dy);
   }
+
+  /// Tests: the camera the page works with.
+  @visibleForTesting
+  CameraPosition get cameraForTest =>
+      CameraPosition(target: _target, zoom: _zoom);
 
   /// The ground point under the pin's tip.
   GeoPoint get pinGround {
-    final dy = _pinTipY - _size.height / 2;
+    final dy = _pinTipY - _mapCentreY;
     return GeoPoint(_target.latitude - dy * _mpp / 111320, _target.longitude);
   }
 
   /// The camera target that puts [at] under the pin's tip.
   LatLng _targetFor(GeoPoint at) {
-    final dy = _pinTipY - _size.height / 2;
+    final dy = _pinTipY - _mapCentreY;
     return LatLng(at.latitude + dy * _mpp / 111320, at.longitude);
   }
 
@@ -214,7 +226,7 @@ class AirportTerminalPageState extends State<AirportTerminalPage>
   /// under the pin; the camera follows and the pin snaps on idle.
   void dragPinTo(GeoPoint ground) {
     _onMoveStarted();
-    final dy = _pinTipY - _size.height / 2;
+    final dy = _pinTipY - _mapCentreY;
     setState(
       () => _target = LatLng(
         ground.latitude + dy * _mpp / 111320,
@@ -364,17 +376,23 @@ class AirportTerminalPageState extends State<AirportTerminalPage>
       onIdle: _onIdle,
     );
     final build = widget.mapBuilder;
-    if (build != null) return build(context, initial, callbacks);
-    return CustomGoogleMap(
-      key: const ValueKey('airport-map'),
-      initialPosition: initial,
-      tiltWithZoom: false,
-      // The flat-map maths takes up on screen as north (as Set pickup).
-      rotateGesturesEnabled: false,
-      onMapCreated: callbacks.onCreated,
-      onCameraMoveStarted: callbacks.onMoveStarted,
-      onCameraMove: callbacks.onMove,
-      onCameraIdle: callbacks.onIdle,
+    return LogoOverSheet(
+      height: _size.height,
+      covered: () => _size.height * _share,
+      builder: (context, padding) => build != null
+          ? build(context, initial, callbacks)
+          : CustomGoogleMap(
+              livePadding: padding,
+              key: const ValueKey('airport-map'),
+              initialPosition: initial,
+              tiltWithZoom: false,
+              // The flat-map maths takes up on screen as north (as Set pickup).
+              rotateGesturesEnabled: false,
+              onMapCreated: callbacks.onCreated,
+              onCameraMoveStarted: callbacks.onMoveStarted,
+              onCameraMove: callbacks.onMove,
+              onCameraIdle: callbacks.onIdle,
+            ),
     );
   }
 

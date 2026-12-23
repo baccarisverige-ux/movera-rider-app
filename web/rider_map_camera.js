@@ -675,8 +675,16 @@
     container.__moveraSizeWatch = observer;
   }
   const overlaysOf = map => (map.__moveraOverlays ||= new Set());
+  function setLegalUp(container, px) {
+    try {
+      const up = Number(px) > 0 ? Number(px) : 0;
+      if (up) container?.style.setProperty('--movera-legal-up', `${up}px`);
+      else container?.style.removeProperty('--movera-legal-up');
+    } catch (_) { /* best effort: they stay at the map's edge */ }
+  }
   function clearMapForReuse(state) {
     const {map, container} = state;
+    setLegalUp(container, 0);
     try { sdk.event.clearInstanceListeners(map); } catch (_) { /* best effort */ }
     for (const overlayItem of [...overlaysOf(map)]) {
       try { overlayItem.setMap(null); } catch (_) { /* best effort */ }
@@ -929,6 +937,14 @@
         const center = map.getCenter?.();
         if (center) map.setCenter(center);
       } catch (_) { /* best effort */ }
+    },
+    // Point 18 (owner 2026-12-23): Google's own logo and legal text stand on
+    // the sheet over the map, `px` above the map's lower edge, and move with
+    // it. Maps JavaScript has no map padding, so the page moves Google's own
+    // elements (the rule for this in index.html); they are never hidden,
+    // changed or drawn by us.
+    legalUp(id, px) {
+      setLegalUp(states.get(id)?.container, px);
     },
     // Dart disposed this map's widget: release it once Flutter has taken
     // its <div> out of the DOM (the observer above does the same).

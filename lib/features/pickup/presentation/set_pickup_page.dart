@@ -39,6 +39,7 @@ import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/shared/styles/route_style.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/features/payments/domain/card_hold.dart';
@@ -381,6 +382,14 @@ class _SetPickupPageState extends State<SetPickupPage>
   // Screen geometry of the pin: how far above the map centre it sits, and
   // the current zoom, so camera positions convert to the pickup point.
   double _pinAboveCentrePx = 0;
+
+  /// Point 18: how far the map runs on above the screen, so that the logo
+  /// can stand on the highest sheet while the map and the pin stay still.
+  double _mapAbove = 0;
+  static const double _maxSheetPart = 0.72;
+
+  /// Point 18: what stands over the map: the sheet, the booking's panels.
+  final MapCovers _covers = MapCovers();
   double _zoom = 16.2;
   bool _resolving = false;
   bool _confirming = false;
@@ -474,6 +483,7 @@ class _SetPickupPageState extends State<SetPickupPage>
     _flashTimer?.cancel();
     _spotsTimer?.cancel();
     _mapTouch?.cancel();
+    _covers.dispose();
     for (final curve in _reveals.values) {
       curve.dispose();
     }
@@ -1046,16 +1056,19 @@ class _SetPickupPageState extends State<SetPickupPage>
     final pinY = height * SetPickupPage.pinFraction;
     // The map fills the screen like every other map screen, on every
     // platform. The pin sits a third of the way down, so the pickup is the
-    // point that far above the camera centre (plain map maths, no map
-    // padding, no map drawn larger than the screen: the oversized map
-    // crashed the live web app in Safari on touch). The sheet never
-    // resizes the map, so the map never moves on its own.
-    _pinAboveCentrePx = height / 2 - pinY;
+    // point that far above the camera centre (plain map maths; on the web
+    // no map drawn larger than the screen: the oversized map crashed the
+    // live web app in Safari on touch). The sheet never resizes the map, so
+    // the map never moves on its own.
+    // Point 18, phones: the map runs on above the screen ([_mapAbove]).
+    _mapAbove = LogoOverSheet.roomAbove(height, height * _maxSheetPart);
+    _pinAboveCentrePx = (height - _mapAbove) / 2 - pinY;
     return Scaffold(
       backgroundColor: Colors.white,
       body: Stack(
         children: [
           Positioned.fill(
+            top: -_mapAbove,
             child: _mapReady
                 ? _liveMap()
                 : const ColoredBox(color: Color(0xFFE9EEF1)),
@@ -1119,6 +1132,7 @@ class _SetPickupPageState extends State<SetPickupPage>
               key: const ValueKey('set-pickup-booking-stage'),
               child: SetPickupBookingOverlay(
                 stage: stage,
+                covers: _covers,
                 pinY: pinY,
                 onZoomOut: _zoomOutForBooking,
               ),
@@ -1174,39 +1188,49 @@ class _SetPickupPageState extends State<SetPickupPage>
   }
 
   Widget _liveMap() {
-    return CustomGoogleMap(
-      key: const ValueKey('set-pickup-map'),
-      initialPosition: CameraPosition(target: _cameraFor(_center), zoom: _zoom),
-      // The pin sits above the centre and its ground point is worked out
-      // with flat-map maths, which a tilted camera would throw off.
-      tiltWithZoom: false,
-      // P2-1 (finder 2026-11-07): the same flat-map maths takes "up on
-      // screen" as north (setPickupPointAbove never sees the bearing), so a
-      // rotated map saved a pickup 28-164 m away from the pin. Set pickup
-      // stays north-up.
-      rotateGesturesEnabled: false,
-      mapType: _satellite ? MapType.hybrid : MapType.normal,
-      // Only the map and the pin: the route and the times live in the sheet.
-      myLocationEnabled: true,
-      onMapCreated: (controller) {
-        _map = controller;
-        AppScope.instance.maps.attach(controller, owner: MapOwners.pickup);
-      },
-      onCameraMoveStarted: _onMoveStarted,
-      onCameraMove: (position) {
-        if (!_moving) _onMoveStarted();
-        _zoom = position.zoom;
-        _center = setPickupPointAbove(
-          position.target,
-          position.zoom,
-          _pinAboveCentrePx,
-        );
-      },
-      onCameraIdle: _onCameraIdle,
-      // PICKUP-CIRCLE-300: none at an airport, nor before its price is known.
-      circles: _airport != null || _relockOnQuote
-          ? const <Circle>{}
-          : setPickupCircles(_lockCenter, _lockFare.lockMeters),
+    return LogoOverSheet(
+      height: MediaQuery.sizeOf(context).height + _mapAbove,
+      covers: _covers,
+      // The still pin reads the ground under it.
+      fixedLift: 0,
+      builder: (context, padding) => CustomGoogleMap(
+        key: const ValueKey('set-pickup-map'),
+        livePadding: padding,
+        initialPosition: CameraPosition(
+          target: _cameraFor(_center),
+          zoom: _zoom,
+        ),
+        // The pin sits above the centre and its ground point is worked out
+        // with flat-map maths, which a tilted camera would throw off.
+        tiltWithZoom: false,
+        // P2-1 (finder 2026-11-07): the same flat-map maths takes "up on
+        // screen" as north (setPickupPointAbove never sees the bearing), so a
+        // rotated map saved a pickup 28-164 m away from the pin. Set pickup
+        // stays north-up.
+        rotateGesturesEnabled: false,
+        mapType: _satellite ? MapType.hybrid : MapType.normal,
+        // Only the map and the pin: the route and the times live in the sheet.
+        myLocationEnabled: true,
+        onMapCreated: (controller) {
+          _map = controller;
+          AppScope.instance.maps.attach(controller, owner: MapOwners.pickup);
+        },
+        onCameraMoveStarted: _onMoveStarted,
+        onCameraMove: (position) {
+          if (!_moving) _onMoveStarted();
+          _zoom = position.zoom;
+          _center = setPickupPointAbove(
+            position.target,
+            position.zoom,
+            _pinAboveCentrePx,
+          );
+        },
+        onCameraIdle: _onCameraIdle,
+        // PICKUP-CIRCLE-300: none at an airport, nor before its price is known.
+        circles: _airport != null || _relockOnQuote
+            ? const <Circle>{}
+            : setPickupCircles(_lockCenter, _lockFare.lockMeters),
+      ),
     );
   }
 
@@ -1291,121 +1315,126 @@ class _SetPickupPageState extends State<SetPickupPage>
             onVerticalDragUpdate: _onSheetDrag,
             onVerticalDragEnd: _onSheetDragEnd,
             onVerticalDragCancel: () => _sheetDragging = false,
-            child: Container(
-              key: const ValueKey('set-pickup-sheet'),
-              width: double.infinity,
-              constraints: BoxConstraints(maxHeight: media.size.height * 0.72),
-              // D-6 (picture Bs): in Option A the hairlines run to the
-              // sheet's right edge, so the right inset is on each row.
-              padding: EdgeInsets.fromLTRB(
-                20,
-                10,
-                SetPickupPage.optionA ? 0 : 20,
-                16 + media.padding.bottom,
-              ),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Color(0x1411181D),
-                    blurRadius: 24,
-                    offset: Offset(0, -4),
-                  ),
-                ],
-              ),
-              // rider-u141: Confirm is a pinned footer. Only the sections
-              // above it fold into the height cap, so opening the sheet can
-              // no longer clip Confirm off the screen.
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: SingleChildScrollView(
-                      // Large text (job C2, session A 15:05): from text 1.6
-                      // what does not fit above Confirm scrolls, never cut
-                      // away. Below, it does not scroll, as before.
-                      physics: media.textScaler.scale(1) >= _largeTextFromA
-                          ? const ClampingScrollPhysics()
-                          : const NeverScrollableScrollPhysics(),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _handleInsetA(
-                            Center(
-                              child: GestureDetector(
-                                key: const ValueKey('set-pickup-handle'),
-                                onTap: () => _settleSheet(_sheet.value < 0.5),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 6,
-                                    horizontal: 24,
-                                  ),
-                                  color: Colors.transparent,
+            child: MapCover(
+              covers: _covers,
+              child: Container(
+                key: const ValueKey('set-pickup-sheet'),
+                width: double.infinity,
+                constraints: BoxConstraints(
+                  maxHeight: media.size.height * _maxSheetPart,
+                ),
+                // D-6 (picture Bs): in Option A the hairlines run to the
+                // sheet's right edge, so the right inset is on each row.
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  10,
+                  SetPickupPage.optionA ? 0 : 20,
+                  16 + media.padding.bottom,
+                ),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Color(0x1411181D),
+                      blurRadius: 24,
+                      offset: Offset(0, -4),
+                    ),
+                  ],
+                ),
+                // rider-u141: Confirm is a pinned footer. Only the sections
+                // above it fold into the height cap, so opening the sheet can
+                // no longer clip Confirm off the screen.
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: SingleChildScrollView(
+                        // Large text (job C2, session A 15:05): from text 1.6
+                        // what does not fit above Confirm scrolls, never cut
+                        // away. Below, it does not scroll, as before.
+                        physics: media.textScaler.scale(1) >= _largeTextFromA
+                            ? const ClampingScrollPhysics()
+                            : const NeverScrollableScrollPhysics(),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _handleInsetA(
+                              Center(
+                                child: GestureDetector(
+                                  key: const ValueKey('set-pickup-handle'),
+                                  onTap: () => _settleSheet(_sheet.value < 0.5),
                                   child: Container(
-                                    width: 40,
-                                    height: 4,
-                                    decoration: BoxDecoration(
-                                      color: _line,
-                                      borderRadius: BorderRadius.circular(8),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 6,
+                                      horizontal: 24,
+                                    ),
+                                    color: Colors.transparent,
+                                    child: Container(
+                                      width: 40,
+                                      height: 4,
+                                      decoration: BoxDecoration(
+                                        color: _line,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                          if (SetPickupPage.optionA)
-                            ..._sheetListA()
-                          else ...[
-                            _reveal(0.0, 0.55, _rideHeader()),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    context.l10n.pickupSpot,
-                                    style: _text(
-                                      13.5,
-                                      weight: FontWeight.w600,
-                                      color: _muted,
+                            if (SetPickupPage.optionA)
+                              ..._sheetListA()
+                            else ...[
+                              _reveal(0.0, 0.55, _rideHeader()),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      context.l10n.pickupSpot,
+                                      style: _text(
+                                        13.5,
+                                        weight: FontWeight.w600,
+                                        color: _muted,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                _shortBagsChip(),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            _pickupCard(),
-                            _spotChips(),
-                            _reveal(0.25, 0.85, _bagsRow()),
-                            _reveal(0.35, 0.95, _priceBox()),
-                            _reveal(0.45, 1.0, _paymentLine()),
+                                  _shortBagsChip(),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              _pickupCard(),
+                              _spotChips(),
+                              _reveal(0.25, 0.85, _bagsRow()),
+                              _reveal(0.35, 0.95, _priceBox()),
+                              _reveal(0.45, 1.0, _paymentLine()),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  if (SetPickupPage.optionA)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _priceNoticeA(),
-                          ..._cardHoldLine(),
-                          _confirmButtonA(),
-                        ],
-                      ),
-                    )
-                  else ...[
-                    ..._cardHoldLine(),
-                    _confirmButton(),
+                    const SizedBox(height: 14),
+                    if (SetPickupPage.optionA)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _priceNoticeA(),
+                            ..._cardHoldLine(),
+                            _confirmButtonA(),
+                          ],
+                        ),
+                      )
+                    else ...[
+                      ..._cardHoldLine(),
+                      _confirmButton(),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

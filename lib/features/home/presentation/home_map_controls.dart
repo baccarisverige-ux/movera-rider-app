@@ -276,6 +276,18 @@ extension _HomeMapControls on _HomeState {
   /// [_mapLift] with the sheet at [offset].
   double _mapLiftAt(double offset, double mapHeight) {
     final rise = offset - _sheetMinPixels;
+    if (_logoFollows && !LogoOverSheet.web) {
+      // Point 18: the same third of the way, and near full the sheet's
+      // own speed ([SheetMapRule]).
+      return math.max(
+        -_mapLowExtra,
+        SheetMapRule.lift(
+          rise,
+          room: mapHeight - _sheetMinPixels,
+          share: 1 / 3,
+        ),
+      );
+    }
     if (Home.mapFollowsLow) {
       // Owner 2026-12-10: between LOW and MIDDLE the map follows the sheet
       // frame by frame too, the same third of the way (it sits lower at
@@ -383,18 +395,49 @@ extension _HomeLowStopMap on _HomeState {
   /// the map never moves, only the logo does (owner 2026-12-10). At LOW the
   /// bottom drops by twice [_mapLowExtra], so the map is that much taller at
   /// the top ([_mapTopRoom], a fixed size: the map view is never resized).
+  ///
+  /// Point 18: the stop is the sheet's live place ([_logoFollows]), so
+  /// the logo and the sheet are one part.
   EdgeInsets _homeMapPadding(double mapHeight) {
     final top = _mapTopRoom;
     final bottom = _mapPadBottom;
-    final stop = _logoStop;
+    final live = _logoFollows && _homeSheetController.hasClient
+        ? _homeSheetController.metrics?.offset
+        : null;
+    final stop = live ?? _logoStop;
     if (!Home.logoAboveSheet || stop == null || !stop.isFinite) {
       return EdgeInsets.only(top: top, bottom: bottom);
     }
     final wanted = stop - _mapLiftAt(stop, mapHeight);
     // Never a negative padding: both sides move by the same amount.
-    final shift = (wanted - bottom).clamp(-math.min(top, bottom), mapHeight);
+    if (_logoFollows && LogoOverSheet.web) {
+      // The page moves Google's logo itself, at any height.
+      return EdgeInsets.only(top: top, bottom: wanted);
+    }
+    var shift = (wanted - bottom).clamp(-math.min(top, bottom), mapHeight);
+    if (_logoFollows) {
+      // Never an empty padded map, and whole screen pixels: no message to
+      // the map for a change nobody can see.
+      final most = (mapHeight - bottom - SheetMapRule.minRoom) / 2;
+      final px = MediaQuery.devicePixelRatioOf(context);
+      shift = (math.min(shift, math.max(0.0, most)) * px).roundToDouble() / px;
+    }
     return EdgeInsets.only(top: top + shift, bottom: bottom + shift);
   }
+
+  /// Point 18: the logo goes with the sheet in every frame.
+  bool get _logoFollows =>
+      Home.logoFollowsSheet && Home.logoAboveSheet && Home.mapFollowsLow;
+
+  /// The padding of this very frame for the map layer; null: only the
+  /// padding of the last settle.
+  EdgeInsets Function()? _livePadding(double mapHeight) =>
+      _logoFollows ? () => _homeMapPadding(mapHeight) : null;
+
+  /// The camera sums keep MIDDLE's room in every frame of a slide.
+  EdgeInsets _framePadding(double mapHeight) => _logoFollows
+      ? EdgeInsets.only(top: _mapTopRoom, bottom: _mapPadBottom)
+      : _homeMapPadding(mapHeight);
 
   /// The map's extra height above the screen top: [_mapLowExtra] (it sits
   /// that much lower at LOW), and as much again for the logo's padding.

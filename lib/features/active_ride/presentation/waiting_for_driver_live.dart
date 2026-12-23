@@ -165,6 +165,7 @@ extension _WaitingLive on _WaitingForDriverState {
     unawaited(
       showDriverArrivedSheet(
         context,
+        covers: _covers,
         driver: _tracking.driver ?? widget.driver,
         onWay: _realtime.supportsRiderSignals ? _sendOnTheWay : null,
         pin: _tracking.showPin ? _tracking.pickupPin : null,

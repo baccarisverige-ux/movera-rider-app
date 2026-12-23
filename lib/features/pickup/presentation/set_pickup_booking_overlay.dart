@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -89,11 +90,15 @@ class SetPickupBookingOverlay extends StatefulWidget {
     super.key,
     required this.stage,
     required this.pinY,
+    this.covers,
     required this.onZoomOut,
   });
 
   final ValueListenable<HeldBookingStage?> stage;
   final double pinY;
+
+  /// Point 18: the panels here stand over the map's lower edge.
+  final MapCovers? covers;
   final FutureOr<void> Function(double by) onZoomOut;
 
   @override
@@ -208,9 +213,9 @@ class _SetPickupBookingOverlayState extends State<SetPickupBookingOverlay> {
             child: const Center(child: _LoadingLine()),
           ),
         if (declined == null && _phase == _Phase.sheet)
-          const Align(
+          Align(
             alignment: Alignment.bottomCenter,
-            child: ConfirmingRideSheet(),
+            child: _cover(const ConfirmingRideSheet()),
           ),
         if (declined != null) _declinedSheet(declined),
       ],
@@ -219,13 +224,20 @@ class _SetPickupBookingOverlayState extends State<SetPickupBookingOverlay> {
 
   Widget _declinedSheet(HeldDeclined declined) => Align(
     alignment: Alignment.bottomCenter,
-    child: DeclinedSheet(
-      card: declined.card,
-      onChoice: (choice) {
-        if (!declined.choice.isCompleted) declined.choice.complete(choice);
-      },
+    child: _cover(
+      DeclinedSheet(
+        card: declined.card,
+        onChoice: (choice) {
+          if (!declined.choice.isCompleted) declined.choice.complete(choice);
+        },
+      ),
     ),
   );
+
+  Widget _cover(Widget panel) {
+    final covers = widget.covers;
+    return covers == null ? panel : MapCover(covers: covers, child: panel);
+  }
 
   /// The Searching look over the zoomed-out map; the declined sheet over it
   /// when the payment failed.
@@ -233,9 +245,9 @@ class _SetPickupBookingOverlayState extends State<SetPickupBookingOverlay> {
     key: const ValueKey('held-searching'),
     children: [
       const Positioned.fill(child: AbsorbPointer(child: SizedBox.expand())),
-      const Align(
+      Align(
         alignment: Alignment.bottomCenter,
-        child: HeldSearchingPanel(),
+        child: _cover(const HeldSearchingPanel()),
       ),
       if (declined != null) ...[
         const Positioned.fill(

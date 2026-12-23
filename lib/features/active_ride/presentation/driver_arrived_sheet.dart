@@ -1,4 +1,5 @@
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:movera_rider/features/active_ride/presentation/trip_pin_card.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
@@ -19,20 +20,23 @@ const Color _muted = Color(0xFF5C656C);
 /// than quietly change a line of text on the map.
 ///
 /// [onRoute] receives the sheet's own route so the caller can close exactly
-/// this sheet later, whatever has been pushed above it (NAV-9).
+/// this sheet later, whatever has been pushed above it (NAV-9). [covers]:
+/// the Google logo of the map under it stands on this sheet too (point 18).
 Future<void> showDriverArrivedSheet(
   BuildContext context, {
   MatchedDriver? driver,
   Future<void> Function()? onWay,
   ValueChanged<Route<Object?>>? onRoute,
   String? pin,
+  MapCovers? covers,
 }) {
   return MoveraSheet.show<void>(
     context: context,
     builder: (sheetContext) {
       final route = ModalRoute.of(sheetContext);
       if (route != null) onRoute?.call(route);
-      return DriverArrivedSheet(driver: driver, onWay: onWay, pin: pin);
+      final sheet = DriverArrivedSheet(driver: driver, onWay: onWay, pin: pin);
+      return covers == null ? sheet : MapCover(covers: covers, child: sheet);
     },
   );
 }

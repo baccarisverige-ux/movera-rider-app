@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 import 'package:http/http.dart' as http;
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
@@ -19,9 +19,13 @@ import 'package:movera_rider/features/finding_driver/presentation/finding_driver
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smooth_sheets/smooth_sheets.dart';
+
+import '../fixtures/fake_maps_platform.dart';
+import '../fixtures/logo_probe.dart';
 
 /// Bug 2026-11-30 (owner "Yes, fix both"; Rules
 /// audits/cancel-free-bug-2026-11-30.md) and owner 2026-11-30 "Also can show
@@ -382,6 +386,35 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
   }
+
+  testWidgets('point 18: while the popup comes and goes the Google logo '
+      'stands on what covers the map', (tester) async {
+    final previous = GoogleMapsFlutterPlatform.instance;
+    final maps = FakeMapsPlatform();
+    GoogleMapsFlutterPlatform.instance = maps;
+    CustomGoogleMap.debugWaitForMaps = false;
+    addTearDown(() {
+      GoogleMapsFlutterPlatform.instance = previous;
+      CustomGoogleMap.debugWaitForMaps = null;
+    });
+    await staged(tester, 'cf-18');
+    final probe = LogoProbe(tester, maps);
+    final popup = find.byKey(const ValueKey('upgrade-popup'));
+    expect(popup, findsOneWidget);
+    final covers = find.byWidgetPredicate(
+      (w) =>
+          w.key == const ValueKey('upgrade-popup') ||
+          w.key == const ValueKey('finding-sheet-card'),
+    );
+    expect(await probe.worst(covers, 40), closeTo(0, 1), reason: 'popup');
+    await tester.tap(find.byKey(const ValueKey('upgrade-popup-close')));
+    expect(await probe.worst(covers, 40), closeTo(0, 1), reason: 'back');
+    expect(popup, findsNothing);
+    final sheet = find.byKey(const ValueKey('finding-sheet-card'));
+    expect(await probe.slide(sheet, -200), closeTo(0, 1), reason: 'after');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 60));
+  });
 
   testWidgets('bug 2026-11-30: the popup is remembered per trip id; a '
       'reopened app (same trip) never shows it again', (tester) async {
