@@ -299,18 +299,20 @@ void main() {
     // hashes recomputed.
     // 0.18.253 (4): the payment_method_locked words name every method
     // paid in the app (paymentSwitchLocked); counts unchanged, hashes new.
+    // + paymentSwitchKeepsMethod (0.18.252 switchDeclined): en 3193 -> 3195,
+    // fr and sv 2258 -> 2259.
     const before = {
       'en': (
-        'cc53f50eb1f3e84209a02990f92d1724ef2fcd6099e708abaa7dcdd9260a7a12',
-        3193,
+        '90300d8305c9bd664f374384b0c38c766fe1bbaffc9c404702b72ca8da33c7c2',
+        3195,
       ),
       'fr': (
-        '13df46d3c5ecc2f1e6fbe356c1ef0865d68f152721148abf792d963c5099041b',
-        2258,
+        'f1202820cddd88d6d9de1801158ab39ccb62d3e08e4eb8b0152fd8c0f3b33383',
+        2259,
       ),
       'sv': (
-        '6e510b4f2d335bf49f6a373565c386761a9f86ddf016fb1cd7ae4301ed26a492',
-        2258,
+        '7c0cad340daf1f372d7b7b77bedd40b8e0278e984e746eeb4e274d94e7f226bf',
+        2259,
       ),
     };
     for (final lang in _langs) {

@@ -1724,6 +1724,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rideDetailsAddMoney': l.rideDetailsAddMoney,
   'paymentMethodChanged': l.paymentMethodChanged,
   'paymentSwitchDeclined': l.paymentSwitchDeclined,
+  'paymentSwitchKeepsMethod': l.paymentSwitchKeepsMethod,
   'paymentSwitchLocked': l.paymentSwitchLocked,
   'paymentSwitchLimit': l.paymentSwitchLimit,
   'paymentSwitchBankCheck': l.paymentSwitchBankCheck,
@@ -6085,6 +6086,8 @@ class _Exhaustive implements AppLocalizations {
   String get paymentMethodChanged => '';
   @override
   String get paymentSwitchDeclined => '';
+  @override
+  String get paymentSwitchKeepsMethod => '';
   @override
   String get paymentSwitchLocked => '';
   @override

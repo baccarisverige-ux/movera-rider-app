@@ -1713,6 +1713,7 @@
   "rideDetailsAddMoney": "Ajouter de l'argent",
   "paymentMethodChanged": "Moyen de paiement modifié",
   "paymentSwitchDeclined": "Votre carte a été refusée. Choisissez une autre carte.",
+  "paymentSwitchKeepsMethod": "Votre course garde son moyen de paiement.",
   "paymentSwitchLocked": "Une course payée dans l'application est toujours payée de cette façon.",
   "paymentSwitchLimit": "Le moyen de paiement d'une course peut être changé 3 fois au maximum.",
   "paymentSwitchBankCheck": "Votre banque vous demande de confirmer ce paiement.",

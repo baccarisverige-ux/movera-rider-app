@@ -61,7 +61,10 @@ class PaymentSwitchException implements Exception {
     PaymentSwitchFailure.locked => l10n.paymentSwitchLocked,
     PaymentSwitchFailure.notAvailable => l10n.paymentMethodNotAvailable,
     PaymentSwitchFailure.off => l10n.paymentMethodOff,
-    PaymentSwitchFailure.declined => l10n.paymentSwitchDeclined,
+    // 0.18.252 (cardPayments.switchDeclined): a refused change keeps the
+    // ride's method, and says so after the declined words.
+    PaymentSwitchFailure.declined =>
+      '${l10n.paymentSwitchDeclined} ${l10n.paymentSwitchKeepsMethod}',
     PaymentSwitchFailure.bankCheck => l10n.paymentSwitchBankCheck,
     PaymentSwitchFailure.limit => l10n.paymentSwitchLimit,
     PaymentSwitchFailure.ended => l10n.notificationRideEnded,
