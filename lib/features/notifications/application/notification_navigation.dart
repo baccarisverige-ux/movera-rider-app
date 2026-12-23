@@ -5,6 +5,7 @@ import 'package:movera_rider/core/logging/app_log.dart';
 
 import 'package:flutter/widgets.dart';
 import 'package:movera_rider/app/config/env.dart';
+import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/router/routes.dart';
@@ -247,13 +248,40 @@ Future<bool> _openRide(String expected) async {
   return true;
 }
 
+/// Tests only: the booked rides [openRideFromNotification] looks in
+/// (default AppScope.instance.reservations).
+@visibleForTesting
+ReservationController? debugNotificationReservations;
+
 /// Scheduled rides never write the live-ride snapshot; their notifications
 /// open the reservation instead.
-bool _openReservation(String id) {
-  final reservation = AppScope.instance.reservations.byId(id);
-  if (reservation == null || id.startsWith('ondemand-')) return false;
+///
+/// L-CONFIRM-CARD-BUTTON: a booked ride the app has not loaded yet (the app
+/// was closed when "Confirm your card" was tapped) is read from the server
+/// first; its page then shows the "Confirm card" button.
+Future<bool> _openReservation(String id) async {
+  if (id.startsWith('ondemand-')) return false;
+  final reservations =
+      debugNotificationReservations ?? AppScope.instance.reservations;
+  var reservation = reservations.byId(id);
+  if (reservation == null && reservations.serverBacked) {
+    try {
+      await reservations.refresh(now: true);
+    } catch (error) {
+      AppLog.warning(
+        'notification.reservation_read',
+        extra: {'error': '$error'},
+      );
+    }
+    reservation = reservations.byId(id);
+  }
+  if (reservation == null) return false;
+  final reservationId = reservation.reservationId;
   return pushPageOnce(
-    () => UpcomingReservationPage(reservationId: reservation.reservationId),
+    () => UpcomingReservationPage(
+      reservationId: reservationId,
+      controller: debugNotificationReservations,
+    ),
     AppRoutes.reservationUpcoming,
   );
 }
@@ -289,7 +317,12 @@ String? notificationRideTarget({String? rideId, String? deepLink}) {
   final link = deepLink?.trim();
   if (link == null || link.isEmpty) return null;
   final uri = Uri.tryParse(link);
-  if (uri == null || uri.scheme != 'movera' || uri.host != 'ride') {
+  // Every trip link the server spells (as PushPayload reads them):
+  // movera://ride/{id}, and since 0.18.49 movera[-rider]://trips/{id}
+  // (card_confirm_needed: movera-rider://trips/{tripId}).
+  if (uri == null ||
+      !const {'movera', 'movera-rider'}.contains(uri.scheme) ||
+      !const {'ride', 'trip', 'trips'}.contains(uri.host)) {
     return null;
   }
   if (uri.pathSegments.length != 1) return null;
