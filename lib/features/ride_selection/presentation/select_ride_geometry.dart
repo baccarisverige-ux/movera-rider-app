@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:movera_rider/core/maps/fit_in_rect.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/core/motion/sheet_spring.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// The strip of map above the fully opened sheet, under the status bar.
@@ -74,6 +76,11 @@ double selectRideFramingSheet({
   required double middle,
 }) => math.min(sheet, middle);
 
+/// Plan job 11: the map goes with the sheet in every frame. Off: one flight
+/// per stop, as before (Rule 21). The web keeps the flight until the way
+/// with the sheet is measured in a browser.
+bool selectRideMapFollowsSheet = !kIsWeb;
+
 /// Room a pin needs around its ground point: the time bubble above it
 /// (RouteTimeMarker, anchor 0.94: "Arrive by 23:48" about 130 x 80 with the
 /// pin; "8 min" about 57 x 79), so 65 each side, 80 above, 6 below.
@@ -127,7 +134,9 @@ double selectRideTopObstruction(double? barHeight) =>
 /// 420 ms (was 300), an ease-out cubic that never overshoots. The sheet's
 /// snap and the camera move that goes with it both read these two, so they
 /// land together. Local: the shared Home motion is unchanged.
-const Duration selectRideSnapDuration = Duration(milliseconds: 420);
+// Plan job 11 (owner 2026-12-22): a spring from the finger's speed, about a
+// quarter faster (was 420 ms, easeOutCubic, whatever the finger did).
+const Duration selectRideSnapDuration = SheetSpringCurve.duration;
 const Cubic selectRideSnapCurve = Curves.easeOutCubic;
 
 /// CHOOSE-RIDE-REDESIGN R-5: what the route's two pins and the top bar's

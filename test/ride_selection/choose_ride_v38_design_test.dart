@@ -34,8 +34,10 @@ void main() {
 
   // CHOOSE-RIDE-REDESIGN R-5 (deliberate): 420 ms (was 300), an ease-out
   // cubic with no overshoot (was cubic-bezier(.22,.61,.36,1)).
-  test('snap: 420 ms, ease-out cubic, never past 1', () {
-    expect(selectRideSnapDuration, const Duration(milliseconds: 420));
+  // Plan job 11 (owner 2026-12-22): 340 ms, a spring from the finger's
+  // speed (job11_sheet_spring_test.dart); the curve is the list's scroll.
+  test('snap: 340 ms, ease-out cubic for the list, never past 1', () {
+    expect(selectRideSnapDuration, const Duration(milliseconds: 340));
     expect(selectRideSnapCurve, Curves.easeOutCubic);
     for (var t = 0.0; t <= 1.0; t += 0.01) {
       expect(selectRideSnapCurve.transform(t), lessThanOrEqualTo(1.0));

@@ -39,9 +39,11 @@ extension _SelectRideSheetLayer on _SelectRideState {
                 // and the chosen ride on a switch.
                 _r5.scroll = scroll;
                 return Listener(
-                  onPointerDown: (_) => _onSheetPointerDown(),
-                  onPointerUp: (_) => _onSheetPointerUp(),
-                  onPointerCancel: (_) => _onSheetPointerUp(),
+                  onPointerDown: _onSheetPointerDown,
+                  onPointerMove: (e) =>
+                      _r5.lift?.addPosition(e.timeStamp, e.position),
+                  onPointerUp: _onSheetPointerUp,
+                  onPointerCancel: _onSheetPointerUp,
                   child: PointerInterceptor(
                     child: Material(
                       // Plan job 10: under the promotion row the sheet has
