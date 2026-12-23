@@ -1,3 +1,7 @@
+import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
+import 'package:movera_rider/core/config/trip_zone_config.dart';
+import 'package:movera_rider/features/payments/application/zone_method_offer.dart';
+import 'package:movera_rider/features/payments/application/card_renewal_confirm.dart';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
@@ -59,6 +63,9 @@ abstract final class ReservationLiveRide {
   static WaitingForDriver pageFor(
     Reservation ride, {
     ReservationController? controller,
+    CardRenewalConfirm? cardConfirm,
+    Future<bool?> Function()? payInCarOffered,
+    Future<void> Function(BuildContext, RidePaymentMethod)? changeRidePayment,
   }) {
     final reservations = _controller(controller);
     final realtime = ReservationRideRealtime(
@@ -91,6 +98,25 @@ abstract final class ReservationLiveRide {
       price: ride.price,
       moveraDiscountMinor: ride.moveraDiscountMinor,
       cardOffMinor: ride.cardOffMinor,
+      // Row L-LIVE-CARD-RENEWAL-NOTE: the booked ride's card note goes live.
+      cardRenewal: ride.cardRenewal,
+      // The booked ride as the controller has it now (its note may go).
+      cardRenewalNow: () => reservations.byId(ride.reservationId)?.cardRenewal,
+      paymentBrand: ride.paymentBrand,
+      cardRenewalChanges: reservations,
+      changeRidePaymentFor: changeRidePayment,
+      // The ride's pickup zone, read once: no pay in the car there = the
+      // refused note keeps only its deadline (L 09:23).
+      payInCarOffered:
+          payInCarOffered ??
+          () async => payInCarOfferedIn(
+            await AppScope.instance.riderConfig.forPickup(
+              ride.pickup.lat,
+              ride.pickup.lng,
+            ),
+          ),
+      cardConfirm: cardConfirm,
+      timeZone: ride.timeZone,
       currency: ride.currency,
       paymentMethod: ride.paymentMethod,
       notes: notesOf(ride),

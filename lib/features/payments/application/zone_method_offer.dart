@@ -24,3 +24,13 @@ MethodOffer unservedListingOffer(String method) =>
     UnservedPaymentMethods.current.contains(method)
     ? MethodOffer.available
     : MethodOffer.off;
+
+/// Decision 122 (rows L-RENEWAL-NOTE-NO-CASH-ZONE, L-LIVE-CARD-RENEWAL-NOTE):
+/// does the zone offer pay in the car? true = available, false = known
+/// not to (off or coming soon), null = not known (no config).
+bool? payInCarOfferedIn(RiderAppConfig? config) =>
+    switch (methodOfferIn(config, 'cash')) {
+      MethodOffer.available => true,
+      MethodOffer.unknown => null,
+      _ => false,
+    };

@@ -89,8 +89,9 @@ class RideSession {
   /// bare contract projection, `{projection}` or the pre-v0.3 `{ride}`.
   void observeProjection(Object? response) {
     if (response is! Map) return;
-    // 0.18.252 inAppCalls.callsOn: every projection a command answers.
-    TripCallsOn.observe(response);
+    // 0.18.252 inAppCalls.callsOn: every projection a command answers; an
+    // answer without the field changes nothing.
+    TripCallsOn.observe(response, missingKeeps: true);
     final ride = response['projection'] ?? response['ride'] ?? response;
     if (ride is! Map) return;
     observeProjectionVersion(
