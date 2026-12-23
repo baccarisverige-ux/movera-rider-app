@@ -5,8 +5,8 @@ import 'package:movera_rider/features/cleaning_fee/domain/cleaning_fee_repositor
 
 export 'package:movera_rider/features/cleaning_fee/domain/cleaning_fee_repository.dart';
 
-/// The server's answers in memory, on the wire names of contract 0.18.258
-/// (session D, not frozen), for tests and pictures until it is frozen.
+/// The server's answers in memory, on the wire names of contract 0.18.259
+/// (frozen 5e7fd96a), for tests and pictures.
 class FakeCleaningFeeRepository implements CleaningFeeRepository {
   FakeCleaningFeeRepository(List<Map<String, Object?>> wire)
     : _wire = [for (final w in wire) Map<String, Object?>.of(w)];

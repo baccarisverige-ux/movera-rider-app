@@ -5,8 +5,8 @@ import 'package:movera_rider/core/contracts/money.dart';
 /// of it; the rider pays it now or says "I don't agree"; it is never charged
 /// by itself (no answer in 7 days = back to support).
 ///
-/// Wire names: contract 0.18.259 `CleaningClaim` (session D, 503113cd, NOT
-/// frozen yet; to be checked against the copied contract): claimId, tripId,
+/// Wire names: contract 0.18.259 `CleaningClaim` (frozen 5e7fd96a, copied in
+/// contracts/): claimId, tripId,
 /// state, amountAsked, amountApproved?, words, photos[CleaningClaimPhoto
 /// {photoId, url}], askedAt, decidedAt?, answerBy?, paidAt?, canPay?,
 /// canDisagree?, rideEndedAt, driverFirstName. Nothing in the app opens the page until it is frozen.
@@ -52,7 +52,7 @@ class CleaningFeePhoto {
 
 /// The ride the claim is about, for the page's sentence ("after your ride
 /// today at 13:52 with Ahmed"). NOT in `CleaningClaim`: read from the trip
-/// Contract 0.18.259 (not frozen) adds rideEndedAt and driverFirstName to
+/// Contract 0.18.259 (frozen) adds rideEndedAt and driverFirstName to
 /// the claim ([CleaningFeeClaim.ride]); without them the sentence is left
 /// out.
 class CleaningFeeRide {

@@ -16,7 +16,7 @@ import 'package:movera_rider/shared/widgets/button_min_height.dart';
 /// Pay now, or I don't agree. Only these taps send anything (decision 188:
 /// never charged by itself).
 ///
-/// Not linked from anywhere until contract 0.18.258 is frozen.
+/// Not linked from anywhere until a decision links it (contract 0.18.259 frozen 5e7fd96a).
 class CleaningFeePage extends StatefulWidget {
   const CleaningFeePage({
     super.key,

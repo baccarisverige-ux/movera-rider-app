@@ -12,7 +12,7 @@ import 'package:movera_rider/l10n/l10n.dart';
 /// Never charged by itself: only the rider's own tap pays.
 void main() {
   final now = DateTime(2026, 12, 23, 14, 20);
-  // Contract 0.18.258 CleaningClaim, session D's names (not frozen).
+  // Contract 0.18.259 CleaningClaim (frozen 5e7fd96a).
   Map<String, Object?> wire({
     int amountMinor = 60000,
     String currency = 'SEK',
@@ -264,7 +264,7 @@ void main() {
     );
   });
 
-  // Contract 0.18.259 (session D, 503113cd, not frozen).
+  // Contract 0.18.259 (frozen 5e7fd96a).
   testWidgets('0.18.259: upheld (support kept it after a no) is still '
       'payable', (t) async {
     final repo = await open(t, c: wire(state: 'upheld'));
@@ -294,7 +294,7 @@ void main() {
     expect(repo.photosRead, contains('u1'));
   });
 
-  test('CleaningClaim read from the wire (0.18.258 names)', () {
+  test('CleaningClaim read from the wire (0.18.259 names)', () {
     final c = CleaningFeeClaim.fromWire(wire())!;
     expect(c.claimId, 'c1');
     expect(c.tripId, 't1');

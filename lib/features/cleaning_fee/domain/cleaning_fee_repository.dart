@@ -1,6 +1,6 @@
 import 'package:movera_rider/features/cleaning_fee/domain/cleaning_fee_claim.dart';
 
-/// The answer to Pay (contract 0.18.258, session D's names, not frozen):
+/// The answer to Pay (contract 0.18.259, frozen 5e7fd96a):
 /// 200 = [paid]; 409 cleaning_charging_off / cleaning_no_card /
 /// cleaning_claim_settled; 402 payment_declined / payment_action_required;
 /// anything else = [failed].
@@ -27,7 +27,7 @@ enum CleaningFeePayResult {
 /// J23b: the rider's side of a cleaning claim. Only the rider's own tap
 /// sends [pay] or [disagree]; nothing here charges by itself.
 ///
-/// Routes (0.18.258, not frozen): GET /rider/cleaning-claims (only claims
+/// Routes (0.18.259, frozen): GET /rider/cleaning-claims (only claims
 /// support approved at least once); POST /rider/cleaning-claims/{claimId}/pay
 /// (the trip's card, else the default card); POST
 /// /rider/cleaning-claims/{claimId}/disagree { words? }. Until it is frozen

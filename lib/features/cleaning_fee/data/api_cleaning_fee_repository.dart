@@ -6,9 +6,8 @@ import 'package:movera_rider/features/cleaning_fee/domain/cleaning_fee_repositor
 import 'package:movera_rider/features/payments/application/card_checked_send.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 
-/// The rider's cleaning claims on the server (contract 0.18.259, session D,
-/// NOT frozen: to be checked against the copied contract before anything
-/// opens the page).
+/// The rider's cleaning claims on the server (contract 0.18.259, frozen
+/// 5e7fd96a, copied in contracts/).
 class ApiCleaningFeeRepository implements CleaningFeeRepository {
   ApiCleaningFeeRepository({
     required ApiClient api,

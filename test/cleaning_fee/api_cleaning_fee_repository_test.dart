@@ -9,7 +9,7 @@ import 'package:movera_rider/features/cleaning_fee/data/api_cleaning_fee_reposit
 import 'package:movera_rider/features/cleaning_fee/domain/cleaning_fee_repository.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 
-/// Contract 0.18.259 (session D, not frozen), the rider's cleaning claims:
+/// Contract 0.18.259 (frozen 5e7fd96a), the rider's cleaning claims:
 /// (1) a photo url is an origin-relative path starting /api/v1/ (as
 /// TripProjection.driver.photoUrl), read with the rider's sign-in;
 /// (5) Pay's 402 payment_action_required is the booking's shape (details
