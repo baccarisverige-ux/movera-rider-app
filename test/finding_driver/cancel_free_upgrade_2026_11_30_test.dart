@@ -1,11 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart'
+    show GoogleMapsFlutterPlatform;
 import 'package:http/http.dart' as http;
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
@@ -14,14 +19,20 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/in_process_mock_client.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/core/sound/app_tones.dart';
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
+import 'package:movera_rider/features/finding_driver/presentation/late_cancel_question.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smooth_sheets/smooth_sheets.dart';
+
+import '../fixtures/fake_maps_platform.dart';
+import '../ride_selection/real_fonts.dart';
 
 /// Bug 2026-11-30 (owner "Yes, fix both"; Rules
 /// audits/cancel-free-bug-2026-11-30.md) and owner 2026-11-30 "Also can show
@@ -76,6 +87,10 @@ class _Server extends http.BaseClient {
   /// v0.18.191 popup: the in-search ask (no context) is answered too.
   bool timedOffer = false;
 
+  /// No offer at all for this ride.
+  bool noOffer = false;
+  Duration validFor = const Duration(seconds: 30);
+
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     final path = request.url.path;
@@ -89,6 +104,9 @@ class _Server extends http.BaseClient {
       });
     }
     if (path.endsWith('/upgrade-quote')) {
+      if (noOffer) {
+        return _json(409, {'code': 'conflict', 'reason': 'no_upgrade'});
+      }
       // As the server: before the upgrade step only the cancel sheet's ask
       // is offered.
       if (!bodies[path]!.contains('cancel_sheet') && !timedOffer) {
@@ -108,7 +126,7 @@ class _Server extends http.BaseClient {
         'fare': {'amountMinor': 33900, 'currency': 'SEK'},
         'difference': {'amountMinor': 8000, 'currency': 'SEK'},
         'etaMinutes': 4,
-        'expiresAt': now.add(const Duration(seconds: 30)).toIso8601String(),
+        'expiresAt': now.add(validFor).toIso8601String(),
         'validitySeconds': 30,
         if (!bodies[path]!.contains('cancel_sheet'))
           'popup': {'seconds': 25, 'sound': true},
@@ -236,7 +254,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(server.calls.any((c) => c.endsWith('/cancel')), isFalse);
-    await tester.tap(find.byKey(const ValueKey('cancel-ride-confirm')));
+    await tester.tap(find.byKey(const ValueKey('late-cancel-yes')));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -269,6 +287,127 @@ void main() {
     expect(quote, isNotEmpty);
     expect(server.quoteBodies.any((b) => b.contains('cancel_sheet')), isTrue);
     expect(find.textContaining('Switch to Priority'), findsOneWidget);
+  });
+
+  // Decision 246 (owner 2026-12-23: "I want you to add like switch to
+  // priority"; late-cancel-question-2-2026-12-23.png): today's upgrade offer
+  // as one line in the small cancel question of a long search.
+  group('the small cancel question', () {
+    setUpAll(loadRealFonts);
+    late GoogleMapsFlutterPlatform maps;
+    setUp(() {
+      maps = GoogleMapsFlutterPlatform.instance;
+      GoogleMapsFlutterPlatform.instance = FakeMapsPlatform();
+      CustomGoogleMap.debugWaitForMaps = false;
+    });
+    tearDown(() {
+      GoogleMapsFlutterPlatform.instance = maps;
+      CustomGoogleMap.debugWaitForMaps = null;
+    });
+
+    /// For the eye: build/late_search/[name].png.
+    Future<void> picture(WidgetTester tester, String name) async {
+      final view = tester.binding.renderViews.first;
+      final layer = view.debugLayer! as OffsetLayer;
+      await tester.runAsync(() async {
+        final image = await layer.toImage(Offset.zero & view.size);
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        File('build/late_search/$name.png')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(bytes!.buffer.asUint8List());
+      });
+    }
+
+    final offer = find.byKey(const ValueKey('late-cancel-offer'));
+    final yes = find.byKey(const ValueKey('late-cancel-yes'));
+    Future<void> ask(WidgetTester tester, String id) async {
+      const staging = AppEnv(
+        flavor: AppFlavor.staging,
+        apiBaseUrl: 'https://api.example.test',
+      );
+      await openFinding(
+        tester,
+        id,
+        api: ApiClient(client: server, env: staging),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.byKey(const ValueKey('late-search-cancel')));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byType(LateCancelQuestion), findsOneWidget);
+      expect(server.calls.where((c) => c.endsWith('/cancel')), isEmpty);
+    }
+
+    testWidgets('with an offer: the line, the server\'s amounts, no '
+        'countdown; Switch closes the question and opens today\'s switch', (
+      tester,
+    ) async {
+      await ask(tester, 'cq-1');
+      expect(offer, findsOneWidget);
+      for (final text in [
+        'Switch to Priority',
+        '+80,00 kr · faster pickup',
+        'New price 339,00 kr',
+        'Switch',
+      ]) {
+        expect(
+          find.descendant(of: offer, matching: find.text(text)),
+          findsOneWidget,
+          reason: text,
+        );
+      }
+      expect(find.textContaining('0:'), findsNothing);
+      expect(tester.getSize(offer).height, closeTo(88, 1));
+      await picture(tester, 'question_offer');
+      expect(server.quoteBodies.last, contains('cancel_sheet'));
+      await tester.tap(find.byKey(const ValueKey('late-cancel-switch')));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byType(LateCancelQuestion), findsNothing);
+      expect(find.text('Switch to Priority?'), findsOneWidget);
+      expect(server.calls.where((c) => c.endsWith('/cancel')), isEmpty);
+      expect(server.calls.where((c) => c.endsWith('/upgrade')), isEmpty);
+    });
+
+    testWidgets('without an offer: no line', (tester) async {
+      server.noOffer = true;
+      await ask(tester, 'cq-2');
+      expect(offer, findsNothing);
+      expect(find.text('Switch'), findsNothing);
+      expect(yes, findsOneWidget);
+    });
+
+    testWidgets('the offer runs out while the question is open: the line '
+        'goes, the buttons stay where they are', (tester) async {
+      server.validFor = const Duration(seconds: 2);
+      await ask(tester, 'cq-3');
+      expect(offer, findsOneWidget);
+      final before = tester.getRect(yes);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 2100)),
+      );
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(offer, findsNothing);
+      expect(find.byType(LateCancelQuestion), findsOneWidget);
+      expect(tester.getRect(yes), before);
+      expect(server.calls.where((c) => c.endsWith('/cancel')), isEmpty);
+    });
+
+    testWidgets('a blocked rider: the line goes', (tester) async {
+      addTearDown(() => RiderModeration.current.value = RiderModeration.none);
+      await ask(tester, 'cq-4');
+      expect(offer, findsOneWidget);
+      RiderModeration.current.value = const RiderModeration(
+        level: ModerationLevel.banned,
+      );
+      await tester.pump();
+      expect(offer, findsNothing);
+      expect(yes, findsOneWidget);
+    });
   });
 
   testWidgets('v0.18.191 popup (owner mockup v3 "Yes, build"): the floating '

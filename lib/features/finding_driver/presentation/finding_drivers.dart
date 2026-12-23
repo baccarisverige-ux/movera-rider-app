@@ -37,6 +37,11 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/features/finding_driver/presentation/ride_cancelled_sheet.dart';
+import 'package:movera_rider/features/finding_driver/presentation/late_cancel_question.dart';
+import 'package:movera_rider/features/active_ride/presentation/cancel_fee_texts.dart';
+import 'package:movera_rider/core/contracts/trip_terms.dart';
+import 'package:movera_rider/core/contracts/cancel_preview.dart';
+import 'package:movera_rider/features/finding_driver/domain/cancellation_reason.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/pay_card_words.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/search_payment_name.dart';
 import 'package:movera_rider/features/finding_driver/presentation/upgrade_offer.dart';
@@ -695,9 +700,17 @@ class _FindingDriversState extends State<FindingDrivers>
   Future<void> _handleTerminal(RideStatus status) async {
     if (!mounted || _leaving) return;
     unawaited(UpgradePopupMemory.clear());
-    if (status == RideStatus.cancelledByRider && _match.cancelled) {
-      // RC-03: the server confirmed a cancel that was waiting offline.
+    if (status == RideStatus.cancelledByRider) {
+      // The rider's own cancel (decision 245): one that waited offline
+      // (RC-03), one whose event came before its answer, or one from another
+      // phone. Always the rider's own end, never "Ride ended".
       await _finishCommittedCancel();
+      return;
+    }
+    if (status == RideStatus.closed) {
+      // As on the trip screen (rider-u52): paid and rated, a finished trip.
+      _leaving = true;
+      RideNavigator.home(context, status: status);
       return;
     }
     _leaving = true;

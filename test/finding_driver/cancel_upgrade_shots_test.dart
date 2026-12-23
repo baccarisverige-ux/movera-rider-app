@@ -242,7 +242,10 @@ void main() {
     await shoot(
       tester,
       _screen(
-        const RideCancelledSheet(route: 'Exempelgatan 1 → Centralstationen'),
+        const RideCancelledSheet(
+          route: 'Exempelgatan 1 → Centralstationen',
+          fee: 'Ingen avgift',
+        ),
         scrim: false,
       ),
       'rider-searching-cancelled',

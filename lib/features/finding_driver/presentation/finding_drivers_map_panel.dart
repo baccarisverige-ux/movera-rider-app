@@ -395,11 +395,13 @@ extension _FindingDriversMapPanel on _FindingDriversState {
                   // short sentence.
                   _ => l10n.lateSearchShort,
                 },
-                // Decision 239 (owner 2026-12-23): Cancel always asks again
-                // first, as the X at the top; only the sheet's yes cancels.
-                // The server's step needs no answer then: "stop" is the
-                // same normal rider cancel there.
-                onCancel: _match.keepWaitingInFlight ? null : _confirmCancel,
+                // Decisions 239 and 243 (owner 2026-12-23): Cancel asks first
+                // in its own small question; only its yes cancels. The
+                // server's step needs no answer then: "stop" is the same
+                // normal rider cancel there.
+                onCancel: _match.keepWaitingInFlight
+                    ? null
+                    : () => _confirmCancel(late: true),
                 onKeep: switch (step) {
                   _LateSearch(step: _?) =>
                     _match.keepWaitingInFlight ? null : _keepLate,

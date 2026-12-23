@@ -2433,9 +2433,6 @@
   "termEndedByDriverTitle": "Your driver ended the ride",
   "termEndedByDriverBody": "The driver ended this ride before the destination. It is no longer active.",
   "termEndedByDriverNote": "You pay only for the distance driven. Contact support from Help if something happened.",
-  "termGenericTitle": "This ride is no longer active",
-  "termGenericBody": "The current ride has reached a terminal state and cannot continue from this screen.",
-  "termGenericNote": "Return home before starting a new ride request.",
   "legalTermsBody": "How Movera rides and reservations work.",
   "legalPrivacyBody": "What we keep, and how you control it.",
   "legalTermsText": "Book now and scheduled rides are separate. A reservation keeps the same ID if you edit it. Cancel before pickup according to the waiting window on the reservation.",
@@ -5456,6 +5453,23 @@
         "type": "String"
       },
       "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "lateCancelTitle": "Cancel your ride?",
+  "@lateCancelTitle": {
+    "description": "Decision 243 (owner 2026-12-23): the small question behind Cancel of a long search."
+  },
+  "lateCancelBody": "We are still looking for a driver.\nCancelling is free now.",
+  "@lateCancelBody": {
+    "description": "Decision 243: under the question; a fee sentence stands here instead when a fee applies."
+  },
+  "lateCancelFaster": "{difference} · faster pickup",
+  "@lateCancelFaster": {
+    "description": "Decision 246: the upgrade line of the small cancel question; difference with its plus, e.g. +45,00 kr.",
+    "placeholders": {
+      "difference": {
         "type": "String"
       }
     }

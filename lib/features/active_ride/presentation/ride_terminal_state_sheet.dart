@@ -370,16 +370,6 @@ class RideTerminalStateSpec {
         iconBackground: Color(0xFFF8E8E6),
         iconColor: Color(0xFF9B3B34),
       ),
-      RideStatus.cancelledBySystem => RideTerminalStateSpec(
-        eyebrow: L10n.current.termRideEnded,
-        title: L10n.current.termSystemTitle,
-        message: L10n.current.termSystemBody,
-        reassurance: L10n.current.termSystemNote,
-        primaryLabel: L10n.current.backToHome,
-        icon: Icons.info_outline_rounded,
-        iconBackground: Color(0xFFEAF1F6),
-        iconColor: Color(0xFF2D5878),
-      ),
       RideStatus.cancelledByDriver => RideTerminalStateSpec(
         eyebrow: L10n.current.termDriverUpdate,
         title: L10n.current.driverCancelled,
@@ -431,11 +421,13 @@ class RideTerminalStateSpec {
         iconBackground: Color(0xFFF8E8E6),
         iconColor: Color(0xFF9B3B34),
       ),
+      // cancelledBySystem. The rider's own cancel and a finished trip never
+      // come here (decision 245); each has its own end.
       _ => RideTerminalStateSpec(
         eyebrow: L10n.current.termRideEnded,
-        title: L10n.current.termGenericTitle,
-        message: L10n.current.termGenericBody,
-        reassurance: L10n.current.termGenericNote,
+        title: L10n.current.termSystemTitle,
+        message: L10n.current.termSystemBody,
+        reassurance: L10n.current.termSystemNote,
         primaryLabel: L10n.current.backToHome,
         icon: Icons.info_outline_rounded,
         iconBackground: Color(0xFFEAF1F6),

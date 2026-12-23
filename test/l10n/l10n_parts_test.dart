@@ -307,17 +307,20 @@ void main() {
     // Q48 on #909: + paymentSwitchKeepsMethod (0.18.252 switchDeclined) and
     // the new paymentSwitchLocked words (0.18.253): en 3215 -> 3217, fr and sv
     // 2269 -> 2270; hashes recomputed.
+    // Decisions 243 and 245: + lateCancelTitle and lateCancelBody, - the three
+    // termGeneric* texts; 246: + lateCancelFaster: en 3219 -> 3222 (three @
+    // notes), fr and sv 2271 -> 2271; hashes recomputed.
     const before = {
       'en': (
-        '6340c9ca0ac0c113159626bf6e688846082755513b2bb93d8434020dd1f0815b',
-        3219,
+        '2d6e6073f00bf0a7729eb586f4db1e6c721773011584bd41a211748c94e20ce9',
+        3222,
       ),
       'fr': (
-        '448fed7fd6c0b6b658f9359c8fc507f3a7b275fc465c3d0887b5e09b1670f3c0',
+        '737effa066350291389b6f1ac438e3ed03fd3943cbc564ffbcfb599200c5bb0e',
         2271,
       ),
       'sv': (
-        '2a598ced44893f702e2f6b04038049e77a0d7a12ded6a3fd7971f6d14bab2a37',
+        '905672b4ad3e2891e468da6efdbb0357bb8f7b5b958f847cd7c716e05f60f2b1',
         2271,
       ),
     };

@@ -345,7 +345,9 @@ void main() {
       );
       await tester.pumpWidget(
         const MaterialApp(
-          home: Scaffold(body: RideCancelledSheet(route: 'A → B')),
+          home: Scaffold(
+            body: RideCancelledSheet(route: 'A → B', fee: 'No fee'),
+          ),
         ),
       );
       expect(find.text('The ride is cancelled'), findsOneWidget);

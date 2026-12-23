@@ -79,8 +79,12 @@ extension _WaitingTerminal on _WaitingForDriverState {
 
     final customTerminal = widget.onTerminal;
     if (customTerminal != null) {
-      await showRideTerminalStateSheet(context, status: status);
-      if (!mounted) return;
+      // Decision 245: the rider's own cancel (also from another phone) is
+      // not told to the rider as an ended ride.
+      if (status != RideStatus.cancelledByRider) {
+        await showRideTerminalStateSheet(context, status: status);
+        if (!mounted) return;
+      }
       await _parkMapForStageChange();
       if (!mounted) return;
       await customTerminal(context, status);

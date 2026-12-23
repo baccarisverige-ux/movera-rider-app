@@ -244,5 +244,22 @@
         "type": "String"
       }
     }
+  },
+  "lateCancelTitle": "Cancel your ride?",
+  "@lateCancelTitle": {
+    "description": "Decision 243 (owner 2026-12-23): the small question behind Cancel of a long search."
+  },
+  "lateCancelBody": "We are still looking for a driver.\nCancelling is free now.",
+  "@lateCancelBody": {
+    "description": "Decision 243: under the question; a fee sentence stands here instead when a fee applies."
+  },
+  "lateCancelFaster": "{difference} · faster pickup",
+  "@lateCancelFaster": {
+    "description": "Decision 246: the upgrade line of the small cancel question; difference with its plus, e.g. +45,00 kr.",
+    "placeholders": {
+      "difference": {
+        "type": "String"
+      }
+    }
   }
 }

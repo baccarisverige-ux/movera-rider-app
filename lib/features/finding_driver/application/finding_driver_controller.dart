@@ -23,6 +23,7 @@ import 'package:movera_rider/core/contracts/raise_limit.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/core/contracts/trip_projection_wire.dart';
 import 'package:movera_rider/core/contracts/trip_status.dart';
+import 'package:movera_rider/core/contracts/trip_terms.dart';
 import 'package:movera_rider/core/contracts/trip_transitions.dart';
 import 'package:movera_rider/core/debug/web_qa_hooks.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
@@ -225,6 +226,9 @@ class FindingDriverController {
   /// searched (a booked cancel under 1 h before the pickup costs the
   /// booking fee); null for a live search, which cancels free.
   CancelPreview? cancelPreview;
+
+  /// What the server charged for the rider's cancel; null: it has not said.
+  RiderCancelOutcomeFee? cancelOutcome;
   bool keepWaitingInFlight = false;
 
   /// `POST /trips/{tripId}/keep-waiting { answer: wait | stop }`: wait

@@ -16,7 +16,9 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(body: RideCancelledSheet(route: 'A → B')),
+        home: Scaffold(
+          body: RideCancelledSheet(route: 'A → B', fee: 'No fee'),
+        ),
       ),
     );
     final again = find.byKey(const ValueKey('cancelled-book-again'));

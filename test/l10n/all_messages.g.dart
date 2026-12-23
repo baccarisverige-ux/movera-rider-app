@@ -841,9 +841,6 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'termEndedByDriverTitle': l.termEndedByDriverTitle,
   'termEndedByDriverBody': l.termEndedByDriverBody,
   'termEndedByDriverNote': l.termEndedByDriverNote,
-  'termGenericTitle': l.termGenericTitle,
-  'termGenericBody': l.termGenericBody,
-  'termGenericNote': l.termGenericNote,
   'legalTermsBody': l.legalTermsBody,
   'legalPrivacyBody': l.legalPrivacyBody,
   'legalTermsText': l.legalTermsText,
@@ -2058,6 +2055,9 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'scCancelWithFee': l.scCancelWithFee('<amount>'),
   'scCancelScheduledTitle': l.scCancelScheduledTitle,
   'scCancelScheduledNote': l.scCancelScheduledNote('<window>', '<amount>'),
+  'lateCancelTitle': l.lateCancelTitle,
+  'lateCancelBody': l.lateCancelBody,
+  'lateCancelFaster': l.lateCancelFaster('<difference>'),
   'fdAdjustPill': l.fdAdjustPill,
   'fdAdjustSubtitle': l.fdAdjustSubtitle,
   'fdSearchAddress': l.fdSearchAddress,
@@ -2600,6 +2600,7 @@ const messagePlaceholders = <String, List<String>>{
   'scCancelArrivedNoShowNote': ['amount'],
   'scCancelWithFee': ['amount'],
   'scCancelScheduledNote': ['window', 'amount'],
+  'lateCancelFaster': ['difference'],
   'bumpSliderHint': ['amount'],
   'searchPayInCarLine': ['price'],
   'waitRowFree': ['time'],
@@ -4325,12 +4326,6 @@ class _Exhaustive implements AppLocalizations {
   String get termEndedByDriverBody => '';
   @override
   String get termEndedByDriverNote => '';
-  @override
-  String get termGenericTitle => '';
-  @override
-  String get termGenericBody => '';
-  @override
-  String get termGenericNote => '';
   @override
   String get legalTermsBody => '';
   @override
@@ -6759,6 +6754,12 @@ class _Exhaustive implements AppLocalizations {
   String get scCancelScheduledTitle => '';
   @override
   String scCancelScheduledNote(String window, String amount) => '';
+  @override
+  String get lateCancelTitle => '';
+  @override
+  String get lateCancelBody => '';
+  @override
+  String lateCancelFaster(String difference) => '';
   @override
   String get fdAdjustPill => '';
   @override

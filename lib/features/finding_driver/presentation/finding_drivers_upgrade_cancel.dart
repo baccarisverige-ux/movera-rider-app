@@ -145,7 +145,11 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
   /// request waits in the outbox and the search shows "Cancelling…" until
   /// the server answers (RC-03). If the server says a driver already accepted (RIDE-4), nothing is
   /// cancelled and the deferred match moves the rider on to Waiting.
-  Future<void> _confirmCancel() async {
+  ///
+  /// [late]: the plain word Cancel of a long search asks in its own small
+  /// question, without reasons (decision 243), with today's upgrade as one
+  /// line (decision 246).
+  Future<void> _confirmCancel({bool late = false}) async {
     if (_leaving || _cancelSheetOpen) return;
     if (_match.matchCount > 0) {
       _drainDeferredNavigation();
@@ -153,48 +157,81 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     }
     _cancelSheetOpen = true;
     Future<SearchCancelResult>? request;
-    await _upgradeForCancelSheet();
+    if (!late) await _upgradeForCancelSheet();
     if (!mounted) {
       _cancelSheetOpen = false;
       return;
     }
+    if (late) _cancelReason.value = null;
     var adjustPickup = false;
     final upgrade = _upgrade?.paying(_match.moveraDiscountMinor);
-    await showCancelSearchSheet(
-      context,
-      takingLonger: _match.isDelayed,
-      driverMatched: _driverMatched,
-      feeNote: _bookedCancelNote(),
-      reasonOut: _cancelReason,
-      publishedReasons: _zoneConfig?.cancelReasons.map((r) => r.code),
-      upgradeCard:
-          upgrade == null ||
-              RiderModeration.noRideChanges ||
-              upgrade.isRaise ||
-              upgrade.secondsLeft(DateTime.now()) == 0
-          ? null
-          : Builder(
-              builder: (sheetContext) => UpgradeCountdownCard(
-                quote: upgrade,
-                categoryName: upgradeCategoryName(upgrade.toCategoryId!),
-                // Owner 2026-11-30: no count-down on the cancel sheet.
-                showCountdown: false,
-                onSwitch: () {
-                  Navigator.pop(sheetContext, false);
-                  unawaited(_switchUpgrade(context));
-                },
+    Future<bool> commit() async {
+      // A long search's cancel says "waited too long", as the step's "stop"
+      // did on the server (owner decision 24).
+      final result = await (request ??= _match.cancelSearch(
+        reasonId: late ? CancellationReason.waitTooLong.id : null,
+      ));
+      return _isCommitted(result);
+    }
+
+    if (late) {
+      // The question is there at once; the offer comes into it when the
+      // server has answered (the buttons stay where they are).
+      final offer = ValueNotifier<UpgradeQuote?>(upgrade);
+      unawaited(
+        _upgradeForCancelSheet().then((_) {
+          if (!mounted) return;
+          offer.value = _upgrade?.paying(_match.moveraDiscountMinor);
+        }),
+      );
+      await showLateCancelQuestion(
+        context,
+        // Never "free" when the server has not said so for a booked ride.
+        note:
+            _bookedCancelNote() ??
+            (_match.booked
+                ? context.l10n.stillLooking
+                : context.l10n.lateCancelBody),
+        driverMatched: _driverMatched,
+        commit: commit,
+        offer: offer,
+        categoryName: upgradeCategoryName,
+        onSwitch: () => unawaited(_switchUpgrade(context)),
+      );
+    } else {
+      await showCancelSearchSheet(
+        context,
+        takingLonger: _match.isDelayed,
+        driverMatched: _driverMatched,
+        feeNote: _bookedCancelNote(),
+        reasonOut: _cancelReason,
+        publishedReasons: _zoneConfig?.cancelReasons.map((r) => r.code),
+        upgradeCard:
+            upgrade == null ||
+                RiderModeration.noRideChanges ||
+                upgrade.isRaise ||
+                upgrade.secondsLeft(DateTime.now()) == 0
+            ? null
+            : Builder(
+                builder: (sheetContext) => UpgradeCountdownCard(
+                  quote: upgrade,
+                  categoryName: upgradeCategoryName(upgrade.toCategoryId!),
+                  // Owner 2026-11-30: no count-down on the cancel sheet.
+                  showCountdown: false,
+                  onSwitch: () {
+                    Navigator.pop(sheetContext, false);
+                    unawaited(_switchUpgrade(context));
+                  },
+                ),
               ),
-            ),
-      // Owner 2026-11-30: "Pickup point is incorrect" offers the existing
-      // pickup change (route screen, pickup field) instead of the cancel.
-      onAdjustPickup: _match.matchCount == 0 && !RiderModeration.noRideChanges
-          ? () => adjustPickup = true
-          : null,
-      commit: () async {
-        final result = await (request ??= _match.cancelSearch());
-        return _isCommitted(result);
-      },
-    );
+        // Owner 2026-11-30: "Pickup point is incorrect" offers the existing
+        // pickup change (route screen, pickup field) instead of the cancel.
+        onAdjustPickup: _match.matchCount == 0 && !RiderModeration.noRideChanges
+            ? () => adjustPickup = true
+            : null,
+        commit: commit,
+      );
+    }
     if (adjustPickup && request == null && mounted) {
       _cancelSheetOpen = false;
       await _changeRoute(null, RouteChangeEntry.pickup);
@@ -250,6 +287,24 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     return cancelPreviewNote(preview, FindingDrivers.cancelFeeClock()).text;
   }
 
+  /// The end sheet's line: what the server charged, else what it said a
+  /// booked ride's cancel costs. A live search is free.
+  String? _cancelledFee() {
+    final said = riderCancelFeeText(_match.cancelOutcome);
+    if (said != null) return said;
+    if (!_match.booked) return context.l10n.cancelledNoFee;
+    final now = _match.cancelPreview?.at(FindingDrivers.cancelFeeClock());
+    if (now == null) return null;
+    return riderCancelFeeText(
+      RiderCancelOutcomeFee(
+        fee: now.fee,
+        kind: now.kind == CancelPreviewKind.noShow
+            ? CancelFeeKind.noShow
+            : CancelFeeKind.cancel,
+      ),
+    );
+  }
+
   static bool _isCommitted(SearchCancelResult result) =>
       result == SearchCancelResult.confirmed;
 
@@ -274,6 +329,7 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
       context,
       route:
           '${_pickupAddress.split(',').first} → ${widget.destinationAddress.split(',').first}',
+      fee: _cancelledFee(),
     );
     if (!mounted) return;
     RideNavigator.home(context);

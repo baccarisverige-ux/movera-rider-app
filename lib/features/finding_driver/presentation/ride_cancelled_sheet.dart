@@ -6,23 +6,27 @@ import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 
 /// v0.18.186 (contract.json#cancelScreens, mockup e): after a free cancel
-/// while searching, "Resan är avbokad · Ingen avgift" with the route,
+/// while searching, "Resan är avbokad · Ingen avgift" ([fee]) with the route,
 /// "Beställ igen" (true: book the same route again) and "Till startsidan".
 Future<bool> showRideCancelledSheet(
   BuildContext context, {
   required String route,
+  required String? fee,
 }) async {
   final again = await MoveraSheet.show<bool>(
     context: context,
-    builder: (_) => RideCancelledSheet(route: route),
+    builder: (_) => RideCancelledSheet(route: route, fee: fee),
   );
   return again == true;
 }
 
 class RideCancelledSheet extends StatelessWidget {
-  const RideCancelledSheet({super.key, required this.route});
+  const RideCancelledSheet({super.key, required this.route, required this.fee});
 
   final String route;
+
+  /// What the cancel costs; null: not known, nothing is said.
+  final String? fee;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +58,7 @@ class RideCancelledSheet extends StatelessWidget {
                       l10n.scCancelledTitle,
                       style: CancelLook.title().copyWith(fontSize: 19),
                     ),
-                    Text(l10n.cancelledNoFee, style: CancelLook.sub()),
+                    if (fee case final fee?) Text(fee, style: CancelLook.sub()),
                   ],
                 ),
               ),

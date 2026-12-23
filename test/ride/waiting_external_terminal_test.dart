@@ -256,6 +256,60 @@ void main() {
     },
   );
 
+  // Decision 245 (owner 2026-12-23: "And the other pop-up, remove it.
+  // Totally, okay?"): the rider's own cancel (here from another phone) never
+  // shows "This ride is no longer active", also not on a booked ride's trip.
+  for (final booked in [false, true]) {
+    testWidgets('the rider cancelled on another phone, booked: $booked: '
+        'the trip screen leaves without a pop-up', (tester) async {
+      final rideId = 'waiting-other-phone-$booked';
+      await RideSnapshotStore.save(waitingSnapshot(rideId));
+      AppScope.instance.ride.restoreFromBackend(
+        RideStatus.driverAssigned,
+        id: rideId,
+      );
+      final navigatorKey = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigatorKey,
+          home: const Scaffold(body: Center(child: Text('audit-root'))),
+        ),
+      );
+      final ended = <RideStatus>[];
+      navigatorKey.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => WaitingForDriver(
+            pickupAddress: 'Stockholm pickup',
+            destinationAddress: 'Stockholm destination',
+            pickupPosition: const LatLng(59.3293, 18.0686),
+            destinationPosition: const LatLng(59.3326, 18.0649),
+            rideType: 'Movera',
+            price: 259,
+            paymentMethod: 'Apple Pay',
+            onTerminal: booked
+                ? (context, status) async {
+                    ended.add(status);
+                    Navigator.of(context).popUntil((route) => route.isFirst);
+                  }
+                : null,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      (AppScope.instance.rideRealtime as MockRideRealtime).emit(
+        RideStatus.cancelledByRider,
+      );
+      for (var i = 0; i < 15; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.byType(RideTerminalStateSheet), findsNothing);
+      }
+      expect(find.byType(WaitingForDriver), findsNothing);
+      expect(find.text('audit-root'), findsOneWidget);
+      expect(ended, booked ? [RideStatus.cancelledByRider] : isEmpty);
+    });
+  }
+
   testWidgets('system cancellation exits Waiting to Home exactly as terminal', (
     tester,
   ) async {
