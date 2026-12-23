@@ -96,5 +96,17 @@
   "cleaningFeeBankCheck": "Your bank needs to confirm this payment. Try again.",
   "@cleaningFeeBankCheck": {
     "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): DRAFT: 402 payment_action_required (the bank check itself comes with 0.18.258)"
+  },
+  "cleaningFeeStatePaid": "Paid",
+  "@cleaningFeeStatePaid": {
+    "description": "J23b, Wallet cleaning fee rows (leading 2026-12-23 18:34, Q87 3): DRAFT, the owner names it: an ended claim the rider paid"
+  },
+  "cleaningFeeStateNoFee": "No fee",
+  "@cleaningFeeStateNoFee": {
+    "description": "J23b, Wallet cleaning fee rows (leading 2026-12-23 18:34, Q87 3): DRAFT, the owner names it: an ended claim support refused: nothing to pay"
+  },
+  "cleaningFeeStateChecking": "Support is checking",
+  "@cleaningFeeStateChecking": {
+    "description": "J23b, Wallet cleaning fee rows (leading 2026-12-23 18:34, Q87 3): DRAFT, the owner names it: a claim she disagreed with or did not answer: back with support"
   }
 }

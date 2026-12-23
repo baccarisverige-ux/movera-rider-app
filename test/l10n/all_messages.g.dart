@@ -354,6 +354,9 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cleaningFeeSettled': l.cleaningFeeSettled,
   'cleaningFeeDeclined': l.cleaningFeeDeclined,
   'cleaningFeeBankCheck': l.cleaningFeeBankCheck,
+  'cleaningFeeStatePaid': l.cleaningFeeStatePaid,
+  'cleaningFeeStateNoFee': l.cleaningFeeStateNoFee,
+  'cleaningFeeStateChecking': l.cleaningFeeStateChecking,
   'driveGameFilbyteHint': l.driveGameFilbyteHint,
   'driveGameStart': l.driveGameStart,
   'driveGameWin': l.driveGameWin,
@@ -3376,6 +3379,12 @@ class _Exhaustive implements AppLocalizations {
   String get cleaningFeeDeclined => '';
   @override
   String get cleaningFeeBankCheck => '';
+  @override
+  String get cleaningFeeStatePaid => '';
+  @override
+  String get cleaningFeeStateNoFee => '';
+  @override
+  String get cleaningFeeStateChecking => '';
   @override
   String get driveGameFilbyteHint => '';
   @override

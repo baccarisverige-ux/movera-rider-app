@@ -8,8 +8,14 @@ import 'package:movera_rider/l10n/l10n.dart';
 /// The way in to the cleaning fee page (leading 18:28: "the page opens only
 /// from a claim the server really sends"): rows only for claims the server
 /// listed that the rider can still act on; nothing when the list is empty,
-/// fails or the switch is off; a tap opens the page of that claim.
-Map<String, Object?> _claim(String id, String state, {int minor = 60000}) => {
+/// fails; a tap opens the page of that claim.
+Map<String, Object?> _claim(
+  String id,
+  String state, {
+  int minor = 60000,
+  String decidedAt = '2026-12-23T11:00:00Z',
+  String? paidAt,
+}) => {
   'claimId': id,
   'tripId': 't_$id',
   'state': state,
@@ -18,8 +24,9 @@ Map<String, Object?> _claim(String id, String state, {int minor = 60000}) => {
   'words': '',
   'photos': <Object>[],
   'askedAt': '2026-12-23T10:00:00Z',
-  'decidedAt': '2026-12-23T11:00:00Z',
+  'decidedAt': decidedAt,
   'answerBy': '2026-12-30T11:00:00Z',
+  'paidAt': ?paidAt,
 };
 
 class _Failing extends FakeCleaningFeeRepository {
@@ -33,8 +40,8 @@ void main() {
 
   Future<List<String>> pump(
     WidgetTester t,
-    CleaningFeeRepository repo, {
-    bool on = true,
+    FakeCleaningFeeRepository repo, {
+    DateTime? now,
   }) async {
     final opened = <String>[];
     await t.pumpWidget(
@@ -44,7 +51,7 @@ void main() {
         home: Scaffold(
           body: CleaningFeeEntry(
             repository: repo,
-            on: on,
+            now: () => now ?? DateTime.utc(2026, 12, 24, 9),
             onOpen: (claim) => opened.add(claim.claimId),
           ),
         ),
@@ -67,15 +74,6 @@ void main() {
     expect(rows(), findsNothing);
   });
 
-  testWidgets('the switch is off: nothing, the server is not even asked', (
-    t,
-  ) async {
-    final repo = FakeCleaningFeeRepository([_claim('c1', 'approved')]);
-    await pump(t, repo, on: false);
-    expect(rows(), findsNothing);
-    expect(repo.claimsCalls, 0);
-  });
-
   testWidgets('an approved claim: one row with its amount; a tap opens that '
       'claim', (t) async {
     final repo = FakeCleaningFeeRepository([_claim('c1', 'approved')]);
@@ -88,17 +86,43 @@ void main() {
     expect(opened, ['c1']);
   });
 
-  testWidgets('only claims she can still act on (approved, upheld) get a '
-      'row; paid, refused, disagreed, no answer do not', (t) async {
+  // Leading 18:34 (Q87 3): an ended claim stays visible 30 days with its
+  // state, and cannot be tapped where nothing can be done.
+  testWidgets('approved and upheld can be tapped; paid, refused, disagreed '
+      'and no answer show their state and cannot be tapped', (t) async {
     final repo = FakeCleaningFeeRepository([
       _claim('a', 'approved'),
       _claim('u', 'upheld'),
-      _claim('p', 'paid'),
+      _claim('p', 'paid', paidAt: '2026-12-23T12:00:00Z'),
       _claim('r', 'refused'),
       _claim('d', 'disagreed'),
       _claim('n', 'no_answer'),
     ]);
+    final opened = await pump(t, repo);
+    expect(rows(), findsNWidgets(6));
+    expect(find.text('Paid'), findsOneWidget);
+    expect(find.text('No fee'), findsOneWidget);
+    expect(find.text('Support is checking'), findsNWidgets(2));
+    for (final id in ['p', 'r', 'd', 'n']) {
+      await t.tap(find.byKey(ValueKey('cleaning-fee-entry-$id')));
+      await t.pumpAndSettle();
+    }
+    expect(opened, isEmpty);
+    await t.tap(find.byKey(const ValueKey('cleaning-fee-entry-u')));
+    await t.pumpAndSettle();
+    expect(opened, ['u']);
+  });
+
+  testWidgets('an ended claim older than 30 days is gone; an open one stays', (
+    t,
+  ) async {
+    final repo = FakeCleaningFeeRepository([
+      _claim('old', 'paid', paidAt: '2026-11-20T12:00:00Z'),
+      _claim('new', 'refused', decidedAt: '2026-12-01T12:00:00Z'),
+      _claim('open', 'upheld', decidedAt: '2026-10-01T12:00:00Z'),
+    ]);
     await pump(t, repo);
     expect(rows(), findsNWidgets(2));
+    expect(find.byKey(const ValueKey('cleaning-fee-entry-old')), findsNothing);
   });
 }

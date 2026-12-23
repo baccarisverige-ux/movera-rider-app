@@ -14,5 +14,8 @@
   "cleaningFeeNoCard": "Lägg till ett kort för att betala.",
   "cleaningFeeSettled": "Den här avgiften är redan klar.",
   "cleaningFeeDeclined": "Ditt kort nekades.",
-  "cleaningFeeBankCheck": "Din bank behöver godkänna betalningen. Försök igen."
+  "cleaningFeeBankCheck": "Din bank behöver godkänna betalningen. Försök igen.",
+  "cleaningFeeStatePaid": "Betald",
+  "cleaningFeeStateNoFee": "Ingen avgift",
+  "cleaningFeeStateChecking": "Supporten kontrollerar"
 }

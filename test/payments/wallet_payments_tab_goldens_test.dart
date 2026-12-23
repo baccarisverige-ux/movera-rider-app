@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
+import 'package:movera_rider/features/cleaning_fee/data/fake_cleaning_fee_repository.dart';
 import 'package:movera_rider/features/business_receipts/application/business_receipt_email_controller.dart';
 import 'package:movera_rider/features/business_receipts/data/business_receipt_email_repository.dart';
 import 'package:movera_rider/features/business_receipts/domain/work_email.dart';
@@ -129,6 +130,8 @@ void main() {
                 onAddPaymentMethod: () async => false,
                 onAddVoucher: () async => false,
                 receipts: ReceiptsSection(controller: receipts),
+                // J23b: no cleaning claim (no server in a picture test).
+                cleaningFees: FakeCleaningFeeRepository(const []),
               ),
             ),
           ),

@@ -315,16 +315,16 @@ void main() {
     // 2272; hashes recomputed on the merged files.
     const before = {
       'en': (
-        '54391a0e4c1376df564e64b2a3300c07d31f78bb08dd50776dcdd720efcfc62e',
-        3253,
+        '119af2fe052fed7cde3ac78fd0f10718e870b0899bb5ccb0b4957b2c4cf86fe2',
+        3259,
       ),
       'fr': (
-        'db696aa76d61b94f5720782db9da297117fbe2cfdae34981fdb088fc9c751697',
-        2288,
+        '71034a04864db2788e19916f6874ddf4d9d48df3d109f987f406a65dcf7fc78b',
+        2291,
       ),
       'sv': (
-        'f87a7c05fedd7e92e9475954c61918b139ca883bbeb7d441cfa44b68288ca1c5',
-        2288,
+        '504c5ba9ce7e4c2e7a962f93440f44acc6a888bb9a8736156db4a400aa950bf1',
+        2291,
       ),
     };
     for (final lang in _langs) {

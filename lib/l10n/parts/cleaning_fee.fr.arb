@@ -14,5 +14,8 @@
   "cleaningFeeNoCard": "Ajoutez une carte pour payer.",
   "cleaningFeeSettled": "Ces frais sont déjà réglés.",
   "cleaningFeeDeclined": "Votre carte a été refusée.",
-  "cleaningFeeBankCheck": "Votre banque doit confirmer ce paiement. Réessayez."
+  "cleaningFeeBankCheck": "Votre banque doit confirmer ce paiement. Réessayez.",
+  "cleaningFeeStatePaid": "Payé",
+  "cleaningFeeStateNoFee": "Aucuns frais",
+  "cleaningFeeStateChecking": "Le support vérifie"
 }
