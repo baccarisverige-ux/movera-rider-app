@@ -235,18 +235,80 @@ void main() {
     // (E merged with S #831 48d9a5b7: both sides, counts and hashes recomputed.)
     // 2026-12-21 (#842 pay-size): walletGiftHint and usedFirstYourMethod take
     // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
+    // 2026-12-22 (job 15): cardCheckNoMoney is the box title, its second
+    // sentence is + cardCheckOnlyCard (payment_screen).
+    // The unpaid card ride (card_debt_pay area): + tryNeedsYou, tryStopped,
+    // and from contract 0.18.245 maxTries and holdShownCredit.
+    // Later ride, one key (reservations area): + resEarlierBooked
+    // (en 3077 -> 3078, fr and sv 2195 -> 2196).
+    // Bank check of a raise / route change (ride_details area):
+    // + walletNoHigherPrice (en 3078 -> 3080, fr and sv 2196 -> 2197).
+    // 2026-12-22 (job 2, B11): + scUpgradePickupLineMethod (searching_cancel).
+    // Ride Check (contract 0.18.233): + rcLine* (4) and rcInfo* (3) without
+    // numbers; sv rcIsEverythingOk and rcImOk say "OK" as the contract does.
+    // Plan job 19: + supportTopicClosed (en with its @ note, fr, sv),
+    // + supportTopicClosedNoChooser.
+    // Contract 0.18.231: + supportRatingTitle, supportRatingThanks,
+    // supportTicketLimit, supportMessageLimit,
+    // supportStatusSolved, - supportCommentSend;
+    // supportCommentHint as in the approved picture.
+    // 2026-12-22 (job 16): fdAdjustPill = "Adjust location" (searching_screen).
+    // 2026-12-22 (owner: the same selected payment method): + payCardInApp
+    // (searching_sheet area): en 3119 -> 3121, fr and sv 2221 -> 2222.
+    // Row L-SUPPORT-RIDER-SMALL (session G, G4): + resBlockedCancel
+    // (reservations area), supportTicketClosedNote new words: en 3121 ->
+    // 3123, fr and sv 2222 -> 2223.
+    // Rider train 7 (E8, D17): fr resPausedCancel keeps main's "programmée"
+    // next to resBlockedCancel, with G11's new words; fr hash recomputed.
+    // 2026-12-22 (job 13, B8): + cardRefundRowTitle, cardRefundRowDays,
+    // cardRefundRowRest (payments). Merged onto the support head (C8):
+    // en 3119 -> 3125, fr and sv 2221 -> 2224, hashes recomputed.
+    // Decision 98 (owner 2026-12-22): fr whereTo is "Où allez-vous ?", one
+    // line on a small phone; fr hash recomputed, counts unchanged.
+    // Rider train 8 (D, 2026-12-22): train 7 and main 79424e46 (#897) both
+    // add words: en 3125 + 6 = 3131, fr and sv 2224 + 3 = 2227; hashes
+    // recomputed on the merged files.
+    // Decision 96 (late-search words): + lateSearchHeading, lateSearchKeep
+    // (search): en 3125 -> 3129, fr and sv 2224 -> 2226; merged with
+    // decision 98, fr hash recomputed. ANSWERS-G 21:12: + lateSearchShort:
+    // en 3129 -> 3131, fr and sv 2226 -> 2227. ANSWERS-G 21:26: sv
+    // lateSearchKeep "Fortsätt" (as fr "Continuer"); sv hash recomputed.
+    // Rider train 8: + decision 96 (9992a6f2) on train 7 and #897: en 3131
+    // + 6 = 3139, fr and sv 2227 + 3 = 2230; hashes recomputed on the merged
+    // files.
+    // + rtNoConnection (M18 short banner 65fff9a1): en +2, fr and sv +1;
+    // hashes recomputed on the merged files (train 10).
+    // + g7RouteNotMadeAfterYes (493a1447, train 11): en 3139 -> 3141, fr
+    // and sv 2231 -> 2232; hashes recomputed on the merged files.
+    // Plan job 21 (contract 0.18.244 longRide): + longRide* (20). Receipt
+    // train on #903: en 3141 -> 3181, fr and sv 2232 -> 2252; hashes
+    // recomputed on the merged files.
+    // Job 21 (long_ride area): + longRideLine (en with its @ note):
+    // en 3181 -> 3183, fr and sv 2252 -> 2253 (receipt train).
+    // L-PAY-REFUSAL-WORDS: + paymentMethodComingSoonOther,
+    // paymentCardRemoved: en 3141 -> 3145, fr and sv 2232 -> 2234; hashes
+    // recomputed.
+    // L-PAY-REFUSAL-WORDS: joined after the receipt train; hashes
+    // recomputed on the merged files.
+    // L-RESCHEDULE-402-WORDS: + resErrEditCardCheck, resErrEditCardDeclined:
+    // en 3141 -> 3145, fr and sv 2232 -> 2234; hashes recomputed.
+    // L-RESCHEDULE-402-WORDS: joined after the receipt train; hashes
+    // recomputed on the merged files.
+    // + promotionOfferMethod and the new promotionOfferEnded words (J3
+    // 83a02722 on main 29341040): en 3191 -> 3193, fr and sv 2257 -> 2258;
+    // hashes recomputed.
     const before = {
       'en': (
-        'a3ddcaf852b26139795d3cfaee739feb22669b3f61afd61c7890243002d60511',
-        3077,
+        '4130ac84049937edde2995c0e4e567c743aee4decc327127cfb89d772467abe3',
+        3193,
       ),
       'fr': (
-        '059f6403207c6d08624f5a45d57653fcbd086f79b1777242e29616dcabe36d52',
-        2195,
+        '13e61e1e0b658427b170376b9ee5a30c77559bde67852e8d6ed3b847dcd6ca1c',
+        2258,
       ),
       'sv': (
-        'dda28186839418aaefd43be6b2c7d25eda69d9d0826b1fab5a2d5b8dc5dbcb4c',
-        2195,
+        '32eb0fc02a3e20bebc0d0c3ccb847311fd33a0c6c17786124c5f5f90a3b38f17',
+        2258,
       ),
     };
     for (final lang in _langs) {

@@ -17,12 +17,12 @@ import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/mutation_attempt.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/features/booking/domain/trip_payment_fields.dart';
 import 'package:movera_rider/features/booking/application/booking_attempt.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/features/fare/domain/fare_rules.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/data/pending_cancel_store.dart';
-import 'package:movera_rider/features/payments/domain/card_hold.dart';
 import 'package:movera_rider/features/payments/domain/wallet_agreement.dart';
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
@@ -104,7 +104,7 @@ class BookingCoordinator {
   /// Every POST of the flow names it as paymentMethodId (first POST,
   /// lost-answer retry, price_changed_ask repeat); the repeat after a bank
   /// check names the checked pi_ instead. Another method drops it. Cleared
-  /// with [clearCardCheck]. Never logged.
+  /// with [clearCardCheck] and the moment the ride is booked. Never logged.
   ({String method, String id, Money? amount, DateTime at})?
   _walletPaymentMethod;
 
@@ -144,8 +144,8 @@ class BookingCoordinator {
         cardCheckClock().difference(pm.at) < BookingAttempt.reuseWindow;
   }
 
-  /// W2 (Fable M1): the hard clear (sign-out / data wipe): the pm_ is
-  /// forgotten whatever is unanswered.
+  /// W2 (Fable M1): the hard clear (sign-out / data wipe, a new ride
+  /// after an ended one): the pm_ is forgotten whatever is unanswered.
   void forgetWalletPaymentMethod() => _walletPaymentMethod = null;
 
   /// W2: whether this flow already has the sheet's payment method.
@@ -326,23 +326,14 @@ class BookingCoordinator {
               ),
           ],
       'kind': 'live',
-      // v0.18.10: the wallet is not a PaymentMethod; it pays first
-      // (walletFirst) and the rest is paid in the car.
-      'paymentMethod': paymentMethod == 'wallet'
-          ? 'cash'
-          : contractPaymentMethod(paymentMethod),
-      // A saved card is a method of its own (`card:<id>`).
-      // D-4a: the repeat after a bank check names the checked hold.
-      if (paymentMethod.startsWith('card:'))
-        'paymentMethodId': cardCheck ?? paymentMethod.substring(5),
-      // W2: Apple Pay / Google Pay name the sheet's pm_ (the repeat after a
-      // bank check the checked pi_).
-      if (walletWireOf(paymentMethod) != null &&
-          (cardCheck ?? walletPaymentMethodId) != null)
-        'paymentMethodId': cardCheck ?? walletPaymentMethodId,
-      // D-4b: Apple Pay / Google Pay carry the rider's agreement.
-      if (walletAgreement != null && walletWireOf(paymentMethod) != null)
-        'walletAgreement': {'version': walletAgreement, 'accepted': true},
+      // One place for a ride now and a ride booked for later.
+      ...tripPaymentFields(
+        brand: paymentMethod,
+        cardCheck: cardCheck,
+        methodId: walletPaymentMethodId,
+        walletAgreement: walletAgreement,
+        cardHoldShown: cardHoldShown,
+      ),
       // Fix job 5 (v0.18.33, owner Q6): always sent; the server's default
       // is on, so a rider who switched it off for this ride says so.
       'walletFirst': walletFirst || paymentMethod == 'wallet',
@@ -352,11 +343,6 @@ class BookingCoordinator {
       // the server asks again (409 price_changed_ask) on any rise above it.
       if (agreedQuoteId != null) 'agreedQuoteId': agreedQuoteId,
       if (agreedQuoteId != null && priceAccepted) 'priceAccepted': true,
-      // Fable research M1 (contract.json#cardPayments.holdShown): the hold
-      // the rider saw above Confirm; a higher real hold is 409
-      // card_hold_changed (nothing booked, nothing held). Card only.
-      if (cardHoldShown != null && CardHold.paysByCard(paymentMethod))
-        'cardHoldShown': cardHoldShown.toJson(),
       // v0.18.205 (contract.json#guestBooking): who rides, when not the
       // account holder; absent = the holder.
       if (guestName != null) 'guestName': guestName,
@@ -367,12 +353,8 @@ class BookingCoordinator {
   }
 
   /// The contract `PaymentMethod` for a Select Ride payment brand.
-  static String contractPaymentMethod(String brand) => switch (brand) {
-    'apple' || 'apple_pay' => 'apple_pay',
-    'cards' || 'card' => 'card',
-    _ when brand.startsWith('card:') => 'card',
-    _ => brand,
-  };
+  static String contractPaymentMethod(String brand) =>
+      contractPaymentMethodOf(brand);
 
   /// A booking for later. RIDE-22: the intent and the body carry the route
   /// (pickup, destination, stops) and, when Select Ride priced it, the quote,
@@ -493,8 +475,12 @@ class BookingCoordinator {
     required double destinationLat,
     required double destinationLng,
     List<RouteStop> stops = const <RouteStop>[],
+    // The app's brand the ride is booked with: the price is that method's.
+    String? paymentMethod,
   }) async {
-    final quote = await ApiQuoteRepository(api: _client).quote(
+    final quotes = ApiQuoteRepository(api: _client)
+      ..paymentMethod = quotePaymentMethodOf(paymentMethod);
+    final quote = await quotes.quote(
       rideType: rideType,
       distanceMeters: _approxDistanceMeters(
         pickupLat,
@@ -581,6 +567,9 @@ class BookingCoordinator {
     started.then<void>(
       (_) {
         if (identical(_inflight, started)) _inflight = null;
+        // Booked: the sheet's pm_ was for this ride only. The next booking
+        // ("Search again" too) opens its own sheet.
+        _walletPaymentMethod = null;
       },
       onError: (Object _, StackTrace __) {
         if (identical(_inflight, started)) _inflight = null;
@@ -748,6 +737,7 @@ class BookingCoordinator {
           destinationLng: destinationLng,
           rideType: rideType,
           requestedPrice: requestedPrice,
+          paymentMethod: paymentMethod,
           quoteId: quoteId,
           quoteSignedPayload: quoteSignedPayload,
           quoteExpiresAt: quoteExpiresAt,
@@ -912,6 +902,7 @@ class BookingCoordinator {
     required double destinationLng,
     required String rideType,
     required double requestedPrice,
+    required String paymentMethod,
     String? quoteId,
     String? quoteSignedPayload,
     DateTime? quoteExpiresAt,
@@ -952,7 +943,9 @@ class BookingCoordinator {
       return cached;
     }
 
-    final quote = await ApiQuoteRepository(api: _client).quote(
+    final quotes = ApiQuoteRepository(api: _client)
+      ..paymentMethod = quotePaymentMethodOf(paymentMethod);
+    final quote = await quotes.quote(
       rideType: rideType,
       distanceMeters: _approxDistanceMeters(
         pickupLat,

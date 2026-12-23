@@ -1084,6 +1084,35 @@
   "@cardDebtPaidShort": {
     "description": "Wave 2 Pay now (picture d-5, owner Q3=A (not in contract): green line after Pay now succeeded)"
   },
+  "cardDebtTryNeedsYou": "Your bank asks you to confirm the payment of {amount} for your ride on {date}. Open your Wallet and tap Pay now.",
+  "@cardDebtTryNeedsYou": {
+    "description": "Contract 0.18.228 contract.json#debtWallet.texts.tryNeedsYou: the reason line of a card debt the daily tries no longer take",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebtTryStopped": "Your card •••• {last4} cannot be used for the {amount} from your ride on {date}. Please pay now in your Wallet with another method.",
+  "@cardDebtTryStopped": {
+    "description": "Contract 0.18.228 contract.json#debtWallet.texts.tryStopped: the reason line of a card debt the daily tries no longer take",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "last4": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebtMaxTries": "We will not try again by ourselves. Pay now, or it is taken with your next ride paid by card.",
+  "@cardDebtMaxTries": {"description": "Contract 0.18.245 contract.json#debtWallet.texts.maxTries: the reason line when the daily tries are used up"},
   "driveGameFilbyteHint": "Swipe left/right · avoid cars · take coins",
   "@driveGameFilbyteHint": {
     "description": "Hint bar at the bottom of game 1."
@@ -2207,7 +2236,6 @@
   "recordingSavedLocal": "Recording saved on this device. Automatic upload is unavailable.",
   "recordingFailed": "Recording could not be saved. Check microphone access and try again.",
   "recordAudio": "Record audio",
-  "contactsMax": "Maximum 5 contacts",
   "contactsIntro": "Add people you trust so they can be reached quickly when you need help.",
   "contactsEmptyTitle": "No emergency contacts yet",
   "contactsEmptyBody": "Add someone you trust so they can be reached quickly.",
@@ -2610,6 +2638,120 @@
   "@livePrivacyNote": {
     "description": "Consent / privacy line under the switch (v0.18.144, owner + legal OK pending)."
   },
+  "longRideTitle": "Your ride is taking longer than expected",
+  "@longRideTitle": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.title."
+  },
+  "longRideSubtitle": "It will take more time than planned",
+  "@longRideSubtitle": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.subtitle."
+  },
+  "longRideTitleKm": "Your ride is longer than expected",
+  "@longRideTitleKm": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.titleKm."
+  },
+  "longRideSubtitleKm": "The way is longer than planned",
+  "@longRideSubtitleKm": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.subtitleKm."
+  },
+  "longRideSubtitleBoth": "It will take more time and the way is longer than planned",
+  "@longRideSubtitleBoth": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.subtitleBoth."
+  },
+  "longRideNow": "Now",
+  "@longRideNow": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.now."
+  },
+  "longRideNewPrice": "New price",
+  "@longRideNewPrice": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.newPrice."
+  },
+  "longRideUpTo": "up to {max}",
+  "@longRideUpTo": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.upTo.",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "longRideAccept": "Accept up to {max}",
+  "@longRideAccept": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.accept.",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "longRideContinue": "Continue the ride",
+  "@longRideContinue": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.continue."
+  },
+  "longRideEnd": "End the ride",
+  "@longRideEnd": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.end."
+  },
+  "longRideInfo": "This ride is longer than planned",
+  "@longRideInfo": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.info."
+  },
+  "longRideEndTitle": "End the ride here?",
+  "@longRideEndTitle": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.endTitle."
+  },
+  "longRideEndText": "The driver will stop at the next safe place.",
+  "@longRideEndText": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.endText."
+  },
+  "longRideGoBack": "Go back",
+  "@longRideGoBack": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.goBack."
+  },
+  "longRideEndContinueText": "Or continue at your approved price of {agreed}.",
+  "@longRideEndContinueText": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.endContinueText.",
+    "placeholders": {
+      "agreed": {
+        "type": "String"
+      }
+    }
+  },
+  "longRideEndContinue": "Continue ride",
+  "@longRideEndContinue": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.endContinue."
+  },
+  "longRideBankSaidNo": "Your bank did not approve the higher amount. Your price stays {agreed}.",
+  "@longRideBankSaidNo": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): words by Fable 2, 2026-12-22.",
+    "placeholders": {
+      "agreed": {
+        "type": "String"
+      }
+    }
+  },
+  "longRideClosed": "This question is closed. Your price stays {agreed}.",
+  "@longRideClosed": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): words by Fable 2, 2026-12-22.",
+    "placeholders": {
+      "agreed": {
+        "type": "String"
+      }
+    }
+  },
+  "longRideAccepted": "You accepted a price up to {max}. The final price shows at the end.",
+  "@longRideAccepted": {
+    "description": "Longer ride (plan job 21, pictures Da10 and Db5): words by Fable 2, 2026-12-22.",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "longRideLine": "Longer ride",
+  "@longRideLine": {
+    "description": "Job 21 (contract longRide.texts.line): the receipt line for the part above the agreed price of a longer ride"
+  },
   "receiptFareInclVat": "Fare incl. VAT",
   "@receiptFareInclVat": {
     "description": "Lane B job 1 (contract 0.18.209 contract.json#moveraCredit.texts.receiptFare, tax labels 2026-12-11): the receipt's first row when Movera paid a part of the trip, the full fare incl. VAT (Receipt.total); the receipt is in the driver's name"
@@ -2729,9 +2871,13 @@
   "@cardInformation": {
     "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): label above Stripe's card field on Add card."
   },
-  "cardCheckNoMoney": "No money is taken (0 kr). We only check your card.",
+  "cardCheckNoMoney": "No money is taken (0 kr)",
   "@cardCheckNoMoney": {
-    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the green-check line under the card field (0 kr card check)."
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the title of the grey box under the card field (0 kr card check; job 15, owner 2026-12-22)."
+  },
+  "cardCheckOnlyCard": "We only check your card.",
+  "@cardCheckOnlyCard": {
+    "description": "Job 15 (owner 2026-12-22): the grey line under cardCheckNoMoney, in the same box."
   },
   "cardStoredByStripe": "Your card details are stored by Stripe, a certified payment provider (PCI DSS Level 1). Movera never sees or stores your full card number.",
   "@cardStoredByStripe": {
@@ -3076,6 +3222,14 @@
   "@paymentMethodNotAvailable": {
     "description": "Rider G8 (contract 0.18.10 finish)"
   },
+  "paymentMethodComingSoonOther": "This payment method is coming soon. Choose another one.",
+  "@paymentMethodComingSoonOther": {
+    "description": "L-PAY-REFUSAL-WORDS: 400 payment_method_coming_soon where the zone offers no Pay in car"
+  },
+  "paymentCardRemoved": "This card is no longer saved on your account. Choose another way to pay.",
+  "@paymentCardRemoved": {
+    "description": "L-PAY-REFUSAL-WORDS: 400 card_not_found when booking (the card was removed, e.g. on another phone)"
+  },
   "tipCustomAmount": "Other amount",
   "@tipCustomAmount": {
     "description": "Rider G8 (contract 0.18.10 finish)"
@@ -3177,6 +3331,12 @@
   "@refundWaitingBody": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Wallet screen card under refundWaitingTitle; {amount} is the server's refund amount.", "placeholders": {"amount": {"type": "String"}}},
   "refundToCard": "A card refund goes back to the card; nothing to choose.",
   "@refundToCard": {"description": "Fable security C1 (contract.json#cardPayments.refundDestinationCardTexts, exact contract text): Wallet screen row of a refund with destination card, under its amount; it goes back to the card and the rider chooses nothing."},
+  "cardRefundRowTitle": "{amount} refunded to your card.",
+  "@cardRefundRowTitle": {"description": "Job 13 (owner 2026-12-22): Wallet & Payments, the row under Movera credit after a card refund; {amount} is the server's refund amount.", "placeholders": {"amount": {"type": "String"}}},
+  "cardRefundRowDays": "It can take 5–10 days.",
+  "@cardRefundRowDays": {"description": "Job 13 (owner 2026-12-22): the grey line under cardRefundRowTitle."},
+  "cardRefundRowRest": "The rest lowered what you owed for this ride.",
+  "@cardRefundRowRest": {"description": "Job 13 (contract v0.18.245 cardRefund.amount): second grey line of the card refund row, only when less than the whole refund went back to the card."},
   "cardHoldShown": "We reserve {amount} on your card. You pay only the final price.",
   "@cardHoldShown": {"description": "Fable research M1 (contract.json#cardPayments.holdShownTexts, exact contract text, PSD2 art. 75): the line directly above the confirm button (Set pickup, a route change, a pickup move while searching) when the rider pays by card, Apple Pay or Google Pay and the server sent a cardHold; {amount} is the server's hold amount.", "placeholders": {"amount": {"type": "String"}}},
   "cardHoldChanged": "The amount reserved on your card has changed. Check it and confirm again.",
@@ -3264,14 +3424,18 @@
   "@priceUpdatedClose": {"description": "v0.18.174 (owner v8): screen-reader label of the ✕ that closes the price popup (does what Not now did)."},
   "payInCarCashOrCard": "Cash or card to the driver",
   "@payInCarCashOrCard": {"description": "Payment screens D-6 / D-2 (owner pictures Bs, 1a, 3a, 2026-12-15): the line under \"Pay in car\" on the Set location pay row, the Payment sheet and the Payments tab."},
+  "cardHoldCredit": "If the price rises above your credit during the ride, the rest is reserved on your card.",
+  "@cardHoldCredit": {"description": "Contract 0.18.245 contract.json#cardPayments.holdShownCredit: in place of the reserve line when Movera credit covers the whole price"},
   "walletSheetLabel": "Movera ride (estimate)",
   "@walletSheetLabel": {
     "description": "W2: the line label on the Apple Pay / Google Pay sheet (contract.json#walletSheet.label.en)."
   },
   "ridePriceNowWas": "Now {price}, was {oldPrice}",
   "@ridePriceNowWas": {"description": "PROMOTIONS wire (contract 0.18.213 Quote.appliedDiscount): what a screen reader says for the price on a Choose your ride row with a promotion discount: the price the rider pays, then the crossed-out full price. Both come formatted with their currency.", "placeholders": {"price": {"type": "String"}, "oldPrice": {"type": "String"}}},
-  "promotionOfferEnded": "This offer just ended. Here is the new price.",
+  "promotionOfferEnded": "This offer is no longer available. Here is the new price.",
   "@promotionOfferEnded": {"description": "PROMOTIONS wire (contract 0.18.213, POST /trips 409 discount_not_available): short message on Choose your ride when the promotion on the shown price ended before the ride was booked; nothing was booked and the prices are loaded again."},
+  "promotionOfferMethod": "This offer does not work with this payment method. Here is the new price.",
+  "@promotionOfferMethod": {"description": "Short message when a price that had a promotion discount came back without it after the rider changed the payment method: the discount is not for the method chosen. Never names a method."},
   "scheduleForLater": "Schedule for later",
   "later": "Later",
   "scheduleARide": "Schedule a ride",
@@ -3385,6 +3549,7 @@
   "resErrCancelServer": "Movera is having trouble right now, so your ride is still booked. Try cancelling again in a moment.",
   "resErrCancelRefused": "This ride can't be cancelled right now.",
   "resErrCancelUnknown": "Couldn't cancel. Your ride is still booked — try again.",
+  "resEarlierBooked": "Your earlier booking went through. Change it here if you need to.",
   "resErrBookOffline": "No connection, so your booking wasn't confirmed. Check Upcoming rides before trying again.",
   "resErrBookRate": "Too many tries, so your booking wasn't confirmed. {retry}.",
   "@resErrBookRate": {
@@ -3408,6 +3573,14 @@
   },
   "resErrEditServer": "Movera is having trouble right now, so your changes weren't confirmed. Check your ride's details before trying again.",
   "resErrEditRefused": "This ride can't be changed right now.",
+  "resErrEditCardCheck": "Your bank wants to confirm your card for this change. Nothing was changed: your ride stays as booked.",
+  "@resErrEditCardCheck": {
+    "description": "L-RESCHEDULE-402-WORDS: the change of a booked card ride was refused with 402 payment_action_required"
+  },
+  "resErrEditCardDeclined": "Your card was declined for this change. Nothing was changed: your ride stays as booked.",
+  "@resErrEditCardDeclined": {
+    "description": "L-RESCHEDULE-402-WORDS: the change of a booked card ride was refused with 402 payment_declined"
+  },
   "resErrEditUnknown": "Couldn't save your changes. Check your ride's details before trying again.",
   "resNoChangeCharge": "No additional change charge",
   "resNotFound": "Reservation not found",
@@ -3437,6 +3610,11 @@
   "resPlanReturn": "Plan a return ride",
   "resPlanReturnBody": "Choose category, then confirm a new reservation",
   "resThingsToKnow": "Things to know",
+  "resPausedCancel": "Your account is paused. To cancel this booked ride, write to support.",
+  "resBlockedCancel": "Your account is blocked. To cancel this booked ride, write to support.",
+  "@resBlockedCancel": {
+    "description": "Row L-SUPPORT-RIDER-SMALL (leading session 2026-12-22): resPausedCancel for a banned account."
+  },
   "resViewTerms": "View scheduled ride terms",
   "resYourDriverName": "Your driver {name}",
   "@resYourDriverName": {
@@ -3820,6 +3998,8 @@
   "driverIsHere": "Your driver is here",
   "driverWaitingAtPickup": "Your driver is waiting at the pickup point.",
   "driverCancelledBody": "Finding you another driver now. Your pickup, destination and price stay the same.",
+  "newDriverSearchTitle": "Finding you a new driver",
+  "newDriverSearchBody": "Your driver can't make it. We're finding you another one.",
   "onTripUpper": "ON TRIP",
   "tripSafety": "Trip safety",
   "routeUpdatedDriverTold": "Route updated · your driver has been told",
@@ -4282,6 +4462,10 @@
   "@payRowMoveraCredit": {"description": "Payment screens D-7 (owner picture 6f): the pay row title while the Movera credit pays first."},
   "payRowCreditFirst": "{amount} used first, rest {method}",
   "@payRowCreditFirst": {"description": "Payment screens D-7 (owner picture 6f): the line under \"Movera credit\" on the pay row; {amount} is the credit used on this ride (the ride's own split), {method} the method that pays the rest.", "placeholders": {"amount": {"type": "String"}, "method": {"type": "String"}}},
+  "rtNoConnection": "No connection",
+  "@rtNoConnection": {"description": "M18, owner 22:10 UTC: the short title of the connection-lost banner when it does not fit (320 wide, large text). sv and fr are NEW words, for the words reader."},
+  "g7RouteNotMadeAfterYes": "Your route did not change. You can ask for a new price.",
+  "@g7RouteNotMadeAfterYes": {"description": "L-ROUTE-CHANGE-EXPIRED-WORDS: the driver said yes after the rider boarded, and the server did not make the new route (status expired, answeredBy driver). sv and fr are NEW words, for the words reader."},
   "rcYes": "Yes",
   "rcNo": "No",
   "rcNotSure": "Not sure",
@@ -4466,6 +4650,20 @@
   "rcRecordingUnsupported": "Recording isn't available on this device.",
   "rcAllowMicrophone": "Allow the microphone to record.",
   "rcRecordingStartFailed": "Couldn't start recording. Try again.",
+  "rcLineLongStop": "The car has stopped for a long time.",
+  "@rcLineLongStop": {"description": "Ride check card: why it asks. Contract words (onTrip.rideCheck.texts); never a number."},
+  "rcLineOffRoute": "The car has left the route.",
+  "@rcLineOffRoute": {"description": "Ride check card: why it asks. Contract words (onTrip.rideCheck.texts); never a number."},
+  "rcLineDroppedFar": "The ride ended far from the destination.",
+  "@rcLineDroppedFar": {"description": "Ride check card: why it asks. Contract words (onTrip.rideCheck.texts); never a number."},
+  "rcLineLonger": "Your trip is taking longer than expected.",
+  "@rcLineLonger": {"description": "Ride check: never a number (contract onTrip.rideCheck.textsRule)."},
+  "rcInfoFinishedFar": "Your driver finishes the trip far from your drop-off.",
+  "@rcInfoFinishedFar": {"description": "Ride check: never a number (contract onTrip.rideCheck.textsRule)."},
+  "rcInfoLongStop": "The car stops for a long time, not at a planned stop.",
+  "@rcInfoLongStop": {"description": "Ride check: never a number (contract onTrip.rideCheck.textsRule)."},
+  "rcInfoOffRoute": "The car leaves the route.",
+  "@rcInfoOffRoute": {"description": "Ride check: never a number (contract onTrip.rideCheck.textsRule)."},
   "rideDetailsEdit": "Edit",
   "@rideDetailsEdit": {
     "description": "c4 Ride details (approved mock-up 2026-12-18): the Edit link right of an editable address"
@@ -4501,6 +4699,15 @@
   "paymentSwitchBankCheck": "Your bank asks you to confirm this payment.",
   "@paymentSwitchBankCheck": {
     "description": "Method switch answered 402 payment_action_required (contract errorTexts.payment_action_required)"
+  },
+  "walletNoHigherPrice": "This {wallet} ride cannot take a higher price. Choose another payment method first.",
+  "@walletNoHigherPrice": {
+    "description": "402 wallet_no_higher_price (contract 0.18.245): a raised offer or a dearer route on an Apple Pay / Google Pay ride without a saved agreement.",
+    "placeholders": {
+      "wallet": {
+        "type": "String"
+      }
+    }
   },
   "shareTrip": "Share trip",
   "safetyKit": "Safety Kit",
@@ -4605,7 +4812,7 @@
   "shareEmptyTitle": "No trusted contacts yet",
   "shareEmptyBody": "Add an emergency contact first, then choose who can follow your rides.",
   "shareAddContact": "Add emergency contact",
-  "contactLimit": "You can add up to 5 emergency contacts.",
+  "contactLimit": "You have reached the limit for emergency contacts. Remove one to add another.",
   "contactInvalidPhone": "Enter a Swedish mobile number.",
   "contactDuplicatePhone": "That number is already saved.",
   "contactInvalidName": "Enter a contact name.",
@@ -4666,6 +4873,8 @@
   "@shareTripWith": {"description": "Share trip sheet: opens the phone's share sheet with the link"},
   "shareTripStop": "Stop sharing",
   "@shareTripStop": {"description": "Share trip sheet: ends every live link of the trip"},
+  "shareTripTooMany": "This ride already has {max} live links. Stop sharing one to make a new one.",
+  "@shareTripTooMany": {"description": "LIVE-22: 409 too_many_shares", "placeholders": {"max": {"type": "int"}}},
   "shareTripStopped": "Sharing stopped. The link no longer works.",
   "@shareTripStopped": {"description": "Share trip sheet: after Stop sharing"},
   "shareTripStopFailed": "Could not stop sharing. Please try again.",
@@ -4843,6 +5052,7 @@
   "@spSavePlace": {
     "description": "Saved places v4: the main button on Add / edit place."
   },
+  "savedPlacesLimit": "You have reached the limit for saved places. Remove one to add another.",
   "whereTo": "Where to?",
   "currentLocation": "Current location",
   "homeSearchInterrupted": "Your ride search was interrupted. Book again when you are ready.",
@@ -4968,6 +5178,12 @@
   "@dropoffTooClose": {"description": "v0.18.44 §67 (same-address fix, boss answer decisions/driver-g15.md): the server refused the quote with dropoff_too_close (drop-off closer than the zone's minTripMeters, default 300 m); the rider stays on the destination step"},
   "chooseOnMapBar": "Choose on map",
   "@chooseOnMapBar": {"description": "#759 round 2 (owner 2026-12-06, mockup-choose-on-map-v6 A): the bar on top of the keyboard on Plan your ride; opens Choose on map for the focused field"},
+  "lateSearchHeading": "Still looking",
+  "@lateSearchHeading": {"description": "Decision 96 (owner, picture 1 Text only, 2026-12-22): the searching sheet's heading when the search runs late; Cancel and Keep searching stand beside it as plain words"},
+  "lateSearchKeep": "Keep searching",
+  "@lateSearchKeep": {"description": "Decision 96: the plain word beside the late-search heading that keeps the search going (black, 600)"},
+  "lateSearchShort": "No driver has accepted yet.",
+  "@lateSearchShort": {"description": "Decision 96 (ANSWERS-G 21:12): the short sentence under the late-search heading when the step sent no message (the approved picture)"},
   "scSearchingTitle": "Looking for your driver",
   "@scSearchingTitle": {
     "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.searchingTitle (owner 2026-11-29 mockup-v1 \"Everything now\")."
@@ -5041,6 +5257,18 @@
     "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.upgradePickupLine (owner 2026-11-29 mockup-v1 \"Everything now\").",
     "placeholders": {
       "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "scUpgradePickupLineMethod": "Pickup in about {minutes} min · {method}",
+  "@scUpgradePickupLineMethod": {
+    "description": "scUpgradePickupLine for a ride not paid in the car (job 2, B11, 2026-12-22); method = Apple Pay, Visa •••• 1234, ...",
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      },
+      "method": {
         "type": "String"
       }
     }
@@ -5202,9 +5430,9 @@
       }
     }
   },
-  "fdAdjustPill": "Adjust",
+  "fdAdjustPill": "Adjust location",
   "@fdAdjustPill": {
-    "description": "Small pill next to the locked pickup pin on the searching map; opens the pickup edit mode (owner 2026-11-23)."
+    "description": "Small pill next to the locked pickup pin on the searching map; opens the pickup edit mode (owner 2026-11-23; words 2026-12-22, job 16)."
   },
   "fdAdjustSubtitle": "Move the map to move the pin",
   "@fdAdjustSubtitle": {
@@ -5330,6 +5558,10 @@
       }
     }
   },
+  "payCardInApp": "You pay in the app. Nothing to pay in the car.",
+  "@payCardInApp": {
+    "description": "Owner 2026-12-22: text of the payment picture card on a ride whose method changed from paying in the car to one paid in the app; its title is the method."
+  },
   "swTripStatusDraft": "Draft",
   "@swTripStatusDraft": {"description": "Contract status word statusWords.families.tripStatus.draft (tool/gen_status_words.py)."},
   "swTripStatusQuoted": "Quoted",
@@ -5390,7 +5622,7 @@
   "@swTicketStatusOpen": {"description": "Contract status word statusWords.families.ticketStatus.open (tool/gen_status_words.py)."},
   "swTicketStatusPending": "Pending",
   "@swTicketStatusPending": {"description": "Contract status word statusWords.families.ticketStatus.pending (tool/gen_status_words.py)."},
-  "swTicketStatusResolved": "Resolved",
+  "swTicketStatusResolved": "Solved",
   "@swTicketStatusResolved": {"description": "Contract status word statusWords.families.ticketStatus.resolved (tool/gen_status_words.py)."},
   "swTicketStatusClosed": "Closed",
   "@swTicketStatusClosed": {"description": "Contract status word statusWords.families.ticketStatus.closed (tool/gen_status_words.py)."},
@@ -5535,12 +5767,20 @@
   "@supportAgentLine": {"placeholders": {"name": {"type": "String"}}},
   "supportReplyHint": "Write a message",
   "supportReplySend": "Send",
-  "supportTicketClosedNote": "This conversation is solved. Open a new ticket if you need more help.",
+  "supportTicketClosedNote": "This conversation is closed. To write again, go to Support.",
+  "supportTopicClosed": "This topic is closed. Please choose another one. Your message is still here.",
+  "supportTopicClosedNoChooser": "This topic is closed. Your message is kept. Open Support and choose another topic.",
+  "@supportTopicClosed": {"description": "Job 19 (owner approved 2026-12-22): the picked support topic is switched off (400 topic_off)."},
   "supportReplyFailed": "The message was not sent. Try again.",
+  "supportTicketLimit": "You already have open conversations with support. Please write in one of them.",
+  "supportMessageLimit": "You have reached today's limit for messages. Please try again tomorrow.",
+  "supportMessageTooLong": "Your message is too long. Please shorten it to at most 5000 characters.",
   "supportNewTicket": "New ticket",
-  "supportCommentHint": "Any comment or idea for us? (optional)",
-  "supportCommentSend": "Send comment",
+  "supportCommentHint": "Leave a comment (optional)",
+  "supportStatusSolved": "Solved",
+  "supportRatingTitle": "How was our support?",
   "supportCommentThanks": "Thanks for your comment.",
+  "supportRatingThanks": "Thank you for your rating.",
   "supportTopicRideDispute": "Problem with a ride",
   "supportTopicHelp": "Help with the app",
   "supportTopicLostItem": "Lost item",
@@ -5652,6 +5892,10 @@
   "tripInvoiceNotYet": "The invoice is not available yet. Try again later.",
   "@tripInvoiceNotYet": {
     "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: contract.json#sellerDetails.texts.invoice.invoice_vat_rules_missing / invoice_seller_vat_unknown / invoice_seller_details_missing (409 reasons, same words)"
+  },
+  "tripInvoiceReceiptNotReady": "Your receipt is not ready yet. Try again in a few minutes.",
+  "@tripInvoiceReceiptNotReady": {
+    "description": "G11 (leading session 2026-12-22): rider trip details page / receipt: the invoice download refused with 409 reason receipt_not_ready (the trip's payment is not taken yet); no retry by itself"
   },
   "tripInvoiceFailed": "The invoice could not be downloaded. Try again.",
   "@tripInvoiceFailed": {

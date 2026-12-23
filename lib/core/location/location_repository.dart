@@ -51,6 +51,9 @@ class LocationRepository {
     return Geolocator.checkPermission();
   }
 
+  /// Job 19: a blocked rider is never asked for the location (set by the app).
+  static bool Function() mayAsk = () => true;
+
   /// rider-r4-21 / rider-r4-42: geolocator_web runs a bare
   /// getCurrentPosition() and answers deniedForever for *any* failure (the
   /// prompt dismissed, no position, a timeout). Only the Permissions API
@@ -58,6 +61,7 @@ class LocationRepository {
   /// 'prompt' is denied (ask again), 'granted' means the fix itself failed
   /// and the caller's position request reports it as unavailable.
   Future<LocationPermission> requestPermission() async {
+    if (!mayAsk()) return checkPermission();
     final requested = await Geolocator.requestPermission();
     // v0.18.193 (contract.json#diagnosticTrace, area perm): never a place.
     TraceLog.instance.record('perm', 'location', {'state': requested.name});
@@ -98,6 +102,7 @@ class LocationRepository {
   /// location is on now.
   Future<bool> requestPreciseLocation() async {
     if (isWeb) return true;
+    if (!mayAsk()) return false;
     try {
       if (defaultTargetPlatform == TargetPlatform.iOS) {
         return await Geolocator.requestTemporaryFullAccuracy(

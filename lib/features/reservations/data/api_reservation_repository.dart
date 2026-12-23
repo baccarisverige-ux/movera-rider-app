@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
 import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/core/api/api_client.dart';
@@ -17,7 +20,14 @@ import 'package:movera_rider/features/reservations/domain/reservation_repository
 import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/trips/domain/trip.dart';
+import 'package:movera_rider/features/auth/application/user_data_wipe.dart';
+import 'package:movera_rider/features/booking/application/booking_attempt.dart';
 import 'package:movera_rider/features/booking/application/ride_profile_wire.dart';
+import 'package:movera_rider/features/booking/domain/later_ride_methods.dart';
+import 'package:movera_rider/features/booking/domain/trip_payment_fields.dart';
+import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
+import 'package:movera_rider/features/payments/domain/app_payment_methods.dart';
+import 'package:movera_rider/l10n/l10n.dart';
 
 /// Contract v0.18.17 Book later (`contract.json#bookLater.rider`, owner
 /// 2026-11-03): the rider's booked rides are the server's trips of kind
@@ -33,8 +43,11 @@ class ApiReservationRepository
     required ApiClient api,
     ReservationPolicy? policy,
     this.categoryLabel,
+    this.cardName,
+    DateTime Function()? now,
   }) : _api = api,
-       _policy = policy;
+       _policy = policy,
+       _now = now ?? DateTime.now;
 
   static const listPath = '/api/v1/rider/trips?kind=scheduled&limit=100';
   static const quotesPath = '/api/v1/quotes';
@@ -42,6 +55,11 @@ class ApiReservationRepository
 
   final ApiClient _api;
   final ReservationPolicy? _policy;
+  final DateTime Function() _now;
+
+  /// The saved card's own name ("Visa •••• 4242") of a `card:<id>` brand;
+  /// null = not one of the rider's saved cards.
+  final String? Function(String brand)? cardName;
 
   /// The catalog's category names; null shows the category id.
   final String Function(String categoryId)? categoryLabel;
@@ -59,9 +77,18 @@ class ApiReservationRepository
   @override
   ReservationPolicy get policy => _policy ?? ReservationPolicyCatalog.current;
 
+  /// L-LATE-ANSWERS-ALL (session A 22:54): raised only by [clearLocal]
+  /// (a sign-out, another rider's sign-in). A request notes it when it
+  /// begins; its answer is kept only while it is unchanged, so two reads
+  /// at once of the same rider both keep theirs.
+  int _signIn = 0;
+
   @override
   Future<void> hydrate() async {
+    final signIn = _signIn;
     final page = await _api.get(listPath);
+    // A list asked before a sign-out is not the next rider's (L-LATE-ANSWERS).
+    if (signIn != _signIn) return;
     final items = page['items'];
     if (items is! List) return;
     _byId.clear();
@@ -69,14 +96,17 @@ class ApiReservationRepository
       if (raw is! Map) continue;
       final trip = Map<String, dynamic>.from(raw);
       if (trip['kind'] != 'scheduled') continue;
-      _keep(trip);
+      _keep(trip, signIn: signIn);
     }
   }
 
   @override
   void clearLocal() {
+    _signIn++;
     _byId.clear();
     _versions.clear();
+    _booking = null;
+    _changes.clear();
   }
 
   /// A fresh scheduled quote for the ride: the price the server books at.
@@ -91,7 +121,7 @@ class ApiReservationRepository
     required List<ReservationPlace> stops,
     required double shown,
     required String currency,
-    required String paymentMethod,
+    required String paymentBrand,
     int shownDiscountMinor = 0,
   }) async {
     final body = scheduledQuoteBody(
@@ -100,7 +130,7 @@ class ApiReservationRepository
       pickup: pickup,
       destination: destination,
       stops: stops,
-      paymentMethod: paymentMethod,
+      paymentBrand: paymentBrand,
     );
     final answer = await _refusals(() => _api.post(quotesPath, body: body));
     final quotes = answer['quotes'];
@@ -149,7 +179,7 @@ class ApiReservationRepository
     required ReservationPlace pickup,
     required ReservationPlace destination,
     required List<ReservationPlace> stops,
-    required String paymentMethod,
+    required String paymentBrand,
   }) {
     Map<String, dynamic> place(ReservationPlace p) {
       final lat = p.lat;
@@ -167,20 +197,40 @@ class ApiReservationRepository
       'categoryIds': [CategoryIds.canonical(categoryId)],
       'kind': 'scheduled',
       'scheduledAt': WireTime.format(at.toUtc()),
-      'paymentMethod': wirePayment(paymentMethod),
+      'paymentMethod': contractPaymentMethodOf(paymentBrand),
     };
   }
 
-  /// The app's payment names as contract `PaymentMethod`s.
-  static String wirePayment(String method) {
-    final m = method.toLowerCase();
-    if (m.contains('apple')) return 'apple_pay';
-    if (m.startsWith('card') || m.contains('card')) return 'card';
-    return 'cash';
-  }
+  /// The method [draft] books with. A draft without one can only be Pay in
+  /// car; anything else stops the booking (never another method silently).
+  static String _brandOf(ReservationDraft draft) =>
+      draft.paymentBrand ??
+      (L10n.isCashLabel(draft.paymentMethod)
+          ? 'cash'
+          : throw UnknownPaymentMethodException(draft.paymentMethod));
 
   @override
   Future<Reservation> createReservation(ReservationDraft draft) async {
+    final signIn = _signIn;
+    final brand = _brandOf(draft);
+    // Whatever way a draft came here: only what a later ride offers.
+    if (!LaterRideMethods.offers(brand)) {
+      throw UnknownPaymentMethodException(brand);
+    }
+    // v0.18.227 BUSINESS-ALL-METHODS: the Business switch at booking time.
+    final rideProfile = await RideProfileWire.now();
+    final intent = _bookingIntent(draft, brand, rideProfile);
+    final account = await _account();
+    final earlier = _fresh(_booking, account);
+    if (earlier == null) _booking = null;
+    if (earlier != null) {
+      final same = earlier.attempt.intentKey == intent;
+      final ride = await _settle(earlier, same: same);
+      if (ride != null) {
+        if (same) return ride;
+        throw EarlierRideBookedException(ride);
+      }
+    }
     final quoted = await _quote(
       categoryId: draft.categoryId,
       at: draft.scheduledPickupAt,
@@ -190,34 +240,178 @@ class ApiReservationRepository
       shown: draft.price,
       shownDiscountMinor: draft.moveraDiscountMinor,
       currency: draft.currency,
-      paymentMethod: draft.paymentMethod,
+      paymentBrand: brand,
     );
-    // v0.18.227 BUSINESS-ALL-METHODS: the Business switch at booking time.
-    final rideProfile = await RideProfileWire.now();
-    final trip = await _refusals(
-      () => _api.post(
-        tripsPath,
-        body: {
-          'quoteId': quoted['quoteId'],
-          'categoryId': quoted['categoryId'],
-          'pickup': quoted['pickup'],
-          'dropoff': quoted['dropoff'],
-          'stops': quoted['stops'],
-          'kind': 'scheduled',
-          'scheduledAt': quoted['scheduledAt'],
-          'paymentMethod': quoted['paymentMethod'],
-          // Fix job 5 (v0.18.33, owner Q6): the per-ride wallet switch.
-          'walletFirst': draft.walletFirst,
-          if (draft.note != null && draft.note!.trim().isNotEmpty)
-            'notes': draft.note!.trim(),
-          ...priceChangeAskBody(draft.agreedQuoteId, draft.priceAccepted),
-          if (draft.guestName != null) 'guestName': draft.guestName,
-          if (rideProfile != null) 'rideProfile': rideProfile,
-        },
-      ),
+    final sent = _Sent(
+      attempt: BookingAttempt(intentKey: intent, startedAt: _now()),
+      account: account,
+      path: tripsPath,
+      draft: draft,
+      signIn: signIn,
+      body: {
+        'quoteId': quoted['quoteId'],
+        'categoryId': quoted['categoryId'],
+        'pickup': quoted['pickup'],
+        'dropoff': quoted['dropoff'],
+        'stops': quoted['stops'],
+        'kind': 'scheduled',
+        'scheduledAt': quoted['scheduledAt'],
+        // The same fields as a ride now (tripPaymentFields).
+        ...tripPaymentFields(
+          brand: brand,
+          cardCheck: draft.cardCheck,
+          methodId: draft.walletMethodId,
+          cardHoldShown: draft.cardHoldShown,
+        ),
+        // Fix job 5 (v0.18.33, owner Q6): the per-ride wallet switch.
+        'walletFirst': draft.walletFirst || brand == 'wallet',
+        if (draft.note != null && draft.note!.trim().isNotEmpty)
+          'notes': draft.note!.trim(),
+        ...priceChangeAskBody(draft.agreedQuoteId, draft.priceAccepted),
+        if (draft.guestName != null) 'guestName': draft.guestName,
+        if (rideProfile != null) 'rideProfile': rideProfile,
+      },
     );
-    final kept = _keep(trip, draft: draft);
-    GuestNames.instance.remember(kept.reservationId, draft.guestName);
+    _booking = sent;
+    final trip = await _refusals(() => _send(sent));
+    return _booked(sent, trip);
+  }
+
+  /// The booking whose answer never came, and the changes (by ride): sent
+  /// again as they were, never as a second booking or change.
+  _Sent? _booking;
+  final Map<String, _Sent> _changes = {};
+
+  /// How long an unanswered request may be sent again. movera-server keeps
+  /// its key for 24 hours; after that it could be booked a second time.
+  static const resendWindow = Duration(hours: 23);
+
+  /// Who is signed in now (the token's `sub`); null when it cannot be told.
+  Future<String?> _account() async =>
+      UserDataWipe.riderIdFor(accessToken: await _api.readAccessToken());
+
+  /// [sent] when it may be sent again: it is [account]'s own (an unknown
+  /// account never matches) and the server still knows its key.
+  _Sent? _fresh(_Sent? sent, String? account) =>
+      sent != null &&
+          sent.isOf(account) &&
+          sent.attempt.matches(
+            sent.attempt.intentKey,
+            now: _now(),
+            window: resendWindow,
+          )
+      ? sent
+      : null;
+
+  /// What makes two drafts the same booking. Left out: the id of the price
+  /// the rider saw and the ids of a payment sheet or a bank check (new at
+  /// every tap; the first request keeps its own).
+  static String _bookingIntent(
+    ReservationDraft draft,
+    String brand,
+    String? rideProfile,
+  ) => jsonEncode([
+    _placesIntent([draft.pickup, draft.destination, ...draft.stops]),
+    WireTime.format(draft.scheduledPickupAt.toUtc()),
+    CategoryIds.canonical(draft.categoryId),
+    [draft.price, draft.moveraDiscountMinor, draft.currency],
+    [brand, draft.walletFirst, draft.cardHoldShown?.toJson()],
+    [draft.note?.trim() ?? '', draft.guestName, rideProfile],
+  ]);
+
+  static List<Object?> _placesIntent(List<ReservationPlace> places) => [
+    for (final p in places) [p.label, p.lat, p.lng],
+  ];
+
+  /// Sends [sent]; when no answer comes, the same once more, unless another
+  /// account signed in meanwhile (then it is dropped). Kept until the
+  /// server answers clearly: a refusal forgets it here, a success once its
+  /// ride is read ([_forget]).
+  Future<Map<String, dynamic>> _send(_Sent sent) async {
+    Future<Map<String, dynamic>> post() => _api.post(
+      sent.path,
+      body: sent.body,
+      idempotencyKey: sent.attempt.idempotencyKey,
+    );
+    try {
+      try {
+        return await post();
+      } catch (error) {
+        if (!_noAnswer(error)) rethrow;
+        if (!sent.isOf(await _account())) {
+          _forget(sent);
+          rethrow;
+        }
+        return await post();
+      }
+    } on ApiError catch (error) {
+      if (_refused(error)) _forget(sent);
+      rethrow;
+    }
+  }
+
+  void _forget(_Sent sent) {
+    if (identical(_booking, sent)) _booking = null;
+    _changes.removeWhere((_, kept) => identical(kept, sent));
+  }
+
+  /// No network or a timeout: the server may have done it.
+  static bool _noAnswer(Object error) =>
+      error is http.ClientException ||
+      (error is ApiError &&
+          (error.code == 'NETWORK' || error.code == 'TIMEOUT'));
+
+  /// The server said no: nothing was done. Not a 5xx (its 503 also means
+  /// that the first request is still running) and not a 401, which is
+  /// answered before the server looks at the key.
+  static bool _refused(ApiError error) {
+    final status = error.statusCode ?? 0;
+    return status >= 400 &&
+        status < 500 &&
+        !error.isUnauthorized &&
+        !error.isRetryable;
+  }
+
+  /// Asks the server about the unanswered booking by sending it again. The
+  /// ride it booked, or null when there is none to show: refused and the
+  /// draft is another one now ([same] false), or the ride is over already
+  /// (the rider found it and cancelled it, or it is gone: 404). No answer,
+  /// or the ride may not be read: thrown, still kept. Refused a second time
+  /// it ends, or it would stop every later booking.
+  Future<Reservation?> _settle(_Sent sent, {required bool same}) async {
+    final Map<String, dynamic> trip;
+    try {
+      trip = await _refusals(() => _send(sent));
+    } catch (_) {
+      if (same || identical(_booking, sent)) rethrow;
+      return null;
+    }
+    // A repeat gets the first answer, however old; the ride is read as it
+    // is now.
+    final id = trip['tripId'] as String;
+    final Map<String, dynamic> now;
+    try {
+      now = await _api.get('$tripsPath/${Uri.encodeComponent(id)}');
+    } on ApiError catch (error) {
+      if (error.statusCode != 404) {
+        if (!_refused(error)) rethrow;
+        if (sent.readRefused) _forget(sent);
+        sent.readRefused = true;
+        throw const EarlierRideUnconfirmedException();
+      }
+      _byId.remove(id);
+      _versions.remove(id);
+      _forget(sent);
+      return null;
+    }
+    final ride = _booked(sent, now);
+    return ride.status.isUpcoming ? ride : null;
+  }
+
+  Reservation _booked(_Sent sent, Map<String, dynamic> trip) {
+    final kept = _keep(trip, signIn: sent.signIn, draft: sent.draft);
+    GuestNames.instance.remember(kept.reservationId, sent.draft?.guestName);
+    _forget(sent);
     return kept;
   }
 
@@ -226,6 +420,22 @@ class ApiReservationRepository
     String reservationId,
     ReservationPatch patch,
   ) async {
+    final intent = _changeIntent(patch);
+    final signIn = _signIn;
+    final account = await _account();
+    final earlier = _fresh(_changes[reservationId], account);
+    // The same change again: the first request, with its first version. A
+    // change of its own replaces it (the trip's version guards the order).
+    if (earlier != null && earlier.attempt.intentKey == intent) {
+      final trip = await _refusals(() => _sendChange(reservationId, earlier));
+      _changes.remove(reservationId);
+      final version = trip['version'];
+      if (version is num && version < (_versions[reservationId] ?? 0)) {
+        return await getReservation(reservationId) ??
+            _keep(trip, signIn: signIn);
+      }
+      return _keep(trip, signIn: signIn);
+    }
     final current = _byId[reservationId] ?? await getReservation(reservationId);
     if (current == null) throw StateError('No booked ride $reservationId.');
     final quoted = await _quote(
@@ -239,22 +449,69 @@ class ApiReservationRepository
           ? current.moveraDiscountMinor
           : patch.moveraDiscountMinor ?? 0,
       currency: patch.currency ?? current.currency,
-      paymentMethod: patch.paymentMethod ?? current.paymentMethod,
+      // A change of the booking keeps the ride's own method (the server's
+      // reschedule has none); another method goes through the switch.
+      paymentBrand: current.paymentBrand ?? 'cash',
     );
     final trip = await _refusals(
-      () => _withVersion(
+      () => _sendChange(
         reservationId,
-        (version) => _api.post(
-          '$tripsPath/${Uri.encodeComponent(reservationId)}/reschedule',
+        _Sent(
+          attempt: BookingAttempt(intentKey: intent, startedAt: _now()),
+          account: account,
+          path: '$tripsPath/${Uri.encodeComponent(reservationId)}/reschedule',
+          signIn: signIn,
           body: {
             'quoteId': quoted['quoteId'],
-            'expectedVersion': version,
+            'expectedVersion': _versions[reservationId] ?? 1,
             ...priceChangeAskBody(patch.agreedQuoteId, patch.priceAccepted),
           },
         ),
       ),
     );
-    return _keep(trip);
+    final kept = _keep(trip, signIn: signIn);
+    _changes.remove(reservationId);
+    return kept;
+  }
+
+  static String _changeIntent(ReservationPatch patch) => jsonEncode([
+    patch.scheduledPickupAt?.toUtc().toIso8601String(),
+    patch.categoryId,
+    [
+      for (final p in [patch.pickup, patch.destination])
+        p == null ? null : _placesIntent([p]),
+    ],
+    patch.stops == null ? null : _placesIntent(patch.stops!),
+    [patch.price, patch.moveraDiscountMinor, patch.currency],
+  ]);
+
+  /// As [_withVersion] (contract.json#bookedRideSeen.versionRetry): a 409
+  /// `version_mismatch` changed nothing, so the change goes out once more
+  /// with the trip's version, as a new request with its own key.
+  Future<Map<String, dynamic>> _sendChange(
+    String reservationId,
+    _Sent sent,
+  ) async {
+    _changes[reservationId] = sent;
+    try {
+      return await _send(sent);
+    } on ApiError catch (error) {
+      final fresh = error.projection?['version'];
+      if (error.code != 'version_mismatch' || fresh is! num) rethrow;
+      _versions[reservationId] = fresh.toInt();
+      final again = _Sent(
+        attempt: BookingAttempt(
+          intentKey: sent.attempt.intentKey,
+          startedAt: _now(),
+        ),
+        account: sent.account,
+        path: sent.path,
+        body: {...sent.body, 'expectedVersion': fresh.toInt()},
+        signIn: sent.signIn,
+      );
+      _changes[reservationId] = again;
+      return _send(again);
+    }
   }
 
   @override
@@ -263,6 +520,7 @@ class ApiReservationRepository
     String? reason,
     Money? fee,
   }) async {
+    final signIn = _signIn;
     if (!_versions.containsKey(reservationId)) {
       await getReservation(reservationId);
     }
@@ -276,7 +534,7 @@ class ApiReservationRepository
         },
       ),
     );
-    return _keep(trip);
+    return _keep(trip, signIn: signIn);
   }
 
   /// The rider cancel reasons of the contract; anything else is
@@ -293,11 +551,12 @@ class ApiReservationRepository
 
   @override
   Future<Reservation?> getReservation(String reservationId) async {
+    final signIn = _signIn;
     final trip = await _api.get(
       '$tripsPath/${Uri.encodeComponent(reservationId)}',
     );
     if (trip['tripId'] is! String) return null;
-    return _keep(trip);
+    return _keep(trip, signIn: signIn);
   }
 
   @override
@@ -362,13 +621,23 @@ class ApiReservationRepository
     }
   }
 
-  Reservation _keep(Map<String, dynamic> trip, {ReservationDraft? draft}) {
-    GuestNames.instance.readTrip(trip);
+  /// [signIn]: the sign-in the request began under. When the rider signed
+  /// out meanwhile, the ride is returned to the caller but not kept (nor
+  /// its guest names): the next person on the phone never sees it.
+  Reservation _keep(
+    Map<String, dynamic> trip, {
+    ReservationDraft? draft,
+    required int signIn,
+  }) {
+    final current = signIn == _signIn;
+    if (current) GuestNames.instance.readTrip(trip);
     final reservation = reservationOfTrip(
       trip,
       draft: draft,
       categoryLabel: categoryLabel,
+      cardName: cardName,
     );
+    if (!current) return reservation;
     _byId[reservation.reservationId] = reservation;
     final version = trip['version'];
     if (version is num) _versions[reservation.reservationId] = version.toInt();
@@ -394,6 +663,7 @@ class ApiReservationRepository
     Map<String, dynamic> trip, {
     ReservationDraft? draft,
     String Function(String categoryId)? categoryLabel,
+    String? Function(String brand)? cardName,
   }) {
     ReservationPlace place(Object? raw, ReservationPlace? fallback) {
       if (raw is Map) {
@@ -409,6 +679,7 @@ class ApiReservationRepository
     }
 
     final id = trip['tripId'] as String;
+    final brand = RidePaymentMethod.brandOf(trip) ?? 'cash';
     final fare = Money.fromWire(trip['fare']);
     final category =
         (trip['categoryId'] as String?) ?? draft?.categoryId ?? 'economy';
@@ -450,8 +721,14 @@ class ApiReservationRepository
               fareMinor: fare.amountMinor,
             ),
       currency: fare?.currency ?? draft?.currency ?? Money.defaultCurrency,
-      paymentMethod:
-          draft?.paymentMethod ?? (trip['paymentMethod'] as String? ?? 'cash'),
+      // The SERVER's method, never the draft's: the draft only names it.
+      paymentMethod: draft != null && draft.paymentBrand == brand
+          ? draft.paymentMethod
+          : cardName?.call(brand) ??
+                appMethodName(brand) ??
+                RidePaymentMethod.labelOf(brand),
+      paymentBrand: brand,
+      cardOffMinor: TripDiscount.cardOffOf(trip),
       status: statusOf(trip['status']),
       // v0.18.152 (bookLater.liveFixes.driverShown): a list driver holds
       // the ride; no driver details until he drives to the pickup.
@@ -478,4 +755,35 @@ class ApiReservationRepository
       )?.onDevice(ServerClock.toDevice),
     );
   }
+}
+
+/// One booking or change as it was first sent: its key and its exact body.
+class _Sent {
+  _Sent({
+    required this.attempt,
+    required this.account,
+    required this.path,
+    required this.body,
+    required this.signIn,
+    this.draft,
+  });
+
+  final BookingAttempt attempt;
+
+  /// The sign-in it was sent under: its answer is kept only in that one.
+  final int signIn;
+
+  /// Whose request it is; it never goes out under another account.
+  final String? account;
+
+  /// The server refused once to show the ride it booked.
+  bool readRefused = false;
+
+  bool isOf(String? now) => account != null && account == now;
+
+  final String path;
+  final Map<String, dynamic> body;
+
+  /// The booked draft (null for a change).
+  final ReservationDraft? draft;
 }

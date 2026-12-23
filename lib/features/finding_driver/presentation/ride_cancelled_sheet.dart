@@ -1,5 +1,6 @@
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_look.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
@@ -73,11 +74,17 @@ class RideCancelledSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          CancelMainButton(
-            key: const ValueKey('cancelled-book-again'),
-            label: l10n.scBookAgain,
-            icon: Icons.refresh_rounded,
-            onPressed: () => Navigator.pop(context, true),
+          // L-BLOCKED-SEARCH-AGAIN: the server refuses a blocked rider.
+          ValueListenableBuilder<RiderModeration>(
+            valueListenable: RiderModeration.current,
+            builder: (context, _, _) => RiderModeration.noRideChanges
+                ? const SizedBox.shrink()
+                : CancelMainButton(
+                    key: const ValueKey('cancelled-book-again'),
+                    label: l10n.scBookAgain,
+                    icon: Icons.refresh_rounded,
+                    onPressed: () => Navigator.pop(context, true),
+                  ),
           ),
           const SizedBox(height: 4),
           CancelTextButton(

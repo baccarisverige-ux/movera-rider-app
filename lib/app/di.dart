@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'package:movera_rider/features/saved_places/application/place_limit_notice.dart';
+import 'package:movera_rider/core/api/account_refusals.dart';
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/airport/application/airport_repository.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
@@ -143,6 +146,12 @@ class AppScope {
       destination = DestinationSession(),
       booking = BookingCoordinator() {
     _endChatsWhenNoRide();
+    // Job 19: any 403 account_suspended shows the blocked screen.
+    AccountRefusals.onRefused = RiderModeration.onRefused;
+    LocationRepository.mayAsk = () =>
+        !RiderModeration.current.value.blocksRiding;
+    ServerSavedPlaces.onTooMany = showPlaceLimitNotice;
+    AccountRefusals.blocked = () => RiderModeration.current.value.blocksRiding;
     api = ApiClient(
       env: environment,
       tokens: tokens,
@@ -257,6 +266,7 @@ class AppScope {
             on: ApiReservationRepository(
               api: api,
               categoryLabel: (id) => catalog.labelOf(id) ?? id,
+              cardName: (brand) => savedCards.byMethodBrand(brand)?.displayName,
             ),
             off: DisabledReservationRepository(),
             isOn: () => flags.scheduledRides || flags.bookingLater,
@@ -286,6 +296,7 @@ class AppScope {
       activeTrips = ApiActiveTripRepository(
         api: api,
         categoryLabel: (id) => catalog.labelOf(id),
+        onTrip: (trip) => ride.observeKind(trip),
       );
     } else {
       payments = LocalPaymentRepository();
@@ -541,6 +552,16 @@ class AppScope {
         : config.current();
   }
 
+  /// Plan job 6: the zone the per-profile default was last checked in.
+  String? _defaultsZoneId;
+
+  String? servedZoneOf(RiderAppConfig config) {
+    final repository = riderConfig;
+    return repository is ApiRiderConfigRepository
+        ? repository.servedZoneIdOf(config)
+        : null;
+  }
+
   /// RiderAppConfig (contract §6): on the contract wire the server's
   /// (`GET /rider/config`, refreshed on `config_published`, last good kept,
   /// built-in seed when never reached); the demo keeps the local seed.
@@ -621,11 +642,15 @@ class AppScope {
         legacy: defaultPayment,
         offer: (method) async {
           try {
-            return methodOfferIn(await _servedConfig(), method);
+            final config = await _servedConfig();
+            _defaultsZoneId = servedZoneOf(config);
+            return methodOfferIn(config, method);
           } catch (_) {
+            _defaultsZoneId = null;
             return MethodOffer.unknown;
           }
         },
+        offerZoneId: () => _defaultsZoneId,
         cards: () => cardsForDefaults(savedCards, savedCardsStore),
       );
 

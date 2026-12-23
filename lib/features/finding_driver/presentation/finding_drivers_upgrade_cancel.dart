@@ -66,7 +66,11 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
   /// once per trip id, also after a restart ([UpgradePopupMemory]).
   Future<void> _maybeShowUpgradePopup(UpgradeQuote? quote) async {
     final seconds = quote?.popupSeconds;
-    if (_popupShown || quote == null || quote.isRaise || seconds == null) {
+    if (_popupShown ||
+        RiderModeration.noRideChanges ||
+        quote == null ||
+        quote.isRaise ||
+        seconds == null) {
       return;
     }
     final availableAt = _upgradeAvailableAt;
@@ -112,6 +116,8 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
         quote.fare!.amountMinor - quote.difference!.amountMinor,
         quote.fare!.currency,
       ),
+      paymentName: _payName.name,
+      paymentNames: _payName,
     );
     if (!ok || !mounted) return;
     final result = await _match.confirmUpgrade(quote.upgradeQuoteId!);
@@ -163,6 +169,7 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
       publishedReasons: _zoneConfig?.cancelReasons.map((r) => r.code),
       upgradeCard:
           upgrade == null ||
+              RiderModeration.noRideChanges ||
               upgrade.isRaise ||
               upgrade.secondsLeft(DateTime.now()) == 0
           ? null
@@ -180,7 +187,9 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
             ),
       // Owner 2026-11-30: "Pickup point is incorrect" offers the existing
       // pickup change (route screen, pickup field) instead of the cancel.
-      onAdjustPickup: _match.matchCount == 0 ? () => adjustPickup = true : null,
+      onAdjustPickup: _match.matchCount == 0 && !RiderModeration.noRideChanges
+          ? () => adjustPickup = true
+          : null,
       commit: () async {
         final result = await (request ??= _match.cancelSearch());
         return _isCommitted(result);
@@ -256,7 +265,9 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     // The reasons are on the cancel sheet itself now (mockup d), so the
     // separate why-sheet (showCancelReasonSheet committed) is not shown here.
     final reason = _cancelReason.value;
-    if (reason != null) unawaited(_match.sendCancelReason(reason));
+    if (reason != null && !RiderModeration.noRideChanges) {
+      unawaited(_match.sendCancelReason(reason));
+    }
     if (!mounted) return;
     // Mockup e: "Resan är avbokad · Ingen avgift" with Beställ igen.
     final again = await showRideCancelledSheet(

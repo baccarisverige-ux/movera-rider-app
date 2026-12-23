@@ -20,7 +20,10 @@ class CardBookingRetry extends CardBookingStep {
 /// Declined (or the bank check failed / could not start): the declined
 /// sheet with the card the rider chose. Nothing booked, nothing taken.
 class CardBookingDeclined extends CardBookingStep {
-  const CardBookingDeclined();
+  const CardBookingDeclined({this.couldNotStart = false});
+
+  /// The bank's check could not start (the same sheet for a booking).
+  final bool couldNotStart;
 }
 
 /// The rider closed the bank's check: back to Choose a ride, no text.
@@ -70,8 +73,10 @@ class CardBookingRefusal {
         return switch (result) {
           CardActionSucceeded() => CardBookingRetry(intent),
           CardActionCancelledByRider() => const CardBookingCancelled(),
-          CardActionFailed() ||
-          CardActionCouldNotStart() => const CardBookingDeclined(),
+          CardActionFailed() => const CardBookingDeclined(),
+          CardActionCouldNotStart() => const CardBookingDeclined(
+            couldNotStart: true,
+          ),
         };
     }
     return null;

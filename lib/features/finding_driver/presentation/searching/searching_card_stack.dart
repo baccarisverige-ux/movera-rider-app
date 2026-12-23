@@ -60,7 +60,7 @@ class SearchingCardStack extends StatefulWidget {
     'safety': 'assets/images/searching/card_safety.jpg',
     'payment': 'assets/images/searching/card_payment.jpg',
     'places': 'assets/images/searching/card_places.jpg',
-    'game': 'assets/images/searching/card_game.jpg',
+    'game': 'assets/images/searching/card_game_race.jpg',
   };
 
   @override
@@ -456,15 +456,21 @@ class SearchingCardStackState extends State<SearchingCardStack>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  card.titleIn(widget.lang),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: moveraFont(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.3,
-                    color: Colors.white,
+                // L-SEARCH-LARGE-CUTS: the card keeps its size and its one
+                // title line; a title too long for it ("Enregistrez vos
+                // adresses" on 320) is written just small enough, no "…".
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    card.titleIn(widget.lang),
+                    maxLines: 1,
+                    style: moveraFont(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -524,6 +530,14 @@ class SearchingCardStackState extends State<SearchingCardStack>
   }
 
   Widget _image(SearchingCardSettings card) {
+    // An app picture (the payment card after a change of method): a car
+    // without background, shown whole on the card's colour.
+    if (card.image case final own? when own.startsWith('assets/')) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+        child: Image.asset(own, fit: BoxFit.contain),
+      );
+    }
     final builtIn = Image.asset(
       SearchingCardStack.builtInImages[card.id] ??
           SearchingCardStack.builtInImages['safety']!,

@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/safety/application/safety_controller.dart';
@@ -86,13 +87,11 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
       title: context.l10n.safetyContactsTitle,
       footer: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        child: SizedBox(
-          height: 52,
+        child: ButtonMinHeight(
           width: double.infinity,
+          height: 52,
           child: ElevatedButton(
-            onPressed: items.length >= kMaxEmergencyContacts
-                ? null
-                : () => _edit(),
+            onPressed: _edit,
             style: ElevatedButton.styleFrom(
               backgroundColor: SafetyUi.ink,
               foregroundColor: Colors.white,
@@ -103,9 +102,7 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
               ),
             ),
             child: Text(
-              items.length >= kMaxEmergencyContacts
-                  ? context.l10n.contactsMax
-                  : context.l10n.contactAdd,
+              context.l10n.contactAdd,
               style: SafetyUi.text(
                 15.5,
                 weight: FontWeight.w600,
@@ -402,7 +399,7 @@ class _ContactEditorState extends State<_ContactEditor> {
                 ),
               ),
             KeyboardAnchor(
-              child: SizedBox(
+              child: ButtonMinHeight(
                 width: double.infinity,
                 height: 50,
                 child: ElevatedButton(

@@ -34,10 +34,19 @@ class SavedPlacesController {
   Stream<void> get changes => _store.changes;
 
   /// Forgets the signed-out rider's places in memory.
-  void clearLocal() => _shortcuts.clear();
+  void clearLocal() {
+    _signIn++;
+    _shortcuts.clear();
+  }
+
+  /// L-LATE-ANSWERS-ALL: raised only by [clearLocal] (a sign-out). A read
+  /// notes it when it begins; a read of an older sign-in is dropped.
+  int _signIn = 0;
 
   Future<void> hydrate() async {
+    final signIn = _signIn;
     final snapshot = await _store.load();
+    if (signIn != _signIn) return;
     _shortcuts
       ..clear()
       ..addAll(_fromSnapshot(snapshot));

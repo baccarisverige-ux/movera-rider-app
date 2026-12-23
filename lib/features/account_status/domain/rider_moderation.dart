@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:movera_rider/core/api/api_error.dart';
 
 /// Contract v0.18.29 `riderModeration` (A2) shown by the rider app from
 /// v0.18.43 §64 (fix job 10, owner G16 Q16-1): warning = the rider rides and
@@ -20,6 +21,13 @@ class RiderModeration {
   /// What the app shows now; the gate listens to it.
   static final ValueNotifier<RiderModeration> current =
       ValueNotifier<RiderModeration>(none);
+
+  /// Counts the refused calls (see [onRefused]).
+  static final ValueNotifier<int> refusals = ValueNotifier<int>(0);
+
+  /// While blocked the server refuses every change of route, price and
+  /// payment, also on the ride that is going.
+  static bool get noRideChanges => current.value.blocksRiding;
 
   final ModerationLevel level;
   final String? reason;
@@ -52,6 +60,16 @@ class RiderModeration {
   /// The `moderation` of a served Rider (profile) or a 403 projection.
   static RiderModeration fromRider(Object? rider) =>
       rider is Map ? fromJson(rider['moderation'] ?? rider) : none;
+
+  /// Any call answered 403 `account_suspended`. Without a level in the
+  /// answer the rider is still blocked: paused, with no date.
+  static void onRefused(ApiError refusal) {
+    refusals.value++;
+    final said = fromRider(refusal.projection);
+    current.value = said.blocksRiding
+        ? said
+        : const RiderModeration(level: ModerationLevel.paused);
+  }
 
   @override
   bool operator ==(Object other) =>

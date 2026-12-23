@@ -1,5 +1,7 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
 
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/guest_booking/presentation/guest_name_line.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
@@ -21,6 +23,7 @@ import 'package:movera_rider/features/reservations/presentation/ride_scheduled.d
 import 'package:movera_rider/features/reservations/presentation/scheduled_ride_terms.dart';
 import 'package:movera_rider/features/scheduled_rides/presentation/schedule_ride.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
+import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
@@ -35,6 +38,23 @@ class UpcomingReservationPage extends StatefulWidget {
 
   final String reservationId;
   final ReservationController? controller;
+
+  /// Opens the ride's page over Home; the booking pages close.
+  static Future<void> openFromHome(
+    BuildContext context, {
+    required String reservationId,
+    ReservationController? controller,
+  }) => Navigator.pushAndRemoveUntil(
+    context,
+    RightToLeftTransition(
+      UpcomingReservationPage(
+        reservationId: reservationId,
+        controller: controller,
+      ),
+      settings: const RouteSettings(name: AppRoutes.reservationUpcoming),
+    ),
+    AppRoutes.isHomeRoute,
+  );
 
   @override
   State<UpcomingReservationPage> createState() =>
@@ -51,6 +71,7 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
     super.initState();
     _reservations = widget.controller ?? AppScope.instance.reservations;
     _reservations.addListener(_refresh);
+    RiderModeration.current.addListener(_refresh);
     moveraNavigationEpoch.addListener(_onNavigationChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handoffIfLive());
   }
@@ -60,6 +81,7 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
     _freeEndsTimer?.cancel();
     moveraNavigationEpoch.removeListener(_onNavigationChanged);
     _reservations.removeListener(_refresh);
+    RiderModeration.current.removeListener(_refresh);
     super.dispose();
   }
 
@@ -429,64 +451,67 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                 ],
                 // RC5: a Ride check on this trip, with its answers.
                 RideCheckTripEntry(rideId: ride.reservationId, topSpacing: 14),
+                // Job 19: no change and no new ride for a blocked rider.
                 if (ride.status.canEdit && !noDriverFound) ...[
-                  const SizedBox(height: 22),
-                  ReservationEditButton(
-                    onTap: _actionBusy ? null : () => _editReservation(ride),
-                  ),
-                  const SizedBox(height: 22),
-                  Text(
-                    context.l10n.resNeedAnother,
-                    style: reservationText(18, weight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 10),
-                  Material(
-                    color: kReservationSoft,
-                    borderRadius: BorderRadius.circular(18),
-                    child: InkWell(
-                      onTap: _actionBusy ? null : () => _planReturn(ride),
+                  if (!RiderModeration.noRideChanges) ...[
+                    const SizedBox(height: 22),
+                    ReservationEditButton(
+                      onTap: _actionBusy ? null : () => _editReservation(ride),
+                    ),
+                    const SizedBox(height: 22),
+                    Text(
+                      context.l10n.resNeedAnother,
+                      style: reservationText(18, weight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 10),
+                    Material(
+                      color: kReservationSoft,
                       borderRadius: BorderRadius.circular(18),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
-                        child: Row(
-                          children: [
-                            Image.asset(
-                              AppAssets.calender,
-                              width: 44,
-                              height: 44,
-                              fit: BoxFit.contain,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    context.l10n.resPlanReturn,
-                                    style: reservationText(
-                                      15,
-                                      weight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  Text(
-                                    context.l10n.resPlanReturnBody,
-                                    style: reservationText(
-                                      12.5,
-                                      color: kReservationMuted,
-                                    ),
-                                  ),
-                                ],
+                      child: InkWell(
+                        onTap: _actionBusy ? null : () => _planReturn(ride),
+                        borderRadius: BorderRadius.circular(18),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+                          child: Row(
+                            children: [
+                              Image.asset(
+                                AppAssets.calender,
+                                width: 44,
+                                height: 44,
+                                fit: BoxFit.contain,
                               ),
-                            ),
-                            const Icon(
-                              Icons.chevron_right_rounded,
-                              color: kReservationMuted,
-                            ),
-                          ],
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      context.l10n.resPlanReturn,
+                                      style: reservationText(
+                                        15,
+                                        weight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    Text(
+                                      context.l10n.resPlanReturnBody,
+                                      style: reservationText(
+                                        12.5,
+                                        color: kReservationMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Icon(
+                                Icons.chevron_right_rounded,
+                                color: kReservationMuted,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                   const SizedBox(height: 22),
                   Text(
                     context.l10n.resThingsToKnow,
@@ -517,7 +542,9 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  SizedBox(
+                  // 0.18.246 limitedSession.bookedRide (server #475): a
+                  // blocked rider may cancel an own booked ride too.
+                  ButtonMinHeight(
                     width: double.infinity,
                     height: 54,
                     child: TextButton(

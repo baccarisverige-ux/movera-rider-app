@@ -1,15 +1,20 @@
 import 'dart:async';
 
+import 'package:movera_rider/core/auth/token_store.dart';
+import 'package:movera_rider/core/logging/app_log.dart';
+
 import 'package:flutter/widgets.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/router/routes.dart';
+import 'package:movera_rider/features/account_status/presentation/account_status_screens.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/reservations/presentation/upcoming_reservation.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
+import 'package:movera_rider/features/support/application/support_updates.dart';
 import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/features/wallet/application/rider_refunds_repository.dart';
 import 'package:movera_rider/features/wallet/presentation/refund_choice_page.dart';
@@ -40,6 +45,49 @@ Future<bool> navigationBlockedBySignIn() async {
   final access = await tokens.readAccess();
   final refresh = await tokens.readRefresh();
   return access?.isNotEmpty != true || refresh?.isNotEmpty != true;
+}
+
+/// RIDER-KEYCHAIN: an open asked for while the session could not be read
+/// (iOS, before the first unlock after a restart). It is kept, not
+/// dropped, and performed on the next return to the front once the session
+/// reads. Only the latest one is kept.
+Future<bool> Function()? _heldOpen;
+
+@visibleForTesting
+bool get debugHasHeldOpen => _heldOpen != null;
+
+@visibleForTesting
+void debugClearHeldOpen() => _heldOpen = null;
+
+/// True when the session is not missing but unreadable.
+bool _sessionUnreadable() =>
+    RideRestoreCoordinator.instance.signInWhileUnreadable ||
+    tokensUnreadable(AppScope.instance.tokens);
+
+/// [navigationBlockedBySignIn], and when that is only an unreadable
+/// session, [again] is kept for [replayHeldNotificationOpen].
+Future<bool> blockedOrHeld(Future<bool> Function() again) async {
+  if (!await navigationBlockedBySignIn()) return false;
+  if (_sessionUnreadable()) {
+    _heldOpen = again;
+    AppLog.info('push.open_held', extra: {'cause': 'keychain_unreadable'});
+  }
+  return true;
+}
+
+/// Performs an open kept by [blockedOrHeld], once nothing blocks it.
+Future<void> replayHeldNotificationOpen() async {
+  final held = _heldOpen;
+  if (held == null) return;
+  if (await navigationBlockedBySignIn()) {
+    // Still unreadable: kept. Signed out for real: dropped, as before.
+    if (!_sessionUnreadable()) _heldOpen = null;
+    return;
+  }
+  if (!identical(_heldOpen, held)) return;
+  _heldOpen = null;
+  AppLog.info('push.open_replayed');
+  await held();
 }
 
 /// The route currently on top. popUntil stops at once when the predicate is
@@ -76,13 +124,30 @@ Future<bool> openSupportTicketFromNotification(String ticketId) async {
   if (id.isEmpty) return false;
   await RideRestoreCoordinator.instance.firstRootResolved;
   // Handled on purpose: nothing opens over Sign in.
-  if (await navigationBlockedBySignIn()) return true;
+  if (await blockedOrHeld(() => openSupportTicketFromNotification(id))) {
+    return true;
+  }
   final repository = SupportTicketRepository();
   if (!repository.available) return false;
-  return pushPageOnce(
-    () => SupportTicketThread(ticketId: id, repository: repository),
-    AppRoutes.supportTicket,
+  // Job 19, F2: a blocked rider's pages stand above the blocked screen.
+  final nav = ModerationGate.pages ?? moveraNavigatorKey.currentState;
+  if (nav == null) return false;
+  // Job 19, N7: only this very ticket counts as open already, and it is read
+  // again; another ticket opens on top.
+  final top = _topRoute(nav)?.settings;
+  if (top?.name == AppRoutes.supportTicket && top?.arguments == id) {
+    SupportUpdates.ticketAnswered(id);
+    return true;
+  }
+  unawaited(
+    nav.push<void>(
+      RightToLeftTransition(
+        SupportTicketThread(ticketId: id, repository: repository),
+        settings: RouteSettings(name: AppRoutes.supportTicket, arguments: id),
+      ),
+    ),
   );
+  return true;
 }
 
 /// BQ-V39 (Q-M4): a refund notice (kind refund) opens the choice of where
@@ -98,7 +163,11 @@ Future<bool> openRefundFromNotification(
   if (id.isEmpty) return false;
   await RideRestoreCoordinator.instance.firstRootResolved;
   // Handled on purpose: nothing opens over Sign in.
-  if (await navigationBlockedBySignIn()) return true;
+  if (await blockedOrHeld(
+    () => openRefundFromNotification(id, repository: repository),
+  )) {
+    return true;
+  }
   final repo = repository ?? RiderRefundsRepository();
   if (!repo.available) return false;
   // C1: a card refund (destination card) goes back to the card; it never
@@ -124,7 +193,9 @@ Future<bool> openRideFromNotification(String rideId) async {
   await RideRestoreCoordinator.instance.firstRootResolved;
   // Handled on purpose: neither the ride nor the notification list may open
   // over Sign in.
-  if (await navigationBlockedBySignIn()) return true;
+  if (await blockedOrHeld(() => openRideFromNotification(expected))) {
+    return true;
+  }
   // A second tap or push while the first is still resyncing would pop and
   // swap the stack twice.
   if (_rideOpenBusy) return true;

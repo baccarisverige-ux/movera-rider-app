@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
@@ -169,7 +170,7 @@ class PickupEditCard extends StatelessWidget {
                         color: MoveraTokens.muted,
                       ),
                     ),
-                  SizedBox(
+                  ButtonMinHeight(
                     width: double.infinity,
                     height: 52,
                     child: FilledButton(
@@ -226,16 +227,23 @@ class PickupEditPin extends StatelessWidget {
   /// "+16 kr", beyond the zone once priced.
   final String? extra;
 
+  static const double _height = 120;
+  static const double _glyph = 48;
+  static const double _glyphBottom = 8;
+
+  /// From the top of the widget to the pin's tip (Material's location_on:
+  /// 22 of its 24 units). The screen puts the tip on the point it saves.
+  static const double tipOffset =
+      _height - _glyphBottom - _glyph + _glyph * 22 / 24;
+
   @override
   Widget build(BuildContext context) {
     final colour = beyond ? AppColor.navy : AppColor.blue;
-    // The pin's tip sits on the map centre: the widget is laid out so its
-    // bottom centre (tip + shadow gap) is the centre of the parent.
     return IgnorePointer(
       child: SizedBox(
         key: const ValueKey('pickup-edit-pin'),
         width: 260,
-        height: 120,
+        height: _height,
         child: Stack(
           clipBehavior: Clip.none,
           alignment: Alignment.bottomCenter,
@@ -252,8 +260,12 @@ class PickupEditPin extends StatelessWidget {
               ),
             ),
             Positioned(
-              bottom: 8,
-              child: Icon(Icons.location_on_rounded, size: 48, color: colour),
+              bottom: _glyphBottom,
+              child: Icon(
+                Icons.location_on_rounded,
+                size: _glyph,
+                color: colour,
+              ),
             ),
             Positioned(
               bottom: 58,

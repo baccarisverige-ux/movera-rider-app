@@ -172,9 +172,7 @@ Future<RideSnapshot?> openRouteChange(
                 'differenceKr': quote.differenceKr,
               };
             } on RouteChangeException catch (error) {
-              messenger
-                ?..hideCurrentSnackBar()
-                ..showSnackBar(SnackBar(content: Text(error.message)));
+              sayRouteChangeProblem(messenger, error);
               return null;
             }
           },
@@ -325,11 +323,21 @@ Future<RideSnapshot?> applySearchingPickup(
     lastRouteDifferenceKr = priced.differenceKr;
     return updated;
   } on RouteChangeException catch (error) {
-    messenger
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(error.message)));
+    sayRouteChangeProblem(messenger, error);
     return null;
   }
+}
+
+/// Says why a route change stopped; nothing when the rider closed the bank's
+/// check (an empty message).
+void sayRouteChangeProblem(
+  ScaffoldMessengerState? messenger,
+  RouteChangeException error,
+) {
+  if (error.message.isEmpty) return;
+  messenger
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(error.message)));
 }
 
 /// v0.18.9 (driver group 7): a controller with the trip zone's
@@ -566,9 +574,7 @@ Future<RideSnapshot?> removeRouteStop(
     lastRouteDifferenceKr = quote.differenceKr;
     return updated;
   } on RouteChangeException catch (error) {
-    messenger
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(error.message)));
+    sayRouteChangeProblem(messenger, error);
     return null;
   }
 }

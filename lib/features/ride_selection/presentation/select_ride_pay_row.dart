@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/features/payments/presentation/brand_marks/brand_mark.dart';
 import 'package:movera_rider/features/payments/presentation/movera_credit_tile.dart';
 import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart';
+import 'package:movera_rider/features/payments/presentation/payment_opening_ring.dart';
 import 'package:movera_rider/features/payments/presentation/ride_profile_chip.dart';
 
 /// The logo at the left of the pay row.
@@ -46,6 +47,7 @@ class SelectRidePayRow extends StatelessWidget {
     required this.sublineStyle,
     required this.ink,
     this.chipReload,
+    this.opening = false,
   });
 
   final PayRowLogo logo;
@@ -64,6 +66,9 @@ class SelectRidePayRow extends StatelessWidget {
   /// closes).
   final Listenable? chipReload;
 
+  /// The Payment page is on its way: a small ring in the arrow's place.
+  final bool opening;
+
   /// Payment screens D-7 is the pay row. Off, Choose a ride shows the row
   /// before it (pay row C), kept in the screen (Rule 21) as
   /// SelectRideEntryUnfold.pressScale keeps its effect.
@@ -77,6 +82,23 @@ class SelectRidePayRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Large text (job C7 (e)): the pay row is a control, so above 2.0 its
+    // text is held at 2.0. At 3.12 on 320 x 568 it otherwise took two
+    // thirds of the screen and covered the chosen ride's minutes. Up to 2.0
+    // nothing changes.
+    if (MediaQuery.textScalerOf(context).scale(1) > _maxTextScale) {
+      return MediaQuery.withClampedTextScaling(
+        maxScaleFactor: _maxTextScale,
+        child: Builder(builder: _row),
+      );
+    }
+    return _row(context);
+  }
+
+  /// Never under 2.0 (the rule for text held inside a control).
+  static const _maxTextScale = 2.0;
+
+  Widget _row(BuildContext context) {
     // A narrow phone, or text so large that the width left in text points
     // is small (390 pt at 200 %), shows the compact chip: it never clips.
     final width = MediaQuery.sizeOf(context).width;
@@ -86,6 +108,16 @@ class SelectRidePayRow extends StatelessWidget {
     // The chip shows only while the Business profile is switched on (a
     // "Personal" chip that can switch to nothing would be a dead control).
     final showChip = RideProfileChip.enabled();
+    // Large text (job C1, session A 14:35 and 15:58): from text 1.6 (the
+    // app's large text) the method's name wraps instead of ending in "…";
+    // the line under it keeps one line. Below, as before.
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final large = scale >= 1.6;
+    // G9 (L-RIDE-CASH-NAME-CUT) below 1.6, D17 (H's proposal, 19:28): the
+    // line under the name may take two lines at normal text (the row's 63 pt
+    // still hold, "Espèces ou carte au chauffeur" was cut at 375 pt) and all
+    // the lines it needs above 1.0; from 1.6 it stays one line as on main.
+    final sublineLines = large ? 1 : (scale > 1 ? null : 2);
     return Material(
       color: Colors.white,
       child: InkWell(
@@ -123,25 +155,36 @@ class SelectRidePayRow extends StatelessWidget {
                             child: Text(
                               name,
                               key: const ValueKey('select-ride-pay-name'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              maxLines: large ? null : 1,
+                              overflow: large ? null : TextOverflow.ellipsis,
                               style: nameStyle,
                             ),
                           ),
                           const SizedBox(width: 2),
-                          Icon(
-                            Icons.keyboard_arrow_down,
-                            key: const ValueKey('select-ride-pay-arrow'),
-                            size: 22,
-                            color: ink,
-                          ),
+                          if (opening)
+                            const PaymentOpeningRing(
+                              key: ValueKey('select-ride-pay-opening'),
+                              size: 22,
+                            )
+                          else
+                            Icon(
+                              Icons.keyboard_arrow_down,
+                              key: const ValueKey('select-ride-pay-arrow'),
+                              size: 22,
+                              color: ink,
+                            ),
                         ],
                       ),
                       Text(
                         subline,
                         key: const ValueKey('select-ride-pay-subline'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        // Session A (15:58): from 1.6 the line under the
+                        // name stays one line; the chosen ride's price
+                        // comes first. Below 1.6, G9 (above).
+                        maxLines: sublineLines,
+                        overflow: sublineLines == null
+                            ? null
+                            : TextOverflow.ellipsis,
                         style: sublineStyle,
                       ),
                     ],

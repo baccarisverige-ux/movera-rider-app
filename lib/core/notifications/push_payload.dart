@@ -1,3 +1,5 @@
+import 'package:movera_rider/core/contracts/on_trip.dart';
+
 enum PushDestination { ride, support, refund, wallet, notifications }
 
 class PushPayload {
@@ -9,6 +11,8 @@ class PushPayload {
     this.body,
     this.messageId,
     this.sentAt,
+    this.rideCheck,
+    this.moment,
   });
 
   final String type;
@@ -18,6 +22,14 @@ class PushPayload {
   final String? body;
   final String? messageId;
   final DateTime? sentAt;
+
+  /// The question a Ride check push carries (`onTrip.rideCheck.push`).
+  final TripRideCheck? rideCheck;
+
+  /// What a trip_update push is about (`moment`), when the server says so:
+  /// v0.18.236 sends `long_ride` with the question and its reminder.
+  final String? moment;
+  static const String longRideMoment = 'long_ride';
 
   factory PushPayload.fromMap(
     Map<String, dynamic> data, {
@@ -59,6 +71,8 @@ class PushPayload {
           _clean(messageId) ??
           readString('messageId', 'message_id'),
       sentAt: sentAt,
+      rideCheck: type == _rideCheckKind ? TripRideCheck.fromWire(data) : null,
+      moment: readString('moment', 'moment'),
     );
   }
 
@@ -71,10 +85,11 @@ class PushPayload {
   /// whose incoming-call sheet shows while the call still rings.
   static const Set<String> _tripPushKinds = {
     'trip_update',
-    'ride_check',
+    _rideCheckKind,
     callRingingKind,
   };
 
+  static const String _rideCheckKind = 'ride_check';
   static const String callRingingKind = 'call_ringing';
   static const String _callSegment = 'call';
 
@@ -102,7 +117,7 @@ class PushPayload {
   /// ticket is pushed as kind support_reply with the deep link
   /// movera://support/{ticketId} (movera-rider:// accepted too). A tap
   /// opens that ticket; any other link of this kind opens the list.
-  static const String _supportReplyKind = 'support_reply';
+  static const String supportReplyKind = 'support_reply';
   static const String _supportLinkHost = 'support';
 
   static bool _isRideKind(String type) =>
@@ -148,7 +163,7 @@ class PushPayload {
 
   /// The ticket a support_reply push opens, from its deep link.
   String? get routedTicketId {
-    if (type != _supportReplyKind) return null;
+    if (type != supportReplyKind) return null;
     final link = _clean(deepLink);
     if (link == null) return null;
     final uri = Uri.tryParse(link);

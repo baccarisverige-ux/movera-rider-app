@@ -83,6 +83,8 @@
   "paymentMethodOff": "Det här betalsättet finns inte här. Välj ett annat.",
   "paymentMethodComingSoon": "Det här betalsättet kommer snart. Välj Betala i bilen.",
   "paymentMethodNotAvailable": "Det här betalsättet går inte att använda. Välj ett annat.",
+  "paymentMethodComingSoonOther": "Det här betalsättet kommer snart. Välj ett annat.",
+  "paymentCardRemoved": "Det här kortet är inte längre sparat på ditt konto. Välj ett annat sätt att betala.",
   "tipCustomAmount": "Annat belopp",
   "tipCustomAmountLabel": "Dricks: annat belopp",
   "tipMax": "Högst {amount}",
@@ -106,6 +108,9 @@
   "refundWaitingTitle": "Återbetalning väntar",
   "refundWaitingBody": "{amount} är ditt. Välj vart det ska gå.",
   "refundToCard": "En kortåterbetalning går tillbaka till kortet; du behöver inte välja något.",
+  "cardRefundRowTitle": "{amount} har återbetalats till ditt kort.",
+  "cardRefundRowDays": "Det kan ta 5–10 dagar.",
+  "cardRefundRowRest": "Resten minskade det du var skyldig för resan.",
   "cardHoldShown": "Vi reserverar {amount} på ditt kort. Du betalar bara slutpriset.",
   "cardHoldChanged": "Beloppet som reserveras på ditt kort har ändrats. Kontrollera det och bekräfta igen.",
   "refundChoiceTitle": "Vart ska återbetalningen gå?",
@@ -136,5 +141,6 @@
   "priceUpdatedRecalculated": "Uppdaterat efter din upphämtningsplats och aktuell trafik.",
   "bookCategoryForPrice": "Boka {category} · {price}",
   "priceUpdatedClose": "Stäng",
-  "payInCarCashOrCard": "Kontant eller kort till föraren"
+  "payInCarCashOrCard": "Kontant eller kort till föraren",
+  "cardHoldCredit": "Om priset blir högre än ditt Movera-saldo under resan reserveras resten på ditt kort."
 }

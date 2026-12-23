@@ -142,10 +142,10 @@ class MessagesController extends ChangeNotifier {
               idempotencyKey: key,
             )
           : await transport.send(_rideId, local.text, idempotencyKey: key);
-      if (_disposed) return;
+      // Job 19, N5: the ride's conversation outlives this screen, so the
+      // answer is kept also when the rider closed the chat meanwhile.
       _store.confirm(localId, sent);
     } catch (error) {
-      if (_disposed) return;
       // 409 invalid_transition, reason chat_closed: the trip has ended.
       if (error is ApiError && error.reason == 'chat_closed') markClosed();
       AppLog.warning(

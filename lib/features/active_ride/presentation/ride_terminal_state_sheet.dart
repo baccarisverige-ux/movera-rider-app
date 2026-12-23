@@ -1,5 +1,6 @@
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -36,7 +37,9 @@ bool canSearchAgainAfter(RideStatus status) =>
     status == RideStatus.noShow || status == RideStatus.endedByDriver;
 
 /// The end sheet of [status] with "Search again" first and "Back to Home"
-/// second. True when the rider chose to search again.
+/// second. True when the rider chose to search again. A blocked rider only
+/// gets "Back to Home", also when the block comes while the sheet is open:
+/// the server refuses the booking (L-BLOCKED-SEARCH-AGAIN).
 Future<bool> showRideEndedSearchAgainSheet(
   BuildContext context, {
   required RideStatus status,
@@ -47,23 +50,33 @@ Future<bool> showRideEndedSearchAgainSheet(
     context: context,
     swipeDismissible: false,
     barrierDismissible: false,
-    builder: (sheetContext) => RideTerminalStateSheet(
-      status: status,
-      spec: RideTerminalStateSpec(
-        eyebrow: base.eyebrow,
-        title: base.title,
-        // v0.18.7 (Q6): the fee amount and kind from the projection
-        // ("No-show fee 65 kr" / "No fee"), never "a fee may apply".
-        message: feeLine == null ? base.message : '${base.message} $feeLine',
-        reassurance: base.reassurance,
-        primaryLabel: context.l10n.searchAgain,
-        icon: base.icon,
-        iconBackground: base.iconBackground,
-        iconColor: base.iconColor,
-      ),
-      onAcknowledge: () => Navigator.of(sheetContext).pop(true),
-      secondaryLabel: context.l10n.backToHome,
-      onSecondary: () => Navigator.of(sheetContext).pop(false),
+    builder: (sheetContext) => ValueListenableBuilder<RiderModeration>(
+      valueListenable: RiderModeration.current,
+      builder: (context, _, _) {
+        final blocked = RiderModeration.noRideChanges;
+        return RideTerminalStateSheet(
+          status: status,
+          spec: RideTerminalStateSpec(
+            eyebrow: base.eyebrow,
+            title: base.title,
+            // v0.18.7 (Q6): the fee amount and kind from the projection
+            // ("No-show fee 65 kr" / "No fee"), never "a fee may apply".
+            message: feeLine == null
+                ? base.message
+                : '${base.message} $feeLine',
+            reassurance: base.reassurance,
+            primaryLabel: blocked
+                ? base.primaryLabel
+                : context.l10n.searchAgain,
+            icon: base.icon,
+            iconBackground: base.iconBackground,
+            iconColor: base.iconColor,
+          ),
+          onAcknowledge: () => Navigator.of(sheetContext).pop(!blocked),
+          secondaryLabel: blocked ? null : context.l10n.backToHome,
+          onSecondary: () => Navigator.of(sheetContext).pop(false),
+        );
+      },
     ),
   );
   return again ?? false;
@@ -75,6 +88,7 @@ enum NoDriverChoice { tryAgain, changeRoute }
 /// "No driver found" after the server ended the search: request the same
 /// ride again, or go back to "Where to?" for another route. [message]
 /// replaces the body, e.g. to say the last try could not be confirmed.
+/// A blocked rider only gets "Back to Home" (L-BLOCKED-SEARCH-AGAIN).
 Future<NoDriverChoice> showNoDriverFoundSheet(
   BuildContext context, {
   String? message,
@@ -91,24 +105,35 @@ Future<NoDriverChoice> showNoDriverFoundSheet(
     context: context,
     swipeDismissible: false,
     barrierDismissible: false,
-    builder: (sheetContext) => RideTerminalStateSheet(
-      status: RideStatus.noDriverFound,
-      spec: message == null
-          ? retry
-          : RideTerminalStateSpec(
-              eyebrow: retry.eyebrow,
-              title: retry.title,
-              message: message,
-              reassurance: retry.reassurance,
-              primaryLabel: retry.primaryLabel,
-              icon: retry.icon,
-              iconBackground: retry.iconBackground,
-              iconColor: retry.iconColor,
-            ),
-      // One choice per sheet: a double tap never pops the screen under it.
-      onAcknowledge: () => choose(sheetContext, NoDriverChoice.tryAgain),
-      secondaryLabel: context.l10n.backToHome,
-      onSecondary: () => choose(sheetContext, NoDriverChoice.changeRoute),
+    builder: (sheetContext) => ValueListenableBuilder<RiderModeration>(
+      valueListenable: RiderModeration.current,
+      builder: (context, _, _) {
+        final blocked = RiderModeration.noRideChanges;
+        // The words of the sheet without a retry never say "Search again".
+        final words = blocked
+            ? RideTerminalStateSpec.fromStatus(RideStatus.noDriverFound)
+            : retry;
+        return RideTerminalStateSheet(
+          status: RideStatus.noDriverFound,
+          spec: RideTerminalStateSpec(
+            eyebrow: retry.eyebrow,
+            title: retry.title,
+            message: message ?? words.message,
+            reassurance: words.reassurance,
+            primaryLabel: words.primaryLabel,
+            icon: retry.icon,
+            iconBackground: retry.iconBackground,
+            iconColor: retry.iconColor,
+          ),
+          // One choice per sheet: a double tap never pops the screen under it.
+          onAcknowledge: () => choose(
+            sheetContext,
+            blocked ? NoDriverChoice.changeRoute : NoDriverChoice.tryAgain,
+          ),
+          secondaryLabel: blocked ? null : context.l10n.backToHome,
+          onSecondary: () => choose(sheetContext, NoDriverChoice.changeRoute),
+        );
+      },
     ),
   );
   return choice ?? NoDriverChoice.changeRoute;

@@ -116,7 +116,7 @@ const _allowed = <String, Set<String>>{
   // names, the same in every app language.
   'Apple product names (v0.18.189)': {'Face ID', 'Touch ID'},
   // v0.18.192: the game's brand name, the same in every app language.
-  'Movera Park brand (owner 2026-11-30)': {'Movera Park'},
+  'Movera Race brand (owner 2026-12-22)': {'Movera Race'},
   // Owner 2026-11-23 (games): Stockholm place names in quiz answers, the
   // same in every app language (lib/.../games/quiz_game.dart).
   'Stockholm quiz place names (owner 2026-11-23)': {

@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/idempotency.dart';
 import 'package:movera_rider/core/contracts/category_ids.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
@@ -75,6 +76,12 @@ class ApiQuoteRepository implements QuoteRepository {
   /// later, its pickup instant (null: a ride now). Set by the screen's
   /// controller before it asks for prices.
   DateTime? scheduledAt;
+
+  /// The contract `PaymentMethod` the price is asked for (`QuoteRequest
+  /// .paymentMethod`): a discount may be for some methods only, so the
+  /// server prices the method the ride is booked with. Null: none chosen,
+  /// the field is left out. Set as [scheduledAt], before each question.
+  String? paymentMethod;
 
   @override
   Future<RideQuote> quote({
@@ -248,6 +255,7 @@ class ApiQuoteRepository implements QuoteRepository {
           for (final stop in stops)
             contractPlace(stop.latitude, stop.longitude, stop.address),
         ],
+        'paymentMethod': ?paymentMethod,
       };
       final key = jsonEncode(body);
       final category = CategoryIds.canonical(rideType);
@@ -256,8 +264,18 @@ class ApiQuoteRepository implements QuoteRepository {
         final Map<String, RideQuote> quotes;
         try {
           quotes = await batch.quotes;
-        } catch (_) {
-          if (identical(_batches[key], batch)) _batches.remove(key);
+        } catch (error) {
+          if (identical(_batches[key], batch)) {
+            _batches.remove(key);
+            // Once per request (the categories of a round share it).
+            if (isAirportPointGoneError(error)) {
+              AirportPlaceMemory.forgetIn([
+                body['pickup'],
+                body['dropoff'],
+                ...body['stops'] as List,
+              ]);
+            }
+          }
           rethrow;
         }
         final found = quotes[category];
@@ -581,6 +599,13 @@ class ApiQuoteRepository implements QuoteRepository {
     return Map<String, dynamic>.from(raw);
   }
 }
+
+/// `400 invalid_request` reason `airport_point_invalid`: the terminal the
+/// rider picked is not offered any more (contract.json#airportPickup).
+bool isAirportPointGoneError(Object error) =>
+    error is ApiError &&
+    error.statusCode == 400 &&
+    error.detail == 'airport_point_invalid';
 
 /// The server priced the route and gave no quote for [categoryId]: the
 /// pickup's zone does not offer it (contract `POST /quotes` without

@@ -33,6 +33,11 @@ const double _aIconGap = 14;
 /// D-6 (picture Bs): the rows' vertical padding, more compact than before.
 const double _aRowPad = 11;
 
+/// Large text (job C2): from this text scale the ride's name, the pickup
+/// address and the sheet's scrolling change (as the app's other large-text
+/// layouts, 1.6); the stored pictures below it stay as they are.
+const double _largeTextFromA = 1.6;
+
 /// D-6: the profile chip reads the profile again when the rider comes back
 /// from the payment page (one notifier per sheet).
 final Expando<ValueNotifier<int>> _aProfileReloads = Expando('profileReload');
@@ -80,6 +85,16 @@ extension _SetPickupSheetA on _SetPickupPageState {
   Widget _rideRowA() {
     final ride = widget.ride;
     final id = ride.rideId ?? ride.name.trim().toLowerCase();
+    // Large text (job C2, session A 15:05): from text 1.6 (the app's large
+    // text) the name and the seats wrap, so the name is never squeezed
+    // away. Below, one line as before.
+    final large = MediaQuery.textScalerOf(context).scale(1) >= _largeTextFromA;
+    final seats = Text(
+      context.l10n.rideSeatsSpoken(ride.seats),
+      key: const ValueKey('set-pickup-seats'),
+      maxLines: 1,
+      style: _a(14.5, color: _aGrey),
+    );
     final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -94,26 +109,31 @@ extension _SetPickupSheetA on _SetPickupPageState {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        rideNameFor(ride.name),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _a(17, strong: true),
+                if (large)
+                  Wrap(
+                    spacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(rideNameFor(ride.name), style: _a(17, strong: true)),
+                      seats,
+                    ],
+                  )
+                else
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          rideNameFor(ride.name),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _a(17, strong: true),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    // D-6 (picture Bs): "4 seats" in grey text.
-                    Text(
-                      context.l10n.rideSeatsSpoken(ride.seats),
-                      key: const ValueKey('set-pickup-seats'),
-                      maxLines: 1,
-                      style: _a(14.5, color: _aGrey),
-                    ),
-                  ],
-                ),
+                      const SizedBox(width: 10),
+                      // D-6 (picture Bs): "4 seats" in grey text.
+                      seats,
+                    ],
+                  ),
               ],
             ),
           ),
@@ -192,44 +212,66 @@ extension _SetPickupSheetA on _SetPickupPageState {
         : _atCurrentLocation
         ? context.l10n.yourCurrentLocation
         : context.l10n.dragMapToAdjust;
+    // Large text (job C2, session A 15:05): from text 1.6 the address
+    // wraps instead of ending in "…". Below, one line as before.
+    final large = MediaQuery.textScalerOf(context).scale(1) >= _largeTextFromA;
+    final line = _reveal(
+      0.0,
+      0.5,
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.only(top: 2),
+        child: Text(
+          subtitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: _a(13, color: _aGrey),
+        ),
+      ),
+    );
+    // D-6 (picture Bs): "Change" in ink, underlined. Large text: under the
+    // address, so the address has the row's whole width.
+    final change = Text(
+      context.l10n.change,
+      key: const ValueKey('set-pickup-change'),
+      style: _a(
+        14.5,
+        strong: true,
+      ).copyWith(decoration: TextDecoration.underline, decorationColor: _aInk),
+    );
+    final title = AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      child: Text(
+        // B3 (finder 2026-11-07): "Pickup location" in the app language.
+        L10n.place(_address),
+        key: ValueKey(_address),
+        maxLines: large ? null : 1,
+        overflow: large ? null : TextOverflow.ellipsis,
+        style: _a(15.5),
+      ),
+    );
+    if (large) {
+      // Large text: the dot above, then the address with the row's whole
+      // width (a long word stays whole), its line and "Change".
+      return InkWell(
+        key: const ValueKey('set-pickup-address-row'),
+        onTap: _searchAddress,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: _aRowPad),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [_pickupDotA(), title, line, change],
+          ),
+        ),
+      );
+    }
     return _rowA(
       key: const ValueKey('set-pickup-address-row'),
       onTap: _searchAddress,
       leading: _pickupDotA(),
-      title: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 220),
-        child: Text(
-          // B3 (finder 2026-11-07): "Pickup location" in the app language.
-          L10n.place(_address),
-          key: ValueKey(_address),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: _a(15.5),
-        ),
-      ),
-      subtitle: _reveal(
-        0.0,
-        0.5,
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.only(top: 2),
-          child: Text(
-            subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: _a(13, color: _aGrey),
-          ),
-        ),
-      ),
-      // D-6 (picture Bs): "Change" in ink, underlined.
-      trailing: Text(
-        context.l10n.change,
-        key: const ValueKey('set-pickup-change'),
-        style: _a(14.5, strong: true).copyWith(
-          decoration: TextDecoration.underline,
-          decorationColor: _aInk,
-        ),
-      ),
+      title: title,
+      subtitle: line,
+      trailing: change,
     );
   }
 
@@ -318,10 +360,111 @@ extension _SetPickupSheetA on _SetPickupPageState {
     );
   }
 
+  /// The bags row at large text: the title, then the choices in a track
+  /// that wraps to a new line when they do not fit side by side.
+  Widget _bagsRowLargeA(List<String> labels) {
+    return KeyedSubtree(
+      key: const ValueKey('set-pickup-bags-row'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: _aRowPad),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const SizedBox(
+                  width: _aIconColumn,
+                  child: Center(
+                    child: Icon(Icons.luggage_outlined, size: 21, color: _aInk),
+                  ),
+                ),
+                const SizedBox(width: _aIconGap),
+                Expanded(child: Text(context.l10n.notesBags, style: _a(15.5))),
+              ],
+            ),
+            const SizedBox(height: 6),
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 2.0,
+              child: Container(
+                key: const ValueKey('set-pickup-bags-track'),
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                decoration: BoxDecoration(
+                  color: _aWash,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Wrap(
+                  children: [
+                    for (var i = 0; i < labels.length; i++)
+                      Semantics(
+                        selected: _bags == i,
+                        button: true,
+                        label: context.l10n.bagsLabel(labels[i]),
+                        excludeSemantics: true,
+                        child: GestureDetector(
+                          key: ValueKey('set-pickup-bags-$i'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            // ignore: invalid_use_of_protected_member
+                            setState(() => _bags = i);
+                          },
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 44),
+                            child: Center(
+                              widthFactor: 1,
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                curve: Curves.easeOutCubic,
+                                constraints: const BoxConstraints(
+                                  minWidth: 46,
+                                  minHeight: 26,
+                                ),
+                                alignment: Alignment.center,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: _bags == i
+                                      ? Colors.white
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(13),
+                                  border: Border.all(
+                                    color: _bags == i
+                                        ? _aInk
+                                        : Colors.transparent,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: Text(
+                                  labels[i],
+                                  style: _a(13.5, strong: _bags == i),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// Bags: a small segmented control; the choice is a white pill. D-6
   /// (picture Bs): the pill has an ink outline instead of a shadow.
   Widget _bagsRowA() {
     final labels = _bagLabels;
+    // Large text (job C7 (b)): from text 1.6 the choices go under the title
+    // and grow with their text (held at 2.0, as in a button); below 1.6 the
+    // row is exactly as before.
+    if (MediaQuery.textScalerOf(context).scale(1) >= _largeTextFromA) {
+      return _bagsRowLargeA(labels);
+    }
     return _rowA(
       key: const ValueKey('set-pickup-bags-row'),
       leading: const Icon(Icons.luggage_outlined, size: 21, color: _aInk),
@@ -587,58 +730,78 @@ extension _SetPickupSheetA on _SetPickupPageState {
   /// button, "Confirm and pay · 231 kr" (owner 2026-12-13, design A).
   Widget _confirmButtonA() {
     final label = widget.confirmLabel ?? context.l10n.confirmSheetPickup;
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: FilledButton(
-        key: const ValueKey('set-pickup-confirm'),
-        // Review 2026-12-12: not while the price is being updated or could
-        // not be updated (the rider would book a price not shown).
-        // Owner 2026-12-14: a tap continues while calculating and while the
-        // price shows; only a failed update waits (Try again).
-        onPressed: _usable && !_requoteFailed
-            ? () => unawaited(_confirm())
-            : null,
-        style: FilledButton.styleFrom(
-          backgroundColor: _aInk,
-          // Review 2026-12-13: a readable disabled state (updating, failed).
-          disabledBackgroundColor: _aDisabled,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+    // Large text (job C2): above 1.0 the text inside Confirm is held at
+    // 2.0 (never under), the words may take two lines and the button grows
+    // from 56 to fit. At 1.0 it is the 56 pt one-line button as before.
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1;
+    final button = _confirmFilledA(label, large);
+    if (!large) {
+      return SizedBox(width: double.infinity, height: 56, child: button);
+    }
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: _confirmMaxTextScaleA,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minWidth: double.infinity,
+          minHeight: 56,
         ),
-        child: _confirmWaiting
-            ? const SizedBox(
-                key: ValueKey('set-pickup-confirm-waiting'),
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.4,
-                  color: Colors.white,
-                ),
-              )
-            : _requoting
-            ? SetPickupCalculating(
-                key: const ValueKey('set-pickup-confirm-calculating'),
-                label: context.l10n.confirmSheetCalculating,
-                style: _a(16.5, strong: true, color: Colors.white),
-              )
-            : _flashPrice && !_requoteFailed
-            ? _labelWithPriceA(label)
-            : Text(
-                label,
-                key: const ValueKey('set-pickup-confirm-label'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: _a(
-                  16.5,
-                  strong: true,
-                  color: _requoteFailed ? _aDisabledInk : Colors.white,
-                ),
-              ),
+        child: button,
       ),
+    );
+  }
+
+  /// Large text (job C2): the text inside Confirm is never held under 2.0.
+  static const _confirmMaxTextScaleA = 2.0;
+
+  Widget _confirmFilledA(String label, bool large) {
+    return FilledButton(
+      key: const ValueKey('set-pickup-confirm'),
+      // Review 2026-12-12: not while the price is being updated or could
+      // not be updated (the rider would book a price not shown).
+      // Owner 2026-12-14: a tap continues while calculating and while the
+      // price shows; only a failed update waits (Try again).
+      onPressed: _usable && !_requoteFailed
+          ? () => unawaited(_confirm())
+          : null,
+      style: FilledButton.styleFrom(
+        backgroundColor: _aInk,
+        // Review 2026-12-13: a readable disabled state (updating, failed).
+        disabledBackgroundColor: _aDisabled,
+        padding: large
+            ? const EdgeInsets.symmetric(horizontal: 20, vertical: 10)
+            : const EdgeInsets.symmetric(horizontal: 20),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      child: _confirmWaiting
+          ? const SizedBox(
+              key: ValueKey('set-pickup-confirm-waiting'),
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.4,
+                color: Colors.white,
+              ),
+            )
+          : _requoting
+          ? SetPickupCalculating(
+              key: const ValueKey('set-pickup-confirm-calculating'),
+              label: context.l10n.confirmSheetCalculating,
+              style: _a(16.5, strong: true, color: Colors.white),
+            )
+          : _flashPrice && !_requoteFailed
+          ? _labelWithPriceA(label, large)
+          : Text(
+              label,
+              key: const ValueKey('set-pickup-confirm-label'),
+              maxLines: large ? 2 : 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: _a(
+                16.5,
+                strong: true,
+                color: _requoteFailed ? _aDisabledInk : Colors.white,
+              ),
+            ),
     );
   }
 
@@ -647,20 +810,35 @@ extension _SetPickupSheetA on _SetPickupPageState {
   /// long price, large text, a narrow phone), the shorter word is used,
   /// "Confirm · 1 234,50 kr"; if even that does not fit, the line is
   /// scaled down to the button, never ellipsized.
-  Widget _labelWithPriceA(String label) {
+  Widget _labelWithPriceA(String label, bool large) {
     final style = _a(16.5, strong: true, color: Colors.white);
     final price = ' · ${_buttonPriceA(_fare)}';
     return LayoutBuilder(
       builder: (context, constraints) {
-        final painter = TextPainter(
-          text: TextSpan(text: '$label$price', style: style),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-          maxLines: 1,
-        )..layout();
-        final fits = painter.width <= constraints.maxWidth;
-        painter.dispose();
+        double width(String text) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: style),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+            maxLines: 1,
+          )..layout();
+          final width = painter.width;
+          painter.dispose();
+          return width;
+        }
+
+        final fits = width('$label$price') <= constraints.maxWidth;
         final words = fits ? label : context.l10n.confirmSheetShort;
+        // Large text (job C2): at 2.0 and up, when even the shorter word
+        // and the price do not fit on one line, the words go on top and the
+        // amount has a line of its own, whole and never cut.
+        if (large &&
+            !fits &&
+            MediaQuery.textScalerOf(context).scale(1) >=
+                _confirmMaxTextScaleA &&
+            width('$words$price') > constraints.maxWidth) {
+          return _labelOverPriceA(label, style);
+        }
         return FittedBox(
           key: const ValueKey('set-pickup-confirm-label'),
           fit: BoxFit.scaleDown,
@@ -685,6 +863,35 @@ extension _SetPickupSheetA on _SetPickupPageState {
           ),
         );
       },
+    );
+  }
+
+  /// Large text (job C2): "Confirm and pay" (two lines at most) over the
+  /// amount, which keeps one line; only an amount wider than the button is
+  /// scaled down, never cut.
+  Widget _labelOverPriceA(String label, TextStyle style) {
+    return Column(
+      key: const ValueKey('set-pickup-confirm-label'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          key: const ValueKey('set-pickup-confirm-words'),
+          maxLines: 2,
+          textAlign: TextAlign.center,
+          style: style,
+        ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            _buttonPriceA(_fare),
+            key: const ValueKey('set-pickup-confirm-price'),
+            maxLines: 1,
+            softWrap: false,
+            style: style,
+          ),
+        ),
+      ],
     );
   }
 }

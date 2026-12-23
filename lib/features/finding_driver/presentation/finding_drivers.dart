@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/core/contracts/search_step.dart';
 
@@ -15,8 +16,10 @@ import 'package:movera_rider/features/finding_driver/presentation/searching_serv
 import 'package:movera_rider/features/finding_driver/presentation/searching_map_marks.dart';
 import 'package:movera_rider/features/finding_driver/presentation/share_location_sheet.dart';
 import 'package:movera_rider/features/finding_driver/presentation/pickup_edit_card.dart';
+import 'package:movera_rider/features/pickup/application/pickup_address.dart';
 import 'package:movera_rider/features/saved_places/presentation/saved_places.dart';
 import 'package:movera_rider/core/location/location_repository.dart';
+import 'package:movera_rider/core/maps/point_under_pin.dart';
 import 'package:movera_rider/core/maps/geo_distance.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
@@ -25,6 +28,7 @@ import 'package:movera_rider/features/active_ride/application/route_change_contr
 import 'package:movera_rider/core/app_update/ride_live_signal.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
+import 'package:movera_rider/features/promotions/domain/offer_method.dart';
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:flutter/scheduler.dart';
@@ -33,6 +37,8 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/features/finding_driver/presentation/ride_cancelled_sheet.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/pay_card_words.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/search_payment_name.dart';
 import 'package:movera_rider/features/finding_driver/presentation/upgrade_offer.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_route_fit.dart';
 import 'package:movera_rider/features/finding_driver/application/upgrade_popup_memory.dart';
@@ -43,6 +49,8 @@ import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/app/router/home_history_observer.dart';
 import 'package:movera_rider/app/router/ride_navigator.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
+import 'package:movera_rider/features/booking/application/booking_payment.dart';
+import 'package:movera_rider/features/booking/presentation/search_again_payment.dart';
 import 'package:movera_rider/core/maps/car_motion.dart';
 import 'package:movera_rider/core/maps/car_fleet.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
@@ -78,9 +86,10 @@ export 'package:movera_rider/core/widgets/price_updated_dialog.dart'
         isPriceChangedAsk,
         isPickupCircleRefused,
         priceChangedAskFresh;
-import 'package:movera_rider/features/finding_driver/presentation/still_looking_card.dart';
+import 'package:movera_rider/features/finding_driver/presentation/late_search_heading.dart';
 import 'package:movera_rider/features/active_ride/presentation/ride_terminal_state_sheet.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
+import 'package:movera_rider/features/payments/application/ride_payment_opening.dart';
 import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart'
     deferred as pay_switch;
 import 'package:movera_rider/features/active_ride/application/route_change_controller.dart'
@@ -115,6 +124,7 @@ part 'finding_drivers_pickup_edit.dart';
 part 'finding_drivers_upgrade_cancel.dart';
 part 'finding_drivers_sheet_stops.dart';
 part 'finding_drivers_rebook.dart';
+part 'finding_drivers_details.dart';
 
 class FindingDrivers extends StatefulWidget {
   const FindingDrivers({
@@ -230,7 +240,9 @@ enum _Rebook {
   /// No answer (timeout, dropped connection): the ride may exist (RC-09).
   uncertain,
 
-  /// rider-u107: the price changed and the rider chose not to book it.
+  /// Nothing was booked and the rider decides again: they said no to the
+  /// new price (rider-u107), closed the payment sheet or the bank's check,
+  /// or the card was refused.
   declined,
 }
 
@@ -263,6 +275,14 @@ class _FindingDriversState extends State<FindingDrivers>
     onChange: appRememberRidePayment,
   );
 
+  /// Plan job 2: the method's name on the payment line.
+  late final SearchPaymentName _payName = SearchPaymentName(_payment);
+
+  /// Decided once, when the search starts: the "Pay in the car" card shows
+  /// only on a ride paid in the car. A later change of method leaves it in
+  /// its place, with other words ([rideCards]), so nothing jumps.
+  late final bool _payInCarCard;
+
   /// rider-u106: "Try again" is creating the new booking. The screen must
   /// not be left meanwhile, or the new live search has no owner.
   bool _rebooking = false;
@@ -273,6 +293,10 @@ class _FindingDriversState extends State<FindingDrivers>
 
   /// v0.18.174: the rider said yes to [_rebookQuote]'s higher price.
   bool _rebookPriceAccepted = false;
+
+  /// The price of [_rebookQuote] the rider last saw: the amount of the
+  /// Apple Pay / Google Pay sheet.
+  Money? _rebookPrice;
   bool _cancelSheetOpen = false;
   bool _pickupEditOpen = false;
   final bool _detailsSheetOpen = false;
@@ -280,6 +304,7 @@ class _FindingDriversState extends State<FindingDrivers>
 
   /// Tells an open "Cancel ride?" sheet that a driver accepted (RIDE-15).
   final ValueNotifier<bool> _driverMatched = ValueNotifier<bool>(false);
+  final _RaiseLink _raise = _RaiseLink();
 
   /// v0.18.186: the optional reason picked on the cancel sheet.
   final ValueNotifier<String?> _cancelReason = ValueNotifier<String?>(null);
@@ -381,8 +406,10 @@ class _FindingDriversState extends State<FindingDrivers>
   late final SearchingRiderLocation _riderLocation =
       widget.riderLocation ?? const SearchingRiderLocation();
   GeoPoint? _riderFix;
-  BitmapDescriptor? _riderKnownIcon;
-  final List<BitmapDescriptor?> _riderOffIcons = List.filled(4, null);
+
+  /// Job 16: the pin and its wave, step by step, blue (true) and grey.
+  Map<bool, List<BitmapDescriptor>> _riderPins = const {};
+  Map<bool, List<BitmapDescriptor>> _riderWaves = const {};
   int _pulseStep = 0;
   Timer? _pulseTimer;
   bool _shareSheetOpen = false;
@@ -393,6 +420,18 @@ class _FindingDriversState extends State<FindingDrivers>
   BitmapDescriptor? _adjustIcon;
   bool _editingPickup = false;
   LatLng _editTarget = const LatLng(0, 0);
+
+  /// The map's zoom while the pickup is changed (the ground under the pin
+  /// depends on it).
+  double _editZoom = 16;
+
+  /// The map moved and the address of where it rests is not there yet:
+  /// Confirm waits, so point and address are always of the same place.
+  bool _editSettling = false;
+
+  /// Where [_editAddress] was read, and the height the pin was placed for.
+  LatLng _editAddressAt = const LatLng(0, 0);
+  double? _editHeight;
   String _editAddress = '';
   RouteChangeQuote? _editQuote;
   bool _editBusy = false;
@@ -401,6 +440,7 @@ class _FindingDriversState extends State<FindingDrivers>
   @override
   void initState() {
     super.initState();
+    _payInCarCard = _payment.value == 'cash';
     _pickupAddress = widget.pickupAddress;
     _pickupPosition = widget.pickupPosition;
     _destinationAddress = widget.destinationAddress;
@@ -408,7 +448,10 @@ class _FindingDriversState extends State<FindingDrivers>
     _stops = List<RouteStop>.from(widget.stops);
     _sheetController.addListener(_syncSheetOverlay);
     moveraNavigationEpoch.addListener(_onNavigationChanged);
+    RiderModeration.current.addListener(_onBlockChanged);
     setWebOverlayOpen(false);
+    _match.onPayment = _payment.observeLive;
+    _payment.addListener(_onPaymentChanged);
     _loadMapBits();
     unawaited(_prepareMapVisuals());
     unawaited(_prepareSearchMarks());
@@ -487,6 +530,7 @@ class _FindingDriversState extends State<FindingDrivers>
           : null,
       onTick: (_) {
         if (!mounted) return;
+        _syncRaise();
         _nearbyOnTick();
         // job-rider-sheet-drag: the tick no longer rebuilds the whole screen
         // (one hitch per second while dragging); the panel body listens to
@@ -526,16 +570,19 @@ class _FindingDriversState extends State<FindingDrivers>
         if (!mounted || _leaving) return;
         _matchedPending = true;
         _driverMatched.value = true;
+        _syncRaise();
         _drainDeferredNavigation();
       },
       onTerminal: (status) {
         if (!mounted || _leaving) return;
         _terminalPending = status;
+        _syncRaise();
         _drainDeferredNavigation();
       },
       onCompleted: (status) {
         if (!mounted || _leaving) return;
         _completedPending = status;
+        _syncRaise();
         _drainDeferredNavigation();
       },
       onCancelRefused: () {
@@ -675,7 +722,8 @@ class _FindingDriversState extends State<FindingDrivers>
       if (outcome == _Rebook.started) return;
       if (!mounted) break;
       if (outcome == _Rebook.declined) {
-        // rider-u107: "Not now" on the new price; the rider decides again.
+        // rider-u107: "Not now" on the new price, or no payment; the rider
+        // decides again.
         choice = await showNoDriverFoundSheet(context);
         continue;
       }
@@ -883,71 +931,6 @@ class _FindingDriversState extends State<FindingDrivers>
     if (_mapReady) unawaited(_refreshRoadRoute());
   }
 
-  Future<void> _raiseOffer(Future<bool> raise) async {
-    final updated = await raise;
-    if (!mounted) return;
-    setState(() {});
-    _showEditFeedback(
-      success: updated,
-      fallback: updated
-          ? context.l10n.offerUpdated
-          : context.l10n.editOfferFailed,
-    );
-  }
-
-  void _showEditFeedback({required bool success, required String fallback}) {
-    if (!mounted) return;
-    final message = _match.editFeedback ?? fallback;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), duration: const Duration(seconds: 3)),
-      );
-  }
-
-  /// The three dots on the ride card: the route screen with the current
-  /// addresses, where the rider adjusts the pickup, the destination or
-  /// the stops.
-  /// v0.18.143 (approved mockup screen 2): the ride card's three dots open
-  /// Ride details with the price; the pencils and "+" open the route
-  /// screen. The pickup pencil shows only while no driver has accepted.
-  Future<void> _openDetails() async {
-    if (_pickupEditOpen || _leaving) return;
-    final searching = _match.matchCount == 0;
-    await MoveraSheet.show<void>(
-      context: context,
-      builder: (sheet) => RideDetailsSheet(
-        pickupAddress: _pickupAddress,
-        destinationAddress: _destinationAddress,
-        stops: _stops,
-        rideType: widget.rideType,
-        // PROMOTIONS price: what the rider pays (fare less the discount).
-        price: _match.currentPrice > 0
-            ? _match.payPrice
-            : TripDiscount.payMajor(
-                widget.price,
-                widget.moveraDiscountMinor,
-                widget.currency,
-              ),
-        currency: _match.currency,
-        paymentMethod: _payment.label,
-        notes: widget.notes,
-        onCancelTrip: () {
-          Navigator.pop(sheet);
-          unawaited(_confirmCancel());
-        },
-        onEditPickup: searching
-            ? () => _changeRoute(sheet, RouteChangeEntry.pickup)
-            : null,
-        onEditDestination: () =>
-            _changeRoute(sheet, RouteChangeEntry.destination),
-        onAddStop: () => _changeRoute(sheet, RouteChangeEntry.newStop),
-        paymentListenable: _payment.labels,
-        onChangePayment: _searchEnded ? null : () => _changePayment(sheet),
-      ),
-    );
-  }
-
   /// The owned ride with the CURRENT method (a route change after a switch
   /// prices and words it with the new one).
   RideSnapshot? get _ownedRide => _match.ownershipSnapshot?.copyWith(
@@ -955,16 +938,22 @@ class _FindingDriversState extends State<FindingDrivers>
     paymentMethodId: _payment.isBrand ? _payment.value : null,
   );
 
+  void _onPaymentChanged() {
+    if (mounted) setState(() {});
+  }
+
   /// S4: no switch once the search is over (leaving, an ended ride).
   bool get _searchEnded => _leaving || _terminalPending != null || !mounted;
 
+  final RidePaymentOpening _payOpening = RidePaymentOpening();
+
   // The switch (page, controller, wallet sheet) loads on first use.
-  Future<void> _changePayment(BuildContext sheet) async {
-    if (!await loadPaySwitch(sheet, pay_switch.loadLibrary) || !sheet.mounted) {
-      return;
-    }
-    await pay_switch.changeRidePayment(
+  Future<void> _changePayment(BuildContext sheet) => _payOpening.run(
+    sheet,
+    load: pay_switch.loadLibrary,
+    open: (opened) => pay_switch.changeRidePayment(
       sheet,
+      onOpen: opened,
       tripId: _match.ownedRideId ?? AppScope.instance.ride.rideId,
       method: _payment,
       // What the rider pays now (as the sheet's Price row).
@@ -982,17 +971,20 @@ class _FindingDriversState extends State<FindingDrivers>
       pickupLat: _pickupPosition.latitude,
       pickupLng: _pickupPosition.longitude,
       ended: () => _searchEnded,
-    );
-  }
+    ),
+  );
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _syncPulse();
+    if (_payInCarCard) preparePayCardImage(context);
   }
 
   @override
   void dispose() {
+    _match.onPayment = null;
+    _payName.dispose();
     _payment.dispose();
     _searchFleet.dispose();
     _pulseTimer?.cancel();
@@ -1007,6 +999,7 @@ class _FindingDriversState extends State<FindingDrivers>
     }
     _match.onRaiseLimitRefused = null;
     moveraNavigationEpoch.removeListener(_onNavigationChanged);
+    RiderModeration.current.removeListener(_onBlockChanged);
     _sheetController.removeListener(_syncSheetOverlay);
     _sheetController.dispose();
     _driverMatched.dispose();
@@ -1056,7 +1049,7 @@ class _FindingDriversState extends State<FindingDrivers>
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    const mapReserve = 300.0;
+    final mapReserve = 300.0 + _raise.lift;
     return PopScope(
       canPop: _leaving && !_rebooking,
       onPopInvokedWithResult: (didPop, _) {
@@ -1143,75 +1136,86 @@ class _FindingDriversState extends State<FindingDrivers>
                 bottom: mapReserve + 24,
                 child: const ApproximateRouteBadge(),
               ),
-            if (_editingPickup) ..._editLayers(media, mapReserve),
-            if (!_editingPickup)
-              Positioned(
-                top: media.padding.top + 8,
-                left: 12,
-                right: 12,
-                child: PointerInterceptor(
-                  child: Row(
-                    children: [
-                      // AUD-3: cancelling has its own labelled control; the
-                      // chevron only ever collapses the sheet.
-                      MoveraIconButton.round(
-                        icon: Icons.close_rounded,
-                        onPressed: _confirmCancel,
-                        label: context.l10n.cancelRequest,
-                      ),
-                      ValueListenableBuilder<bool>(
-                        valueListenable: _sheetExpanded,
-                        builder: (context, expanded, _) {
-                          if (!expanded) return const SizedBox.shrink();
-                          return Padding(
-                            padding: const EdgeInsets.only(left: 8),
-                            child: MoveraIconButton.round(
-                              icon: Icons.keyboard_arrow_down_rounded,
-                              onPressed: () {
-                                if (!_sheetController.hasClient) return;
-                                _sheetController.animateTo(
-                                  SheetOffset.absolute(_smallSheet(media)),
-                                  duration: MoveraDurations.large,
-                                  curve: MoveraCurves.close,
-                                );
-                              },
-                              label: context.l10n.collapse,
-                            ),
-                          );
-                        },
-                      ),
-                      // UI-10: the Safety Kit button gets the rest of the row
-                      // (right-aligned) and never pushes past the screen edge.
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: SafetyKitMapButton(
-                            rideId: _match.ride.rideId,
-                            // G14: no driver yet, no trip: Call 112 only.
-                            driverAssigned: false,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            if (_editingPickup) ..._editLayers(media),
+            // M18: the banner stands 8 under the top row (the Safety Kit
+            // button grows with the text), never over the button.
             // The banner follows the trip's live connection; once the
             // search is over (a committed cancel on its way Home) the
             // transport lets go of the trip, which is not a lost
             // connection to tell the rider about.
-            if (!_leaving)
+            if (!_editingPickup || !_leaving)
               Positioned(
-                top: media.padding.top + 62,
+                top: media.padding.top + 8,
                 left: 12,
                 right: 12,
-                child: PointerInterceptor(
-                  child: RealtimeConnectionBanner(
-                    connection: AppScope.instance.realtime,
-                    // proof5: the cancel commits under the sheet, before
-                    // _leaving; the transport's release is no lost link.
-                    hidden: () => _leaving || _match.cancelled,
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!_editingPickup)
+                      PointerInterceptor(
+                        child: Row(
+                          children: [
+                            // AUD-3: cancelling has its own labelled control; the
+                            // chevron only ever collapses the sheet.
+                            MoveraIconButton.round(
+                              icon: Icons.close_rounded,
+                              onPressed: _confirmCancel,
+                              label: context.l10n.cancelRequest,
+                            ),
+                            ValueListenableBuilder<bool>(
+                              valueListenable: _sheetExpanded,
+                              builder: (context, expanded, _) {
+                                if (!expanded) return const SizedBox.shrink();
+                                return Padding(
+                                  padding: const EdgeInsets.only(left: 8),
+                                  child: MoveraIconButton.round(
+                                    icon: Icons.keyboard_arrow_down_rounded,
+                                    onPressed: () {
+                                      if (!_sheetController.hasClient) return;
+                                      _sheetController.animateTo(
+                                        SheetOffset.absolute(
+                                          _smallSheet(media),
+                                        ),
+                                        duration: MoveraDurations.large,
+                                        curve: MoveraCurves.close,
+                                      );
+                                    },
+                                    label: context.l10n.collapse,
+                                  ),
+                                );
+                              },
+                            ),
+                            // UI-10: the Safety Kit button gets the rest of the row
+                            // (right-aligned) and never pushes past the screen edge.
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: SafetyKitMapButton(
+                                  rideId: _match.ride.rideId,
+                                  // G14: no driver yet, no trip: Call 112 only.
+                                  driverAssigned: false,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      const SizedBox(height: 48),
+                    if (!_leaving) ...[
+                      const SizedBox(height: 8),
+                      PointerInterceptor(
+                        child: RealtimeConnectionBanner(
+                          connection: AppScope.instance.realtime,
+                          // proof5: the cancel commits under the sheet,
+                          // before _leaving; the transport's release is no
+                          // lost link.
+                          hidden: () => _leaving || _match.cancelled,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             if (!_editingPickup)
@@ -1318,9 +1322,12 @@ class _FindingDriversState extends State<FindingDrivers>
                                     Expanded(
                                       key: _sheetCardKey,
                                       child: RepaintBoundary(
-                                        child: ValueListenableBuilder<int>(
-                                          valueListenable: _panelRev,
-                                          builder: (context, _, _) {
+                                        child: ListenableBuilder(
+                                          listenable: Listenable.merge([
+                                            _panelRev,
+                                            _payName,
+                                          ]),
+                                          builder: (context, _) {
                                             final copy = _match.copy;
                                             return _panelBody(
                                               (_match.elapsedSeconds / 90)

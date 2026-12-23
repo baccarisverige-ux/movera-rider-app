@@ -5,6 +5,7 @@ import 'package:movera_rider/features/payments/domain/payment_default.dart';
 import 'package:movera_rider/features/payments/presentation/brand_marks/brand_mark.dart';
 import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/movera_balance_section.dart';
+import 'package:movera_rider/features/payments/presentation/payment_screen/payment_quiet_blocks.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/paying_as_card.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -35,6 +36,8 @@ TextStyle get paymentSectionHeading => paymentText(20, weight: FontWeight.w700);
 ///   answers Q6); the category host drives the per-ride switch.
 /// - [receipts]: shown at the bottom for Business only.
 /// - [top]: shown above everything (the refund waiting card).
+/// - [refunds]: the card refund rows under the Movera credit line (job 13);
+///   none on the Payment sheet.
 class PaymentMethodsBody extends StatelessWidget {
   const PaymentMethodsBody({
     super.key,
@@ -45,6 +48,7 @@ class PaymentMethodsBody extends StatelessWidget {
     this.onAddVoucher,
     this.receipts,
     this.top,
+    this.refunds = const [],
     this.padding = const EdgeInsets.fromLTRB(20, 4, 20, 30),
     this.picked,
     this.onPick,
@@ -59,6 +63,7 @@ class PaymentMethodsBody extends StatelessWidget {
   final VoidCallback? onAddVoucher;
   final Widget? receipts;
   final Widget? top;
+  final List<Widget> refunds;
   final EdgeInsets padding;
 
   /// W2 switch confirm mode (booked ride): the brand the radio is on; null
@@ -104,8 +109,11 @@ class PaymentMethodsBody extends StatelessWidget {
               ],
               MoveraBalanceSection(
                 balance: c.balance,
+                // Job C9: an amount not known yet is a quiet block.
+                amountUnknown: !c.balanceKnown && c.balanceUnknownQuiet,
                 walletFirst: walletFirst,
                 onWalletFirstChanged: onWalletFirstChanged,
+                refunds: refunds,
                 paidWith: _methodName(context, c.selectedRow),
                 // D-V: only where vouchers are on in this zone.
                 onAddVoucher: c.canAddVoucher ? onAddVoucher : null,
@@ -129,6 +137,13 @@ class PaymentMethodsBody extends StatelessWidget {
                 ),
               const SizedBox(height: 4),
               for (final row in c.rows) _row(context, row),
+              // Job C9: methods not known yet keep their room, quiet.
+              if (c.rows.isEmpty && !c.loaded && c.balanceUnknownQuiet)
+                for (var i = 0; i < 3; i++)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 16),
+                    child: PaymentQuietBlock(height: 48),
+                  ),
               if (c.saveFailed)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -206,6 +221,13 @@ class PaymentMethodsBody extends StatelessWidget {
     };
     final muted = row.comingSoon;
     final tappable = row.selectable && !locked;
+    // Large text (job C3): above 1.0 a method's name wraps instead of
+    // ending in "…", so a card keeps its last four digits. At 1.0 one line.
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final large = scale > 1;
+    // From text 1.6 (the app's large text) the logo sits above the name, so
+    // the name has the row's whole width ("Mastercard" stays one word).
+    final stacked = scale >= _stackedFrom;
     return Semantics(
       button: tappable,
       selected: selected,
@@ -226,16 +248,23 @@ class PaymentMethodsBody extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: 63),
                 child: Row(
                   children: [
-                    Opacity(opacity: muted ? 0.45 : 1, child: leading),
-                    const SizedBox(width: 16),
+                    if (!stacked) ...[
+                      Opacity(opacity: muted ? 0.45 : 1, child: leading),
+                      const SizedBox(width: 16),
+                    ],
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (stacked) ...[
+                            const SizedBox(height: 8),
+                            Opacity(opacity: muted ? 0.45 : 1, child: leading),
+                            const SizedBox(height: 4),
+                          ],
                           Text(
                             title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: large ? null : 1,
+                            overflow: large ? null : TextOverflow.ellipsis,
                             style: paymentText(15, color: muted ? _grey : _ink),
                           ),
                           if (locked && lockedReason != null)
@@ -290,6 +319,10 @@ class PaymentMethodsBody extends StatelessWidget {
       ),
     );
   }
+
+  /// Large text (job C3): from this text scale a row's logo sits above its
+  /// name (as the app's other large-text layouts, 1.6).
+  static const _stackedFrom = 1.6;
 
   /// A locked row at 50 %; other rows keep their tree as before.
   static Widget _dimmed(bool locked, Widget child) =>

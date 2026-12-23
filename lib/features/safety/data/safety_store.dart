@@ -157,7 +157,12 @@ class SafetyStore {
 
   RidePin get pin => _cache.pin;
   List<EmergencyContact> get contacts => List.unmodifiable(_cache.contacts);
-  RideCheckPolicy get rideCheck => _cache.rideCheck;
+
+  /// movera-server keeps no rider setting for Ride check: Movera sets it per
+  /// zone. An "off" or numbers an older build left on this phone do not
+  /// count there, the rider has no switch to undo them.
+  RideCheckPolicy get rideCheck =>
+      served ? _cache.rideCheck : const RideCheckPolicy();
   List<RideCheckEvent> get rideCheckEvents => List.unmodifiable(_cache.events);
 
   Future<void> load() async {
@@ -300,9 +305,6 @@ class SafetyStore {
     String? idempotencyKey,
   }) async {
     await _ensure();
-    if (_cache.contacts.length >= kMaxEmergencyContacts) {
-      throw SafetyException('CONTACT_LIMIT', L10n.current.contactLimit);
-    }
     final e164 = SwedishPhone.toE164(phone);
     if (e164 == null) {
       throw SafetyException('INVALID_PHONE', L10n.current.contactInvalidPhone);

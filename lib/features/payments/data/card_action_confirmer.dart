@@ -1,4 +1,5 @@
 import 'package:flutter_stripe/flutter_stripe.dart';
+import 'package:movera_rider/features/payments/data/stripe_settings.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 
 /// The result of a bank check (3-D Secure) on a card payment the server has
@@ -103,8 +104,7 @@ Future<CardActionResult> stripeNextAction(
         !publishableKey.startsWith('pk_live_')) {
       return const CardActionCouldNotStart();
     }
-    Stripe.publishableKey = publishableKey;
-    await Stripe.instance.applySettings();
+    await applyStripeSettings(publishableKey);
   } else {
     try {
       if (Stripe.publishableKey.isEmpty) return const CardActionCouldNotStart();
@@ -113,7 +113,10 @@ Future<CardActionResult> stripeNextAction(
     }
   }
   try {
-    final intent = await Stripe.instance.handleNextAction(clientSecret);
+    final intent = await Stripe.instance.handleNextAction(
+      clientSecret,
+      returnURL: stripeReturnUrl,
+    );
     return switch (intent.status) {
       PaymentIntentsStatus.Succeeded ||
       PaymentIntentsStatus.RequiresCapture ||

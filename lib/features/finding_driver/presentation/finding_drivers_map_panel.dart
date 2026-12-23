@@ -72,7 +72,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
 
   void _loadMapBits() {
     final routePoints = _roadRoutePoints;
-    final rider = _riderMarker();
+    final rider = _riderMarkers();
     final adjust = _adjustMarker();
     _markers = {
       // Owner 2026-11-23: the pickup pin is locked; in the edit mode the
@@ -97,7 +97,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
       ),
       for (final car in _searchFleet.poses())
         _nearbyMarker(car.key, car.at, car.pose),
-      ?rider,
+      ...rider,
       ?adjust,
     };
     // A14: the road through every stop, straight through them until then.
@@ -331,6 +331,31 @@ extension _FindingDriversMapPanel on _FindingDriversState {
     );
   }
 
+  /// Decision 96: the step's answer from the late words, as "Cancel free"
+  /// and "Keep waiting" answered it. The sheet redraws at once (the words
+  /// wait while the answer is on its way, and go when it is in), not on
+  /// its next tick.
+  void _answerLate({required bool wait}) {
+    final answer = _answerStep(wait: wait);
+    _panelRev.value++;
+    unawaited(
+      answer.whenComplete(() {
+        if (mounted) _panelRev.value++;
+      }),
+    );
+  }
+
+  /// Decision 96: the search runs late: the server asks "keep waiting?"
+  /// ([_LateSearch.step]) or the phone's own still-looking time passed.
+  _LateSearch? get _lateSearch {
+    final step = _match.searchStep;
+    if (step != null && step.saysNews && step.asksKeepWaiting) {
+      return _LateSearch(step);
+    }
+    if (_match.showStillLooking) return const _LateSearch(null);
+    return null;
+  }
+
   Widget _panelBody(double progress, String headline, String subtitle) {
     final l10n = context.l10n;
     final sheet = _zoneConfig?.searchingSheet ?? const SearchingSheetSettings();
@@ -340,8 +365,13 @@ extension _FindingDriversMapPanel on _FindingDriversState {
     final price = formatMoney(
       Money.fromLegacyMajor(_match.payPrice, _match.currency),
     );
+    final raiseSteps = _raiseSteps(_match.currency);
+    final maxIncrease = _match.maxOfferPrice - _match.currentPrice;
     _syncGameActive();
+    _liftLow();
+    final late = _lateSearch;
     return SingleChildScrollView(
+      key: const ValueKey('finding-panel-body'),
       // N4: the sheet's own scroll controller, so the drag is shared.
       primary: true,
       // job-rider-sheet-drag (owner 2026-12-04 "gets stuck"): the drag
@@ -354,25 +384,70 @@ extension _FindingDriversMapPanel on _FindingDriversState {
         children: [
           // Owner 2026-11-30 (contract v0.18.192 searchingSheet.sheet): no
           // radar picture; title, subtitle and a GREEN progress line.
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              headline,
-              style: moveraFont(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF111111),
+          // Decision 96 (owner 2026-12-22, "Text only"): a late search is
+          // the heading "Still looking" with Cancel and Keep searching as
+          // plain words beside it; no card.
+          if (late case final step?)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: LateSearchHeading(
+                sentence: switch (step) {
+                  _LateSearch(step: final s?) when s.message.isNotEmpty =>
+                    s.message,
+                  // ANSWERS-G 21:12: no message of a step: the picture's
+                  // short sentence.
+                  _ => l10n.lateSearchShort,
+                },
+                onCancel: switch (step) {
+                  _LateSearch(step: _?) =>
+                    _match.keepWaitingInFlight
+                        ? null
+                        : () => _answerLate(wait: false),
+                  _ => _confirmCancel,
+                },
+                onKeep: switch (step) {
+                  _LateSearch(step: _?) =>
+                    _match.keepWaitingInFlight
+                        ? null
+                        : () => _answerLate(wait: true),
+                  _ => () {
+                    _match.keepSearching();
+                    _panelRev.value++;
+                  },
+                },
+              ),
+            )
+          else ...[
+            // L-SEARCH-LARGE-CUTS: at text 3.12 the 22 pt French headline
+            // was taller than the sheet at its highest (588 pt on 320 x 568)
+            // and was never seen whole. A title grows to twice its size at
+            // most; the words under it grow as the rider asks.
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 2,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  headline,
+                  style: moveraFont(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF111111),
+                  ),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 2),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              subtitle,
-              style: moveraFont(fontSize: 13.5, color: const Color(0xFF666666)),
+            const SizedBox(height: 2),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                subtitle,
+                style: moveraFont(
+                  fontSize: 13.5,
+                  color: const Color(0xFF666666),
+                ),
+              ),
             ),
-          ),
+          ],
           if (_match.offerConfirmation != null) ...[
             const SizedBox(height: 10),
             Text(
@@ -393,42 +468,39 @@ extension _FindingDriversMapPanel on _FindingDriversState {
             ),
           ),
           const SizedBox(height: 14),
-          // "Höj ditt bud": one small closed row while the raise step is
-          // active (as before); "Snabbare upphämtning" is popup only.
-          if (_match.showPriceBump || _match.showRaiseEntry) ...[
-            RaiseBidRow(
-              priceText: price,
-              steps: _raiseSteps(_match.currency),
-              stepLabel: (step) =>
-                  '+${formatMoney(Money.fromLegacyMajor(step, _match.currency))}',
-              maxIncrease: _match.maxOfferPrice - _match.currentPrice,
-              busy: _match.editInFlight,
-              onRaise: (step) => _raiseOffer(_match.confirmPriceIncrease(step)),
-            ),
-            const SizedBox(height: 12),
-          ],
           SearchAddressCard(
             category: rideNameFor(widget.rideType),
             meetAt: l10n.meetAt(_shortPlace(_pickupAddress)),
-            payLine: l10n.searchPayInCarLine(price),
-            onAddStop: () =>
-                unawaited(_changeRoute(null, RouteChangeEntry.newStop)),
+            payLine: _payName.line(l10n, price),
+            onAddStop: RiderModeration.noRideChanges
+                ? null
+                : () => unawaited(_changeRoute(null, RouteChangeEntry.newStop)),
             onMenu: _openDetails,
           ),
-          if (_match.searchStep case final step?) ...[
+          // "Add money for faster pickup" (owner 2026-12-22): one closed box
+          // under the address card while the raise step is active.
+          // Job 15 (B10): no row when no step fits under the limit.
+          if (!RiderModeration.noRideChanges &&
+              (_match.showPriceBump || _match.showRaiseEntry) &&
+              RaiseBidRow.usable(raiseSteps, maxIncrease)) ...[
+            const SizedBox(height: 16),
+            RaiseBidRow(
+              key: _raise.row,
+              steps: raiseSteps,
+              stepLabel: (step) =>
+                  '+${formatMoney(Money.fromLegacyMajor(step, _match.currency))}',
+              maxIncrease: maxIncrease,
+              busy: _match.editInFlight,
+              onOpened: _roomForRaise,
+              onRaise: (step) => _raiseOffer(_match.confirmPriceIncrease(step)),
+            ),
+          ],
+          // Decision 96: a step that asks "keep waiting?" is the late
+          // heading above, not a card; other news stays a card.
+          if (_match.searchStep case final step?
+              when step.saysNews && !step.asksKeepWaiting) ...[
             const SizedBox(height: 16),
             _searchStepCard(step),
-          ],
-          if (_match.showStillLooking &&
-              !(_match.searchStep?.asksKeepWaiting ?? false)) ...[
-            const SizedBox(height: 16),
-            StillLookingCard(
-              onKeepSearching: () {
-                _match.keepSearching();
-                setState(() {});
-              },
-              onCancel: _confirmCancel,
-            ),
           ],
           const SizedBox(height: 16),
           // Owner 2026-11-30: the cards as a Smart Stack (safety first).
@@ -440,7 +512,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
               stackKey: _raceCardStackKey,
               stack: SearchingCardStack(
                 key: const ValueKey('finding-card-stack'),
-                cards: sheet.shown,
+                cards: _shownCards(sheet),
                 lang: lang,
                 autoAdvanceSeconds: sheet.autoAdvanceSeconds,
                 swipeBlocked: _race.capturing,
@@ -452,4 +524,11 @@ extension _FindingDriversMapPanel on _FindingDriversState {
       ),
     );
   }
+}
+
+/// Decision 96: a late search, with the server's keep-waiting step or
+/// without one (the phone's still-looking time).
+class _LateSearch {
+  const _LateSearch(this.step);
+  final TripSearchStep? step;
 }

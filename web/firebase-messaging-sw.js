@@ -57,13 +57,22 @@ function moveraRiderWindows(clients) {
   });
 }
 
+// L-WEB-NOTICE-OLD-MOMENT: the server's ride pushes carry only
+// notificationId, kind and deepLink (no tripId), so the ride is read from
+// the link, movera://trips/{tripId}[/...][?...]. Without it each moment was
+// its own notice and an old "Driver found" stayed beside a cancellation.
+function moveraTripOfLink(link) {
+  var match = /^movera:\/\/trips\/([^\/?#]+)/.exec(String(link || ''));
+  return match ? match[1] : undefined;
+}
+
 self.addEventListener('push', function(event) {
   var payload = moveraReadPush(event);
   var data = payload && typeof payload === 'object' && payload.data && typeof payload.data === 'object'
     ? payload.data
     : {};
   var shown = moveraNotice(payload);
-  var trip = data.tripId || data.rideId;
+  var trip = data.tripId || data.rideId || moveraTripOfLink(data.deepLink);
   event.waitUntil(
     self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(function(clients) {
       var rider = moveraRiderWindows(clients);
@@ -83,10 +92,15 @@ self.addEventListener('push', function(event) {
       }
     }).catch(function() {}).then(function() {
       // Always, whatever happened above (a rejected promise is silent too).
-      // One notice per trip: a newer push (moment) for the same trip
-      // replaces it. tripId is the trip; rideId is only its legacy alias
-      // (contract 0.18.48, "Ids").
-      var tag = trip ? 'movera-ride-' + trip : (data.notificationId || undefined);
+      // One notice per trip AND kind (L-WEB-ONE-NOTICE, safety): a chat
+      // message or a trip moment never takes the place of a Ride Check that
+      // waits for an answer, or of a ringing call; a newer push of the same
+      // kind for the same trip replaces it. tripId is the trip; rideId is
+      // only its legacy alias (contract 0.18.48, "Ids"). As the driver app.
+      var kind = data.kind;
+      var tag = trip
+        ? 'movera-ride-' + trip + (kind ? '-' + kind : '')
+        : (data.notificationId || undefined);
       return self.registration.showNotification(String(shown.title || 'Movera'), {
         body: shown.body ? String(shown.body) : '',
         icon: 'icons/Icon-192.png',

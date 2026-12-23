@@ -100,7 +100,7 @@ void main() {
     ('another 400', _api(400, code: 'invalid_request'), 'voucher_invalid'),
     ('no connection', _api(null, code: 'NETWORK'), 'network'),
     ('500', _api(500, code: 'internal'), 'network'),
-    ('429', _api(429, code: 'rate_limited'), 'network'),
+    ('429', _api(429, code: 'rate_limited'), 'too_many'),
   ]) {
     test('$name → $reason; editing the code clears it', () async {
       repo.error = error;

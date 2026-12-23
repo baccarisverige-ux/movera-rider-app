@@ -60,15 +60,20 @@ class _Server {
   final Map<String, int> _totals = {};
   int _n = 0;
 
-  /// Quotes asked by the reservation repository at booking time (they
-  /// carry the payment method), as opposed to list / pin quotes.
+  /// Quotes asked by the reservation repository at booking time, as
+  /// opposed to list / pin quotes. Since J3 every price question carries
+  /// the payment method; only the booking's own names its category
+  /// (api_reservation_repository.dart, categoryIds).
   /// v0.18.174: the first POST /trips answers 409 price_changed_ask with
   /// this fresh total (the server booked a higher quote than the agreed).
   int? askFirstTrip;
   final List<Map<String, dynamic>> askedTripBodies = [];
 
-  int get bookingQuotes =>
-      quoteBodies.where((b) => b.containsKey('paymentMethod')).length;
+  int get bookingQuotes => quoteBodies
+      .where(
+        (b) => b.containsKey('paymentMethod') && b.containsKey('categoryIds'),
+      )
+      .length;
 
   http.Client get client => MockClient((request) async {
     final path = request.url.path;

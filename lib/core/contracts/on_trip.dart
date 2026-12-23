@@ -44,9 +44,12 @@ class TripRideCheck {
   final String? riderAnswer;
   final DateTime? alertedAt;
 
-  /// True while the rider still has to answer (before `answerBy`).
+  /// True while the rider still has to answer (before `answerBy`, on the
+  /// server's clock, and before the server alerted on "no answer").
   bool openForRider(DateTime now) =>
-      riderAnswer == null && (answerBy == null || now.isBefore(answerBy!));
+      riderAnswer == null &&
+      alertedAt == null &&
+      (answerBy == null || now.isBefore(answerBy!));
 }
 
 /// A place of a route change (`{lat, lng, address?}`).

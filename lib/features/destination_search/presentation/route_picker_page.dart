@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -771,7 +772,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
   }
 
   Future<void> _finish() async {
-    if (_finishing || _destination.text.trim().isEmpty) return;
+    if (!mounted || _finishing || _destination.text.trim().isEmpty) return;
     FocusScope.of(context).unfocus();
     setState(() => _finishing = true);
     final filled = [
@@ -1338,7 +1339,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
                   left: 20,
                   right: 20,
                   bottom: _mapBarSpace() + 16,
-                  child: SizedBox(
+                  child: ButtonMinHeight(
                     height: 54,
                     child: FilledButton(
                       key: const ValueKey('route-picker-done'),

@@ -54,14 +54,16 @@ extension _WaitingStages on _WaitingForDriverState {
         TripDiscount.payMajor(_farePrice, _discountMinor, widget.currency),
         widget.currency,
       ),
+      hadDiscount: _discountMinor > 0,
     );
   }
 
   /// Books [trip] again as a new ride, priced again (a different price is
-  /// asked first, as after "No driver found"), and opens the search. False
-  /// when it did not happen; the caller then goes Home.
-  Future<bool> _searchAgain(_SearchAgainTrip trip) async {
+  /// asked first, as after "No driver found"), and opens the search.
+  Future<_SearchAgain> _searchAgain(_SearchAgainTrip trip) async {
     final booking = widget.booking ?? BookingController();
+    // The method now: the rider may have picked another after a refusal.
+    final brand = _payment.rebookBrand(trip.paymentMethodId)!;
     final navigator =
         moveraNavigatorKey.currentState ??
         Navigator.of(context, rootNavigator: true);
@@ -94,12 +96,22 @@ extension _WaitingStages on _WaitingForDriverState {
           destinationLat: trip.destination.latitude,
           destinationLng: trip.destination.longitude,
           stops: trip.stops,
+          paymentMethod: brand,
         );
         final next = Money(quote.payMinor, quote.currency);
-        if (!mounted) return false;
+        if (!mounted) return _SearchAgain.home;
         // v0.18.174: only a rise is asked; a drop searches at the lower
         // price.
         var priceAccepted = priceChangeNeedsAsk(shown, next);
+        if (priceAccepted &&
+            !offerEnded &&
+            offerLostByMethod(
+              hadDiscount: trip.hadDiscount,
+              quote: quote,
+              brand: brand,
+            )) {
+          MoveraToast.show(context, context.l10n.promotionOfferMethod);
+        }
         if (priceAccepted &&
             !await showRebookPriceDialog(
               context,
@@ -107,7 +119,7 @@ extension _WaitingStages on _WaitingForDriverState {
               next: next,
               categoryName: categoryName,
             )) {
-          return false;
+          return _SearchAgain.home;
         }
         // v0.18.174 (contract.json#priceChangeAsk): the booking names the
         // quote the rider saw; a 409 price_changed_ask shows the server's
@@ -119,38 +131,63 @@ extension _WaitingStages on _WaitingForDriverState {
         final seenQuoteId = priceAccepted
             ? quote.id
             : AppScope.instance.ride.bookedQuoteId;
+        // The same payment steps as Book now: the Apple Pay / Google Pay
+        // sheet with the new price, the bank's check, a refused card.
+        final payments = searchAgainPayment(
+          booking,
+          brand: brand,
+          pickup: trip.pickup,
+          isMounted: () => mounted,
+        );
+        var price = next;
         for (var priceAsk = 0; ; priceAsk++) {
           try {
-            rideId = await booking.submitFinding(
-              pickupAddress: pickupAddress,
-              destinationAddress: trip.destinationAddress,
-              pickupLat: trip.pickup.latitude,
-              pickupLng: trip.pickup.longitude,
-              destinationLat: trip.destination.latitude,
-              destinationLng: trip.destination.longitude,
-              rideType: trip.categoryId,
-              price: Money(quote.totalMinor, quote.currency).major,
-              quoteId: quote.id,
-              quoteSignedPayload: quote.signedPayload,
-              quoteExpiresAt: quote.expiresAt,
-              quoteTotalMinor: quote.totalMinor,
-              quoteCurrency: quote.currency,
-              paymentMethod: trip.paymentMethodId,
-              rideTypeLabel: widget.rideType,
-              paymentMethodLabel: _payment.label,
-              notes: widget.notes,
-              stops: trip.stops,
-              // J10 (v0.18.84 debtModel.walletSwitch): on while the rider
-              // owes.
-              useWalletFirst:
-                  widget.walletAmountMinor > 0 ||
-                  RiderOutstanding.current.value.inCurrency(quote.currency) !=
-                      null,
-              walletAmountMinor: widget.walletAmountMinor,
-              agreedQuoteId: seenQuoteId,
-              priceAccepted: priceAccepted,
+            final result = await payments.book(
+              amount: price,
+              sheetLabel: L10n.current.walletSheetLabel,
+              post: () => booking.submitFinding(
+                pickupAddress: pickupAddress,
+                destinationAddress: trip.destinationAddress,
+                pickupLat: trip.pickup.latitude,
+                pickupLng: trip.pickup.longitude,
+                destinationLat: trip.destination.latitude,
+                destinationLng: trip.destination.longitude,
+                rideType: trip.categoryId,
+                price: Money(quote.totalMinor, quote.currency).major,
+                quoteId: quote.id,
+                quoteSignedPayload: quote.signedPayload,
+                quoteExpiresAt: quote.expiresAt,
+                quoteTotalMinor: quote.totalMinor,
+                quoteCurrency: quote.currency,
+                paymentMethod: brand,
+                rideTypeLabel: widget.rideType,
+                paymentMethodLabel: _payment.label,
+                notes: widget.notes,
+                stops: trip.stops,
+                // J10 (v0.18.84 debtModel.walletSwitch): on while the rider
+                // owes.
+                useWalletFirst:
+                    widget.walletAmountMinor > 0 ||
+                    RiderOutstanding.current.value.inCurrency(quote.currency) !=
+                        null,
+                walletAmountMinor: widget.walletAmountMinor,
+                agreedQuoteId: seenQuoteId,
+                priceAccepted: priceAccepted,
+              ),
             );
-            break booking;
+            if (result is BookingPaid) {
+              rideId = result.rideId;
+              break booking;
+            }
+            // Nothing was booked: the rider stays on the ended ride.
+            if (!mounted) return _SearchAgain.home;
+            await showSearchAgainPaymentStop(
+              context,
+              result,
+              method: _payment,
+              pickup: trip.pickup,
+            );
+            return _SearchAgain.stay;
           } catch (error) {
             // PROMOTIONS price (0.18.213): the quote's discount can no
             // longer be given. Nothing was booked: the rider is told, the
@@ -161,7 +198,11 @@ extension _WaitingStages on _WaitingForDriverState {
               MoveraToast.show(context, context.l10n.promotionOfferEnded);
               continue booking;
             }
-            if (priceAsk > 0 || !isPriceChangedAsk(error) || !mounted) {
+            if (priceAsk > 0 ||
+                payments.bankChecked ||
+                !isPriceChangedAsk(error) ||
+                !mounted) {
+              booking.clearCardCheck();
               rethrow;
             }
             // PROMOTIONS price: the server's fresh amount is a full total;
@@ -181,9 +222,11 @@ extension _WaitingStages on _WaitingForDriverState {
               next: fresh,
               categoryName: categoryName,
             )) {
-              return false;
+              return _SearchAgain.home;
             }
             priceAccepted = true;
+            // Apple Pay / Google Pay asks again with this price.
+            price = fresh;
             if (priceChangedAskFresh(error) case final asked?) {
               searchPrice = asked;
             }
@@ -216,7 +259,7 @@ extension _WaitingStages on _WaitingForDriverState {
       final coordinator = RideRestoreCoordinator.instance;
       if (coordinator.showing != RestoredSurface.home &&
           coordinator.replaceRootSurface(finding, RestoredSurface.finding)) {
-        return true;
+        return _SearchAgain.started;
       }
       SheetCoordinator.instance.open(RideSheet.finding);
       unawaited(
@@ -231,7 +274,7 @@ extension _WaitingStages on _WaitingForDriverState {
               () => SheetCoordinator.instance.close(RideSheet.finding),
             ),
       );
-      return true;
+      return _SearchAgain.started;
     } catch (error) {
       AppLog.warning('ride.search_again_failed', extra: {'error': '$error'});
       if (mounted) {
@@ -245,7 +288,7 @@ extension _WaitingStages on _WaitingForDriverState {
                   : context.l10n.rebookFailed),
         );
       }
-      return false;
+      return _SearchAgain.home;
     }
   }
 
@@ -273,6 +316,7 @@ extension _WaitingStages on _WaitingForDriverState {
     await _ride.markCompleted(
       status,
       charged: _tracking.fare,
+      cardOffMinor: _tracking.cardOffMinor,
       cashToCollect: _tracking.cashToCollect,
       finishedEarly: _tracking.finishedEarly,
     );
@@ -368,10 +412,12 @@ extension _WaitingStages on _WaitingForDriverState {
     // a clock compare, never the app's own fee maths.
     final preview = _tracking.cancelPreview;
     if (preview != null && preview.feeNow.currency == widget.currency) {
-      final note = cancelPreviewNote(
-        preview,
-        WaitingForDriver.cancelFeeClock(),
-      );
+      final now = WaitingForDriver.cancelFeeClock();
+      // L-NOSHOW-65: a chained ride is free from the server's own
+      // `chain.freeCancelAt`. The preview has no step for that moment, so
+      // an earlier one still names a fee the server no longer charges.
+      if (_tracking.chainCancelFree(now)) return L10n.current.noFeeToCancel;
+      final note = cancelPreviewNote(preview, now);
       if (note.charged) _cancelFeeChargedNow = true;
       return note.text;
     }
@@ -568,10 +614,12 @@ extension _WaitingStages on _WaitingForDriverState {
   /// The pickup can move until the driver is there; the destination and the
   /// stops can change until the trip ends.
   bool get _pickupEditable =>
+      !RiderModeration.noRideChanges &&
       !_isInTrip &&
       _tracking.status != RideStatus.driverWaiting &&
       !_tracking.status.isTerminal;
   bool get _routeEditable =>
+      !RiderModeration.noRideChanges &&
       widget.routeChangeSupported &&
       // v0.18.9: before boarding only when the zone allows it.
       (_isInTrip || _changeBeforePickup || !_serverPickupMove) &&

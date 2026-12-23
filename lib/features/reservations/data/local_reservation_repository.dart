@@ -195,6 +195,7 @@ class LocalReservationRepository implements ReservationRepository {
         moveraDiscountMinor: draft.moveraDiscountMinor,
         currency: draft.currency,
         paymentMethod: draft.paymentMethod,
+        paymentBrand: draft.paymentBrand,
         status: ReservationStatus.scheduled,
         note: draft.note,
         policyVersion: policy.version,

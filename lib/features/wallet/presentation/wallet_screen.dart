@@ -344,7 +344,7 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
                   style: _style(13, weight: FontWeight.w400, color: _muted),
                 ),
                 const SizedBox(height: 22),
-                SizedBox(
+                ButtonMinHeight(
                   height: 52,
                   child: FilledButton(
                     key: const ValueKey('wallet-remove-card-confirm'),
@@ -932,6 +932,7 @@ extension _WalletTab on _WalletHomeState {
     bool first = false;
     bool vouchers = false;
     String? card;
+    List<SavedCard> cards = const [];
     String? walletMethod;
     try {
       walletMethod = await (widget.walletMethod ?? _appWalletMethod)();
@@ -950,6 +951,18 @@ extension _WalletTab on _WalletHomeState {
         'wallet_tab.default_card_read_failed',
         extra: {'error': '$error'},
       );
+    }
+    if (card == null) {
+      // The default is not a card (Pay in car, say): the saved cards are
+      // still there to pay an unpaid ride with.
+      try {
+        cards = await (widget.savedCards ?? _appSavedCards)();
+      } catch (error) {
+        AppLog.warning(
+          'wallet_tab.saved_cards_read_failed',
+          extra: {'error': '$error'},
+        );
+      }
     }
     try {
       first = await _wallet.loadUseWalletFirst();
@@ -975,6 +988,7 @@ extension _WalletTab on _WalletHomeState {
       _walletFirst = first;
       _vouchers = vouchers;
       _defaultCardId = card;
+      _savedCards = cards;
       _walletMethod = walletMethod;
     });
   }
@@ -1009,6 +1023,12 @@ extension _WalletTab on _WalletHomeState {
     );
   }
 
+  static Future<List<SavedCard>> _appSavedCards() async {
+    final saved = AppScope.instance.savedCards;
+    if (!saved.isLoaded) await saved.load();
+    return saved.usable();
+  }
+
   /// The rider's default card (personal profile), not just any card.
   static Future<String?> _appDefaultCardId() async {
     final d = await AppScope.instance.profilePaymentDefaults.defaultFor(
@@ -1028,6 +1048,7 @@ extension _WalletTab on _WalletHomeState {
       // and the zone's publishable key is there (never on the web).
       walletMethod: _walletMethod,
       savedCardId: _defaultCardId,
+      savedCards: _savedCards,
       onPaid: _restore,
       onChangePaymentMethod: _changePaymentMethod,
     ),

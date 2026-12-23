@@ -141,28 +141,46 @@ extension _SelectRideFooter on _SelectRideState {
     final label = selected == null
         ? context.l10n.noRidesAvailable
         : _selection.bookingMode.ctaLabel(rideNameFor(selected.name));
+    // Exact-v2 mockup: 19 pt Medium.
+    final style = _v38RowText(19, weight: FontWeight.w500, color: Colors.white);
+    // Large text (job C1): from text 1.6 (the app's large text) the label
+    // is held at 2.0 inside the button and may take two lines; the button
+    // grows to keep it whole. Below, the one-line 55 pt button as before
+    // (the stored pictures at 1.3 stay).
+    final scaler = MediaQuery.textScalerOf(
+      context,
+    ).clamp(maxScaleFactor: _bookMaxTextScale);
+    final large = scaler.scale(1) >= _bookLargeFrom;
     final text = Text(
       key: ValueKey('select-ride-book-text-${selected?.id ?? ''}'),
       label,
-      maxLines: 1,
+      maxLines: large ? 2 : 1,
       overflow: TextOverflow.ellipsis,
-      // Exact-v2 mockup: 19 pt Medium.
-      style: _v38RowText(19, weight: FontWeight.w500, color: Colors.white),
+      textAlign: large ? TextAlign.center : null,
+      textScaler: large ? scaler : null,
+      style: style,
     );
-    const height = 55.0;
     // Owner 2026-12-10 (UNFOLD final): radius 12 (was 7) with the unfold.
     final endRadius = animated ? 12.0 : 7.0;
     final t = !animated || s >= _EntryUnfold.length ? 1.0 : s / 0.5;
     final phase = t.clamp(0.0, 1.0);
     final rise = Curves.easeOutCubic.transform(phase);
     final widen = const _UnfoldSpring().transform(phase);
-    final radius =
-        height / 2 +
-        (endRadius - height / 2) * Curves.easeInOut.transform(phase);
-    final shape = BorderRadius.circular(radius);
+    final roll = _RollOnChange(
+      rollKey: selected?.id ?? '',
+      enabled: animated,
+      child: text,
+    );
     final button = LayoutBuilder(
       builder: (context, constraints) {
         final full = constraints.maxWidth;
+        final height = large
+            ? _bookHeight(label, style, scaler, full - 2 * _bookLargePad)
+            : 55.0;
+        final radius =
+            height / 2 +
+            (endRadius - height / 2) * Curves.easeInOut.transform(phase);
+        final shape = BorderRadius.circular(radius);
         return SizedBox(
           height: height,
           width: full,
@@ -198,11 +216,14 @@ extension _SelectRideFooter on _SelectRideState {
                           : null,
                       // CHOOSE-RIDE-REDESIGN 6: the text follows the ride.
                       child: Center(
-                        child: _RollOnChange(
-                          rollKey: selected?.id ?? '',
-                          enabled: animated,
-                          child: text,
-                        ),
+                        child: large
+                            ? Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: _bookLargePad,
+                                ),
+                                child: roll,
+                              )
+                            : roll,
                       ),
                     ),
                   ),
@@ -221,6 +242,35 @@ extension _SelectRideFooter on _SelectRideState {
         child: button,
       ),
     );
+  }
+
+  /// Large text (job C1): from this text scale the button may grow.
+  static const _bookLargeFrom = 1.6;
+
+  /// Large text (job C1): the button's label is never held under 2.0.
+  static const _bookMaxTextScale = 2.0;
+
+  /// Large text (job C1): room around the label when it may wrap.
+  static const _bookLargePad = 12.0;
+
+  /// Large text (job C1): the button's height for [label] in [width]: at
+  /// least 55, else the label's two lines and [_bookLargePad] above and below.
+  double _bookHeight(
+    String label,
+    TextStyle style,
+    TextScaler scaler,
+    double width,
+  ) {
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: scaler,
+      maxLines: 2,
+      textAlign: TextAlign.center,
+    )..layout(maxWidth: math.max(0, width));
+    final height = painter.height;
+    painter.dispose();
+    return math.max(55.0, height + 2 * _bookLargePad);
   }
 
   /// The schedule square pops in at 0.3 s (0.4 to 1, a slight overshoot);
@@ -255,20 +305,14 @@ extension _SelectRideFooter on _SelectRideState {
           key: const ValueKey('select-ride-book-later'),
           borderRadius: BorderRadius.circular(radius),
           onTap: _showBookingPicker,
-          child: SizedBox(
+          child: const SizedBox(
             width: 55,
             height: 55,
             child: Center(
               child: ExcludeSemantics(
-                child: SvgPicture.asset(
-                  'assets/icons/solar_calendar.svg',
-                  key: const ValueKey('select-ride-book-later-icon'),
-                  width: _v38ScheduleIcon,
-                  height: _v38ScheduleIcon,
-                  colorFilter: const ColorFilter.mode(
-                    _SelectRideState._ink,
-                    BlendMode.srcIn,
-                  ),
+                child: LaterCalendarIcon(
+                  key: ValueKey('select-ride-book-later-icon'),
+                  size: _v38ScheduleIcon,
                 ),
               ),
             ),

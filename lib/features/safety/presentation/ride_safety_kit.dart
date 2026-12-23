@@ -59,15 +59,19 @@ class SafetyKitMapButton extends StatelessWidget {
                 children: [
                   const Icon(Icons.shield_outlined, size: 18, color: _icon),
                   const SizedBox(width: 8),
+                  // L-SEARCH-LARGE-CUTS: the pill keeps its one line; a name
+                  // too long for it is written just small enough, no "…".
                   Flexible(
-                    child: Text(
-                      context.l10n.safetyKit,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: moveraFont(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: _ink,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        context.l10n.safetyKit,
+                        maxLines: 1,
+                        style: moveraFont(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: _ink,
+                        ),
                       ),
                     ),
                   ),
@@ -185,7 +189,9 @@ class _RideSafetyKitSheetState extends State<RideSafetyKitSheet> {
     _ctl.addListener(_onChange);
     // A Ride check now opens as its own card on the trip screen
     // (RideCheckLayer), so the kit no longer lists pending checks.
-    _ctl.load();
+    // After this build: load() tells its listeners at once, and the trip
+    // screen under the kit is one of them.
+    scheduleMicrotask(_ctl.load);
   }
 
   @override

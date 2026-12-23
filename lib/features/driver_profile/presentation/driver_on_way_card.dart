@@ -169,6 +169,7 @@ class _DriverOnWayCardState extends State<DriverOnWayCard> {
       if ((d.vehicleColor ?? '').isNotEmpty) d.vehicleColor!,
     ].join(' · ');
     final inline = _inlineMessage;
+    final large = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
     return Container(
       key: const ValueKey('driver-on-way-card'),
       decoration: BoxDecoration(
@@ -187,85 +188,94 @@ class _DriverOnWayCardState extends State<DriverOnWayCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          // M1 (large text, from 1.6): the plate and the car line stand
+          // under the driver at full width; beside him they left the name
+          // a few points. Below 1.6 exactly as before.
+          (large ? Column.new : Row.new)(
+            crossAxisAlignment: large
+                ? CrossAxisAlignment.stretch
+                : CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Semantics(
+              _expandedUnless(
+                large,
+                Semantics(
                   button: true,
                   label: l.dpOpenProfile,
                   child: InkWell(
                     key: const ValueKey('driver-on-way-open-profile'),
                     onTap: _openProfile,
                     borderRadius: BorderRadius.circular(14),
-                    child: Row(
-                      children: [
-                        DriverRatedPhoto(driver: d, radius: 30),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                    child: _photoAndName(
+                      large,
+                      DriverRatedPhoto(driver: d, radius: 30),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisSize: large
+                                ? MainAxisSize.min
+                                : MainAxisSize.max,
                             children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      d.displayFirstName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w800,
-                                        color: dpNavy,
-                                      ),
-                                    ),
+                              Flexible(
+                                child: Text(
+                                  d.displayFirstName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                    color: dpNavy,
                                   ),
-                                  if (widget.verified)
-                                    Padding(
-                                      padding: const EdgeInsets.only(left: 4),
-                                      child: Icon(
-                                        Icons.verified_rounded,
-                                        size: 18,
-                                        color: dpBlue,
-                                        semanticLabel: l.dpVerified,
-                                      ),
-                                    ),
-                                ],
+                                ),
                               ),
-                              if (d.tripCount != null && sinceYear != null)
-                                Text(
-                                  l.dpTripsSince(
-                                    '${d.tripCount}',
-                                    '$sinceYear',
-                                  ),
-                                  maxLines: 2,
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    color: dpMuted,
-                                  ),
-                                )
-                              else if (d.tripCount != null)
-                                Text(
-                                  l.driverTripCount(d.tripCount!),
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    color: dpMuted,
+                              if (widget.verified)
+                                Padding(
+                                  padding: const EdgeInsets.only(left: 4),
+                                  child: Icon(
+                                    Icons.verified_rounded,
+                                    size: 18,
+                                    color: dpBlue,
+                                    semanticLabel: l.dpVerified,
                                   ),
                                 ),
                             ],
                           ),
-                        ),
-                      ],
+                          if (d.tripCount != null && sinceYear != null)
+                            Text(
+                              l.dpTripsSince('${d.tripCount}', '$sinceYear'),
+                              maxLines: 2,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: dpMuted,
+                              ),
+                            )
+                          else if (d.tripCount != null)
+                            Text(
+                              l.driverTripCount(d.tripCount!),
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: dpMuted,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
               if (d.plate != null || carLine.isNotEmpty) ...[
-                const SizedBox(width: 8),
+                if (large)
+                  const SizedBox(height: 10)
+                else
+                  const SizedBox(width: 8),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 150),
+                  constraints: BoxConstraints(
+                    maxWidth: large ? double.infinity : 150,
+                  ),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                    crossAxisAlignment: large
+                        ? CrossAxisAlignment.start
+                        : CrossAxisAlignment.end,
                     children: [
                       if (d.plate != null)
                         FittedBox(
@@ -276,8 +286,8 @@ class _DriverOnWayCardState extends State<DriverOnWayCard> {
                         const SizedBox(height: 6),
                         Text(
                           carLine,
-                          maxLines: 2,
-                          textAlign: TextAlign.end,
+                          maxLines: large ? null : 2,
+                          textAlign: large ? TextAlign.start : TextAlign.end,
                           style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w500,
@@ -295,54 +305,58 @@ class _DriverOnWayCardState extends State<DriverOnWayCard> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Same spoken label as the old block's Call chip.
-              _RoundAction(
-                buttonKey: const ValueKey('waiting-call'),
-                semantics: l.callDriver,
-                label: l.dpCall,
-                icon: const Icon(Icons.call_outlined, size: 22, color: dpNavy),
-                onTap: widget.onCall,
-              ),
-              const SizedBox(width: 18),
-              // Owner 2026-11-23: "Chatt"; screen readers hear the full word.
-              _RoundAction(
-                buttonKey: const ValueKey('waiting-chat'),
-                semantics: l.message,
-                label: l.dpChat,
-                icon: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    const Icon(
-                      Icons.chat_bubble_outline_rounded,
-                      size: 21,
-                      color: dpNavy,
-                    ),
-                    if (unread > 0)
-                      Positioned(
-                        right: -6,
-                        top: -8,
-                        child: Semantics(
-                          label: l.dpUnreadMessages,
-                          child: Container(
-                            key: const ValueKey('waiting-chat-unread'),
-                            width: 10,
-                            height: 10,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE5484D),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: Colors.white,
-                                width: 1.5,
+              ..._callAndChat(large, [
+                // Same spoken label as the old block's Call chip.
+                _RoundAction(
+                  buttonKey: const ValueKey('waiting-call'),
+                  semantics: l.callDriver,
+                  label: l.dpCall,
+                  icon: const Icon(
+                    Icons.call_outlined,
+                    size: 22,
+                    color: dpNavy,
+                  ),
+                  onTap: widget.onCall,
+                ),
+                // Owner 2026-11-23: "Chatt"; screen readers hear the full word.
+                _RoundAction(
+                  buttonKey: const ValueKey('waiting-chat'),
+                  semantics: l.message,
+                  label: l.dpChat,
+                  icon: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      const Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        size: 21,
+                        color: dpNavy,
+                      ),
+                      if (unread > 0)
+                        Positioned(
+                          right: -6,
+                          top: -8,
+                          child: Semantics(
+                            label: l.dpUnreadMessages,
+                            child: Container(
+                              key: const ValueKey('waiting-chat-unread'),
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE5484D),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 1.5,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
+                  onTap: () => _openChat(d.displayFirstName),
                 ),
-                onTap: () => _openChat(d.displayFirstName),
-              ),
-              const Spacer(),
+              ]),
               if (widget.onMore != null)
                 // Same label as the old block's ⋯ chip (screen readers and
                 // the route tests find it by this label).
@@ -377,6 +391,33 @@ class _DriverOnWayCardState extends State<DriverOnWayCard> {
     );
   }
 }
+
+/// The photo and the name column. Below 1.6 a row where the name takes
+/// the rest; M1 (large text, from 1.6) the name stands beside the photo
+/// when it fits there, else under it. A function, not a widget, so the
+/// tree below 1.6 is the same as before.
+Widget _photoAndName(bool large, Widget photo, Widget name) => large
+    ? Wrap(
+        spacing: 12,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [photo, name],
+      )
+    : Row(
+        children: [
+          photo,
+          const SizedBox(width: 12),
+          Expanded(child: name),
+        ],
+      );
+
+/// Call and Chat, 18 apart, then the room up to ⋯. M1 (large text, from
+/// 1.6): they wrap inside that room, so a long word ("Appeler") does not
+/// push the row past the card; ⋯ stays at the right end. Below 1.6 exactly
+/// as before.
+List<Widget> _callAndChat(bool large, List<Widget> buttons) => large
+    ? [Expanded(child: Wrap(spacing: 18, runSpacing: 10, children: buttons))]
+    : [buttons[0], const SizedBox(width: 18), buttons[1], const Spacer()];
 
 /// A round white button with a hair border and an optional small label
 /// under it (Ring / Chatt / ⋯, owner 2026-11-23 B2).
@@ -452,45 +493,60 @@ class DriverRatedPhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = driver;
+    // M1 (large text, from 1.6): the ★ badge grows wider than the photo,
+    // so it takes its own room under it instead of lying over the name.
+    // Below 1.6 exactly as before.
+    final large = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
+    final avatar = DriverPhotoAvatar(
+      driver: d,
+      radius: radius,
+      fallback: Text(
+        d.initial,
+        style: TextStyle(
+          fontSize: radius * 0.6,
+          fontWeight: FontWeight.w700,
+          color: dpNavy,
+        ),
+      ),
+    );
+    final badge = d.ratingLabel == null
+        ? null
+        : Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            decoration: BoxDecoration(
+              color: dpNavy,
+              borderRadius: BorderRadius.circular(99),
+              border: Border.all(color: Colors.white, width: 1.5),
+            ),
+            child: Text(
+              '★ ${d.ratingLabel}',
+              style: const TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+          );
+    if (large) {
+      return Column(
+        key: photoKey,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          avatar,
+          if (badge != null)
+            Transform.translate(offset: const Offset(0, -9), child: badge),
+        ],
+      );
+    }
     return Padding(
-      padding: EdgeInsets.only(bottom: d.ratingLabel != null ? 8 : 0),
+      padding: EdgeInsets.only(bottom: badge != null ? 8 : 0),
       child: Stack(
         key: photoKey,
         clipBehavior: Clip.none,
         alignment: Alignment.bottomCenter,
         children: [
-          DriverPhotoAvatar(
-            driver: d,
-            radius: radius,
-            fallback: Text(
-              d.initial,
-              style: TextStyle(
-                fontSize: radius * 0.6,
-                fontWeight: FontWeight.w700,
-                color: dpNavy,
-              ),
-            ),
-          ),
-          if (d.ratingLabel != null)
-            Positioned(
-              bottom: -9,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: dpNavy,
-                  borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: Colors.white, width: 1.5),
-                ),
-                child: Text(
-                  '★ ${d.ratingLabel}',
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
+          avatar,
+          if (badge != null) Positioned(bottom: -9, child: badge),
         ],
       ),
     );
@@ -704,10 +760,17 @@ class PlateBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final h = small ? 24.0 : 32.0;
+    // M1: from text 1.6 the plate grows with its letters (at 32 high they
+    // were cut). Below 1.6 exactly as before.
+    final large = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
     return Container(
       key: const ValueKey('swedish-plate'),
-      height: h,
-      padding: EdgeInsets.symmetric(horizontal: small ? 8 : 12),
+      height: large ? null : h,
+      constraints: large ? BoxConstraints(minHeight: h) : null,
+      padding: EdgeInsets.symmetric(
+        horizontal: small ? 8 : 12,
+        vertical: large ? 2 : 0,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(small ? 7 : 9),
@@ -742,3 +805,8 @@ class PlateBadge extends StatelessWidget {
     );
   }
 }
+
+/// [child] in an [Expanded] inside the row, as it is at ordinary text; in
+/// the column of large text it takes its own height.
+Widget _expandedUnless(bool large, Widget child) =>
+    large ? child : Expanded(child: child);

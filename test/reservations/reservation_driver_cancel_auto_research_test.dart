@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/features/active_ride/presentation/driver_cancelled_notice.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
@@ -99,8 +100,10 @@ void main() {
     expect(find.text('Keep searching'), findsNothing);
     expect(find.byType(WaitingForDriver), findsNothing);
     expect(find.text('upcoming-parent'), findsOneWidget);
-    expect(find.text('Amina cancelled'), findsOneWidget);
-    expect(find.text(DriverCancelledNotice.body), findsOneWidget);
+    // L-CANCELLED-BY-WHO: a booking does not say who took the driver off.
+    expect(find.text(L10n.current.newDriverSearchTitle), findsOneWidget);
+    expect(find.text(L10n.current.newDriverSearchBody), findsOneWidget);
+    expect(find.text('Amina cancelled'), findsNothing);
     final ride = controller.byId('rsv_dropped')!;
     expect(ride.status, ReservationStatus.driverAssignmentPending);
     expect(ride.driver, isNull);

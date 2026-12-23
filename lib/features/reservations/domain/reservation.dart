@@ -159,6 +159,10 @@ class ReservationDraft {
     required this.categoryImage,
     required this.price,
     required this.paymentMethod,
+    this.paymentBrand,
+    this.cardCheck,
+    this.walletMethodId,
+    this.cardHoldShown,
     this.passengerCount = 4,
     this.currency = 'SEK',
     this.estimatedDropoffAt,
@@ -209,7 +213,22 @@ class ReservationDraft {
   final int passengerCount;
   final double price;
   final String currency;
+
+  /// The method's name as the rider reads it ("Visa •••• 4242").
   final String paymentMethod;
+
+  /// The method itself (`cash`, `card:<id>`, `apple`, ...): what is sent.
+  /// Never read from [paymentMethod]; null = only Pay in car can be booked.
+  final String? paymentBrand;
+
+  /// The bank-checked PaymentIntent of the repeat after a 402.
+  final String? cardCheck;
+
+  /// The payment method the Apple Pay / Google Pay sheet gave.
+  final String? walletMethodId;
+
+  /// The card hold the rider saw above Confirm.
+  final Money? cardHoldShown;
   final DateTime? estimatedDropoffAt;
   final String? note;
   final String? parentReservationId;
@@ -340,6 +359,7 @@ class Reservation {
     required this.categoryImage,
     required this.price,
     required this.paymentMethod,
+    this.paymentBrand,
     required this.status,
     this.passengerCount = 4,
     this.currency = 'SEK',
@@ -357,6 +377,7 @@ class Reservation {
     this.refundedToWallet,
     this.endedEarly = false,
     this.chargedFare,
+    this.cardOffMinor = 0,
     this.paymentFailed = false,
     this.timeZone,
     this.stops = const <ReservationPlace>[],
@@ -406,6 +427,10 @@ class Reservation {
   final double price;
   final String currency;
   final String paymentMethod;
+
+  /// The method itself as the server keeps it (`cash`, `card:<id>`,
+  /// `apple`, ...); null: a ride kept without it.
+  final String? paymentBrand;
   final ReservationStatus status;
   final ReservationDriver? driver;
   final String? note;
@@ -440,6 +465,10 @@ class Reservation {
   /// rider-37: the trip was completed but its payment failed (contract
   /// `paymentStatus: failed`). History lists it as completed and says so.
   final bool paymentFailed;
+
+  /// Plan job 3: what the promotion takes off a card ride from boarding on,
+  /// checked against the server's `cardPart` (`TripDiscount.cardOffOf`).
+  final int cardOffMinor;
 
   /// rider-63: the pickup zone's IANA time zone. [scheduledPickupAt] and
   /// [estimatedDropoffAt] are instants; screens show them as this zone's
@@ -520,6 +549,7 @@ class Reservation {
     bool? endedEarly,
     Money? chargedFare,
     bool? paymentFailed,
+    int? cardOffMinor,
     String? timeZone,
     List<ReservationPlace>? stops,
     bool? assignedByServer,
@@ -540,6 +570,8 @@ class Reservation {
       moveraDiscountMinor: moveraDiscountMinor ?? this.moveraDiscountMinor,
       currency: currency ?? this.currency,
       paymentMethod: paymentMethod ?? this.paymentMethod,
+      // Another method's name never keeps this one's id.
+      paymentBrand: paymentMethod == null ? paymentBrand : null,
       status: status ?? this.status,
       driver: clearDriver ? null : (driver ?? this.driver),
       note: note ?? this.note,
@@ -555,6 +587,8 @@ class Reservation {
       endedEarly: endedEarly ?? this.endedEarly,
       chargedFare: chargedFare ?? this.chargedFare,
       paymentFailed: paymentFailed ?? this.paymentFailed,
+      // It belongs to one price: a new price needs a new check.
+      cardOffMinor: cardOffMinor ?? (price == null ? this.cardOffMinor : 0),
       timeZone: timeZone ?? this.timeZone,
       stops: stops ?? this.stops,
       assignedByServer: assignedByServer ?? this.assignedByServer,
@@ -586,6 +620,7 @@ class Reservation {
     if (moveraDiscountMinor > 0) 'moveraDiscountMinor': moveraDiscountMinor,
     'currency': currency,
     'paymentMethod': paymentMethod,
+    'paymentBrand': ?paymentBrand,
     'status': status.name,
     if (driver != null) 'driver': driver!.toJson(),
     if (note != null) 'note': note,
@@ -602,6 +637,7 @@ class Reservation {
     if (endedEarly) 'endedEarly': true,
     if (chargedFare != null) 'chargedFare': chargedFare!.toJson(),
     if (paymentFailed) 'paymentFailed': true,
+    if (cardOffMinor > 0) 'cardOffMinor': cardOffMinor,
     if (timeZone != null) 'timeZone': timeZone,
     if (stops.isNotEmpty) 'stops': [for (final stop in stops) stop.toJson()],
     if (assignedByServer) 'driverAssigned': true,
@@ -670,6 +706,7 @@ class Reservation {
         },
         currency: (map['currency'] as String?) ?? 'SEK',
         paymentMethod: (map['paymentMethod'] as String?) ?? 'Apple Pay',
+        paymentBrand: map['paymentBrand'] as String?,
         status: status,
         driver: ReservationDriver.tryParse(map['driver']),
         note: map['note'] as String?,
@@ -687,6 +724,10 @@ class Reservation {
         endedEarly: map['endedEarly'] == true,
         chargedFare: Money.fromWire(map['chargedFare']),
         paymentFailed: map['paymentFailed'] == true,
+        cardOffMinor: switch (map['cardOffMinor']) {
+          final int minor when minor > 0 => minor,
+          _ => 0,
+        },
         timeZone: map['timeZone'] as String?,
         assignedByServer: map['driverAssigned'] == true,
         endPlace: _endPlace(map['endPlace']),

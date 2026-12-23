@@ -242,7 +242,11 @@ class _PhoneVerificationState extends State<PhoneVerification> {
       // v0.18.189 / v0.18.195 (contract.json#biometricSignIn.apps.offer):
       // after an SMS sign-in, the Face ID choice screen (at most twice per
       // phone); the masked number for "Välkommen tillbaka".
-      await offerBiometricSignIn(context, phone: challenge.phone);
+      await offerBiometricSignIn(
+        context,
+        phone: challenge.phone,
+        limited: result.limited,
+      );
       if (!mounted) return;
       if (result.isNewRider) {
         // Keeps the root gate mounted (see enterMoveraApp).

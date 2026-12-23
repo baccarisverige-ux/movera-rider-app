@@ -78,6 +78,7 @@ class BookingController {
     required double destinationLat,
     required double destinationLng,
     List<RouteStop> stops = const <RouteStop>[],
+    String? paymentMethod,
   }) => _store.freshQuote(
     rideType: rideType,
     pickupAddress: pickupAddress,
@@ -87,6 +88,7 @@ class BookingController {
     destinationLat: destinationLat,
     destinationLng: destinationLng,
     stops: stops,
+    paymentMethod: paymentMethod,
   );
 
   /// D-4a: the next [submitFinding] repeats the booking with this
@@ -96,6 +98,9 @@ class BookingController {
 
   /// D-4a: forgets a bank check not used yet (every way out of a booking).
   void clearCardCheck() => _store.clearCardCheck();
+
+  /// W2: the sheet's pm_ is forgotten whatever is unanswered (a new ride).
+  void forgetWalletPaymentMethod() => _store.forgetWalletPaymentMethod();
 
   /// W2: the same booking again (pickup-circle refusal): the bank check is
   /// forgotten, the sheet pm_ kept (no second sheet).

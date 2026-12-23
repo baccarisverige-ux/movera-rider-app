@@ -1,9 +1,19 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
+import 'package:movera_rider/features/account_status/application/blocked_ride_watch.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
+import 'package:movera_rider/features/account_status/presentation/blocked_ride_check.dart';
 import 'package:movera_rider/features/auth/presentation/sign_out_flow.dart';
+import 'package:movera_rider/features/content/presentation/content_gate.dart';
+import 'package:movera_rider/features/safety/application/emergency_call_service.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
+import 'package:movera_rider/features/support/presentation/support_contact_lines.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// v0.18.43 §64 (fix job 10, owner G16 Q16-1, `contract.json#blockedPairs.
@@ -30,82 +40,109 @@ class AccountStatusScreen extends StatelessWidget {
     return Material(
       color: Colors.white,
       child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(),
-              Icon(
-                paused ? Icons.pause_circle_outline : Icons.block,
-                size: 56,
-                color: const Color(0xFFB3261E),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                paused ? l10n.accountPausedTitle : l10n.accountBlockedTitle,
-                key: const ValueKey('account-status-title'),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF111111),
-                ),
-              ),
-              if (moderation.reason case final reason?) ...[
-                const SizedBox(height: 12),
-                Text(
-                  reason,
-                  key: const ValueKey('account-status-reason'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: Color(0xFF333333),
+        // Job 19, F2: scrolls only when it does not fit (small phone, large
+        // text), so the ways to reach Movera are never cut off.
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: IntrinsicHeight(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Same button and place as on "Update the app".
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: SosButton(
+                          onTap:
+                              EmergencyCallService.shared.callEmergencyNumber,
+                        ),
+                      ),
+                      const Spacer(),
+                      Icon(
+                        paused ? Icons.pause_circle_outline : Icons.block,
+                        size: 56,
+                        color: const Color(0xFFB3261E),
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                        paused
+                            ? l10n.accountPausedTitle
+                            : l10n.accountBlockedTitle,
+                        key: const ValueKey('account-status-title'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF111111),
+                        ),
+                      ),
+                      if (moderation.reason case final reason?) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          reason,
+                          key: const ValueKey('account-status-reason'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Color(0xFF333333),
+                          ),
+                        ),
+                      ],
+                      if (paused && until != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          l10n.accountPausedUntil(
+                            DateFormat.yMMMd(
+                              locale,
+                            ).add_Hm().format(until.toLocal()),
+                          ),
+                          key: const ValueKey('account-status-until'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF111111),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      Text(
+                        l10n.accountStatusBody,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: Color(0xFF6B7280),
+                        ),
+                      ),
+                      const Spacer(),
+                      FilledButton(
+                        key: const ValueKey('account-status-support'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF111111),
+                          minimumSize: const Size.fromHeight(52),
+                        ),
+                        onPressed: onContactSupport,
+                        child: Text(l10n.accountStatusContactSupport),
+                      ),
+                      const SupportContactLines(),
+                      const SizedBox(height: 12),
+                      OutlinedButton(
+                        key: const ValueKey('account-status-sign-out'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF111111),
+                          minimumSize: const Size.fromHeight(52),
+                        ),
+                        onPressed: onSignOut,
+                        child: Text(l10n.accountStatusSignOut),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-              if (paused && until != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  l10n.accountPausedUntil(
-                    DateFormat.yMMMd(locale).add_Hm().format(until.toLocal()),
-                  ),
-                  key: const ValueKey('account-status-until'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF111111),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              Text(
-                l10n.accountStatusBody,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
               ),
-              const Spacer(),
-              FilledButton(
-                key: const ValueKey('account-status-support'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF111111),
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                onPressed: onContactSupport,
-                child: Text(l10n.accountStatusContactSupport),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                key: const ValueKey('account-status-sign-out'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF111111),
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                onPressed: onSignOut,
-                child: Text(l10n.accountStatusSignOut),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -177,10 +214,57 @@ class ModerationWarningBanner extends StatelessWidget {
   }
 }
 
+/// Android back while the paused / blocked screen shows. Stands above the app:
+/// the app's own Navigator would else take it and go back behind the screen.
+class ModerationBack extends StatefulWidget {
+  const ModerationBack({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<ModerationBack> createState() => _ModerationBackState();
+}
+
+class _ModerationBackState extends State<ModerationBack>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    // Before the app's own observer, so this one is asked first.
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Future<bool> didPopRoute() async {
+    final pages = ModerationGate.pages;
+    if (pages == null) return false;
+    if (await pages.maybePop()) return true;
+    if (!kIsWeb) await SystemNavigator.pop();
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 /// Puts the level over the whole app: paused / banned cover every screen;
 /// a warning shows the banner on top until closed.
 class ModerationGate extends StatefulWidget {
   const ModerationGate({super.key, required this.child});
+
+  /// The pages above the paused / blocked screen; null when it is not shown.
+  static NavigatorState? get pages => _pages.currentState;
+  static final _pages = GlobalKey<NavigatorState>();
+
+  /// Tests: the read of the level while the screen shows.
+  @visibleForTesting
+  static Future<void> Function()? debugReadLevel;
 
   final Widget child;
 
@@ -188,8 +272,9 @@ class ModerationGate extends StatefulWidget {
   State<ModerationGate> createState() => _ModerationGateState();
 }
 
-class _ModerationGateState extends State<ModerationGate> {
-  RiderModeration? _closedWarning;
+/// The paused / blocked screen with the level as it is now.
+class _LevelPage extends StatelessWidget {
+  const _LevelPage();
 
   Future<void> _signOut() async {
     RiderModeration.current.value = RiderModeration.none;
@@ -197,11 +282,82 @@ class _ModerationGateState extends State<ModerationGate> {
   }
 
   @override
+  Widget build(BuildContext context) => ValueListenableBuilder<RiderModeration>(
+    valueListenable: RiderModeration.current,
+    builder: (context, moderation, _) => AccountStatusScreen(
+      moderation: moderation,
+      onContactSupport: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          // Job 19, F2 (owner "Yes, he can do that"): he may write too, on
+          // the topics the server answers.
+          builder: (_) => const SupportMessages(canWrite: true),
+        ),
+      ),
+      onSignOut: _signOut,
+    ),
+  );
+}
+
+class _ModerationGateState extends State<ModerationGate> {
+  RiderModeration? _closedWarning;
+  final BlockedRideWatch _ride = BlockedRideWatch();
+
+  @override
+  void initState() {
+    super.initState();
+    RiderModeration.current.addListener(_watchRide);
+    _ride.addListener(_cover);
+    _watchRide();
+  }
+
+  @override
+  void dispose() {
+    RiderModeration.current.removeListener(_watchRide);
+    _ride.removeListener(_cover);
+    _levelTimer?.cancel();
+    _ride.dispose();
+    super.dispose();
+  }
+
+  void _watchRide() {
+    RiderModeration.current.value.blocksRiding ? _ride.start() : _ride.stop();
+    _cover();
+  }
+
+  /// Reads the level while the screen shows, so an ended block opens the app.
+  Timer? _levelTimer;
+
+  bool get _covers =>
+      RiderModeration.current.value.blocksRiding && _ride.value == RideGoing.no;
+
+  void _cover() {
+    if (_covers == (_levelTimer != null)) return;
+    if (_covers) {
+      _levelTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+        final app = WidgetsBinding.instance.lifecycleState;
+        if (app != null && app != AppLifecycleState.resumed) return;
+        unawaited(
+          (ModerationGate.debugReadLevel ??
+              AppScope.instance.profile.readLevel)(),
+        );
+      });
+    } else {
+      _levelTimer?.cancel();
+      _levelTimer = null;
+      // The screen's own pages told Android who takes back; the app does now.
+      unawaited(SystemNavigator.setFrameworkHandlesBack(true));
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<RiderModeration>(
-      valueListenable: RiderModeration.current,
-      builder: (context, moderation, child) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([RiderModeration.current, _ride]),
+      builder: (context, child) {
+        final moderation = RiderModeration.current.value;
         if (moderation.blocksRiding) {
+          // Job 19, safety: never over a ride that is going (or may be).
+          if (!_covers) return child!;
           // Support opens on top of the level screen (its own route).
           return Stack(
             children: [
@@ -211,21 +367,16 @@ class _ModerationGateState extends State<ModerationGate> {
                 child: HeroControllerScope.none(
                   // Own navigator under MaterialApp's: no shared HeroController.
                   child: Navigator(
-                    key: ValueKey(moderation),
+                    // Kept when the level changes: a message half written to
+                    // support stays (job 19, F2).
+                    key: ModerationGate._pages,
                     onGenerateRoute: (_) => MaterialPageRoute<void>(
-                      builder: (inner) => AccountStatusScreen(
-                        moderation: moderation,
-                        onContactSupport: () => Navigator.of(inner).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const SupportMessages(),
-                          ),
-                        ),
-                        onSignOut: () => _signOut(),
-                      ),
+                      builder: (_) => const _LevelPage(),
                     ),
                   ),
                 ),
               ),
+              const Positioned.fill(child: BlockedRideCheck()),
             ],
           );
         }

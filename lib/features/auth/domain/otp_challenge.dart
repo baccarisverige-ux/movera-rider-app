@@ -76,11 +76,14 @@ class ProviderLink {
 
 /// Outcome of a verified phone code.
 class OtpVerifyResult {
-  const OtpVerifyResult({required this.isNewRider});
+  const OtpVerifyResult({required this.isNewRider, this.limited = false});
 
   /// The backend has no profile for this rider yet, so the app asks for a
   /// name before the map. Missing from the response means a returning rider.
   final bool isNewRider;
+
+  /// Job 19, F2: a blocked rider, signed in to write to support only.
+  final bool limited;
 }
 
 /// Outcome of an Apple or Google sign-in.
@@ -90,7 +93,10 @@ sealed class ProviderSignInResult {
 
 /// Signed in: the account already has a verified phone.
 class ProviderSignedIn extends ProviderSignInResult {
-  const ProviderSignedIn();
+  const ProviderSignedIn({this.limited = false});
+
+  /// See [OtpVerifyResult.limited].
+  final bool limited;
 }
 
 /// First time with this provider: a phone number must be added and verified.

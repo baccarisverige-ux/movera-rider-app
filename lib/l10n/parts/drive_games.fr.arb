@@ -3,7 +3,7 @@
   "driveGameStart": "Démarrer",
   "driveGameWin": "Bien conduit !",
   "driveGameCrash": "Accident !",
-  "driveGameBest": "Record : {score}",
+  "driveGameBest": "Record : {score}",
   "driveGameCoins": "{coins} pièces",
   "raceName": "Movera Race",
   "raceClose": "Fermer le jeu"

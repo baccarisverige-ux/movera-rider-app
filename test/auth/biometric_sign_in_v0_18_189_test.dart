@@ -321,6 +321,7 @@ void main() {
         expect(w.bodies['/api/v1/auth/biometric/refresh'], {
           'deviceId': w.bodies['/api/v1/auth/biometric/enroll']!['deviceId'],
           'biometricToken': 'bt_first',
+          'limitedSession': true,
         });
         expect(await w.tokens.readRefresh(), 'rt_next');
         expect(w.vault.token, 'bt_next');

@@ -306,7 +306,7 @@ extension _SelectRideTiles on _SelectRideState {
             height: 44,
             child: Align(
               alignment: Alignment.topCenter,
-              child: SizedBox(height: 44, child: _busyRetryButton()),
+              child: ButtonMinHeight(height: 44, child: _busyRetryButton()),
             ),
           ),
       ],
@@ -414,6 +414,10 @@ extension _SelectRideTiles on _SelectRideState {
         if (e.ride != null) e,
     ];
     final shown = _rideSortShown(rides);
+    // Large text (job C7, session A 18:45): from text 1.6 a chip grows with
+    // its word (36 pt is its smallest height), never "…" or cut. Below 1.6
+    // the chips are exactly as before.
+    final large = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
     Widget chip(_RideSort value, String label, String? icon) {
       final selected = shown == value;
       return Semantics(
@@ -428,8 +432,11 @@ extension _SelectRideTiles on _SelectRideState {
             setState(() => _r5.sort = value);
           },
           child: Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            height: large ? null : 36,
+            constraints: large ? const BoxConstraints(minHeight: 36) : null,
+            padding: large
+                ? const EdgeInsets.symmetric(horizontal: 14, vertical: 4)
+                : const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
               color: selected ? Colors.white : _v38ScheduleFill,
               borderRadius: BorderRadius.circular(10),
@@ -975,11 +982,17 @@ extension _SelectRideTiles on _SelectRideState {
     required Widget child,
   }) {
     if (!selected) return child;
+    // Plan job 15 (B14): the reveal clips; 1 pt under the line keeps the
+    // bottom of its letters ("Everyday ride").
+    final whole = Padding(
+      padding: const EdgeInsets.only(bottom: 1),
+      child: child,
+    );
     return SizeTransition(
       key: ValueKey('select-ride-note-reveal-${ride.id}'),
       sizeFactor: detail,
       alignment: AlignmentDirectional.topStart,
-      child: FadeTransition(opacity: detail, child: child),
+      child: FadeTransition(opacity: detail, child: whole),
     );
   }
 
@@ -990,7 +1003,8 @@ extension _SelectRideTiles on _SelectRideState {
     _RideOption ride,
     ({String word, Color colour, bool always}) badge,
   ) => Padding(
-    padding: const EdgeInsets.only(top: 6),
+    // 6 pt under the description's letters: its own 1 pt (B14) and these 5.
+    padding: const EdgeInsets.only(top: 5),
     child: KeyedSubtree(
       key: ValueKey('select-ride-badge-${ride.id}'),
       child: RideBadge(

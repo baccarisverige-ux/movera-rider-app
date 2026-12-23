@@ -156,6 +156,20 @@ const mainRects = <String, Map<String, Map<String, List<double>>>>{
   },
 };
 
+/// Plan job 12 (owner 2026-12-22, the new "Later" calendar): the icon and
+/// its gap are 14.5 + 6 pt; main's were 18 + 4 design points of the screen's
+/// width. The "Where to?" field takes that difference; nothing else moves.
+/// Decision 97 (owner 2026-12-22, round ends): "Later" stands 5 design points
+/// further in, so the field ends that much earlier.
+Rect _withNewLaterIcon(String part, Rect main, double width) => part == 'where'
+    ? Rect.fromLTRB(
+        main.left,
+        main.top,
+        main.right + (22 - 5) * width / 375 - 20.5,
+        main.bottom,
+      )
+    : main;
+
 /// The owner's photos (402 x 874 pt, 2026-12-07): the sheet's top edge
 /// at each of the old rests, measured on the photos (kept as the record).
 // ignore: unreachable_from_main
@@ -247,15 +261,22 @@ void main() {
         await frames(5);
         Rect rect(String k) => tester.getRect(parts[k]!.first);
         final main = mainRects[name]![rest == 'down' ? 'low' : 'full']!;
-        Rect mainRect(String k) =>
-            Rect.fromLTRB(main[k]![0], main[k]![1], main[k]![2], main[k]![3]);
+        Rect mainRect(String k) => _withNewLaterIcon(
+          k,
+          Rect.fromLTRB(main[k]![0], main[k]![1], main[k]![2], main[k]![3]),
+          size.width,
+        );
         // The bar never moves: exactly main's.
         expect(rect('bar'), mainRect('bar'), reason: '$name $rest bar');
         for (final k in ['where', 'chips', 'plan', 'journey']) {
           final got = rect(k);
           final want = mainRect(k);
           expect(got.left, want.left, reason: '$name $rest $k left');
-          expect(got.right, want.right, reason: '$name $rest $k right');
+          expect(
+            got.right,
+            closeTo(want.right, 1e-6),
+            reason: '$name $rest $k right',
+          );
           if (k == 'where' || k == 'chips') {
             expect(got.height, closeTo(want.height, 1e-9), reason: k);
           }
@@ -285,7 +306,11 @@ void main() {
           );
         } else {
           expect(rect('sheet').top, 0);
-          expect(rect('where'), mainRect('where'), reason: '$name full');
+          expect(
+            rect('where'),
+            rectMoreOrLessEquals(mainRect('where'), epsilon: 1e-6),
+            reason: '$name full',
+          );
           expect(rect('chips'), mainRect('chips'), reason: '$name full');
         }
         await expectLater(
@@ -356,12 +381,19 @@ void main() {
           );
           Rect rect(String k) => tester.getRect(parts[k]!.first);
           final main = mainRects[name]![rest == 'down' ? 'low' : 'full']!;
-          Rect mainRect(String k) =>
-              Rect.fromLTRB(main[k]![0], main[k]![1], main[k]![2], main[k]![3]);
+          Rect mainRect(String k) => _withNewLaterIcon(
+            k,
+            Rect.fromLTRB(main[k]![0], main[k]![1], main[k]![2], main[k]![3]),
+            size.width,
+          );
           expect(rect('bar'), mainRect('bar'), reason: '$name $rest bar');
           for (final k in ['where', 'chips', 'plan']) {
             expect(rect(k).left, mainRect(k).left, reason: '$k left');
-            expect(rect(k).right, mainRect(k).right, reason: '$k right');
+            expect(
+              rect(k).right,
+              closeTo(mainRect(k).right, 1e-6),
+              reason: '$k right',
+            );
           }
           final visibleTop = rect('bar').top;
           if (rest == 'down') {
@@ -379,7 +411,11 @@ void main() {
             }
           } else {
             expect(rect('sheet').top, 0);
-            expect(rect('where'), mainRect('where'), reason: '$name full');
+            expect(
+              rect('where'),
+              rectMoreOrLessEquals(mainRect('where'), epsilon: 1e-6),
+              reason: '$name full',
+            );
             expect(rect('chips'), mainRect('chips'), reason: '$name full');
           }
           await expectLater(

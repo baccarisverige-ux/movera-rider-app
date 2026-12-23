@@ -53,6 +53,10 @@ class RidePaymentMethod extends ValueNotifier<String> {
   /// [isBrandValue] of the current value.
   bool get isBrand => isBrandValue(value);
 
+  /// Whether the ride is paid in the car: the method itself; the shown name
+  /// only while no method is known.
+  bool get paidInCar => isBrand ? value == 'cash' : L10n.isCashLabel(value);
+
   /// N1: back on a screen after another one changed the method (Finding
   /// after Waiting): takes [stored] (the session's or the saved ride's
   /// method) when it is a brand; a label or nothing changes nothing.
@@ -82,13 +86,21 @@ class RidePaymentMethod extends ValueNotifier<String> {
   static String labelOf(String brand) => switch (brand) {
     'apple' || 'apple_pay' => 'Apple Pay',
     'google_pay' => 'Google Pay',
-    // Never a pm_… id on screen: a card reads "Card" (translated).
-    final String b when b.startsWith('card:') => 'Card',
+    // Never a pm_… id on screen: the rider's saved card by its name, one
+    // that is not known here reads "Card" (translated).
+    final String b when b.startsWith('card:') =>
+      AppScope.instance.savedCards.byMethodBrand(b)?.displayName ?? 'Card',
     _ => brand,
   };
 
   /// [labelOf] the current brand.
-  String get label => value == _bookedBrand ? _bookedLabel : labelOf(value);
+  /// After the app was opened again the server's answer says only "Card":
+  /// then too the card's own name.
+  String get label =>
+      value == _bookedBrand &&
+          !(_bookedLabel == 'Card' && value.startsWith('card:'))
+      ? _bookedLabel
+      : labelOf(value);
 
   /// The same value as labels (for the Ride details Payment row).
   late final ValueListenable<String> labels = _Labels(this);
@@ -104,19 +116,81 @@ class RidePaymentMethod extends ValueNotifier<String> {
     final method = ride['paymentMethod'];
     if (method is! String || method.trim().isEmpty) return null;
     final id = ride['paymentMethodId'];
+    // L-METHOD-CARD-EMPTY-ID: a card without its id names no card to book
+    // with: no brand, the method known here stays.
+    if (method.trim() == 'card' && (id is! String || id.trim().isEmpty)) {
+      return null;
+    }
     return PaymentDefault(
       method: method.trim(),
       paymentMethodId: id is String && id.isNotEmpty ? id : null,
     ).brand;
   }
 
-  /// Takes the projection's method; true when it said one.
+  /// The highest projection version whose method was taken; null while no
+  /// answer said one.
+  int? _version;
+
+  /// The ride [_version] belongs to; null while no answer named one.
+  String? _versionRide;
+
+  /// The ride id of [response] (`tripId`), null when it does not say.
+  static String? rideOf(Object? response) {
+    if (response is! Map) return null;
+    final ride = response['projection'] ?? response['ride'] ?? response;
+    final id = ride is Map ? ride['tripId'] : null;
+    return id is String && id.isNotEmpty ? id : null;
+  }
+
+  /// The projection version of [response], null when it does not say.
+  static int? versionOf(Object? response) {
+    if (response is! Map) return null;
+    final ride = response['projection'] ?? response['ride'] ?? response;
+    final version = ride is Map ? ride['version'] : null;
+    return version is num ? version.toInt() : null;
+  }
+
+  /// Takes the projection's method; true when it said one. An answer older
+  /// than the one taken before is refused (L-METHOD-NEWS-CASH, H).
   bool observeProjection(Object? response) {
     final brand = brandOf(response);
     if (brand == null) return false;
+    final version = versionOf(response);
+    // The kept version is one ride's: after Search again the new ride's
+    // versions start low again.
+    final ride = rideOf(response);
+    if (ride != null && ride != _versionRide) {
+      _versionRide = ride;
+      _version = null;
+    }
+    final known = _version;
+    if (version != null && known != null && version < known) return false;
+    if (version != null) _version = version;
     value = brand;
     return true;
   }
+
+  /// Live news or the normal read ([RideRealtimeEvent.ridePayment]). A
+  /// card named without its id never replaces the same method known better.
+  void observeLive(Map<Object?, Object?> payment) {
+    if (payment['paymentMethodId'] == null &&
+        payment['paymentMethod'] == PaymentDefault.fromBrand(value).method) {
+      return;
+    }
+    // L-METHOD-NEWS-CASH: a ride paid by card, Apple Pay or Google Pay never
+    // goes back to Pay in the car on news (news without a version passes
+    // the order check); the read of the ride ([reread]) stays the truth.
+    if (isCardRide(value) && brandOf(payment) == 'cash') return;
+    observeProjection(payment);
+  }
+
+  /// A ride whose card is held: Pay in the car is locked for it (the same
+  /// methods as the payment switch's lock).
+  static bool isCardRide(String brand) =>
+      brand == 'apple' ||
+      brand == 'apple_pay' ||
+      brand == 'google_pay' ||
+      brand.startsWith('card:');
 
   /// After a stale or network answer: reads the ride again
   /// (`GET /trips/{id}`) and takes its method and version. A failed read
@@ -156,8 +230,24 @@ Future<RideMethods> bookedRideMethods({
   Future<bool> Function(String method)? walletReady,
   TargetPlatform platform = TargetPlatform.android,
   bool web = kIsWeb,
-}) async {
-  final brands = <String>[];
+}) => startBookedRideMethods(
+  offer: offer,
+  cards: cards,
+  walletReady: walletReady,
+  platform: platform,
+  web: web,
+)(current);
+
+/// [bookedRideMethods] with its reads started now, at the same time (the
+/// cards do not wait for the phone's wallet); the ride's current method is
+/// told later, when the ride itself has been read.
+Future<RideMethods> Function(String current) startBookedRideMethods({
+  required Future<MethodOffer> Function(String method) offer,
+  required Future<List<SavedCard>> Function() cards,
+  Future<bool> Function(String method)? walletReady,
+  TargetPlatform platform = TargetPlatform.android,
+  bool web = kIsWeb,
+}) {
   Future<bool> on(String method) async {
     try {
       return await offer(method) == MethodOffer.available;
@@ -175,20 +265,33 @@ Future<RideMethods> bookedRideMethods({
     }
   }
 
-  if (await on('cash')) brands.add('cash');
-  if (platform == TargetPlatform.iOS && await wallet('apple_pay')) {
-    brands.add('apple');
+  var cardsRead = false;
+  Future<List<String>> cardBrands() async {
+    if (!await on('card')) return const [];
+    final saved = await cards();
+    cardsRead = true;
+    return [for (final card in saved) 'card:${card.id}'];
   }
-  if (platform == TargetPlatform.android && await wallet('google_pay')) {
-    brands.add('google_pay');
-  }
-  if (await on('card')) {
-    for (final card in await cards()) {
-      brands.add('card:${card.id}');
-    }
-  }
-  if (!brands.contains(current)) brands.insert(0, current);
-  return RideMethods(selectable: brands, current: current);
+
+  final reads = Future.wait([
+    on('cash').then((yes) => [if (yes) 'cash']),
+    if (platform == TargetPlatform.iOS)
+      wallet('apple_pay').then((yes) => [if (yes) 'apple']),
+    if (platform == TargetPlatform.android)
+      wallet('google_pay').then((yes) => [if (yes) 'google_pay']),
+    cardBrands(),
+  ]);
+  // A failure is thrown to the one who asks for the list, not before.
+  reads.ignore();
+  return (current) async {
+    final brands = [for (final part in await reads) ...part];
+    if (!brands.contains(current)) brands.insert(0, current);
+    return RideMethods(
+      selectable: brands,
+      current: current,
+      cardsRead: cardsRead,
+    );
+  };
 }
 
 /// M1: the ride's new method goes to the ride session (what "Search again"

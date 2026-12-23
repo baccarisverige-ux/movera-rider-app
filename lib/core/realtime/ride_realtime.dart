@@ -7,6 +7,7 @@ import 'package:movera_rider/core/contracts/trip_eta.dart';
 import 'package:movera_rider/core/contracts/trip_terms.dart';
 import 'package:movera_rider/core/contracts/cancel_preview.dart';
 import 'package:movera_rider/core/contracts/on_trip.dart';
+import 'package:movera_rider/core/contracts/trip_long_ride.dart';
 import 'package:movera_rider/core/realtime/realtime_gate.dart';
 
 enum RideRealtimeSignal { driverArrived, riderOnTheWay }
@@ -16,12 +17,34 @@ enum RideRealtimeSignal { driverArrived, riderOnTheWay }
 const String reassignedByKey = 'reassignedBy';
 const String reassignedByAdmin = 'admin';
 
+/// True when the server itself said the driver cancelled: its own event was
+/// `driver_cancelled`, or the projection names him. A drop worked out from a
+/// plain read does not know who gave the ride back.
+const String driverCancelSaidKey = 'driverCancelSaid';
+
+/// Payload key: the driver left the trip, but nothing says who did it (a
+/// plain read, no `driver_cancelled` event). The rider gets neutral words.
+const String driverChangeUnsureKey = 'driverChangeUnsure';
+
 /// Payload keys of the projection's `acceptedAt` (Q12) and
 /// `waiting.arrivedAt` (Q42), as wire timestamps.
 const String acceptedAtKey = 'acceptedAt';
 
 /// N9: the projection's `fare` (Money) on a realtime event.
 const String fareKey = 'fare';
+
+/// Plan job 3: the projection's own fields that say what the card pays
+/// (`TripDiscount.cardOffOf` reads them), only when it has a `cardPart`.
+const String cardPriceKey = 'cardPrice';
+const Set<String> cardPriceFields = {
+  'fare',
+  'fareLines',
+  'cardPart',
+  'walletPaid',
+  'walletApplied',
+  'paymentMethod',
+  'appPaymentMethod',
+};
 
 /// G33 (contract v0.18.78 `finish.payInCarLine`): the projection's
 /// `finish.cashToCollect` (Money, what the rider pays the driver in the car)
@@ -39,6 +62,10 @@ const String moveraCreditKey = 'moveraCredit';
 /// credit, as the server worked it out.
 const String tripCashToCollectKey = 'tripCashToCollect';
 const String waitingArrivedAtKey = 'waitingArrivedAt';
+
+/// How the ride is paid now (`TripProjection.paymentMethod`,
+/// `paymentMethodId`, `appPaymentMethod`): another phone may change it.
+const String ridePaymentKey = 'ridePayment';
 
 /// rider-r4-13: the projection's `waiting.freeUntil` (when the waiting fee
 /// starts) and `waiting.noShowAt` (when the driver may report a no-show).
@@ -168,6 +195,19 @@ class RideRealtimeEvent {
   /// Q13: an admin moved the trip back to searching (not a driver cancel).
   bool get isAdminReassign => payload[reassignedByKey] == reassignedByAdmin;
 
+  /// Whether the rider may read that their driver cancelled. From the server
+  /// only when it said so itself; the demo feed (no whole projection) speaks
+  /// for itself.
+  bool get toldAsDriverCancel =>
+      !isAdminReassign &&
+      !isDriverChangeUnsure &&
+      kind == RealtimeKind.driverCancelled &&
+      (payload[wholeProjectionKey] != true ||
+          payload[driverCancelSaidKey] == true);
+
+  /// L-CANCELLED-BY-WHO: the driver left and nothing names who did it.
+  bool get isDriverChangeUnsure => payload[driverChangeUnsureKey] == true;
+
   /// N9: the trip's `fare` as the projection carried it with this event
   /// (the server's final fare once the trip ends). Null when absent.
   Money? get fare => Money.fromWire(payload[fareKey]);
@@ -190,6 +230,13 @@ class RideRealtimeEvent {
   /// (the server's pay-in-car amount while the trip runs). Null when the
   /// projection does not carry it.
   Money? get tripCashToCollect => Money.fromWire(payload[tripCashToCollectKey]);
+
+  /// The projection's payment fields with this event ([ridePaymentKey]);
+  /// null when it carries none.
+  Map<Object?, Object?>? get ridePayment {
+    final raw = payload[ridePaymentKey];
+    return raw is Map ? raw : null;
+  }
 
   /// When the driver accepted, as the server stamped it (Q12); null when
   /// the projection does not say.
@@ -246,6 +293,9 @@ class RideRealtimeEvent {
   /// v0.18.9: the rider's route change and the driver's answer, if any.
   TripRouteChange? get routeChange =>
       TripRouteChange.fromWire(payload[routeChangeKey]);
+
+  /// v0.18.236: the question about a longer ride and its answer, if any.
+  TripLongRide? get longRide => TripLongRide.fromWire(payload[longRideKey]);
 
   /// v0.18.13 `TripProjection.headingCheck.freeCancel`: a rider cancel now
   /// costs nothing because the driver is not heading to the pickup (the
@@ -307,6 +357,18 @@ class RideRealtimeEvent {
             (alert['kind'] == alertPaidWaitingStarted ||
                 alert['kind'] == alertNoShowPossible))
           alert['kind'] as String,
+    };
+  }
+
+  /// When the server sent each of [waitingAlerts] (`alerts[].at`).
+  Map<String, DateTime?> get waitingAlertTimes {
+    final raw = payload[waitingAlertsKey];
+    if (raw is! List) return const {};
+    final known = waitingAlerts;
+    return {
+      for (final alert in raw)
+        if (alert is Map && known.contains(alert['kind']))
+          alert['kind'] as String: DateTime.tryParse('${alert['at']}'),
     };
   }
 

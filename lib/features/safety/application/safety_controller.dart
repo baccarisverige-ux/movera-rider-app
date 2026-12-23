@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -42,8 +43,11 @@ class SafetyController extends ChangeNotifier {
   /// screens say so instead of offering changes that cannot be saved.
   bool get serverKeepsSettings => _session.served;
 
+  bool _disposed = false;
+
   @override
   void dispose() {
+    _disposed = true;
     audio.removeListener(notifyListeners);
     super.dispose();
   }
@@ -296,7 +300,9 @@ class SafetyController extends ChangeNotifier {
     loading = true;
     error = null;
     _publishSnapshot();
-    notifyListeners();
+    // A trip screen loads this in its initState, while the buttons of the
+    // screen under it listen: they are told right after that build.
+    scheduleMicrotask(_tell);
     try {
       await _session.load();
       AppLog.info(
@@ -315,8 +321,13 @@ class SafetyController extends ChangeNotifier {
     } finally {
       loading = false;
       hasLoaded = true;
-      notifyListeners();
+      _tell();
     }
+  }
+
+  /// A load outlives a sign-out: a disposed controller tells nobody.
+  void _tell() {
+    if (!_disposed) notifyListeners();
   }
 
   Future<void> setPinRequired(bool value) async {
@@ -360,8 +371,12 @@ class SafetyController extends ChangeNotifier {
     } on SafetyException catch (err) {
       error = err.message;
       rethrow;
-    } catch (_) {
-      error = L10n.current.safetyContactSaveFailed;
+    } catch (err) {
+      // LIVE-21: how many is the admin's number per country; the server
+      // refuses past it.
+      error = err is ApiError && err.reason == 'too_many_contacts'
+          ? L10n.current.contactLimit
+          : L10n.current.safetyContactSaveFailed;
       rethrow;
     } finally {
       notifyListeners();

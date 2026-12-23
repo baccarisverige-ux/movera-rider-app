@@ -96,7 +96,7 @@ jobs:
           # rider-u18: telemetry reports the pubspec version, not 'dev'.
           app_version="$(sed -n 's/^version: *//p' pubspec.yaml)"
           test -n "$app_version"
-          flutter build apk --release \
+          bash tool/download_retry.sh flutter build apk --release \
             -t lib/main_production.dart \
             --dart-define=MOVERA_FLAVOR=production \
             --dart-define=MOVERA_API_BASE_URL=https://api.movera.example \
@@ -139,7 +139,7 @@ jobs:
           set -euo pipefail
           app_version="$(sed -n 's/^version: *//p' pubspec.yaml)"
           test -n "$app_version"
-          flutter build appbundle --release \
+          bash tool/download_retry.sh flutter build appbundle --release \
             -t lib/main_production.dart \
             --dart-define=MOVERA_FLAVOR=production \
             --dart-define=MOVERA_API_BASE_URL=https://api.movera.example \

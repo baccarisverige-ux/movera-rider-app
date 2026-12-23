@@ -52,6 +52,9 @@ class RideLiveSignal extends ChangeNotifier implements ValueListenable<bool> {
   /// The start check answered (stored ride + server active trip).
   bool get known => _known;
 
+  /// A ride screen is mounted.
+  bool get onRideScreen => _screens > 0;
+
   void enterRideScreen() {
     _screens++;
     _notifySafely();

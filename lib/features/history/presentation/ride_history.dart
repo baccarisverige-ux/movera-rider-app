@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
 import 'package:movera_rider/features/calls/presentation/call_window_gate.dart';
 import 'package:movera_rider/features/history/application/trip_details_data.dart';
@@ -333,7 +334,7 @@ class _RideHistoryState extends State<RideHistory> {
                 style: _text(14, color: _muted, height: 1.45),
               ),
               const SizedBox(height: 22),
-              SizedBox(
+              ButtonMinHeight(
                 width: double.infinity,
                 height: 52,
                 child: FilledButton(
@@ -501,7 +502,7 @@ class _RideHistoryState extends State<RideHistory> {
     return Column(
       children: [
         const SizedBox(height: 8),
-        SizedBox(
+        ButtonMinHeight(
           width: double.infinity,
           height: 54,
           child: OutlinedButton(
@@ -578,7 +579,7 @@ class _RideHistoryState extends State<RideHistory> {
               ),
             ),
           ),
-          SizedBox(
+          ButtonMinHeight(
             width: double.infinity,
             height: 56,
             child: FilledButton(

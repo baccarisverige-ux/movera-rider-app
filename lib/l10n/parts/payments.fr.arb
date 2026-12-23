@@ -5,7 +5,7 @@
   "fareChangedRefreshing": "Le tarif a changé ou n’est plus valable. Nouveau calcul en cours…",
   "cardExpires": "Expire le {date}",
   "walletWrongCurrency": "Votre solde est en {wallet}. Il ne peut pas servir à régler une course en {ride}.",
-  "walletSplit": "Portefeuille : −{wallet} · Reste à payer : {rest}",
+  "walletSplit": "Portefeuille : −{wallet} · Reste à payer : {rest}",
   "payCash": "Payer à bord",
   "promotion": "Promotion",
   "promotionPercent": "Promotion {percent} %",
@@ -83,6 +83,8 @@
   "paymentMethodOff": "Ce moyen de paiement n’est pas proposé ici. Choisissez-en un autre.",
   "paymentMethodComingSoon": "Ce moyen de paiement arrive bientôt. Choisissez Payer à bord.",
   "paymentMethodNotAvailable": "Ce moyen de paiement ne peut pas être utilisé. Choisissez-en un autre.",
+  "paymentMethodComingSoonOther": "Ce moyen de paiement arrive bientôt. Choisissez-en un autre.",
+  "paymentCardRemoved": "Cette carte n’est plus enregistrée sur votre compte. Choisissez un autre moyen de paiement.",
   "tipCustomAmount": "Autre montant",
   "tipCustomAmountLabel": "Pourboire : autre montant",
   "tipMax": "{amount} maximum",
@@ -106,6 +108,9 @@
   "refundWaitingTitle": "Remboursement en attente",
   "refundWaitingBody": "{amount} vous revient. Choisissez où l’envoyer.",
   "refundToCard": "Un remboursement par carte revient sur la carte ; rien à choisir.",
+  "cardRefundRowTitle": "{amount} remboursés sur votre carte.",
+  "cardRefundRowDays": "Cela peut prendre 5 à 10 jours.",
+  "cardRefundRowRest": "Le reste a réduit ce que vous deviez pour cette course.",
   "cardHoldShown": "Nous réservons {amount} sur votre carte. Vous ne payez que le prix final.",
   "cardHoldChanged": "Le montant réservé sur votre carte a changé. Vérifiez-le et confirmez à nouveau.",
   "refundChoiceTitle": "Où envoyer votre remboursement ?",
@@ -136,5 +141,6 @@
   "priceUpdatedRecalculated": "Mis à jour selon votre point de prise en charge et le trafic actuel.",
   "bookCategoryForPrice": "Réserver {category} · {price}",
   "priceUpdatedClose": "Fermer",
-  "payInCarCashOrCard": "Espèces ou carte au chauffeur"
+  "payInCarCashOrCard": "Espèces ou carte au chauffeur",
+  "cardHoldCredit": "Si le prix dépasse votre crédit Movera pendant la course, le reste est réservé sur votre carte."
 }

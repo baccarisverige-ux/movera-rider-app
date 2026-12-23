@@ -67,6 +67,10 @@ void main() {
       // unanswered. Ride y starts in the same app session.
       rideCheck.detachTrip('x');
       rideCheck.attachTrip(const RideCheckTripContext(rideId: 'y'), _plan);
+      rideCheck.setZoneRideCheck('y', const {
+        'stopMinutes': 2,
+        'endFarMeters': 3000,
+      });
       await rideCheck.resume('y');
 
       final stopAt = _north(_pickup, 2000);

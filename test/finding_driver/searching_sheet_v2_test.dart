@@ -79,7 +79,6 @@ void main() {
       await tester.pumpWidget(
         _app(
           RaiseBidRow(
-            priceText: '259 kr',
             steps: const [20, 40, 60],
             stepLabel: (s) => '+$s kr',
             onRaise: (s) => raised = s,
@@ -118,7 +117,8 @@ void main() {
         ),
       ),
     );
-    expect(find.text('+ Stopp'), findsOneWidget);
+    // Owner 2026-12-22 (job 2): the plus is drawn, the word stands alone.
+    expect(find.text('Stopp'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('search-add-stop-chip')));
     await tester.tap(find.byKey(const ValueKey('search-more-menu')));
     expect((stop, menu), (1, 1));

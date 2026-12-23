@@ -93,6 +93,8 @@
   "driverIsHere": "Din förare är här",
   "driverWaitingAtPickup": "Din förare väntar vid upphämtningsplatsen.",
   "driverCancelledBody": "Vi letar efter en annan förare åt dig. Upphämtning, destination och pris är oförändrade.",
+  "newDriverSearchTitle": "Vi söker en ny förare",
+  "newDriverSearchBody": "Din förare kan inte komma. Vi söker en ny förare åt dig.",
   "onTripUpper": "PÅGÅENDE RESA",
   "tripSafety": "Resesäkerhet",
   "routeUpdatedDriverTold": "Rutten har ändrats · din förare har meddelats",
@@ -274,5 +276,7 @@
   "rideProfileBusiness": "Företag",
   "payRowTapToChange": "Tryck för att ändra",
   "payRowMoveraCredit": "Movera-kredit",
-  "payRowCreditFirst": "{amount} används först, resten {method}"
+  "payRowCreditFirst": "{amount} används först, resten {method}",
+  "rtNoConnection": "Ingen anslutning",
+  "g7RouteNotMadeAfterYes": "Din rutt ändrades inte. Du kan be om ett nytt pris."
 }

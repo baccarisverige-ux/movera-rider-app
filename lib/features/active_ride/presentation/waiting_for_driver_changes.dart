@@ -43,9 +43,17 @@ extension _WaitingChanges on _WaitingForDriverState {
   /// is the fare itself, as before: the pay-in-car amount there is Movera
   /// credit batch 1's line (`TripProjection.moveraCredit`), never worked
   /// out twice. Without a discount it is [_farePrice] in every phase.
-  double get _price => _isInTrip
-      ? _farePrice
-      : TripDiscount.payMajor(_farePrice, _discountMinor, widget.currency);
+  ///
+  /// Plan job 3: a card ride has no pay-in-car line, so there the promotion
+  /// stays off to the end, as far as the server's numbers say so.
+  double get _price => TripDiscount.payMajor(
+    _farePrice,
+    _isInTrip ? _cardOffMinor : _discountMinor,
+    widget.currency,
+  );
+
+  /// [TripDiscount.cardOffOf] of the newest trip read.
+  int get _cardOffMinor => _tracking.cardOffMinor ?? widget.cardOffMinor;
 
   /// v0.18.7 (item 4): the pickup moves on the server (`PATCH
   /// /trips/{tripId}`) on the contract wire, where the demo's route
@@ -144,6 +152,7 @@ extension _WaitingChanges on _WaitingForDriverState {
       rideType: widget.rideType,
       price: _farePrice,
       moveraDiscountMinor: _discountMinor,
+      cardOffMinor: _cardOffMinor,
       currency: widget.currency,
       paymentMethod: _payment.label,
       paymentMethodId: _payment.isBrand ? _payment.value : null,
@@ -268,7 +277,11 @@ extension _WaitingChanges on _WaitingForDriverState {
     final lat = eta?.latitude;
     final lng = eta?.longitude;
     if (lat != null && lng != null) {
-      _rideCheckEnding = rideCheck.tripEnded(rideId, GeoPoint(lat, lng));
+      _rideCheckEnding = rideCheck.tripEnded(
+        rideId,
+        GeoPoint(lat, lng),
+        at: eta?.locationAt,
+      );
       return;
     }
     _rideCheckEnding = rideCheck.tripEndedAt(rideId, _whereThePhoneIs);
@@ -322,10 +335,26 @@ extension _WaitingChanges on _WaitingForDriverState {
   /// Owner reference 2026-12-04: the middle stop is 60.2 % of the screen
   /// and the top stop at most 86.8 % (as on SEARCH), never lower than the
   /// approved panel (494 + inset).
-  double _minSheet(MediaQueryData media) => math.max(
-    494 + media.padding.bottom,
-    media.size.height * SearchSheetStops.mid,
+  double _minSheet(MediaQueryData media) => math.min(
+    math.max(
+      494 + media.padding.bottom,
+      media.size.height * SearchSheetStops.mid,
+    ),
+    _sheetCeiling(media),
   );
+
+  /// L-SAFETY-SMALL-SCREEN: no stop is higher than 8 points under the
+  /// Safety Kit button, as on the searching screen (rider-u110); on a short
+  /// screen the panel body scrolls instead.
+  double _sheetCeiling(MediaQueryData media) =>
+      media.size.height - _safetyBottom(media) - 8;
+
+  /// The lower edge of the Safety Kit button: 48 points tall, taller only
+  /// with very large text.
+  double _safetyBottom(MediaQueryData media) =>
+      media.padding.top +
+      8 +
+      math.max(48.0, media.textScaler.scale(13) * 1.5 + 16);
 
   double _maxSheet(MediaQueryData media) {
     final minH = _minSheet(media);
@@ -333,7 +362,8 @@ extension _WaitingChanges on _WaitingForDriverState {
       media.size.height * SearchSheetStops.high,
       media.size.height - media.padding.top - 72,
     );
-    final screenMax = maxH < minH + 48 ? minH + 48 : maxH;
+    final wanted = maxH < minH + 48 ? minH + 48 : maxH;
+    final screenMax = math.min(wanted, _sheetCeiling(media));
     // The full stop ends where the content does: no empty white space.
     final content = _contentHeight;
     if (content == null) return screenMax;

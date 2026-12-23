@@ -112,8 +112,13 @@ class _RideBadgeState extends State<RideBadge>
     super.dispose();
   }
 
+  /// Large text (job C7, session A 18:45): from this text scale the word
+  /// grows with the text and the pill with it; below, as before.
+  static const _largeFrom = 1.6;
+
   @override
   Widget build(BuildContext context) {
+    final large = MediaQuery.textScalerOf(context).scale(1) >= _largeFrom;
     final ink = badgeInkFor(widget.colour);
     // The line pill (light grey on white, owner) has no outline.
     final outline =
@@ -136,6 +141,7 @@ class _RideBadgeState extends State<RideBadge>
         // 113 pt for RECOMMENDED).
         padding: EdgeInsets.symmetric(
           horizontal: widget.variant == RideBadgeVariant.line ? 10 : 8,
+          vertical: large ? 3 : 0,
         ),
         child: Center(
           widthFactor: 1,
@@ -144,9 +150,9 @@ class _RideBadgeState extends State<RideBadge>
             maxLines: 1,
             softWrap: false,
             overflow: TextOverflow.ellipsis,
-            textScaler: MediaQuery.textScalerOf(
-              context,
-            ).clamp(maxScaleFactor: 1.3),
+            textScaler: large
+                ? MediaQuery.textScalerOf(context)
+                : MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
             style: widget.variant == RideBadgeVariant.line
                 ? moveraFont(
                     color: ink,
@@ -170,23 +176,38 @@ class _RideBadgeState extends State<RideBadge>
       container: true,
       label: widget.word,
       child: ExcludeSemantics(
-        child: SizedBox(
-          height: widget.variant == RideBadgeVariant.edge
-              ? RideBadge.edgeHeight
-              : RideBadge.height,
-          child: ClipRect(
-            child: AnimatedBuilder(
-              animation: _open,
-              builder: (context, child) => Align(
-                alignment: Alignment.centerLeft,
-                widthFactor: _closes ? _open.value : 1,
-                child: child,
-              ),
-              child: body,
-            ),
-          ),
-        ),
+        child: large
+            // The pill grows with its word (never "…"); only a word wider
+            // than the room is made smaller, inside its own line.
+            ? ConstrainedBox(
+                constraints: BoxConstraints(minHeight: _height),
+                child: _closing(
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: body,
+                  ),
+                ),
+              )
+            : SizedBox(height: _height, child: _closing(body)),
       ),
     );
   }
+
+  double get _height => widget.variant == RideBadgeVariant.edge
+      ? RideBadge.edgeHeight
+      : RideBadge.height;
+
+  /// The badge closing from the right (when it does not stay).
+  Widget _closing(Widget body) => ClipRect(
+    child: AnimatedBuilder(
+      animation: _open,
+      builder: (context, child) => Align(
+        alignment: Alignment.centerLeft,
+        widthFactor: _closes ? _open.value : 1,
+        child: child,
+      ),
+      child: body,
+    ),
+  );
 }

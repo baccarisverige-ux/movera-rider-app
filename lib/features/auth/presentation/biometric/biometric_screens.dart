@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
@@ -149,7 +150,7 @@ class _BlackButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) => ButtonMinHeight(
     width: double.infinity,
     height: 48,
     child: FilledButton(
@@ -221,6 +222,7 @@ Future<void> offerBiometricSignIn(
   BuildContext context, {
   BiometricSignIn? service,
   String? phone,
+  bool limited = false,
 }) async {
   final bio = service ?? BiometricSignIn.instance;
   if (bio == null) return;
@@ -228,6 +230,8 @@ Future<void> offerBiometricSignIn(
   await bio.afterSmsSignIn();
   // v0.18.195 (`apps.quickSignIn`): the masked number for "Välkommen tillbaka".
   if (phone != null) await bio.rememberPhone(phone);
+  // Job 19, F2: a blocked rider's sign-in enrols no Face ID.
+  if (limited) return;
   if (!await bio.shouldOffer()) return;
   // v0.18.195 (`setting.askScreen`): the admin can turn the screen off.
   if (!await bio.reportStatus()) return;
@@ -1010,7 +1014,7 @@ class BiometricQuickBlock extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 12),
-      SizedBox(
+      ButtonMinHeight(
         height: 52,
         child: OutlinedButton(
           key: const ValueKey('bio-quick-other'),
@@ -1060,7 +1064,7 @@ class BiometricSigningInBlock extends StatelessWidget {
         style: _font(17, FontWeight.w600, _riderInk),
       ),
       const SizedBox(height: 22),
-      SizedBox(
+      ButtonMinHeight(
         height: 52,
         child: OutlinedButton(
           key: const ValueKey('bio-signing-in-cancel'),

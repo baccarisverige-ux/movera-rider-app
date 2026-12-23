@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/core/app_update/min_app_version.dart';
 import 'package:movera_rider/core/config/emergency_numbers.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
@@ -160,8 +161,8 @@ class ContentGate extends StatelessWidget {
   }
 }
 
-class _SosButton extends StatelessWidget {
-  const _SosButton({required this.onTap});
+class SosButton extends StatelessWidget {
+  const SosButton({super.key, required this.onTap});
 
   final VoidCallback onTap;
 
@@ -196,7 +197,7 @@ class _PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return ButtonMinHeight(
       width: double.infinity,
       height: 52,
       child: FilledButton(
@@ -259,7 +260,7 @@ class UpdateRequiredScreen extends StatelessWidget {
             children: [
               Align(
                 alignment: Alignment.centerRight,
-                child: _SosButton(onTap: onCallSos),
+                child: SosButton(onTap: onCallSos),
               ),
               const Spacer(),
               Container(
@@ -355,7 +356,7 @@ class _TermsAcceptScreenState extends State<TermsAcceptScreen> {
                       style: _text(13, weight: FontWeight.w600, c: _muted),
                     ),
                   ),
-                  _SosButton(onTap: widget.onCallSos),
+                  SosButton(onTap: widget.onCallSos),
                 ],
               ),
               const SizedBox(height: 8),
@@ -455,7 +456,7 @@ class _LegalAcceptScreenState extends State<LegalAcceptScreen> {
                       style: _text(13, weight: FontWeight.w600, c: _muted),
                     ),
                   ),
-                  _SosButton(onTap: widget.onCallSos),
+                  SosButton(onTap: widget.onCallSos),
                 ],
               ),
               const SizedBox(height: 8),

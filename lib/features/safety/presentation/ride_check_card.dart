@@ -50,44 +50,25 @@ String _reasonIcon(RideCheckTrigger trigger) => switch (trigger) {
   RideCheckTrigger.possibleCrash => AppAssets.solarDanger,
 };
 
-/// The reason line, as plain text and its bold part.
+/// The reason line, as plain text and its bold part: the contract's words
+/// (0.18.233 onTrip.rideCheck.texts / textsRider), never a number, also
+/// when the app measured one ([RideCheckReason] still carries it).
 ({String before, String bold, String after}) rideCheckReasonText(
   RideCheckTrigger trigger,
   RideCheckReason reason,
 ) {
+  ({String before, String bold, String after}) line(String text) =>
+      (before: text, bold: '', after: '');
   switch (trigger) {
     case RideCheckTrigger.droppedFar:
-      final distance = formatRideCheckDistance(reason.distanceMeters ?? 0);
-      final place = reason.destinationLabel;
-      return (
-        before: L10n.current.rcReasonEndedBefore,
-        bold: distance,
-        after: place == null
-            ? L10n.current.rcReasonFromDropoff
-            : L10n.current.rcReasonFromPlace(place),
-      );
+      return line(L10n.current.rcLineDroppedFar);
     case RideCheckTrigger.longStop:
-      final place = reason.place;
-      return (
-        before: L10n.current.rcReasonStoppedBefore,
-        bold: L10n.current.durMin(
-          '${reason.stoppedMinutes ?? RideCheckTriggerSettings.defaultLongStopMinutes}',
-        ),
-        after: place == null ? '' : ' · $place',
-      );
+      return line(L10n.current.rcLineLongStop);
     case RideCheckTrigger.offRoute:
-      final percent = reason.longerPercent;
-      if (percent != null && reason.distanceMeters == null) {
-        return (
-          before: L10n.current.rcReasonLongerBefore,
-          bold: '$percent%',
-          after: L10n.current.rcReasonLongerAfter,
-        );
-      }
-      return (
-        before: L10n.current.rcReasonOffRouteBefore,
-        bold: formatRideCheckDistance(reason.distanceMeters ?? 2000),
-        after: L10n.current.rcReasonOffRouteAfter,
+      return line(
+        reason.longerPercent != null && reason.distanceMeters == null
+            ? L10n.current.rcLineLonger
+            : L10n.current.rcLineOffRoute,
       );
     case RideCheckTrigger.possibleCrash:
       return (
@@ -759,7 +740,7 @@ class _FollowUpStep extends StatelessWidget {
               const SizedBox(height: 12),
               _AlertBanner(session: session, controller: controller),
             ],
-            if (session.showsCallNow) ...[
+            if (session.showsCallNow || _notSent) ...[
               const SizedBox(height: 14),
               _Call112Now(onTap: controller.call112),
               if (session.callError != null) ...[
@@ -773,6 +754,10 @@ class _FollowUpStep extends StatelessWidget {
             session.alertState != RideCheckAlertState.none) ...[
           const SizedBox(height: 12),
           _AlertBanner(session: session, controller: controller),
+          if (_notSent) ...[
+            const SizedBox(height: 14),
+            _Call112Now(onTap: controller.call112),
+          ],
         ],
         if (followUp.asksForNote) ...[
           Text(context.l10n.rcWhatHappened, style: _question(first: true)),
@@ -794,6 +779,9 @@ class _FollowUpStep extends StatelessWidget {
       ],
     );
   }
+
+  /// Movera did not get the call for help: 112 is one tap away.
+  bool get _notSent => session.alertState == RideCheckAlertState.failed;
 
   TextStyle _question({required bool first}) => _text(
     first ? 21 : 18,

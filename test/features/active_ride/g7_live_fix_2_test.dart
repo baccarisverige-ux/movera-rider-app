@@ -26,7 +26,7 @@ void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   group('dropped far uses the zone rideCheck.endFarMeters', () {
-    // The server sends no finishFarFromDropoffKm any more: 3 km before.
+    // The server sends no finishFarFromDropoffKm any more: 5 km (contract 0.18.233).
     const base = RideCheckTriggerSettings();
 
     test('SE zone 800 m: 1 km from the drop-off asks, 700 m does not', () {
@@ -50,10 +50,10 @@ void main() {
     });
 
     test('a missing or bad value keeps the settings', () {
-      expect(base.withZoneRideCheck(null).finishFarFromDropoffKm, 3);
+      expect(base.withZoneRideCheck(null).finishFarFromDropoffKm, 5);
       expect(
         base.withZoneRideCheck({'endFarMeters': -1}).finishFarFromDropoffKm,
-        3,
+        5,
       );
     });
   });

@@ -25,6 +25,10 @@ class ApiPaymentMethodRepository
   /// save was made keeps the saved choice instead of the server's older one.
   int _saves = 0;
 
+  /// L-LATE-ANSWERS-ALL: raised only by [clearLocal] (a sign-out). A read
+  /// notes it when it begins; a default of an older sign-in is not kept.
+  int _signIn = 0;
+
   /// rider-u132: a default the rider chose that the server has not taken
   /// (the PATCH failed). It is sent again on the next read, and until the
   /// server has it the server's older default does not replace it.
@@ -32,8 +36,9 @@ class ApiPaymentMethodRepository
 
   @override
   Future<List<PaymentMethod>> listMethods() async {
+    final signIn = _signIn;
     final json = await _api.get(path);
-    if (_unsaved == null) {
+    if (_unsaved == null && signIn == _signIn) {
       _defaultId = _defaultOf(json) ?? _defaultId;
     }
     // Contract `SavedPaymentMethodPage {items}`; `methods` is the older key.
@@ -53,9 +58,10 @@ class ApiPaymentMethodRepository
     final unsaved = _unsaved;
     if (unsaved != null) await _send(unsaved);
     final saves = _saves;
+    final signIn = _signIn;
     try {
       final json = await _api.get(path);
-      if (saves == _saves && _unsaved == null) {
+      if (saves == _saves && _unsaved == null && signIn == _signIn) {
         _defaultId = _defaultOf(json) ?? _defaultId;
       }
     } catch (error) {
@@ -109,6 +115,7 @@ class ApiPaymentMethodRepository
 
   @override
   void clearLocal() {
+    _signIn++;
     _defaultId = null;
     _unsaved = null;
   }

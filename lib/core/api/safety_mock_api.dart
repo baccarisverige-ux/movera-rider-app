@@ -131,11 +131,16 @@ class SafetyMockApi {
   static Map<String, dynamic> defaultRideCheckTriggers() => {
     // Admin's "Finished far from drop-off" (X km) and "Unexpected long
     // stop" (Y min).
-    'finishFarFromDropoffKm': 3,
-    'longStopMinutes': 2,
-    'droppedFar': {'enabled': true, 'km': 3},
-    'longStop': {'enabled': true, 'minutes': 5},
-    'offRoute': {'enabled': true, 'km': 2, 'longerPercent': 50},
+    'finishFarFromDropoffKm': 5,
+    'longStopMinutes': 15,
+    'droppedFar': {'enabled': true, 'km': 5},
+    'longStop': {'enabled': true, 'minutes': 15},
+    'offRoute': {
+      'enabled': true,
+      'km': 2,
+      'longerPercent': 50,
+      'longerEnabled': false,
+    },
     'possibleCrash': {'enabled': true},
   };
 
@@ -221,13 +226,14 @@ class SafetyMockApi {
       return (status: 200, payload: {'code': 'OK', 'contacts': contacts});
     }
     if (path == '/api/v1/safety/contacts' && method == 'POST') {
-      if (contacts.length >= 5) {
+      // The server's default (countryLimits.emergencyContactsPerPerson).
+      if (contacts.length >= 10) {
         return (
-          status: 409,
+          status: 400,
           payload: {
-            'code': 'conflict',
-            'reason': 'contact_limit',
-            'message': 'Max 5 contacts',
+            'code': 'invalid_request',
+            'reason': 'too_many_contacts',
+            'message': 'At most 10 emergency contacts per person.',
             'retryable': false,
           },
         );

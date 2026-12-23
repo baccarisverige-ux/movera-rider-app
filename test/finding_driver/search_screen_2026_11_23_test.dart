@@ -9,6 +9,7 @@ import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/in_process_mock_client.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/core/maps/point_under_pin.dart';
 import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
 import 'package:movera_rider/features/active_ride/application/route_change_controller.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
@@ -285,10 +286,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('pickup-edit-confirm')));
     await settle(tester, 6);
     expect(editor.applied.single.quote, isNull);
-    expect(editor.applied.single.point.latitude, 59.1960);
+    // The ground under the pin, 150 pt above the middle of the map (it was
+    // the middle itself: 198 m wrong; plan_proofs/pickup_edit_pin_place).
+    final under = setPickupPointAbove(near, 16, 150);
+    expect(editor.applied.single.point.latitude, closeTo(under.latitude, 1e-9));
     expect(editor.applied.single.point.longitude, 17.6170);
     expect(find.byKey(const ValueKey('pickup-edit-card')), findsNothing);
-    expect(marker(tester, 'pickup-adjust')!.position, near);
+    expect(marker(tester, 'pickup-adjust')!.position, under);
   });
 
   testWidgets('Justera: beyond the free zone shows +N and the new price; '

@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -407,7 +408,7 @@ class AirportConfirmButton extends StatelessWidget {
   final bool busy;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) => ButtonMinHeight(
     width: double.infinity,
     height: 52,
     child: FilledButton(

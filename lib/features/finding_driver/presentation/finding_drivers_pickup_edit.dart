@@ -11,18 +11,29 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
 
   Future<void> _prepareSearchMarks() async {
     final label = L10n.current.fdAdjustPill;
-    final icons = await Future.wait<BitmapDescriptor>([
-      SearchingRiderMarker.createIcon(known: true),
-      for (var i = 0; i < 4; i++)
-        SearchingRiderMarker.createIcon(known: false, pulse: i / 4),
-      AdjustPillMarker.createIcon(label),
-    ]);
+    final adjust = await AdjustPillMarker.createIcon(label);
+    // The pins at rest first, so they are on the map at once; the pictures
+    // of the movement follow.
+    final still = {
+      for (final known in const [true, false])
+        known: await SearchingRiderMarker.pins(known: known, steps: 1),
+    };
     if (!mounted) return;
-    _riderKnownIcon = icons[0];
-    for (var i = 0; i < 4; i++) {
-      _riderOffIcons[i] = icons[1 + i];
+    _riderPins = still;
+    _adjustIcon = adjust;
+    _loadMapBits();
+    setState(() {});
+    if (_reduceMotion) return;
+    final pins = <bool, List<BitmapDescriptor>>{};
+    final waves = <bool, List<BitmapDescriptor>>{};
+    for (final known in const [true, false]) {
+      pins[known] = await SearchingRiderMarker.pins(known: known);
+      waves[known] = await SearchingRiderMarker.waves(known: known);
     }
-    _adjustIcon = icons[5];
+    if (!mounted) return;
+    _riderPins = pins;
+    _riderWaves = waves;
+    _syncPulse();
     _loadMapBits();
     setState(() {});
   }
@@ -40,62 +51,91 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     setState(() {});
   }
 
-  /// The grey marker pulses gently (never with reduce motion).
+  /// Job 16: the ring blinks and the wave goes out, blue and grey (never
+  /// with reduce motion: then the pin stands still, without a wave).
   void _syncPulse() {
-    final pulse = _riderFix == null && !_reduceMotion;
-    if (!pulse) {
+    if (_reduceMotion || _riderWaves.isEmpty) {
       _pulseTimer?.cancel();
       _pulseTimer = null;
       _pulseStep = 0;
       return;
     }
-    _pulseTimer ??= Timer.periodic(const Duration(milliseconds: 400), (_) {
-      if (!mounted) return;
-      _pulseStep = (_pulseStep + 1) % 4;
-      _loadMapBits();
-      // job-rider-sheet-drag: the pulse repaints the map only, never the
-      // whole screen (it ran every 400 ms, also mid-drag).
+    _pulseTimer ??= Timer.periodic(SearchingRiderMarker.tick, (_) {
+      // Nobody sees it, or the finger is on the sheet: the map rests.
+      final app = WidgetsBinding.instance.lifecycleState;
+      final away = app != null && app != AppLifecycleState.resumed;
+      if (!mounted || away || _mapParked || _sheetMoving) return;
+      _pulseStep++;
+      // Only the rider's own marks change, never the whole map or screen.
+      _markers = {
+        for (final marker in _markers)
+          if (!_riderMarkIds.contains(marker.markerId)) marker,
+        ..._riderMarkers(),
+      };
       _mapBits.value++;
     });
   }
 
-  /// The rider's marker: blue at the fix; grey (with "!") beside the
-  /// pickup when there is no location.
-  Marker? _riderMarker() {
+  static final _riderMarkIds = {
+    const MarkerId('rider-known'),
+    const MarkerId('rider-unknown'),
+    const MarkerId('rider-wave'),
+  };
+
+  /// The rider's pin and the wave under it: blue at the fix; grey beside
+  /// the pickup when the location is not shared.
+  Set<Marker> _riderMarkers() {
     final fix = _riderFix;
-    if (fix != null) {
-      final icon = _riderKnownIcon;
-      if (icon == null) return null;
-      return Marker(
-        markerId: const MarkerId('rider-known'),
-        position: LatLng(fix.latitude, fix.longitude),
-        icon: icon,
-        anchor: SearchingRiderMarker.anchor,
+    final known = fix != null;
+    final pins = _riderPins[known];
+    final waves = _riderWaves[known];
+    if (pins == null) return const {};
+    final last = known ? null : LocationRepository.sessionFix;
+    final position = fix != null
+        ? LatLng(fix.latitude, fix.longitude)
+        : last != null
+        ? LatLng(last.latitude, last.longitude)
+        : _pickupPosition;
+    // No position at all: drawn just below left of the pickup pin.
+    final anchor = known || last != null
+        ? SearchingRiderMarker.anchor
+        : const Offset(1, 0);
+    final onTap = known ? null : () => unawaited(_openShareLocation());
+    return {
+      if (waves != null && _pulseTimer != null)
+        Marker(
+          markerId: const MarkerId('rider-wave'),
+          position: position,
+          icon: waves[_pulseStep % waves.length],
+          anchor: anchor,
+          zIndexInt: 0,
+          consumeTapEvents: !known,
+          onTap: onTap,
+        ),
+      Marker(
+        markerId: MarkerId(known ? 'rider-known' : 'rider-unknown'),
+        position: position,
+        icon: pins[_pulseStep % pins.length],
+        anchor: anchor,
         zIndexInt: 1,
-        infoWindow: InfoWindow(title: L10n.current.fdYourLocation),
-      );
-    }
-    final icon = _riderOffIcons[_pulseStep] ?? _riderOffIcons[0];
-    if (icon == null) return null;
-    final last = LocationRepository.sessionFix;
-    return Marker(
-      markerId: const MarkerId('rider-unknown'),
-      position: last != null
-          ? LatLng(last.latitude, last.longitude)
-          : _pickupPosition,
-      icon: icon,
-      // No position at all: drawn just below left of the pickup pin.
-      anchor: last != null ? SearchingRiderMarker.anchor : const Offset(1, 0),
-      zIndexInt: 1,
-      consumeTapEvents: true,
-      onTap: () => unawaited(_openShareLocation()),
-    );
+        consumeTapEvents: !known,
+        onTap: onTap,
+        infoWindow: known
+            ? InfoWindow(title: L10n.current.fdYourLocation)
+            : InfoWindow.noText,
+      ),
+    };
   }
 
-  /// The "Justera" pill beside the locked pickup pin.
+  /// The "Adjust location" pill beside the locked pickup pin.
   Marker? _adjustMarker() {
     final icon = _adjustIcon;
-    if (icon == null || _editingPickup || _match.matchCount > 0) return null;
+    if (icon == null ||
+        _editingPickup ||
+        RiderModeration.noRideChanges ||
+        _match.matchCount > 0) {
+      return null;
+    }
     return Marker(
       markerId: const MarkerId('pickup-adjust'),
       position: _pickupPosition,
@@ -135,26 +175,76 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
 
   bool get _editBeyond => _editMeters > _maxPickupMeters;
 
+  /// The room at the bottom for the edit card; the pin stands in the middle
+  /// of the map above it.
+  static const double _editCardRoom = 300;
+
+  /// The pin's tip on the screen. The map box is the whole screen
+  /// (it runs on under the card), so its own middle is lower.
+  double _editPinY(double height) => (height - _editCardRoom) / 2;
+
+  double get _editPinAboveCentre {
+    final height = MediaQuery.sizeOf(context).height;
+    return height / 2 - _editPinY(height);
+  }
+
+  /// The camera that puts [point] under the pin's tip.
+  LatLng _editCameraFor(LatLng point, double zoom) =>
+      setPickupCameraFor(point, zoom, _editPinAboveCentre);
+
   void _startPickupEdit() {
     if (_leaving || _editingPickup || _match.matchCount > 0) return;
     _editingPickup = true;
     _editTarget = _pickupPosition;
+    _editZoom = 16;
     _editAddress = _shortPlace(_pickupAddress);
+    _editAddressAt = _pickupPosition;
+    _editSettling = false;
+    _editHeight = null;
     _editQuote = null;
     _editSeq++;
     _loadMapBits();
     setState(() {});
     unawaited(
       _mapController?.animateCamera(
-        CameraUpdate.newLatLngZoom(_pickupPosition, 16),
+        CameraUpdate.newLatLngZoom(_editCameraFor(_pickupPosition, 16), 16),
       ),
     );
   }
 
   void _onEditCameraMove(CameraPosition position) {
     if (!_editingPickup) return;
-    _editTarget = position.target;
+    _editZoom = position.zoom;
+    // The ground under the pin, not the middle of the map.
+    _editTarget = setPickupPointAbove(
+      position.target,
+      position.zoom,
+      _editPinAboveCentre,
+    );
     _editQuote = null;
+    // An answer for the place before is not this place's.
+    _editSeq++;
+    if (_editSettling) return;
+    _editSettling = true;
+    setState(() {});
+  }
+
+  /// How long Confirm waits for the address of the pin's place (as Set
+  /// pickup); then the place is named by its coordinates.
+  static const Duration _editAddressWait = Duration(seconds: 3);
+
+  bool _editNear(LatLng a, LatLng b) =>
+      GeoDistance.metersBetween(
+        a.latitude,
+        a.longitude,
+        b.latitude,
+        b.longitude,
+      ) <
+      5;
+
+  void _nameEditPlace(String address, LatLng at) {
+    _editAddress = address;
+    _editAddressAt = at;
   }
 
   Future<void> _onEditCameraIdle() async {
@@ -162,10 +252,32 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     final seq = ++_editSeq;
     final target = _editTarget;
     final point = GeoPoint(target.latitude, target.longitude);
-    final address = await _pickupEditor.addressAt(point);
+    final lookup = _pickupEditor.addressAt(point);
+    String? address;
+    var late = false;
+    try {
+      address = await lookup.timeout(_editAddressWait);
+    } on TimeoutException {
+      late = true;
+    }
     if (!mounted || seq != _editSeq) return;
-    if (address != null && address.trim().isNotEmpty) _editAddress = address;
+    if (!isUnusablePickupLabel(address)) {
+      _nameEditPlace(address!, target);
+    } else if (!_editNear(_editAddressAt, target)) {
+      // No street known here: never the street of another place.
+      _nameEditPlace(droppedPinPickupAddress(target), target);
+    }
+    _editSettling = false;
     setState(() {});
+    if (late) {
+      unawaited(
+        lookup.then((address) {
+          if (!mounted || seq != _editSeq || _editBusy) return;
+          if (isUnusablePickupLabel(address)) return;
+          setState(() => _nameEditPlace(address!, target));
+        }),
+      );
+    }
     if (!_editBeyond) return;
     final ride = _ownedRide;
     if (ride == null) return;
@@ -174,8 +286,22 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     setState(() => _editQuote = quote);
   }
 
+  /// Job 19: the block came or ended during the search. What the server
+  /// refuses now goes at once.
+  void _onBlockChanged() {
+    if (!mounted) return;
+    _syncRaise();
+    if (RiderModeration.noRideChanges) {
+      _closeUpgradePopup();
+      if (_editingPickup) _endPickupEdit();
+    }
+    _loadMapBits();
+    setState(() {});
+  }
+
   void _endPickupEdit() {
     _editingPickup = false;
+    _editSettling = false;
     _editQuote = null;
     _editBusy = false;
     _editSeq++;
@@ -185,7 +311,7 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
 
   Future<void> _confirmPickupEdit() async {
     final ride = _ownedRide;
-    if (ride == null || _editBusy) return;
+    if (ride == null || _editBusy || _editSettling) return;
     final beyond = _editBeyond;
     if (beyond && _editQuote == null) return;
     setState(() => _editBusy = true);
@@ -221,8 +347,10 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     final picked = await _pickupEditor.search(context, ride);
     if (!mounted || picked == null) return;
     _editTarget = LatLng(picked.point.latitude, picked.point.longitude);
-    _editAddress = picked.address;
-    await _mapController?.animateCamera(CameraUpdate.newLatLng(_editTarget));
+    _nameEditPlace(picked.address, _editTarget);
+    await _mapController?.animateCamera(
+      CameraUpdate.newLatLng(_editCameraFor(_editTarget, _editZoom)),
+    );
     if (mounted) unawaited(_onEditCameraIdle());
   }
 
@@ -231,7 +359,11 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     final target = fix != null
         ? LatLng(fix.latitude, fix.longitude)
         : _pickupPosition;
-    unawaited(_mapController?.animateCamera(CameraUpdate.newLatLng(target)));
+    unawaited(
+      _mapController?.animateCamera(
+        CameraUpdate.newLatLng(_editCameraFor(target, _editZoom)),
+      ),
+    );
   }
 
   /// The free zone: a circle of `maxPickupMoveMeters` round the booked
@@ -289,22 +421,36 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
 
   /// The edit mode's layers over the map: the centred pin, ✕, the
   /// my-location button and the compact card.
-  List<Widget> _editLayers(MediaQueryData media, double mapBottom) {
+  /// Another height of the screen (a tablet turned, a browser window): the
+  /// pin stands elsewhere, so the map follows and the place stays.
+  void _keepEditPlace(double height) {
+    final before = _editHeight;
+    _editHeight = height;
+    if (before == null || before == height) return;
+    final place = _editTarget;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_editingPickup) return;
+      unawaited(
+        _mapController?.animateCamera(
+          CameraUpdate.newLatLng(_editCameraFor(place, _editZoom)),
+        ),
+      );
+    });
+  }
+
+  List<Widget> _editLayers(MediaQueryData media) {
+    _keepEditPlace(media.size.height);
     final quote = _editBeyond ? _editQuote : null;
     return [
       Positioned(
-        top: 0,
+        top: _editPinY(media.size.height) - PickupEditPin.tipOffset,
         left: 0,
         right: 0,
-        bottom: mapBottom,
         child: Center(
-          child: Transform.translate(
-            offset: const Offset(0, -60),
-            child: PickupEditPin(
-              label: _editAddress,
-              beyond: _editBeyond,
-              extra: _editExtra,
-            ),
+          child: PickupEditPin(
+            label: _editAddress,
+            beyond: _editBeyond,
+            extra: _editExtra,
           ),
         ),
       ),
@@ -340,7 +486,7 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
               ),
               PickupEditCard(
                 address: _editAddress,
-                busy: _editBusy,
+                busy: _editBusy || _editSettling,
                 oldPrice: quote?.oldPriceKr,
                 newPrice: quote?.newPriceKr,
                 currency: quote?.currency ?? _match.currency,
@@ -391,6 +537,15 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     });
   }
 
+  /// The zone's cards of this ride (see [_payInCarCard]).
+  List<SearchingCardSettings> _shownCards(SearchingSheetSettings sheet) =>
+      rideCards(
+        sheet,
+        withPayCard: _payInCarCard,
+        method: _payName.name,
+        l10n: context.l10n,
+      );
+
   /// The Smart Stack card buttons (contract.json#searchingSheet.stack):
   /// safety -> Safety Kit, payment -> pay in the car info, places -> Saved
   /// places, game -> Movera Race inside the card. The round quick actions row is gone
@@ -406,7 +561,9 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
           ),
         );
       case 'payment':
-        unawaited(showPayInCarInfo(context));
+        unawaited(
+          _payName.name == null ? showPayInCarInfo(context) : _openDetails(),
+        );
       case 'places':
         unawaited(
           _coverWith(
@@ -420,7 +577,9 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
         _race.openGame(
           frontIsGame: moveraRaceFrontIsGame(
             _raceCardStackKey,
-            SearchingSheetSettings.current.shown.map((c) => c.id).toList(),
+            _shownCards(
+              SearchingSheetSettings.current,
+            ).map((c) => c.id).toList(),
           ),
         );
     }

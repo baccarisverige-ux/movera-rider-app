@@ -5,7 +5,7 @@
   "searchPayInCarLine": "Payer à bord · {price}",
   "searchMoreMenu": "Menu de la course",
   "payInCarInfoTitle": "Payer à bord",
-  "payInCarInfoBody": "Vous payez le chauffeur à la fin de la course : carte, mobile ou espèces. Le prix affiché dans l'appli est le prix que vous payez.",
+  "payInCarInfoBody": "Vous payez le chauffeur à la fin de la course : carte, mobile ou espèces. Le prix affiché dans l'appli est le prix que vous payez.",
   "payInCarInfoOk": "OK",
   "waitRowFree": "Attente gratuite {time}",
   "waitRowPaid": "Attente +{time} · {price}/min",
@@ -13,5 +13,6 @@
   "dmNow": "maintenant",
   "dmReplyOneTap": "Répondez en un geste",
   "arrivedTitle": "Votre chauffeur est là",
-  "arrivedSubtitle": "{name} vous attend au point de prise en charge"
+  "arrivedSubtitle": "{name} vous attend au point de prise en charge",
+  "payCardInApp": "Vous payez dans l'application. Rien à payer dans la voiture."
 }

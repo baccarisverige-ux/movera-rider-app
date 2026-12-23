@@ -62,5 +62,6 @@
   "spQuickTagline": "Réservez plus vite vers vos lieux habituels",
   "spFavoritesHeader": "FAVORIS",
   "spOtherPlacesHeader": "AUTRES LIEUX",
-  "spSavePlace": "Enregistrer le lieu"
+  "spSavePlace": "Enregistrer le lieu",
+  "savedPlacesLimit": "Vous avez atteint la limite de lieux enregistrés. Supprimez-en un pour en ajouter un autre."
 }

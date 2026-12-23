@@ -20,16 +20,7 @@ extension _WaitingFeed on _WaitingForDriverState {
     if (!mounted) return;
     final status = _tracking.status;
     // G6 (owner decision 6): one short message per waiting alert, no sound.
-    for (final kind in _tracking.takeNewAlerts()) {
-      ScaffoldMessenger.maybeOf(context)
-        ?..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            key: ValueKey('waiting-alert-$kind'),
-            content: Text(waitingAlertText(context.l10n, kind)),
-          ),
-        );
-    }
+    _pumpWaitingAlerts();
     _maybeFetchPin();
     _onTripG7();
     // v0.18.7 (item 4): the server moved the pickup (`pickup_moved`).
@@ -80,7 +71,10 @@ extension _WaitingFeed on _WaitingForDriverState {
     // of routing it through the generic terminal queue. The generic queue is
     // intentionally gated on route-current state; that can strand this
     // transient event when Waiting has just replaced the matching stage.
-    if (status == RideStatus.cancelledByDriver) {
+    //
+    // A plain `searching` over a shown driver is that drop too: the feed only
+    // calls it a cancel when it saw the match itself.
+    if (status == RideStatus.cancelledByDriver || _tracking.backToSearch) {
       if (!_leaving && !_completedOpened) {
         unawaited(_researchAfterDriverCancel());
       }
@@ -146,6 +140,11 @@ extension _WaitingFeed on _WaitingForDriverState {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
+  }
+
+  /// Job 19: what the server refuses a blocked rider goes at once.
+  void _onBlockChanged() {
+    if (mounted) setState(() {});
   }
 
   void _onNavigationChanged() {

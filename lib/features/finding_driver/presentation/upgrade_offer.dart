@@ -1,7 +1,10 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
 
 import 'package:movera_rider/app/theme/app_font.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_look.dart';
@@ -444,12 +447,20 @@ class _CalmPulseState extends State<_CalmPulse>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulse = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 800),
+    duration: const Duration(milliseconds: 1600),
   );
-  late final Animation<double> _scale = Tween<double>(
-    begin: 1.0,
-    end: widget.to,
-  ).animate(CurvedAnimation(parent: _pulse, curve: Curves.easeInOut));
+
+  /// One turn of [_pulse] = up and down again, so its value alone says both
+  /// where in the pulse the icon is and which way it moves.
+  late final Animation<double> _scale = _pulse
+      .drive(
+        TweenSequence<double>([
+          TweenSequenceItem(tween: Tween(begin: 0, end: 1), weight: 1),
+          TweenSequenceItem(tween: Tween(begin: 1, end: 0), weight: 1),
+        ]),
+      )
+      .drive(CurveTween(curve: Curves.easeInOut))
+      .drive(Tween<double>(begin: 1, end: widget.to));
 
   @override
   void didChangeDependencies() {
@@ -460,10 +471,11 @@ class _CalmPulseState extends State<_CalmPulse>
       _pulse.value = 0;
     } else if (!_pulse.isAnimating) {
       // In step with every other pulse on screen: the phase comes from the
-      // clock, not from when this widget appeared.
-      final ms = DateTime.now().millisecondsSinceEpoch % 1600;
-      _pulse.value = ms < 800 ? ms / 800 : (1600 - ms) / 800;
-      _pulse.repeat(reverse: true);
+      // frame's time, the same for all of one frame (the clock moves on
+      // while the frame is built), not from when this widget appeared.
+      final frame = SchedulerBinding.instance.currentSystemFrameTimeStamp;
+      _pulse.value = (frame.inMilliseconds % 1600) / 1600;
+      _pulse.repeat();
     }
   }
 
@@ -506,7 +518,7 @@ class _SwitchPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return ButtonMinHeight(
       height: 38,
       child: FilledButton(
         key: const ValueKey('upgrade-switch'),
@@ -530,14 +542,17 @@ class _SwitchPill extends StatelessWidget {
 }
 
 /// Mockup c: "Byt till {category}?" with the old price struck through, the
-/// new price, the difference, the pickup ETA and "Betala i bilen". True when
-/// the rider tapped "Byt till {category}".
+/// new price, the difference, the pickup ETA and "Betala i bilen" (or
+/// [paymentName], the ride's other method). True when the rider tapped
+/// "Byt till {category}".
 Future<bool> showUpgradeConfirmSheet(
   BuildContext context, {
   required UpgradeQuote quote,
   required String fromName,
   required String toName,
   required Money currentFare,
+  String? paymentName,
+  ValueListenable<String?>? paymentNames,
 }) async {
   final ok = await MoveraSheet.show<bool>(
     context: context,
@@ -546,6 +561,8 @@ Future<bool> showUpgradeConfirmSheet(
       fromName: fromName,
       toName: toName,
       currentFare: currentFare,
+      paymentName: paymentName,
+      paymentNames: paymentNames,
     ),
   );
   return ok == true;
@@ -558,6 +575,8 @@ class UpgradeConfirmSheet extends StatelessWidget {
     required this.fromName,
     required this.toName,
     required this.currentFare,
+    this.paymentName,
+    this.paymentNames,
   });
 
   final UpgradeQuote quote;
@@ -565,8 +584,24 @@ class UpgradeConfirmSheet extends StatelessWidget {
   final String toName;
   final Money currentFare;
 
+  /// Plan job 2: the ride's payment method; null = Pay in the car.
+  final String? paymentName;
+
+  /// Row L-CATEGORY-SHEET-OLD-METHOD: the method's name as it changes
+  /// while the sheet is open (another phone); wins over [paymentName].
+  final ValueListenable<String?>? paymentNames;
+
   @override
   Widget build(BuildContext context) {
+    final names = paymentNames;
+    if (names == null) return _build(context, paymentName);
+    return ValueListenableBuilder<String?>(
+      valueListenable: names,
+      builder: (context, name, _) => _build(context, name),
+    );
+  }
+
+  Widget _build(BuildContext context, String? paymentName) {
     final l10n = context.l10n;
     final inset = MediaQuery.paddingOf(context).bottom;
     Widget row(
@@ -642,9 +677,15 @@ class UpgradeConfirmSheet extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  quote.etaMinutes == null
-                      ? l10n.scUpgradePickupLineNoEta
-                      : l10n.scUpgradePickupLine('${quote.etaMinutes}'),
+                  switch ((quote.etaMinutes, paymentName)) {
+                    (null, null) => l10n.scUpgradePickupLineNoEta,
+                    (null, final name?) => name,
+                    (final eta?, null) => l10n.scUpgradePickupLine('$eta'),
+                    (final eta?, final name?) => l10n.scUpgradePickupLineMethod(
+                      '$eta',
+                      name,
+                    ),
+                  },
                   style: moveraFont(
                     fontSize: 13,
                     color: const Color(0xFF3C4146),
@@ -912,7 +953,7 @@ class _UpgradePopupCardState extends State<UpgradePopupCard> {
                       ),
                     ),
                     const Spacer(),
-                    SizedBox(
+                    ButtonMinHeight(
                       height: 40,
                       child: FilledButton(
                         key: const ValueKey('upgrade-popup-switch'),

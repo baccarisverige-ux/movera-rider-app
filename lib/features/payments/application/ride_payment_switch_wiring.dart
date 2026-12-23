@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
+import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
 import 'package:movera_rider/features/payments/application/zone_method_offer.dart';
@@ -18,11 +19,18 @@ Future<RideMethods> appBookedRideMethods(
   String current, {
   double? pickupLat,
   double? pickupLng,
-}) async {
+}) => startAppBookedRideMethods(pickupLat: pickupLat, pickupLng: pickupLng)(
+  current,
+);
+
+/// [appBookedRideMethods] with its reads started now ([startBookedRideMethods]).
+Future<RideMethods> Function(String current) startAppBookedRideMethods({
+  double? pickupLat,
+  double? pickupLng,
+}) {
   final scope = AppScope.instance;
   final config = scope.riderConfig.forPickup(pickupLat, pickupLng);
-  return bookedRideMethods(
-    current: current,
+  return startBookedRideMethods(
     offer: (method) async => methodOfferIn(await config, method),
     cards: () async {
       await scope.savedCards.load();
@@ -37,4 +45,11 @@ Future<RideMethods> appBookedRideMethods(
     },
     platform: defaultTargetPlatform,
   );
+}
+
+/// What the rider owes for earlier card rides in [currency] (GET /wallet
+/// `cardDebt.total`; a disputed debt is not in it).
+Future<Money?> appRideCardDebt(String currency) async {
+  final wallet = AppScope.instance.walletController.forCurrency(currency);
+  return wallet.available ? (await wallet.loadShown()).cardDebt?.total : null;
 }

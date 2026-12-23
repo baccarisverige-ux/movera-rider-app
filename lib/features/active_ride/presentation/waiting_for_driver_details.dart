@@ -54,7 +54,8 @@ extension _WaitingDetails on _WaitingForDriverState {
         unawaited(_confirmCancel());
       },
       // As before: the pencil only where route changes are on.
-      onEditPickup: pencils.pickup && widget.routeChangeSupported
+      onEditPickup:
+          pencils.pickup && _pickupEditable && widget.routeChangeSupported
           ? (sheet) {
               Navigator.pop(sheet);
               unawaited(_movePickup());
@@ -78,7 +79,8 @@ extension _WaitingDetails on _WaitingForDriverState {
           : null,
       // W2 switch: the Payment row until the ride ends.
       paymentListenable: _payment.labels,
-      onChangePayment: _rideOver
+      paymentOpening: _payOpening,
+      onChangePayment: _rideOver || RiderModeration.noRideChanges
           ? null
           : (sheet) => unawaited(_changePayment(sheet)),
     );
@@ -266,20 +268,8 @@ extension _WaitingDetails on _WaitingForDriverState {
   void _onTripG7() {
     final rideId = _rideId?.trim();
     if (rideId == null || rideId.isEmpty) return;
-    final check = _tracking.rideCheck;
-    final trigger = parseRideCheckTrigger(check?.trigger);
-    if (check != null &&
-        trigger != null &&
-        check.openForRider(DateTime.now().toUtc())) {
-      unawaited(
-        RideCheckController.shared.openServer(
-          rideId: rideId,
-          checkId: check.checkId,
-          trigger: trigger,
-          askedAt: check.askedAt,
-        ),
-      );
-    }
+    RideCheckController.shared.serverAsked(rideId, _tracking.rideCheck);
+    _onLongRide(rideId);
     // The pending card follows the projection (a change from another
     // device, an answer): rebuild when its state moved.
     final shownKey =
@@ -291,18 +281,8 @@ extension _WaitingDetails on _WaitingForDriverState {
     }
     final outcome = _tracking.takeRouteChangeOutcome();
     if (outcome == null) return;
-    final String text;
-    if (outcome.accepted) {
-      text = context.l10n.g7RouteAccepted;
-      unawaited(_adoptAcceptedRoute(outcome));
-    } else if (outcome.status == 'withdrawn') {
-      text = context.l10n.g7RouteWithdrawn;
-    } else if (outcome.status == 'expired') {
-      // Deep-fix 2026-11-02: no answer in time is not a refusal.
-      text = context.l10n.g7RouteExpired;
-    } else {
-      text = context.l10n.g7RouteRefused;
-    }
+    final text = routeChangeOutcomeText(context.l10n, outcome);
+    if (outcome.accepted) unawaited(_adoptAcceptedRoute(outcome));
     ScaffoldMessenger.maybeOf(context)
       ?..hideCurrentSnackBar()
       ..showSnackBar(
@@ -353,12 +333,12 @@ extension _WaitingDetails on _WaitingForDriverState {
 
   /// W2 switch: the switch (page, controller, wallet sheet) loads on first
   /// use; the wallet sheet asks for the price less the balance part.
-  Future<void> _changePayment(BuildContext sheet) async {
-    if (!await loadPaySwitch(sheet, pay_switch.loadLibrary) || !sheet.mounted) {
-      return;
-    }
-    await pay_switch.changeRidePayment(
+  Future<void> _changePayment(BuildContext sheet) => _payOpening.run(
+    sheet,
+    load: pay_switch.loadLibrary,
+    open: (opened) => pay_switch.changeRidePayment(
       sheet,
+      onOpen: opened,
       tripId: _rideId,
       method: _payment,
       price: Money.fromLegacyMajor(_price, widget.currency),
@@ -366,6 +346,6 @@ extension _WaitingDetails on _WaitingForDriverState {
       pickupLat: _pickupPosition.latitude,
       pickupLng: _pickupPosition.longitude,
       ended: () => !mounted || _rideOver,
-    );
-  }
+    ),
+  );
 }

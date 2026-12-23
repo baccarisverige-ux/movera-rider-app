@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/trip_eta.dart';
 import 'package:movera_rider/core/contracts/trip_terms.dart';
 import 'package:movera_rider/core/contracts/cancel_preview.dart';
 import 'package:movera_rider/core/contracts/on_trip.dart';
+import 'package:movera_rider/core/contracts/trip_long_ride.dart';
 import 'package:movera_rider/core/maps/geo_distance.dart';
 import 'package:movera_rider/core/realtime/api_ride_realtime.dart';
 import 'package:movera_rider/core/realtime/realtime_gate.dart';
@@ -54,6 +56,11 @@ class DriverTrackingController {
   /// N9: the trip's fare as the last accepted projection carried it (the
   /// server's final fare once the trip ends). Null until the wire says.
   Money? fare;
+
+  /// Plan job 3: what the promotion takes off [fare] on a card ride, from
+  /// the same projection ([TripDiscount.cardOffOf]). Null until the wire
+  /// says a fare.
+  int? cardOffMinor;
 
   /// G33: the projection's `finish.cashToCollect` (what the rider pays the
   /// driver in the car), and whether `finish.endedEarly` was set.
@@ -125,6 +132,19 @@ class DriverTrackingController {
   /// so the rider is not told their driver cancelled.
   bool reassignedByAdmin = false;
 
+  /// The trip on screen lost its driver on a plain `searching` (the feed did
+  /// not see the match, so it could not call it a driver cancel). Waiting
+  /// goes back to the search. Only a whole server projection counts: the
+  /// demo feed says `searching` each time it is opened.
+  bool backToSearch = false;
+
+  /// The last event was told as a driver cancel, so the rider may read that
+  /// their driver cancelled.
+  bool droppedByDriver = false;
+
+  /// L-CANCELLED-BY-WHO: nothing says who made the last driver change.
+  bool driverChangeUnsure = false;
+
   /// v0.18.7 (Q4): the server's road-route ETA as the last event carried
   /// it (every 30 s on the stream, on every projection). Null until the
   /// server has computed one, and while the driver waits at the pickup.
@@ -149,6 +169,9 @@ class DriverTrackingController {
 
   /// v0.18.9 (G7 decision 3): the newest route change and its answer.
   TripRouteChange? routeChange;
+
+  /// v0.18.236 (plan job 21): the question about a longer ride.
+  TripLongRide? longRide;
 
   /// v0.18.13 `headingCheck.freeCancel` (deep re-check M5): the server
   /// waives the cancel fee now; the preview must say free.
@@ -202,6 +225,30 @@ class DriverTrackingController {
     final fresh = List<String>.of(_newAlerts);
     _newAlerts.clear();
     return fresh;
+  }
+
+  /// The alerts the wait carries now, with the moment of each.
+  Map<String, DateTime?> _alertsNow = const {};
+
+  /// Whether the server still says [kind] of this wait (the driver may be
+  /// away for a moment, see [waitingAlertTrueFrom]).
+  bool hasWaitingAlert(String kind) =>
+      status == RideStatus.driverWaiting && _alertsNow.containsKey(kind);
+
+  /// From when the alert [kind] is true: a moment in the past = now. Null
+  /// while it is not (the ride went on, or the clock stands still because
+  /// the driver is away). A pause moves the end of the free wait, so an
+  /// alert sent just before one is true again only at the moved moment.
+  DateTime? waitingAlertTrueFrom(String kind) {
+    if (!hasWaitingAlert(kind) || waitingAwaySince != null) return null;
+    final sent = _alertsNow[kind];
+    final moment = kind == alertNoShowPossible
+        ? waitingNoShowAt
+        : waitingFreeUntil;
+    if (moment == null || sent == null || !moment.isAfter(sent)) {
+      return DateTime.fromMillisecondsSinceEpoch(0);
+    }
+    return moment;
   }
 
   final Set<String> _alertsSeen = {};
@@ -322,27 +369,59 @@ class DriverTrackingController {
     pickupLat = pickup.lat;
     pickupLng = pickup.lng;
     _movedPickup = pickup;
+    // M32 (L-MOVED-ETA-JUMP): the server empties the trip's time on a move
+    // until the road answer for the NEW pickup is there. The kept time was
+    // to the OLD pickup: drop it and the carried seconds, so the card says
+    // "on the way" until the new time comes (a time sent with the move is
+    // the new one and stays).
+    if (event.eta == null && event.etaSeconds == null) {
+      serverEta = null;
+      _pickupMovedNoTime = true;
+    }
   }
+
+  /// M32: a pickup move came without a time; the seconds the screen
+  /// carried were to the old pickup and are not carried on.
+  bool _pickupMovedNoTime = false;
 
   /// v0.18.7: the server facts an event carries whatever the ordering
   /// verdict on its status: the ETA (no version change on the tick), the
   /// terms, the waiting cost, the cancellation and the pickup.
+  /// How the ride is paid, on every projection that is not older than what
+  /// this phone knows (an old answer never brings the old method back).
+  void Function(Map<Object?, Object?> payment)? onPayment;
+
+  void _takePayment(RideRealtimeEvent event, RideSession session) {
+    final payment = event.ridePayment;
+    if (payment == null) return;
+    final known = session.projectionVersionOf(event.tripId);
+    final version = event.version;
+    if (known != null && version != null && version < known) return;
+    onPayment?.call(payment);
+  }
+
   void _takeServerFacts(RideRealtimeEvent event) {
     terms = event.terms ?? terms;
     // A whole projection says whether a preview applies.
     if (event.payload[wholeProjectionKey] == true) {
       cancelPreview = event.cancelPreview?.onDevice(ServerClock.toDevice);
+      // Fix job 5 (owner Q3 + Q5): a trip taken next by a driver on a trip.
+      // L-NOSHOW-65: read before the driver arrives too, not only after.
+      chainQueued = event.chainQueued;
+      chainFreeCancelAt = _onDevice(event.chainFreeCancelAt);
       // v0.18.108 (job C9b): a whole projection says whether the open stop
       // is away; only on board.
       stopAway = event.stopAway && _onBoard.contains(event.status);
     }
     rideCheck = event.rideCheck ?? rideCheck;
     routeChange = event.routeChange ?? routeChange;
+    longRide = event.longRide ?? longRide;
     headingFreeCancel = event.headingFreeCancel ?? headingFreeCancel;
     final eta = event.eta;
     if (eta != null) {
       final known = serverEta;
       if (known == null || !eta.at.isBefore(known.at)) serverEta = eta;
+      _pickupMovedNoTime = false;
     }
     final cancellation = event.cancellation;
     if (cancellation != null) this.cancellation = cancellation;
@@ -408,13 +487,13 @@ class DriverTrackingController {
       server == null ? null : ServerClock.toDevice(server);
 
   void _takeWaitingDeadlines(RideRealtimeEvent event) {
-    // Fix job 5 (owner Q3 + Q5): a trip taken next by a driver on a trip.
-    chainQueued = event.chainQueued;
-    chainFreeCancelAt = _onDevice(event.chainFreeCancelAt);
     waitingFreeUntil = _onDevice(event.waitingFreeUntil);
     waitingNoShowAt = _onDevice(event.waitingNoShowAt);
     // v0.18.93 (contract.json#autoArrive): null again when the clock goes on.
     waitingAwaySince = _onDevice(event.waitingAwaySince);
+    _alertsNow = event.waitingAlertTimes.map(
+      (kind, at) => MapEntry(kind, _onDevice(at)),
+    );
     waitingWaitFrom = waitFromOf(
       waitFrom: _onDevice(event.waitingWaitFrom),
       arrivedAt: _onDevice(event.waitingArrivedAt),
@@ -443,6 +522,7 @@ class DriverTrackingController {
     waitingAwaySince = null;
     waitingNoShowAt = null;
     waitingWaitFrom = null;
+    _alertsNow = const {};
     // A new arrival (another driver) may send its alerts again.
     _alertsSeen.clear();
     _newAlerts.clear();
@@ -497,14 +577,24 @@ class DriverTrackingController {
                   id: event.tripId,
                   version: eventVersion,
                   updatedAt: event.serverTime ?? event.occurredAt,
-                );
+                ) ||
+                _dropAlreadyInSession(event);
             final statusChanged = accepted && event.status != status;
             _takeServerFacts(event);
+            _takePayment(event, _ride ?? AppScope.instance.ride);
             if (accepted) {
+              backToSearch =
+                  persistRideSnapshot &&
+                  event.payload[wholeProjectionKey] == true &&
+                  status.isMatched &&
+                  _backInSearch(event.status) &&
+                  !_heldBooking(event);
+              droppedByDriver = event.toldAsDriverCancel;
               status = event.status;
               lastSignal = event.signal;
               signalMessage = event.message;
               reassignedByAdmin = event.isAdminReassign;
+              driverChangeUnsure = event.isDriverChangeUnsure;
               _lastVersion = eventVersion;
               _lastServerTime = event.serverTime ?? _lastServerTime;
               if (event.status.isSearching ||
@@ -523,6 +613,14 @@ class DriverTrackingController {
                 _clearWaitingDeadlines();
               }
               fare = event.fare ?? fare;
+              if (event.fare != null) {
+                cardOffMinor = switch (event.payload[cardPriceKey]) {
+                  final Map<dynamic, dynamic> trip => TripDiscount.cardOffOf(
+                    trip,
+                  ),
+                  _ => 0,
+                };
+              }
               // Lane B job 1 (owner D6): every whole projection says the
               // credit and the pay-in-car amount again; absent = none.
               if (event.payload[wholeProjectionKey] == true) {
@@ -599,7 +697,8 @@ class DriverTrackingController {
             final eventSeconds = onBoard && event.eta?.toPickup == true
                 ? null
                 : event.etaSeconds;
-            final carriedSeconds = onBoard && !_etaOnBoard
+            final carriedSeconds =
+                (onBoard && !_etaOnBoard) || _pickupMovedNoTime
                 ? null
                 : eta?.seconds;
             final routedAt = routed == null
@@ -678,6 +777,32 @@ class DriverTrackingController {
       this.onChange?.call();
     });
   }
+
+  /// Whether [event], refused as a repeat, is the driver drop the shared
+  /// session already took (the search screen heard it while it was closing)
+  /// and this screen still shows the driver. Only the session's own version
+  /// counts, so an old replayed event never takes a real driver away.
+  bool _dropAlreadyInSession(RideRealtimeEvent event) {
+    bool dropped(RideStatus s) =>
+        _backInSearch(s) || s == RideStatus.cancelledByDriver;
+    final session = _ride ?? AppScope.instance.ride;
+    return status.isMatched &&
+        dropped(event.status) &&
+        dropped(session.status) &&
+        event.tripId.trim() == session.rideId?.trim() &&
+        event.version != null &&
+        event.version == session.authoritativeVersion &&
+        !_heldBooking(event);
+  }
+
+  /// The wire's `searching` (a `requested` trip has no search yet).
+  static bool _backInSearch(RideStatus s) =>
+      s.isSearching && s != RideStatus.bookingRequested;
+
+  /// A booked ride whose driver was not yet on the way.
+  bool _heldBooking(RideRealtimeEvent event) =>
+      (booked || event.bookedPickupAt != null) &&
+      status == RideStatus.driverAssigned;
 
   /// Whether a rejected [event] is still current enough for its clock
   /// stamps to apply: not older than the last accepted version, and not a

@@ -40,6 +40,21 @@ extension _SelectRideBookingHelpers on _SelectRideState {
     unawaited(_loadQuotes());
   }
 
+  /// The picked airport terminal was taken away between the price and the
+  /// booking (airport_point_invalid). Nothing was booked: the terminal is
+  /// forgotten and the rider goes back to choose, as on the first price.
+  Future<void> _airportPointGone() async {
+    final stops = await _routeStops();
+    forgetAirportTerminals([
+      for (final at in [_pickupPosition, widget.destinationPosition])
+        (at.latitude, at.longitude),
+      for (final stop in stops) (stop.latitude, stop.longitude),
+    ]);
+    if (!mounted) return;
+    MoveraToast.show(context, context.l10n.airportChooseTerminal);
+    unawaited(Navigator.of(context).maybePop());
+  }
+
   /// Fable research M1 (409 `card_hold_changed`): says the amount held on
   /// the card changed and prices Choose your ride again, as [_offerEnded].
   void _cardHoldChanged() {
@@ -49,10 +64,14 @@ extension _SelectRideBookingHelpers on _SelectRideState {
         content: Text(context.l10n.cardHoldChanged),
       ),
     );
+    // The credit may be less than this phone knew: read it again too.
+    unawaited(_loadWalletBalance());
     _selection.forgetQuoteAnswers();
     // ignore: invalid_use_of_protected_member
     setState(() {});
     unawaited(_loadQuotes());
+    // The credit may have covered less than this phone thought.
+    unawaited(_loadWalletBalance());
   }
 
   String? _driverNote(String? extra) {
@@ -160,12 +179,14 @@ extension _SelectRideBookingHelpers on _SelectRideState {
     _circleRoot = quote == null ? null : (quote: quote, at: _pickupPosition);
     final promotion = _promotion;
     final applied = _appliedDiscountFor(ride);
-    SetPickupPayment paymentLine() {
+    _pinPriceDue = false;
+    SetPickupPayment paymentLine({bool newPrice = false}) {
       final item = _selection.selectedPaymentItem();
       return SetPickupPayment(
         brand: item?.brand ?? 'cash',
         name: item?.name ?? context.l10n.payCash,
         detail: item?.detail ?? '',
+        newPrice: newPrice,
       );
     }
 
@@ -205,13 +226,20 @@ extension _SelectRideBookingHelpers on _SelectRideState {
         // PICKUP-CIRCLE-300: its circle, around the pickup it was priced at.
         lockMeters: quote?.pickupLockMeters ?? 0,
         // Fable research M1: the card hold of that quote (shown for card).
-        cardHold: quote?.cardHold,
+        cardHold: quote == null ? null : _selection.cardHoldFor(quote),
+        cardHoldAgain: quote == null
+            ? null
+            : () => _selection.cardHoldFor(quote),
       ),
       payment: paymentLine(),
       brandMark: _brandMark,
       onChangePayment: () async {
         await _showPaymentPicker();
-        return paymentLine();
+        if (!mounted) return null;
+        _priceForMethod();
+        final due = _pinPriceDue;
+        _pinPriceDue = false;
+        return paymentLine(newPrice: due);
       },
       onRequote: (pin) => _requoteFromPin(ride, pin),
       // The street under the pin from the geocoder this screen was given.
@@ -227,7 +255,10 @@ extension _SelectRideBookingHelpers on _SelectRideState {
         currency: fare.currency,
         quoteId: fare.quoteId,
         lockMeters: fare.lockMeters,
-        cardHold: fare.cardHold,
+        cardHold: fare.cardHoldAgain == null
+            ? fare.cardHold
+            : fare.cardHoldAgain!(),
+        cardHoldAgain: fare.cardHoldAgain,
       ),
       initialBagLevel: _notes.bagLevel,
       home: home,

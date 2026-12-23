@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/features/payments/application/profile_default_payment_store.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
@@ -20,7 +21,13 @@ import 'package:movera_rider/features/payments/presentation/payment_screen/payme
 import 'package:movera_rider/features/wallet/application/ride_profile_choice.dart';
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
+import 'package:movera_rider/features/booking/domain/later_ride_methods.dart';
 import 'package:movera_rider/features/payments/domain/card_hold.dart';
+import 'package:movera_rider/features/payments/presentation/card_hold_notice.dart';
+import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
+import 'package:movera_rider/features/payments/application/ride_payment_opening.dart';
+import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart'
+    deferred as pay_switch;
 import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_details_sheet.dart';
 import 'package:flutter/gestures.dart';
@@ -30,6 +37,7 @@ import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/features/airport/application/airport_repository.dart';
 import 'package:movera_rider/features/airport/domain/airport.dart';
+import 'package:movera_rider/shared/widgets/later_calendar_icon.dart';
 import 'package:movera_rider/shared/widgets/movera_map_markers.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
@@ -48,9 +56,11 @@ import 'package:movera_rider/core/performance/route_transition_metrics.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/ride_selection/application/ride_selection_controller.dart';
+import 'package:movera_rider/features/ride_selection/application/airport_terminal_gone.dart';
 import 'package:movera_rider/features/ride_selection/application/payment_refusal.dart';
 import 'package:movera_rider/features/ride_selection/application/platform_pay_check.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
+import 'package:movera_rider/features/booking/application/booking_payment.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
 import 'package:movera_rider/features/pickup/application/pickup_address.dart';
@@ -61,6 +71,7 @@ import 'package:movera_rider/features/reservations/application/reservation_contr
 import 'package:movera_rider/features/reservations/application/reservation_error_message.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_errors.dart';
+import 'package:movera_rider/features/reservations/presentation/upcoming_reservation.dart';
 import 'package:movera_rider/features/reservations/application/scheduled_ride_checkout.dart';
 import 'package:movera_rider/features/ride_selection/domain/booking_mode.dart';
 import 'package:movera_rider/features/ride_selection/application/nearby_cars_controller.dart';
@@ -108,6 +119,7 @@ import 'package:movera_rider/features/saved_places/presentation/place_save_sheet
 import 'package:movera_rider/shared/widgets/approximate_route_badge.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/features/ride_selection/presentation/card_debt_quote_line.dart';
+import 'package:movera_rider/shared/widgets/safety_notice.dart';
 
 export 'package:movera_rider/features/ride_selection/domain/booking_mode.dart';
 
@@ -206,7 +218,7 @@ class SelectRide extends StatefulWidget {
       lockBookingMode: true,
       initialScheduledFor: origin.pickupWallTime.add(const Duration(hours: 3)),
       initialRideId: origin.categoryId,
-      initialPaymentMethod: origin.paymentMethod,
+      initialPaymentMethod: origin.paymentBrand ?? origin.paymentMethod,
       parentReservationId: origin.reservationId,
       note: origin.note,
       reservations: reservations,
@@ -495,18 +507,18 @@ class _SelectRideState extends State<SelectRide>
         );
       }
     }
+    _selection.onPriceMethodChanged = _onPriceMethodChanged;
+    _selection.onHeldOffersShown = _onHeldOffersShown;
     _selection.ensureCatalogSelection();
     _catalogIds = _selection.rides().map((ride) => ride.id).toList();
     // Fresh categories from the server, without blocking: the known list
     // shows at once and the sheet rebuilds when the answer lands.
     _selection.catalogChanges?.addListener(_onCatalogChanged);
     unawaited(_selection.refreshCatalog());
-    final paymentName =
-        widget.initialPaymentMethod ??
-        (widget.editingReservationId == null
-            ? null
-            : _reservations.byId(widget.editingReservationId!)?.paymentMethod);
+    final paymentName = widget.initialPaymentMethod ?? _bookedPayment;
+    _selection.bookedPayment = _bookedPayment;
     _selection.selectPaymentNamed(paymentName);
+    _selection.awaitDefaultPayment();
     unawaited(_loadSavedCards(paymentName));
     if (widget.initialScheduledFor != null) {
       _selection.scheduleFor(widget.initialScheduledFor);
@@ -518,6 +530,13 @@ class _SelectRideState extends State<SelectRide>
     unawaited(_loadRoutePins());
     unawaited(_loadWalletBalance());
     unawaited(_loadZoneConfig());
+  }
+
+  /// The method of the booked ride being changed.
+  String? get _bookedPayment {
+    final id = widget.editingReservationId;
+    final booked = id == null ? null : _reservations.byId(id);
+    return booked?.paymentBrand ?? booked?.paymentMethod;
   }
 
   /// Owner 2026-11-10: the kept zone list is read again before "not here".
@@ -630,12 +649,22 @@ class _SelectRideState extends State<SelectRide>
   /// its pickup; a pin back inside its circle books it while it is valid.
   ({RideQuote quote, LatLng at})? _circleRoot;
 
+  /// A changed method is looked at once ([_onPriceMethodChanged]).
+  bool _methodChangeSeen = false;
+
+  /// The method changed while a booking flow is open: Set pickup's price is
+  /// asked again.
+  bool _pinPriceDue = false;
+
   /// A quote that is still good for the next [_quoteMargin], or null.
   static const _quoteMargin = Duration(seconds: 10);
 
   @override
   void dispose() {
     AppScope.instance.promotion.removeListener(_onPromotionChanged);
+    _selection.onPriceMethodChanged = null;
+    _selection.onHeldOffersShown = null;
+    _selection.settleDefaultPayment();
     _zones.removeListener(_onZonesChanged);
     WidgetsBinding.instance.removeObserver(this);
     _glideTicker?.cancel();
@@ -682,6 +711,11 @@ class _SelectRideState extends State<SelectRide>
   bool _nearbySyncScheduled = false;
 
   /// Ticks the map (only the map) to redraw the nearby cars.
+  /// A booked ride's Payment page: one tap = one page.
+  late final RidePaymentOpening _payOpening = RidePaymentOpening()
+    ..addListener(() {
+      if (mounted) setState(() {});
+    });
   final ValueNotifier<int> _carTick = ValueNotifier<int>(0);
 
   void _syncSheetOverlay() {

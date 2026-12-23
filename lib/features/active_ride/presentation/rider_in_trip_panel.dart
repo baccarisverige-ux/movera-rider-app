@@ -10,6 +10,8 @@ import 'package:movera_rider/features/ride_selection/presentation/ride_labels.da
 import 'package:movera_rider/features/safety/presentation/ride_safety_kit.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_split.dart';
 import 'package:movera_rider/shared/design_system/tokens.dart';
+import 'package:movera_rider/features/active_ride/application/long_ride_controller.dart';
+import 'package:movera_rider/features/active_ride/presentation/long_ride_accepted_line.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -23,6 +25,7 @@ class RiderInTripPanel extends StatelessWidget {
     required this.destinationAddress,
     required this.rideType,
     required this.paymentMethod,
+    this.paymentName,
     this.walletAmountMinor = 0,
     required this.price,
     this.currency = Money.defaultCurrency,
@@ -38,7 +41,17 @@ class RiderInTripPanel extends StatelessWidget {
     this.stopPaused = false,
     this.moveraCredit,
     this.payInCar,
+    this.paidInCar,
+    this.longRide,
   });
+
+  /// Whether the ride is paid in the car, from its method; null: the name
+  /// in [paymentMethod] says it.
+  final bool? paidInCar;
+  bool get _inCar => paidInCar ?? isCashPayment(paymentMethod);
+
+  /// Plan job 21: the longer-ride question of this trip, once asked.
+  final LongRideController? longRide;
 
   /// Lane B job 1 (contract 0.18.209 `TripProjection.moveraCredit`, fixed
   /// when the trip starts; only when `money.moveraCredit.enabled` was ON in
@@ -60,7 +73,7 @@ class RiderInTripPanel extends StatelessWidget {
   String? get _payInCarLine {
     final credit = moveraCredit;
     if (credit == null || credit.amountMinor <= 0) return null;
-    if (credit.currency != currency || !isCashPayment(paymentMethod)) {
+    if (credit.currency != currency || !_inCar) {
       return null;
     }
     final server = payInCar;
@@ -77,6 +90,9 @@ class RiderInTripPanel extends StatelessWidget {
   final String destinationAddress;
   final String rideType;
   final String paymentMethod;
+
+  /// The method's full name ("Visa •••• 4242"); null = [paymentMethod]'s.
+  final String? paymentName;
 
   /// The part of [price] booked to the Movera Wallet, in öre.
   final int walletAmountMinor;
@@ -231,6 +247,8 @@ class RiderInTripPanel extends StatelessWidget {
               color: MoveraTokens.muted,
             ),
           ),
+          if (longRide case final asked?)
+            LongRideAcceptedLine(controller: asked),
           if (_payInCarLine case final line?) ...[
             const SizedBox(height: 6),
             Text(
@@ -320,7 +338,13 @@ class RiderInTripPanel extends StatelessWidget {
           // Owner 2026-11-23: the games row at the bottom of the sheet.
           const SizedBox(height: 16),
           // Owner 2026-11-30 (decision 1): the same 3D card stack.
-          RideSheetCardStack(rideId: rideId),
+          RideSheetCardStack(
+            rideId: rideId,
+            paymentName: _inCar
+                ? null
+                : paymentName ?? paymentLabelFor(paymentMethod),
+            onDetails: onMore,
+          ),
         ],
       ),
     );

@@ -63,7 +63,16 @@ class NotificationsRepository {
     _items.insert(
       index,
       AppNotification(
-        kind: payload.isRideEvent ? 'ride' : 'info',
+        // Job 19, N2: a support answer keeps its kind, so its row opens
+        // the ticket, as the server's own row does; a refund too: a tap
+        // opens the choice, also before the server's own row replaces this
+        // one (job 13).
+        kind: payload.isRideEvent
+            ? 'ride'
+            : payload.type == PushPayload.supportReplyKind ||
+                  payload.type == PushPayload.refundKind
+            ? payload.type
+            : 'info',
         title: title?.isNotEmpty == true ? title! : 'Movera',
         // rider-u128: no body means no second line; the wire type
         // ('ride.driver_arrived') is not text for the rider.
@@ -83,7 +92,11 @@ class NotificationsRepository {
   /// gives each notice's title and body in the account's current language
   /// (also a `refund` notice and the trip moments). A notice already here
   /// from its push takes the server's words; one not here is added.
-  void syncServer(Map<String, dynamic> page) {
+  ///
+  /// [signIn]: the [signIn] noted when the read began; a page of an older
+  /// sign-in is dropped (L-LATE-ANSWERS-ALL).
+  void syncServer(Map<String, dynamic> page, {int? signIn}) {
+    if (signIn != null && signIn != _signIn) return;
     final items = page['items'];
     if (items is! List) return;
     for (final raw in items) {
@@ -127,8 +140,13 @@ class NotificationsRepository {
     _emit();
   }
 
+  /// Raised only by [clear] (a sign-out). A read notes it when it begins.
+  int get signIn => _signIn;
+  int _signIn = 0;
+
   /// Empties the feed at the end of a rider's session.
   void clear() {
+    _signIn++;
     _items.clear();
     _emit();
   }

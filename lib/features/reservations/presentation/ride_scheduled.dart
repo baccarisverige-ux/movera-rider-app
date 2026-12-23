@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
@@ -61,11 +62,13 @@ class _RideScheduledPageState extends State<RideScheduledPage> {
     super.initState();
     _reservations = widget.controller ?? AppScope.instance.reservations;
     _reservations.addListener(_refresh);
+    RiderModeration.current.addListener(_refresh);
   }
 
   @override
   void dispose() {
     _reservations.removeListener(_refresh);
+    RiderModeration.current.removeListener(_refresh);
     super.dispose();
   }
 
@@ -242,8 +245,10 @@ class _RideScheduledPageState extends State<RideScheduledPage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
-                _ReturnRow(onTap: () => _planReturn(ride)),
+                if (!RiderModeration.noRideChanges) ...[
+                  const SizedBox(height: 14),
+                  _ReturnRow(onTap: () => _planReturn(ride)),
+                ],
               ],
             ),
           ),
@@ -260,7 +265,9 @@ class _RideScheduledPageState extends State<RideScheduledPage> {
                     label: context.l10n.done,
                     onTap: _closeHome,
                   ),
-                  if (ride.status.canEdit) ...[
+                  // Job 19: no change and no new ride for a blocked rider.
+                  if (ride.status.canEdit &&
+                      !RiderModeration.noRideChanges) ...[
                     const SizedBox(height: 10),
                     ReservationGhostButton(
                       label: context.l10n.resEdit,

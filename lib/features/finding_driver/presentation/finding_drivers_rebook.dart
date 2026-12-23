@@ -24,6 +24,7 @@ extension _FindingDriversRebook on _FindingDriversState {
     // the rider last saw (a surge, or their raise from the last search) is
     // booked only once they accept it, as on Select Ride.
     var quote = _rebookQuote;
+    final resend = quote != null;
     if (quote == null) {
       setState(() => _rebooking = true);
       try {
@@ -36,6 +37,7 @@ extension _FindingDriversRebook on _FindingDriversState {
           destinationLat: ended.destinationLat,
           destinationLng: ended.destinationLng,
           stops: ended.stops,
+          paymentMethod: _payment.rebookBrand(ended.paymentMethodId),
         );
       } catch (_) {
         _showCancelNotice(L10n.current.rebookFailed);
@@ -48,13 +50,24 @@ extension _FindingDriversRebook on _FindingDriversState {
       final next = Money(quote.payMinor, quote.currency);
       // v0.18.174: only a rise is asked; a drop searches at the lower price.
       final rise = priceChangeNeedsAsk(shown, next);
+      if (rise &&
+          seen == null &&
+          offerLostByMethod(
+            hadDiscount: ended.moveraDiscountMinor > 0,
+            quote: quote,
+            brand: _payment.rebookBrand(ended.paymentMethodId),
+          )) {
+        _showCancelNotice(L10n.current.promotionOfferMethod);
+      }
       if (rise && !await _acceptNewPrice(shown, next, ended.categoryId)) {
         return _Rebook.declined;
       }
       if (!mounted) return _Rebook.failed;
       _rebookQuote = quote;
+      _rebookPrice = next;
       _rebookPriceAccepted = rise;
     }
+    final priced = quote;
     setState(() => _rebooking = true);
     // v0.18.174 (contract.json#priceChangeAsk): the booking names the quote
     // the rider saw; a 409 price_changed_ask shows the server's price in the
@@ -63,38 +76,70 @@ extension _FindingDriversRebook on _FindingDriversState {
     // rider SAW: the popup's after a yes, else the one the ended ride was
     // booked on. It stays the same on a resend after a 409.
     final seenQuoteId = _rebookPriceAccepted
-        ? quote.id
+        ? priced.id
         : (ended.quoteId ?? AppScope.instance.ride.bookedQuoteId);
+    // The same payment steps as Book now: the Apple Pay / Google Pay sheet
+    // with the new price, the bank's check, a refused card.
+    final brand = _payment.rebookBrand(ended.paymentMethodId)!;
+    final pickup = LatLng(ended.pickupLat, ended.pickupLng);
+    final payments = searchAgainPayment(
+      booking,
+      brand: brand,
+      pickup: pickup,
+      isMounted: () => mounted,
+      resend: resend,
+    );
     for (var priceAsk = 0; ; priceAsk++) {
       try {
-        rideId = await booking.submitFinding(
-          pickupAddress: ended.pickupAddress,
-          destinationAddress: ended.destinationAddress,
-          pickupLat: ended.pickupLat,
-          pickupLng: ended.pickupLng,
-          destinationLat: ended.destinationLat,
-          destinationLng: ended.destinationLng,
-          rideType: ended.categoryId!,
-          price: Money(quote.totalMinor, quote.currency).major,
-          quoteId: quote.id,
-          quoteSignedPayload: quote.signedPayload,
-          quoteExpiresAt: quote.expiresAt,
-          quoteTotalMinor: quote.totalMinor,
-          quoteCurrency: quote.currency,
-          paymentMethod: _payment.rebookBrand(ended.paymentMethodId)!,
-          rideTypeLabel: widget.rideType,
-          paymentMethodLabel: _payment.label,
-          notes: widget.notes,
-          stops: ended.stops,
-          // J10 (v0.18.84 debtModel.walletSwitch): on while the rider owes.
-          useWalletFirst:
-              widget.walletAmountMinor > 0 ||
-              RiderOutstanding.current.value.inCurrency(quote.currency) != null,
-          walletAmountMinor: widget.walletAmountMinor,
-          agreedQuoteId: seenQuoteId,
-          priceAccepted: _rebookPriceAccepted,
+        final result = await payments.book(
+          amount: _rebookPrice!,
+          sheetLabel: L10n.current.walletSheetLabel,
+          post: () => booking.submitFinding(
+            pickupAddress: ended.pickupAddress,
+            destinationAddress: ended.destinationAddress,
+            pickupLat: ended.pickupLat,
+            pickupLng: ended.pickupLng,
+            destinationLat: ended.destinationLat,
+            destinationLng: ended.destinationLng,
+            rideType: ended.categoryId!,
+            price: Money(priced.totalMinor, priced.currency).major,
+            quoteId: priced.id,
+            quoteSignedPayload: priced.signedPayload,
+            quoteExpiresAt: priced.expiresAt,
+            quoteTotalMinor: priced.totalMinor,
+            quoteCurrency: priced.currency,
+            paymentMethod: brand,
+            rideTypeLabel: widget.rideType,
+            paymentMethodLabel: _payment.label,
+            notes: widget.notes,
+            stops: ended.stops,
+            // J10 (v0.18.84 debtModel.walletSwitch): on while the rider owes.
+            useWalletFirst:
+                widget.walletAmountMinor > 0 ||
+                RiderOutstanding.current.value.inCurrency(priced.currency) !=
+                    null,
+            walletAmountMinor: widget.walletAmountMinor,
+            agreedQuoteId: seenQuoteId,
+            priceAccepted: _rebookPriceAccepted,
+          ),
         );
-        break;
+        if (result is BookingPaid) {
+          rideId = result.rideId;
+          break;
+        }
+        // Nothing was booked: the rider stays on the ended ride and decides
+        // again; the route is then priced anew.
+        _rebookQuote = null;
+        _rebookPriceAccepted = false;
+        if (!mounted) return _Rebook.failed;
+        setState(() => _rebooking = false);
+        await showSearchAgainPaymentStop(
+          context,
+          result,
+          method: _payment,
+          pickup: pickup,
+        );
+        return _Rebook.declined;
       } catch (error) {
         // PROMOTIONS price (0.18.213): the quote's discount can no longer
         // be given. Nothing was booked: the rider is told, the route is
@@ -106,27 +151,27 @@ extension _FindingDriversRebook on _FindingDriversState {
           _showCancelNotice(L10n.current.promotionOfferEnded);
           return await _requestAgain(
             ended,
-            seen: Money(quote.payMinor, quote.currency),
+            seen: Money(priced.payMinor, priced.currency),
           );
         }
-        if (priceAsk == 0 && isPriceChangedAsk(error) && mounted) {
+        if (priceAsk == 0 &&
+            !payments.bankChecked &&
+            isPriceChangedAsk(error) &&
+            mounted) {
           setState(() => _rebooking = false);
-          final shown = Money(quote.payMinor, quote.currency);
-          final yes = await _acceptNewPrice(
-            shown,
-            // PROMOTIONS price: the server's fresh amount is a full
-            // total; the rider is asked what they pay for this quote.
-            switch (priceChangedAskFresh(error)) {
-              final Money asked => priceAskPay(
-                asked,
-                totalMinor: quote.totalMinor,
-                offMinor: quote.appliedOffMinor,
-                currency: quote.currency,
-              ),
-              null => shown,
-            },
-            ended.categoryId,
-          );
+          final shown = Money(priced.payMinor, priced.currency);
+          // PROMOTIONS price: the server's fresh amount is a full total;
+          // the rider is asked what they pay for this quote.
+          final fresh = switch (priceChangedAskFresh(error)) {
+            final Money asked => priceAskPay(
+              asked,
+              totalMinor: priced.totalMinor,
+              offMinor: priced.appliedOffMinor,
+              currency: priced.currency,
+            ),
+            null => shown,
+          };
+          final yes = await _acceptNewPrice(shown, fresh, ended.categoryId);
           if (!mounted) return _Rebook.failed;
           if (!yes) {
             _rebookQuote = null;
@@ -134,9 +179,12 @@ extension _FindingDriversRebook on _FindingDriversState {
             return _Rebook.declined;
           }
           _rebookPriceAccepted = true;
+          // Apple Pay / Google Pay asks again with this price.
+          _rebookPrice = fresh;
           setState(() => _rebooking = true);
           continue;
         }
+        booking.clearCardCheck();
         // RC-09: a timeout or dropped connection may still have booked it.
         if (BookingController.mayHaveBooked(error)) return _Rebook.uncertain;
         _rebookQuote = null;

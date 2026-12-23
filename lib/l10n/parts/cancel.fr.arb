@@ -12,9 +12,9 @@
   "cancelNoLonger": "Cette course ne peut plus être annulée.",
   "cancelRequest": "Annuler la demande",
   "cancelWhyCommitted": "Votre demande est annulée. Vous pouvez nous préciser pourquoi pour nous aider à nous améliorer.",
-  "cancelWhyReservation": "Facultatif : votre réponse nous aide à améliorer les réservations programmées.",
-  "cancelWhyInTrip": "Facultatif : cela nous aide à comprendre les courses interrompues avant l’arrivée.",
-  "cancelWhyMatching": "Facultatif : votre retour nous aide à améliorer l’attribution des chauffeurs.",
+  "cancelWhyReservation": "Facultatif : votre réponse nous aide à améliorer les réservations programmées.",
+  "cancelWhyInTrip": "Facultatif : cela nous aide à comprendre les courses interrompues avant l’arrivée.",
+  "cancelWhyMatching": "Facultatif : votre retour nous aide à améliorer l’attribution des chauffeurs.",
   "keepRide": "Conserver la course",
   "cancelBodyInTrip": "Votre chauffeur vous déposera dès que possible en toute sécurité. Vous payez la distance parcourue jusqu’ici.",
   "cancelBodyMatched": "Votre chauffeur est déjà en route. Si vous annulez maintenant, vous devrez refaire une demande.",
@@ -27,7 +27,7 @@
   "cancelledByMovera": "Annulée par Movera",
   "cancelFailedStillOn": "Annulation impossible. Votre course est maintenue.",
   "cancelCostsNow": "Annuler maintenant coûte {amount}.",
-  "cancelNoShowCostsNow": "Annuler maintenant compte comme une absence : {amount}.",
+  "cancelNoShowCostsNow": "Annuler maintenant compte comme une absence : {amount}.",
   "cancelFeeNotShown": "Les frais d’annulation ne peuvent pas être affichés pour le moment.",
   "cancelFreeUnderMinute": "L’annulation reste gratuite pendant moins d’une minute.",
   "cancelFreeMinutes": "L’annulation reste gratuite pendant encore {minutes} minutes.",
@@ -62,5 +62,5 @@
   "cancelledNoShowFee": "Frais de non-présentation du passager : {amount}",
   "cancelledNoFee": "Pas de frais",
   "freeRuleHours": "{count, plural, =1{1 heure} other{{count} heures}}",
-  "cancelFreeChained": "Annulation gratuite : votre chauffeur termine d'abord une autre course"
+  "cancelFreeChained": "Annulation gratuite : votre chauffeur termine d'abord une autre course"
 }

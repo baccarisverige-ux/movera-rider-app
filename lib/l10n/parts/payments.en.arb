@@ -211,6 +211,14 @@
   "@paymentMethodNotAvailable": {
     "description": "Rider G8 (contract 0.18.10 finish)"
   },
+  "paymentMethodComingSoonOther": "This payment method is coming soon. Choose another one.",
+  "@paymentMethodComingSoonOther": {
+    "description": "L-PAY-REFUSAL-WORDS: 400 payment_method_coming_soon where the zone offers no Pay in car"
+  },
+  "paymentCardRemoved": "This card is no longer saved on your account. Choose another way to pay.",
+  "@paymentCardRemoved": {
+    "description": "L-PAY-REFUSAL-WORDS: 400 card_not_found when booking (the card was removed, e.g. on another phone)"
+  },
   "tipCustomAmount": "Other amount",
   "@tipCustomAmount": {
     "description": "Rider G8 (contract 0.18.10 finish)"
@@ -312,6 +320,12 @@
   "@refundWaitingBody": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Wallet screen card under refundWaitingTitle; {amount} is the server's refund amount.", "placeholders": {"amount": {"type": "String"}}},
   "refundToCard": "A card refund goes back to the card; nothing to choose.",
   "@refundToCard": {"description": "Fable security C1 (contract.json#cardPayments.refundDestinationCardTexts, exact contract text): Wallet screen row of a refund with destination card, under its amount; it goes back to the card and the rider chooses nothing."},
+  "cardRefundRowTitle": "{amount} refunded to your card.",
+  "@cardRefundRowTitle": {"description": "Job 13 (owner 2026-12-22): Wallet & Payments, the row under Movera credit after a card refund; {amount} is the server's refund amount.", "placeholders": {"amount": {"type": "String"}}},
+  "cardRefundRowDays": "It can take 5–10 days.",
+  "@cardRefundRowDays": {"description": "Job 13 (owner 2026-12-22): the grey line under cardRefundRowTitle."},
+  "cardRefundRowRest": "The rest lowered what you owed for this ride.",
+  "@cardRefundRowRest": {"description": "Job 13 (contract v0.18.245 cardRefund.amount): second grey line of the card refund row, only when less than the whole refund went back to the card."},
   "cardHoldShown": "We reserve {amount} on your card. You pay only the final price.",
   "@cardHoldShown": {"description": "Fable research M1 (contract.json#cardPayments.holdShownTexts, exact contract text, PSD2 art. 75): the line directly above the confirm button (Set pickup, a route change, a pickup move while searching) when the rider pays by card, Apple Pay or Google Pay and the server sent a cardHold; {amount} is the server's hold amount.", "placeholders": {"amount": {"type": "String"}}},
   "cardHoldChanged": "The amount reserved on your card has changed. Check it and confirm again.",
@@ -398,5 +412,7 @@
   "priceUpdatedClose": "Close",
   "@priceUpdatedClose": {"description": "v0.18.174 (owner v8): screen-reader label of the ✕ that closes the price popup (does what Not now did)."},
   "payInCarCashOrCard": "Cash or card to the driver",
-  "@payInCarCashOrCard": {"description": "Payment screens D-6 / D-2 (owner pictures Bs, 1a, 3a, 2026-12-15): the line under \"Pay in car\" on the Set location pay row, the Payment sheet and the Payments tab."}
+  "@payInCarCashOrCard": {"description": "Payment screens D-6 / D-2 (owner pictures Bs, 1a, 3a, 2026-12-15): the line under \"Pay in car\" on the Set location pay row, the Payment sheet and the Payments tab."},
+  "cardHoldCredit": "If the price rises above your credit during the ride, the rest is reserved on your card.",
+  "@cardHoldCredit": {"description": "Contract 0.18.245 contract.json#cardPayments.holdShownCredit: in place of the reserve line when Movera credit covers the whole price"}
 }

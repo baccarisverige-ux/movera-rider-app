@@ -1,6 +1,8 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/history/application/trip_path.dart';
 import 'package:movera_rider/features/history/presentation/past_ride_route_map.dart';
@@ -365,7 +367,16 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
     return l10n.endedEarly;
   }
 
-  Widget _buttons(BuildContext context) {
+  /// G7 (L-BLOCKED-SEARCH-AGAIN, the end sheets' rule): a blocked rider
+  /// gets no Rebook; it follows the level while the list is open.
+  Widget _buttons(BuildContext context) =>
+      ValueListenableBuilder<RiderModeration>(
+        valueListenable: RiderModeration.current,
+        builder: (context, level, _) =>
+            _buttonRow(context, rebook: !level.blocksRiding),
+      );
+
+  Widget _buttonRow(BuildContext context, {required bool rebook}) {
     final l10n = context.l10n;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(14),
@@ -374,33 +385,37 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
       child: Row(
         children: [
-          Expanded(
-            child: SizedBox(
-              height: 46,
-              child: ElevatedButton.icon(
-                key: ValueKey('ride-card-rebook-${widget.ride.reservationId}'),
-                onPressed: widget.onRebook,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: kReservationCta,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: shape,
-                ),
-                icon: const Icon(Icons.replay_rounded, size: 18),
-                label: Text(
-                  l10n.rebook,
-                  style: reservationText(
-                    14,
-                    weight: FontWeight.w600,
-                    color: Colors.white,
+          if (rebook) ...[
+            Expanded(
+              child: ButtonMinHeight(
+                height: 46,
+                child: ElevatedButton.icon(
+                  key: ValueKey(
+                    'ride-card-rebook-${widget.ride.reservationId}',
+                  ),
+                  onPressed: widget.onRebook,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: kReservationCta,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: shape,
+                  ),
+                  icon: const Icon(Icons.replay_rounded, size: 18),
+                  label: Text(
+                    l10n.rebook,
+                    style: reservationText(
+                      14,
+                      weight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 10),
+            const SizedBox(width: 10),
+          ],
           Expanded(
-            child: SizedBox(
+            child: ButtonMinHeight(
               height: 46,
               child: TextButton.icon(
                 key: ValueKey('ride-card-help-${widget.ride.reservationId}'),

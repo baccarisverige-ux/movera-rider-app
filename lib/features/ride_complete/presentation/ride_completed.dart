@@ -158,6 +158,9 @@ class _RideCompletedState extends State<RideCompleted>
       // a completion surface. It used to be dropped here, leaving the
       // rider on "Payment processing" and the trip filed as completed.
       if (!mounted || _leaving) return;
+      // The server asks as the trip ends (or asked just before): the card
+      // opens over this summary, also when the app was closed meanwhile.
+      RideCheckController.shared.serverAsked(rideId, event.rideCheck);
       if (_status == RideStatus.paymentFailed) {
         // rider-r5-3: contract paymentTransitions has failed -> authorized
         // (a retried charge); a later authorized or captured payment moves
@@ -590,7 +593,7 @@ class _RideCompletedState extends State<RideCompleted>
                             onServerReceipt: (receipt) {
                               if (!mounted) return;
                               setState(() {
-                                _serverTotal = receipt.total;
+                                _serverTotal = receipt.riderTotal;
                                 _serverReceipt = receipt;
                               });
                             },

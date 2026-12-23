@@ -34,10 +34,40 @@ abstract final class CardHold {
         b == 'google_pay';
   }
 
+  /// What the server really holds when Movera credit pays [creditMinor] of
+  /// a quote of [totalMinor] whose full hold is [hold]:
+  /// ceil((total - credit) x (100 + zone percent) / 100). The percent is
+  /// read back from [hold]; when it does not fit, [hold] stays. Zero: the
+  /// credit pays it all.
+  static Money? afterCredit(
+    Money? hold, {
+    required int totalMinor,
+    required int creditMinor,
+  }) {
+    if (hold == null || totalMinor <= 0 || creditMinor <= 0) return hold;
+    int holdOf(int minor, int percent) => (minor * (100 + percent) + 99) ~/ 100;
+    final percent = (hold.amountMinor * 100 / totalMinor).round() - 100;
+    if (percent < 0 || holdOf(totalMinor, percent) != hold.amountMinor) {
+      return hold;
+    }
+    final rest = totalMinor - creditMinor;
+    return Money(rest <= 0 ? 0 : holdOf(rest, percent), hold.currency);
+  }
+
   /// The hold to show for [brand]: [hold] when the rider pays by card,
   /// else null (never for cash, never without a server hold).
-  static Money? shownFor(String brand, Money? hold) =>
-      hold != null && paysByCard(brand) ? hold : null;
+  ///
+  /// With [creditPaysAll] (Movera credit covers the whole price) the server
+  /// holds nothing (rideCard.ts placeCardHold): zero, so a booking whose
+  /// credit is gone meanwhile is asked again instead of held unseen.
+  static Money? shownFor(
+    String brand,
+    Money? hold, {
+    bool creditPaysAll = false,
+  }) {
+    if (hold == null || !paysByCard(brand)) return null;
+    return creditPaysAll ? Money(0, hold.currency) : hold;
+  }
 }
 
 /// `POST /trips` answers 409 with reason `card_hold_changed` when the real

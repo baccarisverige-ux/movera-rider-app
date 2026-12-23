@@ -4,8 +4,8 @@ import 'package:movera_rider/l10n/l10n.dart';
 /// extraMin, at }` (rider view, `dispatch.searchStep`): the latest
 /// rider-waiting step of the admin's search steps that fired. `keep_waiting`
 /// asks Keep waiting / Stop (`POST /trips/{tripId}/keep-waiting`), `busy`
-/// says the search ended, `alert_admin` only alerts Movera (its message, if
-/// any, is shown as it is).
+/// says the search ended, `alert_admin` only alerts Movera (not shown to the
+/// rider: [saysNews]).
 ///
 /// v0.18.39 §63 (owner N2, contract.json#noDriverNearby): `no_driver_nearby`
 /// is shown once for a live ride with no driver and asks the same Keep
@@ -59,6 +59,11 @@ class TripSearchStep {
 
   /// keep_waiting: the minutes "Keep waiting" adds to the search.
   final int? extraMin;
+
+  /// Whether the rider sees this step. `alert_admin` only tells Movera's
+  /// team: "looking for a driver" is the sheet's own title (owner
+  /// 2026-12-22).
+  bool get saysNews => kind != 'alert_admin';
 
   bool get asksKeepWaiting =>
       kind == 'keep_waiting' || kind == 'no_driver_nearby';

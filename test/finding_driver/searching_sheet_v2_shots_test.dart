@@ -78,7 +78,7 @@ const _assets = [
   'assets/images/searching/card_safety.jpg',
   'assets/images/searching/card_payment.jpg',
   'assets/images/searching/card_places.jpg',
-  'assets/images/searching/card_game.jpg',
+  'assets/images/searching/card_game_race.jpg',
   'assets/images/searching/popup_clock.jpg',
 ];
 
@@ -162,20 +162,19 @@ List<Widget> _top({bool raiseOpen = false}) => [
   const SizedBox(height: 12),
   const SearchProgressLine(value: 0.7),
   const SizedBox(height: 14),
-  RaiseBidRow(
-    priceText: '259 kr',
-    steps: const [20, 40, 60],
-    stepLabel: (s) => '+$s kr',
-    initiallyOpen: raiseOpen,
-    onRaise: (_) {},
-  ),
-  const SizedBox(height: 12),
   SearchAddressCard(
     category: 'Movera',
     meetAt: 'Möt vid Klockarvägen 35',
     payLine: 'Betala i bilen · 259 kr',
     onAddStop: () {},
     onMenu: () {},
+  ),
+  const SizedBox(height: 16),
+  RaiseBidRow(
+    steps: const [20, 40, 60],
+    stepLabel: (s) => '+$s kr',
+    initiallyOpen: raiseOpen,
+    onRaise: (_) {},
   ),
   const SizedBox(height: 16),
 ];

@@ -91,6 +91,7 @@ Future<void> _pump(
             onChangePaymentMethod: onChange,
             vouchersAvailable: () async => vouchers,
             defaultCardId: () async => defaultCard,
+            savedCards: () async => const [],
             walletMethod: () async => walletMethod,
           ),
         ),
@@ -122,7 +123,7 @@ void main() {
     );
     expect(find.text('MOVERA BALANCE'), findsOneWidget);
     expect(
-      find.text('Movera credit: ${formatMoney(const Money(0, 'SEK'))}'),
+      find.text('Movera credit: ${formatMoneyFull(const Money(0, 'SEK'))}'),
       findsOneWidget,
     );
     expect(
@@ -169,7 +170,7 @@ void main() {
   ) async {
     await _pump(tester, _wallet(shown: -3500));
     expect(
-      find.text('You owe ${formatMoney(const Money(3500, 'SEK'))}'),
+      find.text('You owe ${formatMoneyFull(const Money(3500, 'SEK'))}'),
       findsOneWidget,
     );
     expect(_switch(tester).onChanged, isNull);
@@ -350,7 +351,8 @@ void main() {
       cardDebt: {
         'total': {'amountMinor': 17900, 'currency': 'SEK'},
         'debts': [
-          _debt('trp_a', 17900, 'next_payment', '2026-12-10T08:00:00Z'),
+          // The picture's "try again tomorrow": the daily tries still run.
+          _debt('trp_a', 17900, 'open', '2026-12-10T08:00:00Z'),
         ],
       },
     ),

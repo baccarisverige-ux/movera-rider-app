@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:movera_rider/core/notifications/push_payload.dart';
+import 'package:movera_rider/core/contracts/on_trip.dart';
+import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/core/debug/web_qa_hooks.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
@@ -171,7 +174,16 @@ class RideCheckController extends ChangeNotifier {
     _shared = controller;
   }
 
+  /// Plan job 19: the newest Ride check push, until the blocked screen has
+  /// taken it. Every other screen reads the question from the trip.
+  static final ValueNotifier<PushPayload?> pushed = ValueNotifier(null);
+
+  /// The rider finished the card of [checkId], also before a restart.
+  Future<bool> answered(String rideId, String checkId) async =>
+      _closed.contains(checkId) || await _service.answered(rideId, checkId);
+
   static void resetShared() {
+    pushed.value = null;
     final old = _shared;
     _shared = null;
     // rider-u202: a Ride check recording stops with the rider's data.
@@ -199,6 +211,10 @@ class RideCheckController extends ChangeNotifier {
   /// counts them as fired, so they wait here and open when that card
   /// closes instead of being lost.
   final List<({String rideId, RideCheckDetection hit})> _waiting = [];
+
+  /// The server's question that came while another card was up (the server
+  /// has at most one open question per trip).
+  ({String rideId, TripRideCheck check})? _serverWaiting;
 
   /// rider-u198: checks the rider answered. Their final save can still be
   /// queued behind a slow alert, so the saved event is not resolved yet and
@@ -244,6 +260,7 @@ class RideCheckController extends ChangeNotifier {
     final sameRide = _trip?.rideId == trip.rideId;
     _trip = trip;
     if (!sameRide) _waiting.removeWhere((w) => w.rideId != trip.rideId);
+    if (_serverWaiting?.rideId != trip.rideId) _serverWaiting = null;
     _parkOtherRide(trip.rideId);
     if (!sameRide || _monitor == null) {
       _monitor = RideCheckMonitor(
@@ -347,9 +364,9 @@ class RideCheckController extends ChangeNotifier {
     _monitor?.feedResumed(_clock());
   }
 
-  /// No new position for a while: checks the long stop against the clock,
-  /// with the car still where it was last seen standing. The in-trip screen
-  /// calls this on a timer while the live feed is up.
+  /// No new position for a while: checks the long stop again with the zone's
+  /// newest numbers, up to the newest position (never up to the clock). The
+  /// in-trip screen calls this on a timer while the live feed is up.
   void checkStill(String rideId) {
     if (!tripMonitoring || _trip?.rideId != rideId) return;
     final monitor = _monitor;
@@ -357,12 +374,16 @@ class RideCheckController extends ChangeNotifier {
     final policy = _service.policy();
     if (!policy.enabled) return;
     monitor.settings = _zoneTriggers(policy.triggers);
-    final hit = monitor.checkStill(_clock());
+    final hit = monitor.checkStill();
     if (hit != null) unawaited(_openDetected(rideId, hit));
   }
 
-  /// The trip ended at [end] (the car's last position).
-  Future<RideCheckOpenResult> tripEnded(String rideId, GeoPoint end) async {
+  /// The trip ended at [end] (the car's last position, taken at [at]).
+  Future<RideCheckOpenResult> tripEnded(
+    String rideId,
+    GeoPoint end, {
+    DateTime? at,
+  }) async {
     if (!tripMonitoring) return RideCheckOpenResult.notMonitoring;
     final monitor = _monitor;
     if (monitor == null || _trip?.rideId != rideId) {
@@ -371,7 +392,10 @@ class RideCheckController extends ChangeNotifier {
     final policy = _service.policy();
     if (!policy.enabled) return RideCheckOpenResult.riderOff;
     monitor.settings = _zoneTriggers(policy.triggers);
-    final hit = monitor.tripEnded(end);
+    final hit = monitor.tripEnded(
+      end,
+      age: at == null ? Duration.zero : _clock().difference(at),
+    );
     if (hit == null) return RideCheckOpenResult.noTrigger;
     return _openDetected(rideId, hit);
   }
@@ -417,6 +441,11 @@ class RideCheckController extends ChangeNotifier {
   }
 
   void _openWaiting(String rideId) {
+    final asked = _serverWaiting;
+    if (asked != null && asked.rideId == rideId) {
+      serverAsked(rideId, asked.check);
+      if (_session != null) return;
+    }
     final index = _waiting.indexWhere((w) => w.rideId == rideId);
     if (index < 0) return;
     final next = _waiting.removeAt(index);
@@ -448,7 +477,7 @@ class RideCheckController extends ChangeNotifier {
     // off-route check on, a long stop of 14+ minutes on the short demo trip
     // first read as "longer than expected" and opened the off-route card.
     final monitor = RideCheckMonitor(
-      settings: settings.copyWith(offRouteEnabled: false),
+      settings: settings.copyWith(offRouteEnabled: false, longerEnabled: false),
       plan: demoPlan,
     );
     RideCheckDetection? hit;
@@ -589,6 +618,31 @@ class RideCheckController extends ChangeNotifier {
       );
     });
     return RideCheckOpenResult.shown;
+  }
+
+  /// The trip's `rideCheck` as the server last sent it: opens its question
+  /// while the rider can still answer. Behind another card it waits until
+  /// that card is answered; the server may send nothing new meanwhile, and
+  /// an unanswered question counts as "no answer".
+  void serverAsked(String rideId, TripRideCheck? check) {
+    final id = rideId.trim();
+    final trigger = parseRideCheckTrigger(check?.trigger);
+    if (id.isEmpty || check == null || trigger == null) return;
+    _serverWaiting = null;
+    // The server's clock: a phone some minutes fast never showed the card.
+    if (!check.openForRider(ServerClock.now())) return;
+    if (_session != null && _session!.checkId != check.checkId) {
+      _serverWaiting = (rideId: id, check: check);
+      return;
+    }
+    unawaited(
+      openServer(
+        rideId: id,
+        checkId: check.checkId,
+        trigger: trigger,
+        askedAt: check.askedAt,
+      ),
+    );
   }
 
   /// A screen for [rideId] is showing: bring back a card the rider had not
@@ -886,7 +940,6 @@ class RideCheckController extends ChangeNotifier {
         'answers': closing.answers.length,
       },
     );
-    _changed();
     unawaited(_audio.stopIfRecording(reason: 'ride_check_closed'));
     final submission = _submission(
       closing,
@@ -919,7 +972,10 @@ class RideCheckController extends ChangeNotifier {
         _changed();
       }
     });
+    // The next card first, then the news: the trip screen leaves as soon as
+    // it hears that no card is up.
     _openWaiting(closing.rideId);
+    _changed();
   }
 
   /// Writes run one after another, so an update never overtakes the alert

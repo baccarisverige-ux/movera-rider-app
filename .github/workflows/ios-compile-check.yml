@@ -8,6 +8,7 @@ on:
     paths:
       - 'ios/**'
       - 'lib/**'
+      - 'packages/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
       - '.github/workflows/ios-compile-check.yml'

@@ -229,6 +229,8 @@
   "driverIsHere": "Your driver is here",
   "driverWaitingAtPickup": "Your driver is waiting at the pickup point.",
   "driverCancelledBody": "Finding you another driver now. Your pickup, destination and price stay the same.",
+  "newDriverSearchTitle": "Finding you a new driver",
+  "newDriverSearchBody": "Your driver can't make it. We're finding you another one.",
   "onTripUpper": "ON TRIP",
   "tripSafety": "Trip safety",
   "routeUpdatedDriverTold": "Route updated · your driver has been told",
@@ -690,5 +692,9 @@
   "payRowMoveraCredit": "Movera credit",
   "@payRowMoveraCredit": {"description": "Payment screens D-7 (owner picture 6f): the pay row title while the Movera credit pays first."},
   "payRowCreditFirst": "{amount} used first, rest {method}",
-  "@payRowCreditFirst": {"description": "Payment screens D-7 (owner picture 6f): the line under \"Movera credit\" on the pay row; {amount} is the credit used on this ride (the ride's own split), {method} the method that pays the rest.", "placeholders": {"amount": {"type": "String"}, "method": {"type": "String"}}}
+  "@payRowCreditFirst": {"description": "Payment screens D-7 (owner picture 6f): the line under \"Movera credit\" on the pay row; {amount} is the credit used on this ride (the ride's own split), {method} the method that pays the rest.", "placeholders": {"amount": {"type": "String"}, "method": {"type": "String"}}},
+  "rtNoConnection": "No connection",
+  "@rtNoConnection": {"description": "M18, owner 22:10 UTC: the short title of the connection-lost banner when it does not fit (320 wide, large text). sv and fr are NEW words, for the words reader."},
+  "g7RouteNotMadeAfterYes": "Your route did not change. You can ask for a new price.",
+  "@g7RouteNotMadeAfterYes": {"description": "L-ROUTE-CHANGE-EXPIRED-WORDS: the driver said yes after the rider boarded, and the server did not make the new route (status expired, answeredBy driver). sv and fr are NEW words, for the words reader."}
 }

@@ -84,7 +84,7 @@ class WalletBooking extends BookingController {
   final log = <String>[];
   final sheets = <(Money, String)>[];
   final agreementReads = <String>[];
-  bool _pm = false;
+  Money? _pm;
 
   @override
   CardActionConfirmer get cardActionConfirmer => confirmer;
@@ -107,12 +107,13 @@ class WalletBooking extends BookingController {
     String paymentMethodId,
     Money amount,
   ) {
-    _pm = true;
+    _pm = amount;
     log.add('pm:$method:$paymentMethodId');
   }
 
   @override
-  bool walletPaymentMethodFits(String method, Money amount) => _pm;
+  bool walletPaymentMethodFits(String method, Money amount) =>
+      _pm?.amountMinor == amount.amountMinor;
 
   bool payReady = true;
   final availabilityAsks = <(String, String)>[];
@@ -135,7 +136,7 @@ class WalletBooking extends BookingController {
 
   @override
   void clearCardCheck() {
-    _pm = false;
+    _pm = null;
     log.add('clear');
   }
 
@@ -189,7 +190,7 @@ ApiError priceAsk() => const ApiError(
   message: 'm',
   statusCode: 409,
   reason: 'price_changed_ask',
-  details: ['freshTotal:{"amountMinor":26900,"currency":"SEK"}'],
+  details: ['fresh:26900 SEK'],
 );
 
 Future<void> settle(WidgetTester tester, [int n = 20]) async {
@@ -431,7 +432,7 @@ void walletPayFlowTests({
     });
   });
 
-  testWidgets('$wire: a price ask repeat keeps the same sheet answer', (
+  testWidgets('$wire: a price ask repeat opens a sheet with the higher price', (
     tester,
   ) async {
     await onPhone(() async {
@@ -447,7 +448,10 @@ void walletPayFlowTests({
       await tester.tap(yes);
       await settle(tester);
       expect(booking.posts, hasLength(2));
-      expect(booking.sheets, hasLength(1));
+      expect(booking.sheets.map((sheet) => sheet.$1.amountMinor), [
+        25900,
+        26900,
+      ]);
     });
   });
 }

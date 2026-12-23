@@ -188,6 +188,7 @@ extension _SelectRideTileLines on _SelectRideState {
                   reload.value++;
                 },
           chipReload: reload,
+          opening: _payOpening.value,
           // Pictures 6a–6f: the name 16 regular ink, the line 12.5 grey.
           nameStyle: _v38RowText(16, weight: FontWeight.w400, height: 1.2),
           sublineStyle: _v38RowText(12.5, color: _v38Grey, height: 1.2),
@@ -402,7 +403,7 @@ extension _SelectRideTileLines on _SelectRideState {
   }
 
   Widget _sheetChoice({
-    required IconData icon,
+    required Widget icon,
     required String title,
     required String subtitle,
     required bool selected,
@@ -423,7 +424,7 @@ extension _SelectRideTileLines on _SelectRideState {
         ),
         child: Row(
           children: [
-            Icon(icon, color: _SelectRideState._ink),
+            icon,
             const SizedBox(width: 12),
             Expanded(
               child: Column(

@@ -44,10 +44,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      contents: read
       pull-requests: read
+      actions: read
     outputs:
       code: ${{ steps.diff.outputs.code }}
+      # L-CI-DOUBLE-RUNS choice 2: on a push to main, the id of the green full pull request run that tested this very
+      # tree (tool/main_proof.py); empty = run everything. Only the jobs in tool/main_proof.py HEAVY skip for it.
+      proof: ${{ steps.proof.outputs.proof }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2  # the merge and both its parents
       - id: diff
         env:
           GH_TOKEN: ${{ github.token }}
@@ -62,6 +70,24 @@ jobs:
             echo "code=false" >> "$GITHUB_OUTPUT"
           fi
           echo "$files"
+      # A pull request run hands over what it tests; main may lean on it only if this run ends green and full.
+      - name: Write the tested commit and tree
+        if: github.event_name == 'pull_request'
+        run: python3 tool/main_proof.py record
+      - name: Hand over the tested commit and tree
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tested-tree
+          path: tested-tree.txt
+          retention-days: 7
+          overwrite: true
+      - name: Did a full green pull request run test this very tree? (push to main only)
+        id: proof
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tool/main_proof.py find
 
   static:
     name: Lockfile, format, analyze, repo gates
@@ -201,12 +227,23 @@ jobs:
       - name: Contract copy matches its CHECKSUMS
         run: cd contracts && sha256sum --quiet -c CHECKSUMS
 
-  test:
-    name: Unit and widget tests (once) + coverage
+  # 2026-12-22: the suite took 34 to 49 minutes in one job, and a slow runner cut it at 50 while every test was green.
+  # It now runs in 6 parts at the same time (tool/test_parts.py deals the files out by measured time), and the job
+  # "test" below puts the parts together under the old name. 6 parts, not 4 (L-CI-DOUBLE-RUNS choice 1): the slowest of 4
+  # decided the wait (median 14 min until green over 13 runs).
+  # L-CI-MORE-PARTS (2026-12-22): 12 parts, not 6. By the measured seconds (tool/test_part_seconds.json) the
+  # slowest part goes from 698 s to 349 s of tests; every test file is still in exactly one part (tool/tests).
+  test-parts:
+    name: Unit and widget tests, part ${{ matrix.part }} of 12
     needs: [changes]
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.proof == ''
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    strategy:
+      # A red part does not stop the others, so one run shows every failing test.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -219,12 +256,29 @@ jobs:
           path: ~/.pub-cache
           key: pub-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('pubspec.lock') }}
       - run: flutter pub get --enforce-lockfile
-      - name: Full unit + widget suite with coverage
-        run: flutter test --coverage
+      - name: Unit + widget tests of this part, with coverage
+        run: |
+          mkdir -p coverage
+          rm -f coverage/lcov.info  # a copy is in git; only this run's result may be handed over
+          python3 tool/test_parts.py list ${{ matrix.part }} > "$RUNNER_TEMP/files.txt"
+          mapfile -t files < "$RUNNER_TEMP/files.txt"
+          echo "${#files[@]} test files in this part"
+          flutter test --coverage --file-reporter json:coverage/report.json "${files[@]}"
+      - name: Hand over this part's results
+        if: "!cancelled()"
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-part-${{ matrix.part }}
+          path: |
+            coverage/report.json
+            coverage/lcov.info
+          retention-days: 7
+          overwrite: true
       # The zone tests depend on the machine's time zone, so they run again
       # under a zone with daylight saving on each side of UTC (from
       # architecture-gates).
       - name: Time-zone reruns (Europe/Stockholm, America/New_York)
+        if: "!cancelled() && matrix.part == 1"
         run: |
           for tz in Europe/Stockholm America/New_York; do
             TZ=$tz flutter test \
@@ -232,7 +286,24 @@ jobs:
               test/core/audit_fix_r4_device_zone_test.dart \
               test/audit/owner9_zone_pickup_time_test.dart
           done
+
+  test:
+    name: Unit and widget tests (once) + coverage
+    needs: [changes, test-parts]
+    # Also after a red part, so the coverage is there as before; the run stays red.
+    if: "!cancelled() && needs.changes.outputs.code == 'true' && needs.changes.outputs.proof == ''"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: test-part-*
+          path: test-parts
+      - name: Every test file ran exactly once; the coverage of all parts together
+        run: python3 tool/test_parts.py join test-parts
       - name: lib/core coverage floor
+        if: "!cancelled()"
         run: |
           python3 - <<'PY'
           import os, sys
@@ -260,11 +331,12 @@ jobs:
           name: coverage-lcov
           path: coverage/lcov.info
           if-no-files-found: warn
+          overwrite: true
 
   integration:
     name: Linux integration tests
     needs: [changes]
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.proof == ''
     runs-on: ubuntu-24.04  # ubuntu-latest is 26.04: no Playwright Chromium, json.hpp fails to compile
     timeout-minutes: 40
     steps:
@@ -330,7 +402,21 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
+      # 2026-12-22: 107 Android jobs in two weeks were red because Maven Central refused a download (429). The saved cache
+      # lacked the same files in every run, and GitHub never updates a saved cache, so each run asked Maven for them again
+      # (or had no cache at all). The key now changes with Flutter and the plugins too. Only downloads are kept (about 2 GB).
+      - name: Fetch the saved Gradle downloads
+        id: gradle
+        if: steps.has.outputs.tests == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-unit-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('pubspec.lock', 'android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-unit-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-
+            gradle-unit-${{ runner.os }}-
       - if: steps.has.outputs.tests == 'true'
         uses: subosito/flutter-action@v2
         with:
@@ -344,18 +430,55 @@ jobs:
           key: pub-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('pubspec.lock') }}
       - if: steps.has.outputs.tests == 'true'
         run: flutter pub get --enforce-lockfile
+      # Maven Central refuses GitHub's machines (429): a copy of it is asked first (L-GRADLE-429).
+      - name: Ask a copy of Maven Central first
+        if: steps.has.outputs.tests == 'true'
+        run: mkdir -p ~/.gradle/init.d && cp android/ci/maven_mirror.init.gradle ~/.gradle/init.d/
       # Writes android/local.properties and the Gradle wrapper without building an APK.
       - if: steps.has.outputs.tests == 'true'
         run: flutter build apk --debug --config-only --dart-define=MOVERA_APP_VERSION="$(bash tool/app_version.sh)"
       - name: testDebugUnitTest
         if: steps.has.outputs.tests == 'true'
         working-directory: android
+        shell: bash
+        env:
+          SAVED: ${{ steps.gradle.outputs.cache-hit }}
         run: |
-          ./gradlew --no-daemon :app:testDebugUnitTest
+          log="$RUNNER_TEMP/android-unit.log"
+          unit() { ./gradlew --no-daemon "$@" :app:testDebugUnitTest 2>&1 | tee "$log"; }
+          results() { { find ../build/app/test-results/testDebugUnitTest app/build/test-results/testDebugUnitTest -name 'TEST-*.xml' 2>/dev/null || true; } | wc -l; }
+          # With the exact saved copy the first try asks nobody: the Stripe package wants version "21.6.+", so Gradle asks Maven
+          # for a newer one every 24 hours even when every file is saved, and a refused question (429) made the run red.
+          code=0
+          if [ "$SAVED" = 'true' ]; then unit --offline || code=$?; else unit || code=$?; fi
+          if [ "$SAVED" = 'true' ] && [ "$code" -ne 0 ] && [ "$(results)" -eq 0 ]; then
+            echo "::notice::The saved downloads were not enough. Now with the network."
+            code=0; unit || code=$?
+          fi
+          # One more try only when a download was refused or broken (429, a 5xx, no connection) and no test ran. A failed test
+          # is red at once, and so is every other fault. What was fetched is kept.
+          if [ "$code" -ne 0 ] && [ "$(results)" -eq 0 ] \
+            && grep -Eq "Could not (GET|HEAD) '|Received status code (429|5[0-9][0-9]) from server|Server returned HTTP response code: (429|5[0-9][0-9]) |Downloading from https://services\.gradle\.org.* failed" "$log"; then
+            echo "::warning::A download was refused or broken and no test ran. One more try in 2 minutes."
+            sleep 120
+            code=0; unit || code=$?
+          fi
+          [ "$code" -eq 0 ] || exit "$code"
           # The folder exists, so a pass with no result file means nothing ran.
-          n=$(find ../build/app/test-results/testDebugUnitTest app/build/test-results/testDebugUnitTest -name 'TEST-*.xml' 2>/dev/null | wc -l)
+          n=$(results)
           echo "result files: $n"
           [ "$n" -gt 0 ] || { echo "::error::android/app/src/test exists but no test result file was produced"; exit 1; }
+      # Only main saves, and only when the tests passed (then nothing is missing): GitHub lets a branch read main's copy, but
+      # main can never read a branch's copy, and GitHub never updates a saved one. When every branch saved its own (2 GB
+      # each), the space for the whole repository ran out and main's copy was thrown away (2026-12-22).
+      - name: Save what Gradle downloaded (main only)
+        if: github.ref == 'refs/heads/main' && steps.has.outputs.tests == 'true' && steps.gradle.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -366,7 +489,7 @@ jobs:
   web-build:
     name: Web release builds (production + staging)
     needs: [changes]
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.proof == ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -409,7 +532,7 @@ jobs:
     # CI all-tests job (2026-12-02, coordinator): runs on every pull request,
     # drafts included (needs no secret). Was: pushes to main + manual only.
     needs: [changes]
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.proof == ''
     runs-on: ubuntu-24.04  # ubuntu-latest is 26.04: no Playwright Chromium, json.hpp fails to compile
     timeout-minutes: 30
     steps:
@@ -471,28 +594,40 @@ jobs:
   gate:
     name: gate
     if: always()
-    needs: [changes, static, test, integration, android-unit, web-build, web-memory, secret-scan]
+    needs: [changes, static, test-parts, test, integration, android-unit, web-build, web-memory, secret-scan]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Every job passed on this commit
         # A skipped job passes only where the skip is planned: everything on a
         # docs-only change (CI cost cut, owner 2026-11-06). changes and
-        # secret-scan must always pass.
+        # secret-scan must always pass. Docs-only = the job changes answered
+        # exactly "false" (no code changed); an empty or other answer is red.
+        # On a push to main, the heavy jobs may also be skipped when tool/main_proof.py found a proof (a run id).
         env:
           RESULTS: ${{ toJSON(needs) }}
           CODE: ${{ needs.changes.outputs.code }}
+          PROOF: ${{ needs.changes.outputs.proof }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
         run: |
           echo "$RESULTS"
           echo "$RESULTS" | python3 -c '
-          import json, os, sys
+          import json, os, re, sys
           needs = {k: v["result"] for k, v in json.load(sys.stdin).items()}
-          ok = bool(needs)
+          code = os.environ["CODE"]
+          ok = bool(needs) and code in ("true", "false")
+          print("code changed:", repr(code))
+          proof = os.environ.get("PROOF", "")
+          proven = (code == "true" and re.fullmatch(r"[1-9][0-9]*", proof) is not None
+                    and os.environ.get("EVENT") == "push" and os.environ.get("REF") == "refs/heads/main")
+          heavy = ("test-parts", "test", "integration", "web-build", "web-memory")  # = tool/main_proof.py HEAVY
+          print("proof:", repr(proof), "accepted" if proven else "none")
           for job, result in needs.items():
               if result == "success":
                   continue
-              planned = result == "skipped" and job not in ("changes", "secret-scan") and (
-                  os.environ["CODE"] != "true")
+              planned = result == "skipped" and job not in ("changes", "secret-scan") and code == "false"
+              planned = planned or (result == "skipped" and proven and job in heavy)
               print(job, result, "planned skip" if planned else "FAIL")
               ok = ok and planned
           sys.exit(0 if ok else 1)

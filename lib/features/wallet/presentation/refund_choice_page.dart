@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
@@ -259,7 +260,7 @@ class _RefundChoicePageState extends State<RefundChoicePage> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-          child: SizedBox(
+          child: ButtonMinHeight(
             height: 52,
             child: FilledButton(
               key: const ValueKey('refund-choice-send'),
@@ -481,9 +482,25 @@ class RefundsWaitingCard extends StatefulWidget {
     this.repository,
     this.refreshToken = 0,
     this.onChanged,
+    this.onCardRefunds,
+    this.initial,
+    this.onRead,
   });
 
   final RiderRefundsRepository? repository;
+
+  /// Job C9: what an earlier read in this app run found; shown at once,
+  /// then corrected in place by this read.
+  final RefundRows? initial;
+
+  /// Job C9: after each read, what it found; null when it failed or there
+  /// is no server to ask.
+  final ValueChanged<RefundRows?>? onRead;
+
+  /// Job 13: given, the card refunds Stripe has sent go to the host (its row
+  /// under Movera credit) and no box is drawn for any card refund here. One
+  /// read for both.
+  final ValueChanged<List<RiderRefund>>? onCardRefunds;
 
   /// A new value reads the refunds again (the Wallet's FLOW-17 token).
   final int refreshToken;
@@ -505,6 +522,11 @@ class _RefundsWaitingCardState extends State<RefundsWaitingCard> {
   @override
   void initState() {
     super.initState();
+    final known = widget.initial;
+    if (known != null) {
+      _waiting = known.waiting;
+      _toCard = widget.onCardRefunds == null ? known.toCard : const [];
+    }
     _load();
   }
 
@@ -515,21 +537,28 @@ class _RefundsWaitingCardState extends State<RefundsWaitingCard> {
   }
 
   Future<void> _load() async {
-    if (!_repo.available) return;
+    if (!_repo.available) {
+      widget.onRead?.call(null);
+      return;
+    }
     final read = ++_reads;
     try {
       final rows = await _repo.walletRows();
       if (mounted && read == _reads) {
+        final host = widget.onCardRefunds;
         setState(() {
           _waiting = rows.waiting;
-          _toCard = rows.toCard;
+          _toCard = host == null ? rows.toCard : const [];
         });
+        host?.call(rows.refunded);
+        widget.onRead?.call(rows);
       }
     } catch (error) {
       AppLog.warning(
         'refund.list_failed',
         extra: {'error': '${error.runtimeType}'},
       );
+      if (mounted && read == _reads) widget.onRead?.call(null);
     }
   }
 

@@ -269,6 +269,53 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
   });
 
+  // L-CREDIT-PART-HOLD-TEXT: the server holds ceil((total - credit) x 115 %).
+  for (final (credit, hold) in [
+    (50.0, 17250),
+    (33.33, 19168),
+    (200.0, null),
+    (500.0, null),
+  ]) {
+    testWidgets('Movera credit $credit pays a part: the rest is held', (
+      tester,
+    ) async {
+      final booking = _Booking();
+      final selection = await pumpSelectRide(
+        tester,
+        _Server(),
+        booking,
+        card: true,
+      );
+      selection
+        ..useWalletFirst = true
+        ..setWalletBalance(credit);
+      await _settle(tester, 5);
+      await _bookNow(tester, expectHold: hold);
+      // Nothing to hold is said as 0, so an unseen hold is refused.
+      expect(booking.holdsShown, [Money(hold ?? 0, 'SEK')]);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 10));
+    });
+  }
+
+  testWidgets('credit switched off, or none: the full hold', (tester) async {
+    final booking = _Booking();
+    final selection = await pumpSelectRide(
+      tester,
+      _Server(),
+      booking,
+      card: true,
+    );
+    selection
+      ..useWalletFirst = false
+      ..setWalletBalance(50);
+    await _settle(tester, 5);
+    await _bookNow(tester, expectHold: 23000);
+    expect(booking.holdsShown, [const Money(23000, 'SEK')]);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
+  });
+
   testWidgets('cash: no hold line and no cardHoldShown', (tester) async {
     final server = _Server();
     final booking = _Booking();

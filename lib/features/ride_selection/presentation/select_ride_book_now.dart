@@ -215,7 +215,7 @@ extension _SelectRideBookNow on _SelectRideState {
           _selection.moneyOf(shown),
           Money(bookable.quote.payMinor, bookable.quote.currency),
         )) {
-      final newHold = CardHold.shownFor(payment.brand, bookable.quote.cardHold);
+      final newHold = _selection.holdToAsk(payment.brand, bookable.quote);
       if (!await _acceptNewPrice(
         shown,
         _quotePay(bookable.quote),
@@ -267,7 +267,6 @@ extension _SelectRideBookNow on _SelectRideState {
     // after a bank check; Set pickup shows D15 for card / Apple / Google Pay
     // (a pay-in-car or wallet-only booking is as before).
     final booking = widget.booking ?? BookingController();
-    final cardRefusal = CardBookingRefusal();
     // A bank check never outlives its booking: each booking starts clean.
     if (sameBooking) {
       booking.clearCardCheckKeepingWalletPaymentMethod();
@@ -277,51 +276,71 @@ extension _SelectRideBookNow on _SelectRideState {
     // W2 (contract.json#walletSheet, owner Q1 2026-12-19): Apple Pay /
     // Google Pay: Set pickup dims and zooms out, the phone's sheet rises
     // with "Pay {walletSheet.label} {price}" (the ride price, never the
-    // hold), then POST with its pm_. One sheet per booking flow. No
+    // hold), then POST with its pm_. One sheet per price. No
     // agreement sheet (walletAgreement.required false; WalletAgreementStep
     // and its sheet stay unused, Rule 21).
     final wallet = walletWireOf(payment.brand);
+    // The sheet, the bank's check and a refused card: the same steps as
+    // "Search again" ([BookingPayment]).
+    final payments = BookingPayment(
+      booking: booking,
+      brand: payment.brand,
+      // F1: the wallet must be ready for THIS pin's zone.
+      walletReady: _platformPayReadyForPin,
+      isMounted: () => mounted,
+      searching: ({bool waitForZoom = true}) async =>
+          hold?.startSearching(waitForZoom: waitForZoom),
+      sheetOpen: (open) => _platformPayChecks[this]!.sheetOpen = open,
+    );
+    var sheetAmount = Money(quote.payMinor, quote.currency);
     for (var priceAsk = 0; ; priceAsk++) {
       try {
-        final sheetAmount = Money(quote.payMinor, quote.currency);
-        // Fable M1: a kept pm_ only for this same booking (amount, currency,
-        // younger than the reuse window); otherwise a new sheet.
-        if (wallet != null &&
-            !booking.walletPaymentMethodFits(wallet, sheetAmount)) {
-          await hold?.startSearching();
-          // F1: the wallet must be ready for THIS pin's zone; if not, no
-          // sheet: Set pickup closes and the payment choice opens (the
-          // method is never switched silently).
-          if (!await _platformPayReadyForPin()) {
-            booking.clearCardCheck();
+        final result = await payments.book(
+          amount: sheetAmount,
+          sheetLabel: context.l10n.walletSheetLabel,
+          post: () => booking.submitFinding(
+            stops: stops,
+            pickupAddress: _pickupAddress,
+            destinationAddress: widget.destinationAddress,
+            pickupLat: _pickupPosition.latitude,
+            pickupLng: _pickupPosition.longitude,
+            destinationLat: widget.destinationPosition.latitude,
+            destinationLng: widget.destinationPosition.longitude,
+            rideType: selected.id,
+            price: authoritativePrice,
+            paymentMethod: payment.brand,
+            quoteId: quote.id,
+            quoteSignedPayload: quote.signedPayload,
+            quoteExpiresAt: quote.expiresAt,
+            quoteTotalMinor: quote.totalMinor,
+            quoteCurrency: quote.currency,
+            rideTypeLabel: selected.name,
+            paymentMethodLabel: payment.name,
+            notes: _notes,
+            useWalletFirst: _selection.useWalletFirst,
+            walletAmountMinor: walletSplit.walletMinor,
+            agreedQuoteId: seenQuoteId ?? quote.id,
+            priceAccepted: priceAccepted,
+            cardHoldShown: holdShown,
+          ),
+        );
+        if (!mounted && result is! BookingPaid) {
+          await hold?.close();
+          return;
+        }
+        switch (result) {
+          case BookingPaid(rideId: final id):
+            rideId = id;
+          case BookingPaymentClosed():
+            // Closed by the rider: no text, the method unchanged.
+            await hold?.close();
+            return;
+          case BookingWalletNotReady():
+            // No sheet: Set pickup closes and the payment choice opens.
             await hold?.close();
             if (mounted) await _showPaymentPicker();
             return;
-          }
-          if (!mounted) {
-            booking.clearCardCheck();
-            await hold?.close();
-            return;
-          }
-          final checks = _platformPayChecks[this]!..sheetOpen = true;
-          final ({String? paymentMethodId, bool cancelled}) answer;
-          try {
-            answer = await booking.walletSheet(
-              amount: sheetAmount,
-              label: context.l10n.walletSheetLabel,
-            );
-          } finally {
-            checks.sheetOpen = false;
-          }
-          final pm = answer.paymentMethodId;
-          if (!mounted || pm == null) {
-            // Closed by the rider (or the screen went): nothing sent, no
-            // text, the method unchanged. Failed / not available: D15.
-            booking.clearCardCheck();
-            if (!mounted || answer.cancelled) {
-              await hold?.close();
-              return;
-            }
+          case BookingPaymentDeclined():
             final choice =
                 await hold?.showDeclined(payment.name) ?? DeclinedChoice.close;
             await hold?.close();
@@ -329,45 +348,26 @@ extension _SelectRideBookNow on _SelectRideState {
               await _showPaymentPicker();
             }
             return;
-          }
-          booking.useWalletSheetPaymentMethod(wallet, pm, sheetAmount);
-        }
-        // Owner 2026-12-21: a card hold has no screen of its own: the map
-        // zooms out as on main, the hold is not delayed.
-        if (CardHold.paysByCard(payment.brand)) {
-          await hold?.startSearching(waitForZoom: false);
-        }
-        rideId = await booking.submitFinding(
-          stops: stops,
-          pickupAddress: _pickupAddress,
-          destinationAddress: widget.destinationAddress,
-          pickupLat: _pickupPosition.latitude,
-          pickupLng: _pickupPosition.longitude,
-          destinationLat: widget.destinationPosition.latitude,
-          destinationLng: widget.destinationPosition.longitude,
-          rideType: selected.id,
-          price: authoritativePrice,
-          paymentMethod: payment.brand,
-          quoteId: quote.id,
-          quoteSignedPayload: quote.signedPayload,
-          quoteExpiresAt: quote.expiresAt,
-          quoteTotalMinor: quote.totalMinor,
-          quoteCurrency: quote.currency,
-          rideTypeLabel: selected.name,
-          paymentMethodLabel: payment.name,
-          notes: _notes,
-          useWalletFirst: _selection.useWalletFirst,
-          walletAmountMinor: walletSplit.walletMinor,
-          agreedQuoteId: seenQuoteId ?? quote.id,
-          priceAccepted: priceAccepted,
-          cardHoldShown: holdShown,
-        );
-        if (rideId.trim().isEmpty) {
-          throw StateError('Booking response did not contain a ride id.');
+          case BookingPaymentBlocked():
+            await hold?.close();
+            if (!mounted) return;
+            final cash = _selection.payments().any((p) => p.brand == 'cash');
+            if (await CardAttemptsBlockedDialog.show(
+                  context,
+                  offerPayInCar: cash,
+                ) &&
+                mounted) {
+              // ignore: invalid_use_of_protected_member
+              setState(() => _selection.selectPaymentByBrand('cash'));
+            }
+            return;
         }
         break;
       } catch (error) {
-        if (priceAsk == 0 && isPriceChangedAsk(error) && mounted) {
+        if (priceAsk == 0 &&
+            !payments.bankChecked &&
+            isPriceChangedAsk(error) &&
+            mounted) {
           // PROMOTIONS price: the server's fresh amount is a full total;
           // the rider is asked what they pay for the quote booked.
           final fresh = switch (priceChangedAskFresh(error)) {
@@ -386,6 +386,9 @@ extension _SelectRideBookNow on _SelectRideState {
           )) {
             if (!mounted) return;
             priceAccepted = true;
+            // As "Search again": Apple Pay / Google Pay asks again with this
+            // price.
+            sheetAmount = fresh ?? sheetAmount;
             continue;
           }
           await hold?.close();
@@ -421,52 +424,7 @@ extension _SelectRideBookNow on _SelectRideState {
           return;
         }
         // Refused or unsure: back on Choose your ride, as before.
-        // D-4a: a card refusal (declined, bank check, too many attempts).
-        if (CardHold.paysByCard(payment.brand)) {
-          final step = await cardRefusal.handle(
-            error,
-            booking.cardActionConfirmer,
-            beforeCheck: () async => hold?.startSearching(),
-          );
-          // Every way out but the repeat forgets the bank check.
-          if (step is! CardBookingRetry) booking.clearCardCheck();
-          if (step != null && !mounted) {
-            await hold?.close();
-            return;
-          }
-          switch (step) {
-            case CardBookingRetry(:final paymentIntentId):
-              booking.useCardCheck(paymentIntentId);
-              continue;
-            case CardBookingDeclined():
-              final choice =
-                  await hold?.showDeclined(payment.name) ??
-                  DeclinedChoice.close;
-              await hold?.close();
-              if (mounted && choice == DeclinedChoice.changeMethod) {
-                await _showPaymentPicker();
-              }
-              return;
-            case CardBookingCancelled():
-              await hold?.close();
-              return;
-            case CardBookingBlocked():
-              await hold?.close();
-              if (!mounted) return;
-              final cash = _selection.payments().any((p) => p.brand == 'cash');
-              if (await CardAttemptsBlockedDialog.show(
-                    context,
-                    offerPayInCar: cash,
-                  ) &&
-                  mounted) {
-                // ignore: invalid_use_of_protected_member
-                setState(() => _selection.selectPaymentByBrand('cash'));
-              }
-              return;
-            case null:
-              break;
-          }
-        }
+        if (CardHold.paysByCard(payment.brand)) booking.clearCardCheck();
         await hold?.close();
         if (!mounted) return;
         if (error is ApiError && error.detail == 'active_trip_exists') {
@@ -478,6 +436,10 @@ extension _SelectRideBookNow on _SelectRideState {
         // ride is priced again, so the next booking is at a price shown.
         if (isDiscountNotAvailable(error)) {
           _offerEnded();
+          return;
+        }
+        if (isAirportTerminalGone(error)) {
+          await _airportPointGone();
           return;
         }
         // Fable research M1: the real card hold is above the one shown.
@@ -496,7 +458,8 @@ extension _SelectRideBookNow on _SelectRideState {
           // banned rider gets the level screen.
           final level = RiderModeration.fromRider(error.projection);
           if (level.blocksRiding) RiderModeration.current.value = level;
-          ScaffoldMessenger.of(context).showSnackBar(
+          SafetyNotice.show(
+            ScaffoldMessenger.of(context),
             SnackBar(
               key: const ValueKey('booking-account-suspended'),
               content: Text(context.l10n.accountSuspended),

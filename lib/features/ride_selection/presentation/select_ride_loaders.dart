@@ -75,6 +75,7 @@ extension _SelectRideLoaders on _SelectRideState {
         extra: {'error': '$error'},
       );
     }
+    _selection.defaultPaymentRead();
     if (mounted) setState(() {});
   }
 
@@ -135,12 +136,21 @@ extension _SelectRideLoaders on _SelectRideState {
     // v0.18.44 §67: a drop-off too close to the pickup is not a ride; the
     // rider is told and goes back to the destination step (a plain Back:
     // Home reopens the address screen on the destination with this route).
-    if (_selection.dropoffTooClose) {
-      MoveraToast.show(context, context.l10n.dropoffTooClose);
+    // The same for a picked airport terminal that is not offered any more.
+    if (_selection.dropoffTooClose || _selection.airportPointGone) {
+      MoveraToast.show(
+        context,
+        _selection.dropoffTooClose
+            ? context.l10n.dropoffTooClose
+            : context.l10n.airportChooseTerminal,
+      );
       Navigator.of(context).maybePop();
       return;
     }
     setState(() {});
+    // The method changed while these prices were on their way.
+    if (_priceForMethod()) return;
+    _sayOfferLostByMethod();
     _scheduleExpiryRequote();
     _scheduleBusyRequote();
     _openPreferredOnce();

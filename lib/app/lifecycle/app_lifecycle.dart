@@ -2,11 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/core/auth/secure_token_store.dart';
 import 'package:movera_rider/core/config/api_rider_config_repository.dart';
+import 'package:movera_rider/features/notifications/application/notification_navigation.dart';
 import 'package:movera_rider/core/config/rider_zones_controller.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
+import 'package:movera_rider/core/realtime/api_ride_realtime.dart';
 import 'package:movera_rider/core/web/rider_map_bridge.dart';
 import 'package:movera_rider/core/web/web_gpu.dart';
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/application/rider_trip_watch.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
@@ -15,11 +19,14 @@ class AppLifecycleObserver with WidgetsBindingObserver {
   AppLifecycleObserver({
     RiderZonesController? zones,
     ApiRiderConfigRepository? config,
+    Future<void> Function()? readLevel,
   }) : _zonesSeam = zones,
-       _configSeam = config;
+       _configSeam = config,
+       _levelSeam = readLevel;
 
   final RiderZonesController? _zonesSeam;
   final ApiRiderConfigRepository? _configSeam;
+  final Future<void> Function()? _levelSeam;
 
   void attach() => WidgetsBinding.instance.addObserver(this);
 
@@ -46,13 +53,29 @@ class AppLifecycleObserver with WidgetsBindingObserver {
     );
     switch (state) {
       case AppLifecycleState.resumed:
+        // Audit P8: the trip poll is back to its normal pace, read now.
+        ApiRideRealtime.setAppInBackground(false);
         RideSnapshotStore.read().then((snapshot) {
           AppLog.info(
             'app.resume.refresh',
             extra: {'ride': snapshot?.status.name ?? 'none'},
           );
         });
-        RideRestoreCoordinator.instance.resumeIfNeeded();
+        AppScope.instance.api.askAgain();
+        // Job 19: a block that has ended opens the app, no new sign-in.
+        if (RiderModeration.current.value.blocksRiding) {
+          unawaited((_levelSeam ?? AppScope.instance.profile.readLevel)());
+        }
+        // RIDER-KEYCHAIN: a pair the Keychain refused is written now; a
+        // notification open held while the session was unreadable is
+        // performed once the gate has looked again.
+        final tokens = AppScope.instance.tokens;
+        if (tokens is SecureTokenStore) unawaited(tokens.retryUnsaved());
+        unawaited(
+          RideRestoreCoordinator.instance.resumeIfNeeded().then(
+            (_) => replayHeldNotificationOpen(),
+          ),
+        );
         // v0.18.32 P21 (bookedRideSeen.pollFallback): Home polls again.
         if (AppScope.instance.api.contractWire) RiderTripWatch.instance.start();
         // v0.18.5 legal.read: again when the app comes back (no stream
@@ -76,6 +99,8 @@ class AppLifecycleObserver with WidgetsBindingObserver {
         // running then. Hidden / paused / detached stop it.
         if (state != AppLifecycleState.inactive) {
           RiderTripWatch.instance.stop();
+          // Audit P8: the trip poll slows down while the app is away.
+          ApiRideRealtime.setAppInBackground(true);
         }
         RideSnapshotStore.touchCurrent().catchError((Object error) {
           AppLog.error(

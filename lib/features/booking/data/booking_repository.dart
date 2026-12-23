@@ -19,6 +19,9 @@ class BookingRepository {
   /// D-4a: forgets a bank check not used yet (every way out of a booking).
   void clearCardCheck() => _coordinator.clearCardCheck();
 
+  /// W2: the sheet's pm_ is forgotten whatever is unanswered (a new ride).
+  void forgetWalletPaymentMethod() => _coordinator.forgetWalletPaymentMethod();
+
   /// W2: keeps the sheet pm_ (BookingCoordinator).
   void clearCardCheckKeepingWalletPaymentMethod() =>
       _coordinator.clearCardCheckKeepingWalletPaymentMethod();
@@ -113,6 +116,7 @@ class BookingRepository {
     required double destinationLat,
     required double destinationLng,
     List<RouteStop> stops = const <RouteStop>[],
+    String? paymentMethod,
   }) => _coordinator.freshQuote(
     rideType: rideType,
     pickupAddress: pickupAddress,
@@ -122,6 +126,7 @@ class BookingRepository {
     destinationLat: destinationLat,
     destinationLng: destinationLng,
     stops: stops,
+    paymentMethod: paymentMethod,
   );
 
   Future<String> reconcileCreatedFinding(String createdRideId) {

@@ -15,5 +15,34 @@
   "cardDebtPaidShort": "Paid. Receipt sent.",
   "@cardDebtPaidShort": {
     "description": "Wave 2 Pay now (picture d-5, owner Q3=A (not in contract): green line after Pay now succeeded)"
-  }
+  },
+  "cardDebtTryNeedsYou": "Your bank asks you to confirm the payment of {amount} for your ride on {date}. Open your Wallet and tap Pay now.",
+  "@cardDebtTryNeedsYou": {
+    "description": "Contract 0.18.228 contract.json#debtWallet.texts.tryNeedsYou: the reason line of a card debt the daily tries no longer take",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebtTryStopped": "Your card •••• {last4} cannot be used for the {amount} from your ride on {date}. Please pay now in your Wallet with another method.",
+  "@cardDebtTryStopped": {
+    "description": "Contract 0.18.228 contract.json#debtWallet.texts.tryStopped: the reason line of a card debt the daily tries no longer take",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "last4": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebtMaxTries": "We will not try again by ourselves. Pay now, or it is taken with your next ride paid by card.",
+  "@cardDebtMaxTries": {"description": "Contract 0.18.245 contract.json#debtWallet.texts.maxTries: the reason line when the daily tries are used up"}
 }

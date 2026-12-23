@@ -1,11 +1,16 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
 import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
 import 'package:movera_rider/features/payments/application/payment_switch_controller.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_switch_wiring.dart';
 import 'package:movera_rider/features/payments/presentation/confirm_change_button.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
+import 'package:movera_rider/features/ride_selection/presentation/card_debt_quote_line.dart';
+import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 
 /// W2 switch Layer 2 (mock-up (a) v5, plan section 7): the host of a BOOKED
 /// ride's Payment row (searching, driver on the way, in trip). Opens
@@ -37,6 +42,8 @@ abstract final class RidePaymentSwitch {
     ValueChanged<Map<String, dynamic>>? onProjection,
     Future<void> Function()? onStale,
     bool? cashLocked,
+    Money? cardDebt,
+    RidePaymentMethod? live,
   }) {
     final sheet =
         controller ??
@@ -51,6 +58,9 @@ abstract final class RidePaymentSwitch {
       confirm: ridePaymentConfirm(
         current: current,
         cashLocked: cashLocked ?? _isCardRide(current),
+        cardDebt: cardDebt,
+        live: live,
+        locksCash: _isCardRide,
         onConfirm: (brand) async {
           try {
             final projection = await send.switchTo(
@@ -83,7 +93,9 @@ abstract final class RidePaymentSwitch {
 /// [walletAmountMinor]: the part the Movera balance pays; the wallet sheet
 /// shows the rest. [pickupLat] / [pickupLng]: the trip's pickup (its zone
 /// decides the methods). When the first read fails and the method is not a
-/// known brand, Pay in car is locked (never offered blind).
+/// known brand, Pay in car is locked (never offered blind). The reads that
+/// do not need the ride (zone, wallet, cards, debt) run beside its read.
+/// [onOpen]: called when the page opens.
 Future<void> changeRidePayment(
   BuildContext context, {
   required String? tripId,
@@ -97,25 +109,41 @@ Future<void> changeRidePayment(
   PaymentScreenController Function(RideMethods methods)? controller,
   PaymentSwitchController? switcher,
   Future<bool> Function()? reread,
+  Future<Money?> Function(String currency)? cardDebt,
+  // A ride booked for later offers fewer methods; its own always stays.
+  bool Function(String brand)? offers,
+  VoidCallback? onOpen,
 }) async {
   final id = tripId?.trim() ?? '';
   if (id.isEmpty || (ended?.call() ?? false)) return;
   final read = reread ?? () => appRereadRidePayment(id, method);
+  final debt = _cardDebt(cardDebt ?? appRideCardDebt, price?.currency);
+  final list =
+      loadMethods ??
+      startAppBookedRideMethods(pickupLat: pickupLat, pickupLng: pickupLng);
   final readOk = await read();
-  final methods =
-      await (loadMethods ??
-          (current) => appBookedRideMethods(
-            current,
-            pickupLat: pickupLat,
-            pickupLng: pickupLng,
-          ))(method.value);
+  // The server's method is known now: the list starts from it.
+  final listed = await list(method.value);
+  final owed = await debt;
+  final methods = offers == null
+      ? listed
+      : RideMethods(
+          selectable: [
+            for (final brand in listed.selectable)
+              if (brand == listed.current || offers(brand)) brand,
+          ],
+          current: listed.current,
+          cardsRead: listed.cardsRead,
+        );
   if (!context.mounted || (ended?.call() ?? false)) return;
+  onOpen?.call();
   var fromServer = false;
   final brand = await RidePaymentSwitch.open(
     context,
     tripId: id,
     current: method.value,
-    methods: () => methods,
+    methods: () => methods.withCurrent(method.value),
+    live: method,
     price: price == null ? null : walletRest(price, walletAmountMinor),
     cashLocked: !readOk && !method.isBrand ? true : null,
     controller: controller?.call(methods),
@@ -123,9 +151,54 @@ Future<void> changeRidePayment(
     onProjection: (projection) =>
         fromServer = method.observeProjection(projection),
     onStale: read,
+    cardDebt: owed,
   );
   // The projection's method wins; an answer without one: the chosen brand.
   if (brand != null && !fromServer) method.value = brand;
+}
+
+/// The unpaid card rides in the ride's [currency]; null when there are none
+/// or they cannot be read (the change itself never waits on an error).
+Future<Money?> _cardDebt(
+  Future<Money?> Function(String currency) read,
+  String? currency,
+) async {
+  if (currency == null) return null;
+  try {
+    final debt = await read(currency);
+    return debt == null || debt.amountMinor <= 0 ? null : debt;
+  } catch (error) {
+    AppLog.warning(
+      'ride_payment_switch.card_debt_read_failed',
+      extra: {'error': '$error'},
+    );
+    return null;
+  }
+}
+
+/// "Search again" after a refused payment: the booked ride's Payment screen
+/// for the NEW ride. The ended ride is not changed on the server (nothing is
+/// sent), so Pay in car is not locked. The pick becomes [method]'s value.
+Future<void> pickMethodForNewRide(
+  BuildContext context, {
+  required RidePaymentMethod method,
+  required LatLng pickup,
+}) async {
+  final methods = await appBookedRideMethods(
+    method.value,
+    pickupLat: pickup.latitude,
+    pickupLng: pickup.longitude,
+  );
+  if (!context.mounted) return;
+  final brand = await PaymentScreenPage.open(
+    context,
+    controller: appPaymentScreenController(
+      shownBalance: () async => null,
+      ride: () => methods,
+    ),
+    confirm: ridePaymentConfirm(current: method.value, onConfirm: (_) async {}),
+  );
+  if (brand != null) method.value = brand;
 }
 
 /// The confirm mode of [PaymentScreenPage] with the animated button and the
@@ -134,9 +207,22 @@ PaymentSwitchConfirm ridePaymentConfirm({
   required String current,
   required Future<void> Function(String brand) onConfirm,
   bool cashLocked = false,
+  Money? cardDebt,
+  ValueListenable<String>? live,
+  bool Function(String brand)? locksCash,
 }) => PaymentSwitchConfirm(
+  live: live,
+  locksCash: locksCash,
   current: current,
   cashLocked: cashLocked,
+  debtLine: (brand) => switch (cardDebtForMethod(brand, cardDebt)) {
+    final debt? => Padding(
+      key: const ValueKey('payment-switch-card-debt'),
+      padding: const EdgeInsets.only(bottom: 10),
+      child: CardDebtQuoteLine(rideId: 'payment-switch', debt: debt),
+    ),
+    null => null,
+  },
   onConfirm: onConfirm,
   errorText: (error, l10n) => error is PaymentSwitchException
       ? (error.failure == PaymentSwitchFailure.cancelled

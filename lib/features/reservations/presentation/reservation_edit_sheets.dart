@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/finding_driver/domain/cancellation_reason.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_reason_sheet.dart';
@@ -55,7 +56,7 @@ Future<CancelOutcome> showCancelReservationFlow(
             const SizedBox(height: 14),
             ReservationCancelTermsNote(terms: terms),
             const SizedBox(height: 20),
-            SizedBox(
+            ButtonMinHeight(
               width: double.infinity,
               height: 52,
               child: TextButton(
@@ -79,7 +80,7 @@ Future<CancelOutcome> showCancelReservationFlow(
               ),
             ),
             const SizedBox(height: 10),
-            SizedBox(
+            ButtonMinHeight(
               width: double.infinity,
               height: 54,
               child: FilledButton(

@@ -4,9 +4,11 @@ import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
+import 'package:movera_rider/features/booking/domain/later_ride_methods.dart';
 import 'package:movera_rider/features/business_receipts/application/business_receipt_email_controller.dart';
 import 'package:movera_rider/features/business_receipts/data/business_receipt_email_repository.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
+import 'package:movera_rider/features/payments/application/payment_screen_memory.dart';
 import 'package:movera_rider/features/payments/application/profile_payment_default_controller.dart';
 import 'package:movera_rider/features/payments/data/api_saved_cards_store.dart';
 import 'package:movera_rider/features/payments/application/zone_method_offer.dart';
@@ -28,15 +30,27 @@ Money shownBalanceOf({
   return Money.fromLegacyMajor(balance, currency);
 }
 
+/// Plan job 6: the zone to send with a saved default. Only the zone of a
+/// document the server sent for that very zone; null for the stand-in list
+/// (a zone the server does not know, or no answer): none is sent then, and
+/// the server checks its default zone, as before.
+String? servedZoneIdOf(RiderAppConfig? config) {
+  return config == null ? null : AppScope.instance.servedZoneOf(config);
+}
+
 /// The app's [PaymentScreenController]: the rider's zone config decides the
 /// methods, the shared Personal / Business choice, the per-profile default.
+/// [rideZoneId]: the trip zone a [ride]'s methods come from.
 PaymentScreenController appPaymentScreenController({
   required Future<Money?> Function() shownBalance,
   FeatureFlags flags = FeatureFlags.current,
   RideMethods Function()? ride,
   Future<bool> Function()? vouchersAvailable,
+  String? Function()? rideZoneId,
+  PaymentScreenMemory? memory,
 }) {
   final scope = AppScope.instance;
+  String? listZoneId;
   return PaymentScreenController(
     defaults: scope.profilePaymentDefaults,
     cards: scope.savedCards,
@@ -44,14 +58,18 @@ PaymentScreenController appPaymentScreenController({
     offer: (method) async {
       try {
         final zone = await currentRiderZone();
-        return methodOfferIn(await scope.riderConfig.forZone(zone.id), method);
+        final config = await scope.riderConfig.forZone(zone.id);
+        listZoneId = servedZoneIdOf(config);
+        return methodOfferIn(config, method);
       } catch (_) {
+        listZoneId = null;
         return unservedListingOffer(method);
       }
     },
     // The ride sheet lists the ride's own methods only.
     initialMethods: ride == null ? UnservedPaymentMethods.current : null,
     ride: ride,
+    listZoneId: ride == null ? () => listZoneId : rideZoneId,
     cardAddable: ride == null ? appCardAddable : null,
     // D-V: W&P reads the rider's zone; the ride sheet passes its trip zone's.
     vouchersAvailable:
@@ -60,8 +78,17 @@ PaymentScreenController appPaymentScreenController({
     loadBusiness: RideProfileChoice.load,
     saveBusiness: RideProfileChoice.save,
     businessAllowed: flags.businessProfile,
+    memory: memory,
   );
 }
+
+PaymentScreenMemory? _appMemory;
+
+/// Job C9: the app's memory of the Payments tab, forgotten with the
+/// rider's saved cards (the sign-out wipe, also on another rider's
+/// sign-in).
+PaymentScreenMemory appPaymentScreenMemory() =>
+    _appMemory ??= PaymentScreenMemory.forCards(AppScope.instance.savedCards);
 
 /// The ride's payment choice, read-only (Fable D-2 fault 2): the sheet
 /// opened from Choose a ride lists exactly what the ride can select.
@@ -79,7 +106,9 @@ RideMethods rideMethodsOf(
       !kIsWeb &&
       (cardsOnServer ?? appCardsOnServer()) &&
       ride.zonePaymentMethods.contains('card') &&
-      ride.paymentStatusOf('cards') == 'available',
+      ride.paymentStatusOf('cards') == 'available' &&
+      // Not where the ride could not be paid with it.
+      (!ride.createsReservation || LaterRideMethods.offers('cards')),
 );
 
 /// D-3, Wallet & Payments: a card can be added in the rider's zone now (its
@@ -134,3 +163,7 @@ void keepRideMethod(RideSelectionController ride, String? before) {
   final cash = list.indexWhere((item) => item.brand == 'cash');
   ride.selectedPayment = cash >= 0 ? cash : 0;
 }
+
+/// Job C9: tests start each as a fresh app run (test/flutter_test_config).
+@visibleForTesting
+void forgetAppPaymentScreenMemory() => _appMemory?.forget();

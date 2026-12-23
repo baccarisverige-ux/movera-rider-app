@@ -72,7 +72,10 @@ extension _SelectRidePickers on _SelectRideState {
                 ),
                 const SizedBox(height: 12),
                 _sheetChoice(
-                  icon: Icons.bolt_rounded,
+                  icon: const Icon(
+                    Icons.bolt_rounded,
+                    color: _SelectRideState._ink,
+                  ),
                   title: context.l10n.bookNow,
                   subtitle: context.l10n.bookNowBody,
                   selected: _selection.bookingMode == BookingMode.now,
@@ -83,7 +86,7 @@ extension _SelectRidePickers on _SelectRideState {
                   },
                 ),
                 _sheetChoice(
-                  icon: Icons.calendar_month_rounded,
+                  icon: const LaterCalendarIcon(size: 20, box: 24),
                   title: context.l10n.bookForLater,
                   subtitle: context.l10n.bookForLaterBody,
                   selected: _selection.bookingMode == BookingMode.scheduled,
@@ -103,7 +106,56 @@ extension _SelectRidePickers on _SelectRideState {
     }
   }
 
+  /// The method of a booked ride changes through the switch of a ride under
+  /// way (its page, its Confirm button, the bank check): saved on the server
+  /// at once. True: this is such a ride.
+  Future<bool> _changeBookedPayment() async {
+    final id = widget.editingReservationId;
+    if (id == null || !_reservations.serverBacked) return false;
+    final booked = _reservations.byId(id);
+    if (booked == null) return false;
+    await _payOpening.run(
+      context,
+      load: pay_switch.loadLibrary,
+      open: (opened) => _openBookedPayment(id, booked, opened),
+    );
+    return true;
+  }
+
+  Future<void> _openBookedPayment(
+    String id,
+    Reservation booked,
+    VoidCallback opened,
+  ) async {
+    final method = RidePaymentMethod(
+      label: booked.paymentMethod,
+      id: booked.paymentBrand,
+    );
+    try {
+      final before = method.value;
+      await pay_switch.changeRidePayment(
+        context,
+        onOpen: opened,
+        tripId: id,
+        method: method,
+        price: Money.fromLegacyMajor(booked.payPrice, booked.currency),
+        pickupLat: booked.pickup.lat,
+        pickupLng: booked.pickup.lng,
+        offers: LaterRideMethods.offers,
+      );
+      if (method.value != before) await _reservations.refresh(now: true);
+      if (!mounted) return;
+      setState(() {
+        _selection.bookedPayment = method.value;
+        _selection.selectPaymentNamed(method.value);
+      });
+    } finally {
+      method.dispose();
+    }
+  }
+
   Future<void> _showPaymentPicker() async {
+    if (await _changeBookedPayment() || !mounted) return;
     // Payment screens D-2 (pictures 3a / 3b / 3c / 4a / Ac / Ad): the
     // "Payment" screen; the per-ride wallet-first switch as before.
     final brand = await PaymentScreenPage.open(
@@ -115,6 +167,7 @@ extension _SelectRidePickers on _SelectRideState {
           owed: _selection.walletOwed,
         ),
         ride: () => rideMethodsOf(_selection),
+        rideZoneId: () => servedZoneIdOf(_zoneConfig),
         // D-V: the TRIP zone's config (read only).
         vouchersAvailable: () async => _zoneConfig?.vouchersEnabled == true,
       ),
@@ -157,11 +210,13 @@ extension _SelectRidePickers on _SelectRideState {
   /// chosen when it is taken, and the payment choice opens.
   Future<void> _paymentMethodRefused(String reason) async {
     final l10n = context.l10n;
-    final text = switch (reason) {
-      'payment_method_off' => l10n.paymentMethodOff,
-      'payment_method_coming_soon' => l10n.paymentMethodComingSoon,
-      _ => l10n.paymentMethodNotAvailable,
-    };
+    // L-PAY-REFUSAL-WORDS: "coming soon" names Pay in car only where the
+    // zone offers it; a removed card is said plainly.
+    final text = PaymentRefusal.text(
+      l10n,
+      reason,
+      payInCarOffered: _selection.payments().any((p) => p.brand == 'cash'),
+    );
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -177,8 +232,14 @@ extension _SelectRidePickers on _SelectRideState {
       ),
     );
     if (!mounted) return;
+    // L-PAY-REFUSAL-WORDS: a removed card leaves the choice first.
+    if (PaymentRefusal.readsCardsAgain(reason)) {
+      await _selection.loadSavedCards();
+      if (!mounted) return;
+      setState(() {});
+    }
     // v0.18.227: an older server's business_profile_card_only refused Pay
-    // in car itself; the rider picks another method (no loop).
+    // in car itself (and a removed card); the rider picks (no loop).
     if (PaymentRefusal.choosesPayInCar(reason)) {
       setState(() => _selection.selectPaymentByBrand('cash'));
     }

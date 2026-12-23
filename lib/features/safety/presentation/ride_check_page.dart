@@ -37,11 +37,6 @@ class _RideCheckPageState extends State<RideCheckPage> {
     final policy = _ctl.rideCheckPolicy;
     final on = policy.enabled;
     final t = policy.triggers;
-    // rider-u209: the app language's decimal mark ("2,5" in fr and sv).
-    String kmLabel(double km) =>
-        L10n.formatDecimal(km, digits: km == km.roundToDouble() ? 0 : 1);
-    final km = kmLabel(t.offRouteKm);
-    final finishKm = kmLabel(t.finishFarFromDropoffKm);
     return SafetyScaffold(
       title: context.l10n.rideCheckTitle,
       solarBack: true,
@@ -56,37 +51,42 @@ class _RideCheckPageState extends State<RideCheckPage> {
             style: SafetyUi.text(15, color: SafetyUi.muted, height: 1.45),
           ),
           const SizedBox(height: 20),
-          Container(
-            decoration: SafetyUi.cardDecoration(),
-            padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.l10n.rcAlertsToggle,
-                    style: SafetyUi.text(15.5, weight: FontWeight.w500),
+          // Draft #672 (check 2026-11-20): movera-server keeps no such rider
+          // setting, so live the switch could only fail. Like the PIN
+          // switch it shows only where the setting is served (demo, tests).
+          if (_ctl.serverKeepsSettings) ...[
+            Container(
+              decoration: SafetyUi.cardDecoration(),
+              padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.l10n.rcAlertsToggle,
+                      style: SafetyUi.text(15.5, weight: FontWeight.w500),
+                    ),
                   ),
-                ),
-                Switch.adaptive(
-                  value: on,
-                  activeThumbColor: adaptiveSwitchThumbColor(
-                    context,
-                    SafetyUi.accent,
+                  Switch.adaptive(
+                    value: on,
+                    activeThumbColor: adaptiveSwitchThumbColor(
+                      context,
+                      SafetyUi.accent,
+                    ),
+                    activeTrackColor: adaptiveSwitchTrackColor(
+                      context,
+                      SafetyUi.accent,
+                    ),
+                    onChanged: (value) => runSafetyChange(
+                      context,
+                      _ctl,
+                      () => _ctl.setRideCheck(value),
+                    ),
                   ),
-                  activeTrackColor: adaptiveSwitchTrackColor(
-                    context,
-                    SafetyUi.accent,
-                  ),
-                  onChanged: (value) => runSafetyChange(
-                    context,
-                    _ctl,
-                    () => _ctl.setRideCheck(value),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 18),
+            const SizedBox(height: 18),
+          ],
           Container(
             decoration: SafetyUi.cardDecoration(),
             padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
@@ -105,27 +105,21 @@ class _RideCheckPageState extends State<RideCheckPage> {
                 const SizedBox(height: 6),
                 _TriggerLine(
                   title: context.l10n.rcFinishedFarTitle,
-                  body: context.l10n.rcFinishedFarBody(finishKm),
+                  body: context.l10n.rcInfoFinishedFar,
                   on: t.droppedFarEnabled,
                 ),
                 _TriggerLine(
                   title: context.l10n.rcTriggerLongStop,
-                  body: context.l10n.rcLongStopBody('${t.longStopMinutes}'),
+                  body: context.l10n.rcInfoLongStop,
                   on: t.longStopEnabled,
                 ),
                 _TriggerLine(
                   title: context.l10n.rcTriggerOffRoute,
-                  body: context.l10n.rcOffRouteBody(
-                    km,
-                    '${t.longerThanExpectedPercent}',
-                  ),
+                  body: context.l10n.rcInfoOffRoute,
                   on: t.offRouteEnabled,
                 ),
-                _TriggerLine(
-                  title: context.l10n.rcTriggerPossibleCrash,
-                  body: context.l10n.rcCrashBody,
-                  on: t.possibleCrashEnabled,
-                ),
+                // Contract 0.18.233 (crashCheckOn): no text promises a crash
+                // check, so rcCrashBody is not shown.
               ],
             ),
           ),

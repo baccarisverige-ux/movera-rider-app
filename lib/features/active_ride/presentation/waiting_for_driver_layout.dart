@@ -109,6 +109,15 @@ extension _WaitingLayout on _WaitingForDriverState {
     await WidgetsBinding.instance.endOfFrame;
   }
 
+  /// Where "my position" stands: 16 points above the sheet, but never higher
+  /// than 8 points under the Safety Kit button (its taps are safety's). Null
+  /// when there is no room between the two: it is not shown then.
+  double? _recenterBottom(MediaQueryData media, double sheet) {
+    final highest = _sheetCeiling(media) - MoveraIconButton.minTap;
+    final bottom = math.min(sheet + 16, highest);
+    return bottom < sheet + 4 ? null : bottom;
+  }
+
   void _recenterMap() {
     final eta = _tracking.eta;
     final target = _isInTrip
