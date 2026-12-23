@@ -132,10 +132,12 @@ void main() {
     });
   });
 
-  /// What the screen shows, amounts taken out: the contract's own words.
+  /// What the screen shows, amounts taken out: the contract's own words. A
+  /// no-break space before a colon (French) reads as the contract's space.
   String wordsOf(String text) => text
       .replaceAll('420,00\u00A0kr', '{max}')
-      .replaceAll('300,00\u00A0kr', '{agreed}');
+      .replaceAll('300,00\u00A0kr', '{agreed}')
+      .replaceAll('\u00A0:', ' :');
 
   for (final code in ['en', 'sv', 'fr']) {
     testWidgets("the rider reads the contract's words, $code", (tester) async {
