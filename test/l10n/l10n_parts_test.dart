@@ -280,18 +280,21 @@ void main() {
     // hashes recomputed on the merged files (train 10).
     // + g7RouteNotMadeAfterYes (493a1447, train 11): en 3139 -> 3141, fr
     // and sv 2231 -> 2232; hashes recomputed on the merged files.
+    // + promotionOfferMethod and the new promotionOfferEnded words (J3
+    // 83a02722 on main 749b7d20): en 3141 -> 3143, fr and sv 2232 -> 2233;
+    // hashes recomputed.
     const before = {
       'en': (
-        'b5a65545efed9f075f1fe7c0be55b7f17249f1e78cc7bd6f25d450ea3765c04e',
-        3141,
+        '89454d875287779b99a5dde2e3c83dcfea7b6212a8023fd120571155177ea079',
+        3143,
       ),
       'fr': (
-        'b657a3ad9d91df6ec587e3f65a2ccba2ed07009faa5900deceb501d71816a10b',
-        2232,
+        'f0351c94e27a4d9d456f85b0a5dade8f083441f57b8ea9526f6d651321656e9f',
+        2233,
       ),
       'sv': (
-        '554f952f88376d735ce902dc47986db043fa1af2aebedf784852df1e55e27f77',
-        2232,
+        'e4991cd90fd3651d5e4bf019ba836c1e8d89b8e593d4c4835093ac606c90ea6c',
+        2233,
       ),
     };
     for (final lang in _langs) {
