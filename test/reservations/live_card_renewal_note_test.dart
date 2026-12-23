@@ -112,6 +112,9 @@ void main() {
     );
     expect(find.byKey(const ValueKey('card-renewal-note')), findsOneWidget);
     expect(find.text(L10n.current.cardRenewalRefusedTitle), findsOneWidget);
+    // The zone is not known here: the whole body (L 09:12).
+    expect(find.textContaining('Choose another card by'), findsOneWidget);
+    expect(find.textContaining('Otherwise you pay in the car'), findsOneWidget);
   });
 
   testWidgets('no cardRenewal: nothing is said on the live page', (t) async {

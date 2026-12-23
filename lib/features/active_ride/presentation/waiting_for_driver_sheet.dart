@@ -222,10 +222,9 @@ extension _WaitingSheet on _WaitingForDriverState {
             CardRenewalNote(
               renewal: renewal,
               timeZone: widget.timeZone,
-              // Pay in the car here only after the server's move.
-              payInCarOffered: renewal.state == CardRenewal.movedToPayInCar
-                  ? true
-                  : null,
+              // The zone is not read here: not known = the whole body
+              // (L 09:12), so a rider in a pay-in-car zone is warned.
+              payInCarOffered: null,
               onChange: () => _changePayment(context),
               onConfirm: _confirmRenewalCard,
             ),
