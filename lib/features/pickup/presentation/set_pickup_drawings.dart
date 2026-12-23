@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 
 // The small drawings of the approved Set pickup picture (owner 2026-12-23,
 // Rules plan/pictures/set-pickup-approved-3-source.html), drawn as there.
@@ -135,6 +136,15 @@ class SetPickupLabel extends StatelessWidget {
 
   /// The room between the label's point and the pin.
   static const double overPin = 7;
+
+  /// The words of the label, on every screen that shows it.
+  static TextStyle get words => moveraFont(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    color: Colors.white,
+    height: 18 / 14,
+    letterSpacing: 0,
+  );
 
   @override
   Widget build(BuildContext context) => Column(

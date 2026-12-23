@@ -156,6 +156,16 @@ extension _SetPickupSpotLook on _SetPickupPageState {
     );
   }
 
+  /// Owner 2026-12-23: My location also comes close to the place ([here]);
+  /// a map that stands closer keeps its zoom.
+  CameraUpdate _glideCamera(LatLng target, {required bool here}) {
+    if (!here || _zoom >= 16) {
+      return CameraUpdate.newLatLng(_cameraFor(target));
+    }
+    _zoom = 16;
+    return CameraUpdate.newLatLngZoom(_cameraFor(target), _zoom);
+  }
+
   // ---- The address, in the picture's words ----
 
   /// A real street or place; null while it is looked up or not known.
@@ -264,7 +274,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
             child: SetPickupLabel(
               key: const ValueKey('set-pickup-label'),
               text: context.l10n.pickupLabelAt(place),
-              style: _s(14, 18, weight: FontWeight.w600, color: Colors.white),
+              style: SetPickupLabel.words,
             ),
           );
         },

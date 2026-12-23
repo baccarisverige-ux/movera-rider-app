@@ -1,6 +1,15 @@
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:movera_rider/core/web/map_touch.dart';
+import 'package:movera_rider/features/pickup/application/pickup_address.dart';
+import 'package:movera_rider/features/pickup/application/pickup_spots_controller.dart'
+    show pickupSpotStreet;
+import 'package:movera_rider/features/pickup/presentation/set_pickup_drawings.dart'
+    show SetPickupLabel;
+import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart'
+    show PickupPin, pickupPinDrop, pickupPinLift, pickupPinTipOffset;
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/core/contracts/money.dart';
@@ -210,95 +219,132 @@ class PickupEditCard extends StatelessWidget {
   }
 }
 
-/// The centred, lifted pin of the edit mode with its address bubble and,
-/// beyond the free zone, the "+N kr" bubble. Blue inside the zone, navy
-/// beyond it.
-class PickupEditPin extends StatelessWidget {
+/// The pin of the edit mode: the very pin and label of "Set your pickup
+/// spot" (owner 2026-12-23), with the same lift and drop, and beyond the free
+/// zone the "+N kr" bubble beside it.
+class PickupEditPin extends StatefulWidget {
   const PickupEditPin({
     super.key,
-    required this.label,
-    required this.beyond,
+    required this.tipY,
+    required this.place,
+    required this.moving,
     this.extra,
   });
 
-  final String label;
-  final bool beyond;
+  /// Where the tip stands, from the top of the screen: on the saved point.
+  final double tipY;
+
+  /// The address under the tip; null while it is not known yet.
+  final String? place;
+
+  /// The map moves under the pin.
+  final bool moving;
 
   /// "+16 kr", beyond the zone once priced.
   final String? extra;
 
-  static const double _height = 120;
-  static const double _glyph = 48;
-  static const double _glyphBottom = 8;
+  @override
+  State<PickupEditPin> createState() => _PickupEditPinState();
+}
 
-  /// From the top of the widget to the pin's tip (Material's location_on:
-  /// 22 of its 24 units). The screen puts the tip on the point it saves.
-  static const double tipOffset =
-      _height - _glyphBottom - _glyph + _glyph * 22 / 24;
+class _PickupEditPinState extends State<PickupEditPin>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _lift = pickupPinLift(this);
+  late final CurvedAnimation _drop = pickupPinDrop(_lift);
+  MapTouchSubscription? _touch;
+  bool _finger = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // As on Set pickup: on the web the pin follows the finger, never the
+    // sliding map (the phone's browser would run out of graphics memory).
+    _touch = watchMapTouch(
+      onDown: () {
+        _finger = true;
+        _lift.forward();
+      },
+      onUp: () {
+        _finger = false;
+        if (!widget.moving) _lift.reverse();
+      },
+    );
+  }
+
+  @override
+  void didUpdateWidget(PickupEditPin old) {
+    super.didUpdateWidget(old);
+    if (old.moving == widget.moving) return;
+    if (!widget.moving) {
+      if (!_finger) _lift.reverse();
+    } else if (!kIsWeb) {
+      _lift.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _touch?.cancel();
+    _drop.dispose();
+    _lift.dispose();
+    super.dispose();
+  }
+
+  String? get _street {
+    final place = widget.place;
+    if (widget.moving ||
+        needsDroppedPinLabel(place) ||
+        isDroppedPinLabel(place)) {
+      return null;
+    }
+    return pickupSpotStreet(L10n.place(place!));
+  }
 
   @override
   Widget build(BuildContext context) {
-    final colour = beyond ? AppColor.navy : AppColor.blue;
+    final top = widget.tipY - pickupPinTipOffset;
+    final extra = widget.extra;
     return IgnorePointer(
-      child: SizedBox(
-        key: const ValueKey('pickup-edit-pin'),
-        width: 260,
-        height: _height,
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.bottomCenter,
+      child: LayoutBuilder(
+        builder: (context, box) => Stack(
           children: [
             Positioned(
-              bottom: -6,
-              child: Container(
-                width: 18,
-                height: 6,
-                decoration: const BoxDecoration(
-                  color: Color(0x40061B44),
-                  borderRadius: BorderRadius.all(Radius.elliptical(9, 3)),
+              top: top,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: PickupPin(
+                  key: const ValueKey('pickup-edit-pin'),
+                  lift: _drop,
+                  color: Colors.black,
                 ),
               ),
             ),
             Positioned(
-              bottom: _glyphBottom,
-              child: Icon(
-                Icons.location_on_rounded,
-                size: _glyph,
-                color: colour,
-              ),
-            ),
-            Positioned(
-              bottom: 58,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 7,
-                ),
-                constraints: const BoxConstraints(maxWidth: 240),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: const [
-                    BoxShadow(color: Color(0x241B2733), blurRadius: 8),
-                  ],
-                ),
-                child: Text(
-                  label,
-                  key: const ValueKey('pickup-edit-bubble'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: moveraFont(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: MoveraTokens.ink,
-                  ),
-                ),
+              left: 16,
+              right: 16,
+              bottom: box.maxHeight - top + SetPickupLabel.overPin,
+              child: AnimatedBuilder(
+                animation: _lift,
+                builder: (context, _) {
+                  final street = _street;
+                  if (street == null || !_lift.isDismissed) {
+                    return const SizedBox.shrink();
+                  }
+                  return Center(
+                    child: SetPickupLabel(
+                      key: const ValueKey('pickup-edit-bubble'),
+                      text: context.l10n.pickupLabelAt(street),
+                      style: SetPickupLabel.words,
+                    ),
+                  );
+                },
               ),
             ),
             if (extra != null)
               Positioned(
-                bottom: 18,
-                left: 130 + 22,
+                top: top + 3,
+                left: box.maxWidth / 2 + 24,
                 child: Container(
                   key: const ValueKey('pickup-edit-extra'),
                   padding: const EdgeInsets.symmetric(
@@ -310,7 +356,7 @@ class PickupEditPin extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    extra!,
+                    extra,
                     style: moveraFont(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,

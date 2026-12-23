@@ -69,6 +69,9 @@ class CustomGoogleMap extends StatefulWidget {
   /// flat-map maths pass false and stay flat.
   final bool tiltWithZoom;
 
+  /// A closer lowest zoom than [kMapMinZoom], for as long as it is given.
+  final double? minZoom;
+
   /// Point 18: the padding of a map under a sheet ([LogoOverSheet]), sent to
   /// the map the moment it changes, with no build of this widget. It wins
   /// over [padding]; the camera sums then keep [padding] for the map's size
@@ -105,6 +108,7 @@ class CustomGoogleMap extends StatefulWidget {
     this.customMapStyle,
     this.cloudMapId = moveraGoogleMapId,
     this.tiltWithZoom = true,
+    this.minZoom,
     this.livePadding,
   });
 
@@ -509,7 +513,9 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
       // (green/red/yellow roads) never rides over the Movera map style; the
       // cloud Map ID is the only styling on every map.
       trafficEnabled: false,
-      minMaxZoomPreference: kMapZoomPreference,
+      minMaxZoomPreference: widget.minZoom == null
+          ? kMapZoomPreference
+          : MinMaxZoomPreference(widget.minZoom, null),
       buildingsEnabled: _buildings,
       indoorViewEnabled: widget.indoorViewEnabled,
       scrollGesturesEnabled: widget.scrollGesturesEnabled,

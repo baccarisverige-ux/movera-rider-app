@@ -847,7 +847,7 @@ class _SetPickupPageState extends State<SetPickupPage>
       });
     }
     try {
-      await _map?.animateCamera(CameraUpdate.newLatLng(_cameraFor(target)));
+      await _map?.animateCamera(_glideCamera(target, here: here));
     } catch (_) {
       // The map is gone or not ready; the pin still moved.
     }

@@ -256,54 +256,68 @@ extension _FindingDriversMapPanel on _FindingDriversState {
             _destinationPosition,
           ];
       if (points.isEmpty) return;
-      final mapHeight = media.size.height;
-      // The popup card (about 190), else the sheet where it rests now
-      // (owner reference 2026-12-04: map padding = sheet height).
-      final sheetNow = _sheetController.hasClient
-          ? _sheetController.metrics?.offset
-          : null;
-      final bottom = _popupOn
-          ? media.padding.bottom + 24 + 200
-          : math.min(sheetNow ?? _smallSheet(media), media.size.height * 0.75);
+      final band = _freeBand(media);
       debugRouteFits++;
-      debugLastFitBottom = bottom;
-      final lift = LogoOverSheet.lift(bottom, mapHeight);
-      final fit = findingRouteFit(
-        points: points,
-        viewportHeight: mapHeight,
-        // Over a high sheet the map box stands up by [lift]: the same place
-        // on the screen.
-        topObstruction: media.padding.top + 64 + lift,
-        bottomObstruction: bottom - lift,
-      );
+      debugLastFitBottom = band.sheet;
       // Owner build 52 ("the zoom in/out is not perfect"): one eased move of
       // a fixed 400 ms (reference: ~350-400 ms ease) instead of the
       // platform's own animateCamera timing.
-      final size = mapViewOf(controller).size;
-      final pose = size == null
-          ? null
-          : tiltedFitCamera(
-              southwest: fit.bounds.southwest,
-              northeast: fit.bounds.northeast,
-              width: size.width,
-              height: size.height,
-              padding: fit.padding,
-              maxZoom: routeFitMaxZoom,
-              tilted: false,
-            );
-      unawaited(
-        (pose != null
-                ? easeCameraTo(
-                    controller,
-                    pose,
-                    duration: const Duration(milliseconds: 400),
-                  )
-                : controller.animateCamera(
-                    CameraUpdate.newLatLngBounds(fit.bounds, fit.padding),
-                  ))
-            .catchError((Object _) {}),
+      // Not measured yet: the map box is the whole screen.
+      final pose = findingRoutePose(
+        points: points,
+        size: mapViewOf(controller).size ?? media.size,
+        topObstruction: band.top,
+        bottomObstruction: band.bottom,
       );
+      if (pose == null) return;
+      _easeSearchTo(controller, pose);
     });
+  }
+
+  void _easeSearchTo(GoogleMapController controller, CameraPosition pose) =>
+      unawaited(
+        easeCameraTo(
+          controller,
+          pose,
+          duration: const Duration(milliseconds: 400),
+        ).catchError((Object _) {}),
+      );
+
+  /// What covers the map box above and below, and the sheet's own height.
+  ({double top, double bottom, double sheet}) _freeBand(MediaQueryData media) {
+    // The popup card (about 190), else the sheet where it rests now
+    // (owner reference 2026-12-04: map padding = sheet height).
+    final sheetNow = _sheetController.hasClient
+        ? _sheetController.metrics?.offset
+        : null;
+    final sheet = _popupOn
+        ? media.padding.bottom + 24 + 200
+        : math.min(sheetNow ?? _smallSheet(media), media.size.height * 0.75);
+    // Over a high sheet the map box stands up by [lift]: the same place on
+    // the screen.
+    final lift = LogoOverSheet.lift(sheet, media.size.height);
+    return (
+      top: media.padding.top + 64 + lift,
+      bottom: sheet - lift,
+      sheet: sheet,
+    );
+  }
+
+  /// The My location button of the search: the pickup, no closer than the
+  /// search stands ([searchMaxZoom]).
+  void _showPickup() {
+    final controller = _mapController;
+    if (controller == null || _mapParked) return;
+    final media = MediaQuery.of(context);
+    final band = _freeBand(media);
+    _easeSearchTo(
+      controller,
+      searchPoseAt(
+        _pickupPosition,
+        topObstruction: band.top,
+        bottomObstruction: band.bottom,
+      ),
+    );
   }
 
   /// Deep-fix 2026-11-02: the admin's search step (Dispatch › search

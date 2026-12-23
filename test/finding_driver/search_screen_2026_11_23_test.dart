@@ -322,6 +322,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('pickup-edit-confirm')));
     await settle(tester, 6);
     expect(editor.applied.single.quote, same(editor.priced));
+    // The map flies back to the whole route: its last steps.
+    await settle(tester, 12);
   });
 
   testWidgets('Justera: ✕ cancels and leaves the pickup', (tester) async {
@@ -337,6 +339,8 @@ void main() {
     expect(find.byKey(const ValueKey('pickup-edit-card')), findsNothing);
     // The Justera pill sits on the locked pickup pin.
     expect(marker(tester, 'pickup-adjust')!.position, _pickup);
+    // The map flies back to the whole route: its last steps.
+    await settle(tester, 12);
   });
 
   // Owner 2026-11-30 (v0.18.192): the round buttons row is gone; add stop is
