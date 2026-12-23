@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/features/cleaning_fee/data/fake_cleaning_fee_repository.dart';
 import 'package:movera_rider/features/cleaning_fee/domain/cleaning_fee_claim.dart';
-import 'package:movera_rider/features/cleaning_fee/domain/cleaning_fee_repository.dart';
 import 'package:movera_rider/features/cleaning_fee/presentation/cleaning_fee_entry.dart';
-import 'package:movera_rider/l10n/generated/app_localizations.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// The way in to the cleaning fee page (leading 18:28: "the page opens only
