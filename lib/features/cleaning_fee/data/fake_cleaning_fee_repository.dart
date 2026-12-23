@@ -16,6 +16,12 @@ class FakeCleaningFeeRepository implements CleaningFeeRepository {
   int disagreeCalls = 0;
   final List<String?> disagreeWords = [];
 
+  /// The photo urls read, in order.
+  final List<String> photosRead = [];
+
+  /// Each photo's bytes by url (missing = cannot be read).
+  final Map<String, List<int>> photos = {};
+
   /// The next refusal of Pay, as the server sends it (null = 200).
   (int, String)? nextPayRefusal;
 
@@ -41,6 +47,12 @@ class FakeCleaningFeeRepository implements CleaningFeeRepository {
   Future<List<CleaningFeeClaim>> claims() async {
     await _wait();
     return [for (final w in _wire) ?CleaningFeeClaim.fromWire(w)];
+  }
+
+  @override
+  Future<List<int>?> photoBytes(String url) async {
+    photosRead.add(url);
+    return photos[url];
   }
 
   @override

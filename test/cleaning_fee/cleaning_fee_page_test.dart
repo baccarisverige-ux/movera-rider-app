@@ -27,8 +27,8 @@ void main() {
     'amountApproved': {'amountMinor': amountMinor, 'currency': currency},
     'words': 'Coffee on the back seat',
     'photos': [
-      {'photoId': 'p1', 'url': 'u1', 'expiresAt': '2026-12-23T15:00:00Z'},
-      {'photoId': 'p2', 'url': 'u2', 'expiresAt': '2026-12-23T15:00:00Z'},
+      {'photoId': 'p1', 'url': 'u1'},
+      {'photoId': 'p2', 'url': 'u2'},
     ],
     'askedAt': '2026-12-23T14:00:00',
     'decidedAt': '2026-12-23T14:10:00',
@@ -67,7 +67,6 @@ void main() {
                       repository: repo,
                       ride: ride ?? today,
                       now: () => now,
-                      photo: (_) => const _Blank(),
                     ),
                   ),
                 );
@@ -253,12 +252,7 @@ void main() {
     L10n.use('en');
     await t.pumpWidget(
       MaterialApp(
-        home: CleaningFeePage(
-          claimId: 'c1',
-          repository: repo,
-          now: () => now,
-          photo: (_) => const _Blank(),
-        ),
+        home: CleaningFeePage(claimId: 'c1', repository: repo, now: () => now),
       ),
     );
     await t.pumpAndSettle();
@@ -268,6 +262,36 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  // Contract 0.18.259 (session D, 503113cd, not frozen).
+  testWidgets('0.18.259: upheld (support kept it after a no) is still '
+      'payable', (t) async {
+    final repo = await open(t, c: wire(state: 'upheld'));
+    await t.tap(find.text('Pay 600 kr'));
+    await t.pumpAndSettle();
+    expect(repo.payCalls, 1);
+  });
+
+  testWidgets("0.18.259: I don't agree only before answerBy", (t) async {
+    final repo = await open(t, c: wire(answerBy: '2026-12-23T14:00:00'));
+    await t.tap(find.text("I don't agree"), warnIfMissed: false);
+    await t.pumpAndSettle();
+    expect(repo.disagreeCalls, 0);
+  });
+
+  testWidgets("0.18.259: I don't agree not after a no (upheld)", (t) async {
+    final repo = await open(t, c: wire(state: 'upheld'));
+    await t.tap(find.text("I don't agree"), warnIfMissed: false);
+    await t.pumpAndSettle();
+    expect(repo.disagreeCalls, 0);
+  });
+
+  testWidgets('0.18.259: the photos are read with the rider\'s sign-in', (
+    t,
+  ) async {
+    final repo = await open(t);
+    expect(repo.photosRead, contains('u1'));
   });
 
   test('CleaningClaim read from the wire (0.18.258 names)', () {
@@ -292,13 +316,4 @@ void main() {
     }
     expect(CleaningFeeClaim.fromWire({'claimId': 'x'}), isNull);
   });
-}
-
-class _Blank extends ImageProvider<_Blank> {
-  const _Blank();
-  @override
-  Future<_Blank> obtainKey(ImageConfiguration configuration) async => this;
-  @override
-  ImageStreamCompleter loadImage(_Blank key, ImageDecoderCallback decode) =>
-      OneFrameImageStreamCompleter(Future.error('no image in tests'));
 }

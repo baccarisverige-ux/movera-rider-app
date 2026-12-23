@@ -37,6 +37,10 @@ abstract interface class CleaningFeeRepository {
 
   Future<CleaningFeePayResult> pay(String claimId);
 
+  /// A claim photo's bytes, read with the rider's sign-in (0.18.259: the
+  /// url is a path the rider's token opens); null when it cannot be read.
+  Future<List<int>?> photoBytes(String url);
+
   /// "I don't agree": support looks at it again; nothing is charged.
   Future<bool> disagree(String claimId, {String? words});
 }

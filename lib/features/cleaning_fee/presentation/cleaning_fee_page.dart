@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
@@ -23,7 +24,6 @@ class CleaningFeePage extends StatefulWidget {
     required this.repository,
     this.ride,
     this.now = DateTime.now,
-    this.photo = _network,
   });
 
   final String claimId;
@@ -34,11 +34,6 @@ class CleaningFeePage extends StatefulWidget {
 
   /// The clock (days left, "today").
   final DateTime Function() now;
-
-  /// A photo's picture (the network; a stand-in in tests).
-  final ImageProvider Function(String url) photo;
-
-  static ImageProvider _network(String url) => NetworkImage(url);
 
   @override
   State<CleaningFeePage> createState() => _CleaningFeePageState();
@@ -193,11 +188,10 @@ class _CleaningFeePageState extends State<CleaningFeePage> {
           key: const ValueKey('cleaning-fee-photos'),
           itemCount: urls.length,
           onPageChanged: (i) => setState(() => _page = i),
-          itemBuilder: (_, i) => Image(
-            image: widget.photo(urls[i]),
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) =>
-                const ColoredBox(color: Color(0xFF1F1E1D)),
+          itemBuilder: (_, i) => _Photo(
+            key: ValueKey('cleaning-fee-photo-${urls[i]}'),
+            url: urls[i],
+            repository: widget.repository,
           ),
         ),
         // The picture's shade under the status bar.
@@ -416,7 +410,9 @@ class _CleaningFeePageState extends State<CleaningFeePage> {
               height: 44,
               child: TextButton(
                 key: const ValueKey('cleaning-fee-disagree'),
-                onPressed: _sending || !c.disagreeable ? null : _disagree,
+                onPressed: _sending || !c.disagreeableAt(widget.now())
+                    ? null
+                    : _disagree,
                 style: TextButton.styleFrom(
                   foregroundColor: _ink,
                   disabledForegroundColor: _ink.withValues(alpha: 0.5),
@@ -517,4 +513,42 @@ class _CleaningFeePageState extends State<CleaningFeePage> {
   }
 
   static String _whole(Money m) => formatMoneyOnConfirmButton(m);
+}
+
+/// One claim photo, read with the rider's sign-in (0.18.259), shown from
+/// memory; the dark seat colour while it loads or when it cannot be read.
+class _Photo extends StatefulWidget {
+  const _Photo({super.key, required this.url, required this.repository});
+
+  final String url;
+  final CleaningFeeRepository repository;
+
+  @override
+  State<_Photo> createState() => _PhotoState();
+}
+
+class _PhotoState extends State<_Photo> {
+  Uint8List? _bytes;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.repository.photoBytes(widget.url).then((b) {
+      if (mounted && b != null) {
+        setState(() => _bytes = Uint8List.fromList(b));
+      }
+    }, onError: (Object _) {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final b = _bytes;
+    if (b == null) return const ColoredBox(color: Color(0xFF1F1E1D));
+    return Image.memory(
+      b,
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
+      errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF1F1E1D)),
+    );
+  }
 }

@@ -5,11 +5,11 @@ import 'package:movera_rider/core/contracts/money.dart';
 /// of it; the rider pays it now or says "I don't agree"; it is never charged
 /// by itself (no answer in 7 days = back to support).
 ///
-/// Wire names: contract 0.18.258 `CleaningClaim` as session D wrote it (NOT
+/// Wire names: contract 0.18.259 `CleaningClaim` (session D, 503113cd, NOT
 /// frozen yet; to be checked against the copied contract): claimId, tripId,
-/// state, amountAsked, amountApproved?, words, photos[{photoId, url,
-/// expiresAt}], askedAt, decidedAt?, answerBy?, paidAt?, canPay?,
-/// canDisagree?. Nothing in the app opens the page until it is frozen.
+/// state, amountAsked, amountApproved?, words, photos[CleaningClaimPhoto
+/// {photoId, url}], askedAt, decidedAt?, answerBy?, paidAt?, canPay?,
+/// canDisagree?, rideEndedAt, driverFirstName. Nothing in the app opens the page until it is frozen.
 enum CleaningFeeState {
   asked,
   refused,
@@ -33,28 +33,20 @@ enum CleaningFeeState {
 }
 
 class CleaningFeePhoto {
-  const CleaningFeePhoto({
-    required this.photoId,
-    required this.url,
-    this.expiresAt,
-  });
+  const CleaningFeePhoto({required this.photoId, required this.url});
 
   final String photoId;
 
-  /// A short-lived link (read again after [expiresAt]).
+  /// 0.18.259: a path the rider's sign-in opens (read with the token,
+  /// [CleaningFeeRepository.photoBytes]), not a public link.
   final String url;
-  final DateTime? expiresAt;
 
   static CleaningFeePhoto? fromWire(Object? j) {
     if (j is! Map) return null;
     final id = j['photoId'];
     final url = j['url'];
     if (id is! String || url is! String) return null;
-    return CleaningFeePhoto(
-      photoId: id,
-      url: url,
-      expiresAt: DateTime.tryParse('${j['expiresAt']}'),
-    );
+    return CleaningFeePhoto(photoId: id, url: url);
   }
 }
 
@@ -122,9 +114,19 @@ class CleaningFeeClaim {
 
   bool get supportChecked => decidedAt != null;
 
-  bool get payable => canPay ?? state == CleaningFeeState.approved;
+  /// 0.18.259: approved, or upheld (support kept it after a no).
+  bool get payable =>
+      canPay ??
+      (state == CleaningFeeState.approved || state == CleaningFeeState.upheld);
 
-  bool get disagreeable => canDisagree ?? state == CleaningFeeState.approved;
+  /// 0.18.259: only from approved, before [answerBy], once (a no turns the
+  /// state to disagreed).
+  bool disagreeableAt(DateTime now) {
+    if (canDisagree case final can?) return can;
+    if (state != CleaningFeeState.approved) return false;
+    final by = answerBy;
+    return by == null || now.isBefore(by);
+  }
 
   static CleaningFeeClaim? fromWire(Object? j) {
     if (j is! Map) return null;
