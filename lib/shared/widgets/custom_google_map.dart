@@ -53,11 +53,10 @@ class CustomGoogleMap extends StatefulWidget {
   final void Function()? onCameraMoveStarted;
   final EdgeInsets padding;
 
-  /// Point 18: the padding of a map under a sheet ([LogoOverSheet]), sent to
-  /// the map the moment it changes, with no build of this widget. It wins
-  /// over [padding]; the camera sums then keep [padding] for the map's size
-  /// (the size must not change in a slide).
-  final ValueListenable<EdgeInsets>? livePadding;
+  /// Plan job 18: the padding the camera sums use for the map's size, when
+  /// [padding] itself moves with a sheet (the size must not change in a
+  /// slide). Null: [padding].
+  final EdgeInsets? framePadding;
   final String? customMapStyle;
 
   /// Cloud Map ID. When non-empty the cloud style wins, so no inline JSON
@@ -69,6 +68,12 @@ class CustomGoogleMap extends StatefulWidget {
   /// web. Screens that read the pickup from a screen-centred pin with
   /// flat-map maths pass false and stay flat.
   final bool tiltWithZoom;
+
+  /// Point 18: the padding of a map under a sheet ([LogoOverSheet]), sent to
+  /// the map the moment it changes, with no build of this widget. It wins
+  /// over [padding]; the camera sums then keep [padding] for the map's size
+  /// (the size must not change in a slide).
+  final ValueListenable<EdgeInsets>? livePadding;
 
   const CustomGoogleMap({
     super.key,
@@ -96,10 +101,11 @@ class CustomGoogleMap extends StatefulWidget {
     this.onCameraIdle,
     this.onCameraMoveStarted,
     this.padding = EdgeInsets.zero,
-    this.livePadding,
+    this.framePadding,
     this.customMapStyle,
     this.cloudMapId = moveraGoogleMapId,
     this.tiltWithZoom = true,
+    this.livePadding,
   });
 
   /// rider-r4-20: whether a map built before the Maps engine is available
@@ -552,13 +558,14 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
     );
     return LayoutBuilder(
       builder: (context, constraints) {
+        final framePadding = widget.framePadding ?? widget.padding;
         if (constraints.hasBoundedWidth && constraints.hasBoundedHeight) {
           _viewport = Size(
-            (constraints.maxWidth - widget.padding.horizontal).clamp(
+            (constraints.maxWidth - framePadding.horizontal).clamp(
               0.0,
               double.infinity,
             ),
-            (constraints.maxHeight - widget.padding.vertical).clamp(
+            (constraints.maxHeight - framePadding.vertical).clamp(
               0.0,
               double.infinity,
             ),

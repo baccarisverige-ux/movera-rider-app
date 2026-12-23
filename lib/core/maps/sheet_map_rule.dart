@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-/// Point 18 (owner 2026-12-22: the Google logo "must move with the sheet
+/// Plan job 18 (owner 2026-12-22: the Google logo "must move with the sheet
 /// like smoothly, like it's one part"): one rule from the sheet's position
 /// to the map's, for every screen with a sheet over its map.
 ///
