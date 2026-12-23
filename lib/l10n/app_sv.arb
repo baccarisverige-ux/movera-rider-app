@@ -1189,6 +1189,7 @@
   "cardRefundRowTitleMethod": "{amount} har återbetalats till {method}.",
   "paymentNotForBusiness": "Klarna kan inte användas för företagsresor. Välj en annan metod.",
   "paymentMethodRequiredFirst": "Välj ett kort först.",
+  "cardPaymentsDown": "Kortbetalning är inte tillgänglig just nu.",
   "walletSheetLabel": "Movera-resa (uppskattat pris)",
   "ridePriceNowWas": "Nu {price}, tidigare {oldPrice}",
   "promotionOfferEnded": "Erbjudandet gäller inte längre. Här är det nya priset.",

@@ -152,5 +152,6 @@
   "cardRenewalConfirmButton": "Confirmer la carte",
   "cardRefundRowTitleMethod": "{amount} remboursés sur {method}.",
   "paymentNotForBusiness": "Klarna ne peut pas être utilisé pour les courses professionnelles. Choisissez un autre moyen.",
-  "paymentMethodRequiredFirst": "Choisissez d'abord une carte."
+  "paymentMethodRequiredFirst": "Choisissez d'abord une carte.",
+  "cardPaymentsDown": "Le paiement par carte n'est pas disponible pour le moment."
 }

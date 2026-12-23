@@ -152,5 +152,6 @@
   "cardRenewalConfirmButton": "Bekräfta kortet",
   "cardRefundRowTitleMethod": "{amount} har återbetalats till {method}.",
   "paymentNotForBusiness": "Klarna kan inte användas för företagsresor. Välj en annan metod.",
-  "paymentMethodRequiredFirst": "Välj ett kort först."
+  "paymentMethodRequiredFirst": "Välj ett kort först.",
+  "cardPaymentsDown": "Kortbetalning är inte tillgänglig just nu."
 }

@@ -3583,6 +3583,10 @@
   "@paymentMethodRequiredFirst": {
     "description": "Booking refused with payment_method_required (contract cardPayments.errorTexts, word for word)."
   },
+  "cardPaymentsDown": "Card payment is not available now.",
+  "@cardPaymentsDown": {
+    "description": "A raise or a dearer route change refused with 503 payments_unavailable (contract cardPayments.errorTexts, word for word)."
+  },
   "walletSheetLabel": "Movera ride (estimate)",
   "@walletSheetLabel": {
     "description": "W2: the line label on the Apple Pay / Google Pay sheet (contract.json#walletSheet.label.en)."

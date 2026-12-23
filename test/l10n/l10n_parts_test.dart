@@ -317,18 +317,21 @@ void main() {
     // (payment_method_not_for_business, payment_method_required): +
     // paymentNotForBusiness, paymentMethodRequiredFirst: en 3221 -> 3225,
     // fr and sv 2272 -> 2274; hashes recomputed.
+    // + cardPaymentsDown (503 payments_unavailable on a raise or a route
+    // change, contract cardPayments.errorTexts): en 3225 -> 3227, fr and sv
+    // 2274 -> 2275; hashes recomputed.
     const before = {
       'en': (
-        '3ed22b1c9e13e523218b350f40da4fb15441b0c09e099178c174ca1c4c52ee38',
-        3225,
+        'd6cd1d4fa6709cce20eefe63f54b0f442d7e233a529aae8923923d8e631d3fe6',
+        3227,
       ),
       'fr': (
-        'd11218e0aad7ddc879b06071584f1f473c70cdc067b7d4ffd6400408cb62bf57',
-        2274,
+        'db7fd2ec0095eb9bae51ea41e50edc3566d1beb4f03d727115d8e507b0fa27d5',
+        2275,
       ),
       'sv': (
-        '7d559ee19f2c4ef5d0582c63c0c2dbd7fab4fe455c371fc90cb30248d39c3d7d',
-        2274,
+        '53e4f339c7444df8d38ed2750b26b3df5ee303bb02a741f08abac16f9c0a0750',
+        2275,
       ),
     };
     for (final lang in _langs) {
