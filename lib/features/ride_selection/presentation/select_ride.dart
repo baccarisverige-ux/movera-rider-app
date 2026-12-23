@@ -9,7 +9,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart' show HapticFeedback;
-import 'package:flutter/foundation.dart' show mapEquals;
+import 'package:flutter/foundation.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
@@ -54,6 +54,7 @@ import 'package:movera_rider/core/maps/route_polyline.dart';
 import 'package:movera_rider/core/maps/sheet_camera_link.dart';
 import 'package:movera_rider/core/maps/sheet_map_rule.dart';
 import 'package:movera_rider/core/motion/sheet_spring.dart';
+import 'package:movera_rider/features/ride_selection/presentation/push_chain.dart';
 import 'package:movera_rider/features/ride_booking/application/trip_route_line.dart';
 import 'package:movera_rider/core/performance/route_transition_metrics.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';
@@ -141,6 +142,7 @@ part 'select_ride_map_layer.dart';
 part 'select_ride_options.dart';
 part 'select_ride_pickers.dart';
 part 'select_ride_preferred.dart';
+part 'select_ride_push.dart';
 part 'select_ride_quotes.dart';
 part 'select_ride_reveal.dart';
 part 'select_ride_sheet_control.dart';
@@ -816,10 +818,13 @@ class _SelectRideState extends State<SelectRide>
     final minSheet = _minSheet(media);
     final range = _maxSheet(media) - minSheet;
     if (range <= 0) return;
-    final slide = ((_sheetController.pixels - minSheet) / range).clamp(
-      0.0,
-      1.0,
-    );
+    // The push first: it says how far the sheet is held back at a touch, and
+    // everything that follows the sheet follows the DRAWN sheet.
+    _r5GlideSelected();
+    final hold = _pushHold();
+    _r5.hold.value = hold;
+    final drawn = _sheetController.pixels + hold;
+    final slide = ((drawn - minSheet) / range).clamp(0.0, 1.0);
     // At a stop exactly 0 or 1 (rounding left 2e-16 at LOW: the footer's
     // strip was not fully clear).
     _sheetSlide.value = slide < 1e-9
@@ -830,10 +835,8 @@ class _SelectRideState extends State<SelectRide>
     final mid = _midValue(media);
     final reveal = mid <= 0 ? 1.0 : (_sheetSlide.value / mid).clamp(0.0, 1.0);
     _r5.foot.value = (3.3 * (1 - reveal) * 100).roundToDouble() / 100;
-    _r5.sheetTop.value =
-        media.size.height - _sheetController.pixels - _promoBandRise;
+    _r5.sheetTop.value = media.size.height - drawn - _promoBandRise;
     _mapFollowsTheSheet();
-    _r5GlideSelected();
   }
 
   /// Owner round 3: while the sheet snaps to a stop, the camera already

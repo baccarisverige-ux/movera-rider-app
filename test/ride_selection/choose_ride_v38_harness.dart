@@ -152,6 +152,15 @@ DraggableScrollableSheet v38Sheet(WidgetTester tester) =>
 double v38SheetPixels(WidgetTester tester) =>
     v38Sheet(tester).controller!.pixels;
 
+/// The three stops in px.
+double _stopPixels(WidgetTester t, double fraction) =>
+    fraction * v38Sheet(t).controller!.pixels / v38Sheet(t).controller!.size;
+double v38LowPixels(WidgetTester t) => _stopPixels(t, v38Sheet(t).minChildSize);
+double v38MiddlePixels(WidgetTester t) =>
+    _stopPixels(t, v38Sheet(t).snapSizes!.first);
+double v38FullPixels(WidgetTester t) =>
+    _stopPixels(t, v38Sheet(t).maxChildSize);
+
 /// Moves the sheet to a stop by its controller (no animation).
 Future<void> v38JumpTo(WidgetTester tester, String stop) async {
   final sheet = v38Sheet(tester);

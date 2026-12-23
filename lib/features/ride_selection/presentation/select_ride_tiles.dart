@@ -38,7 +38,7 @@ extension _SelectRideTiles on _SelectRideState {
     // The swap reads the items' order after this frame's layout.
     _r5.swapItems = [for (final e in items) e.ride?.id];
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _r5SwapSelected();
+      if (mounted) _r5GlideSelected();
     });
     final body = Column(
       children: [
@@ -100,6 +100,7 @@ extension _SelectRideTiles on _SelectRideState {
           ),
         ),
         Expanded(
+          key: _r5.listKey,
           child: Stack(
             key: const ValueKey('select-ride-list-stack'),
             children: [
@@ -118,78 +119,81 @@ extension _SelectRideTiles on _SelectRideState {
                   right: 0,
                   top: 0,
                   bottom: -room,
-                  child: ListView.builder(
-                    key: const ValueKey('select-ride-list'),
-                    controller: scroll,
-                    // Rows below the view are laid out, so the chosen one can
-                    // swap in from there.
-                    scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
-                    padding: EdgeInsets.fromLTRB(
-                      _v38Inset,
-                      // Exact-v2 mockup: 18 under the title's line (room for
-                      // the edge badge's top half).
-                      _v38ListTop,
-                      _v38Inset,
-                      _footerHeight(media) + 8 + room,
-                    ),
-                    itemCount: items.length + 1,
-                    // Each ride keeps its own row (and its price's state)
-                    // when the chips reorder or filter the list.
-                    findChildIndexCallback: (key) {
-                      if (key is! ValueKey<String>) return null;
-                      final v = key.value;
-                      if (!v.startsWith('select-ride-row-')) return null;
-                      final id = v.substring(16);
-                      final i = items.indexWhere((e) => e.ride?.id == id);
-                      return i < 0 ? null : i + 1;
-                    },
-                    itemBuilder: (context, index) {
-                      // Exact-v2 mockup: towards FULL the list opens 28 pt
-                      // more under the title (46 at FULL, 18 below).
-                      if (index == 0) {
-                        // Owner 2026-12-10: the chips hold HIGH's room above
-                        // the list now (was 28 pt more here).
-                        return const SizedBox(
-                          key: ValueKey('select-ride-full-top-room'),
+                  child: _PushTaps(
+                    rows: _rowSlots,
+                    child: ListView.builder(
+                      key: const ValueKey('select-ride-list'),
+                      controller: scroll,
+                      // Rows below the view are laid out, so the chosen one can
+                      // swap in from there.
+                      scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
+                      padding: EdgeInsets.fromLTRB(
+                        _v38Inset,
+                        // Exact-v2 mockup: 18 under the title's line (room for
+                        // the edge badge's top half).
+                        _v38ListTop,
+                        _v38Inset,
+                        _footerHeight(media) + 8 + room,
+                      ),
+                      itemCount: items.length + 1,
+                      // Each ride keeps its own row (and its price's state)
+                      // when the chips reorder or filter the list.
+                      findChildIndexCallback: (key) {
+                        if (key is! ValueKey<String>) return null;
+                        final v = key.value;
+                        if (!v.startsWith('select-ride-row-')) return null;
+                        final id = v.substring(16);
+                        final i = items.indexWhere((e) => e.ride?.id == id);
+                        return i < 0 ? null : i + 1;
+                      },
+                      itemBuilder: (context, index) {
+                        // Exact-v2 mockup: towards FULL the list opens 28 pt
+                        // more under the title (46 at FULL, 18 below).
+                        if (index == 0) {
+                          // Owner 2026-12-10: the chips hold HIGH's room above
+                          // the list now (was 28 pt more here).
+                          return const SizedBox(
+                            key: ValueKey('select-ride-full-top-room'),
+                          );
+                        }
+                        index -= 1;
+                        final ride = items[index].ride;
+                        if (ride == null) {
+                          return _swapSlot(index, _moreOptionsHeading());
+                        }
+                        final chosen = ride.id == _selection.selectedRideId;
+                        Widget row({double foot = 0}) => _rideTile(
+                          ride,
+                          detail: detail,
+                          // Exact-v2 mockup: no lines between the rows.
+                          divider: false,
+                          // Owner v38 ("Same distance between cars except
+                          // first"): every card after the first keeps a badge
+                          // row's room at FULL, badge or not.
+                          badgeSlot: index > 0,
+                          listFoot: foot,
                         );
-                      }
-                      index -= 1;
-                      final ride = items[index].ride;
-                      if (ride == null) {
-                        return _swapSlot(index, _moreOptionsHeading());
-                      }
-                      final chosen = ride.id == _selection.selectedRideId;
-                      Widget row({double foot = 0}) => _rideTile(
-                        ride,
-                        detail: detail,
-                        // Exact-v2 mockup: no lines between the rows.
-                        divider: false,
-                        // Owner v38 ("Same distance between cars except
-                        // first"): every card after the first keeps a badge
-                        // row's room at FULL, badge or not.
-                        badgeSlot: index > 0,
-                        listFoot: foot,
-                      );
-                      // final-set-v2: the chosen card's 3.3 pt foot at LOW.
-                      // Every row is built the same way, so choosing one keeps
-                      // its state (its price does not roll in again).
-                      return KeyedSubtree(
-                        key: ValueKey('select-ride-row-${ride.id}'),
-                        child: _swapSlot(
-                          index,
-                          AnimatedBuilder(
-                            // Only the chosen row follows the sheet (its LOW
-                            // foot); the others never rebuild on a drag tick.
-                            // Same widget either way, so choosing keeps state.
-                            animation: chosen
-                                ? _r5.foot
-                                : kAlwaysCompleteAnimation,
-                            builder: (context, _) =>
-                                row(foot: chosen ? _r5.foot.value : 0),
+                        // final-set-v2: the chosen card's 3.3 pt foot at LOW.
+                        // Every row is built the same way, so choosing one keeps
+                        // its state (its price does not roll in again).
+                        return KeyedSubtree(
+                          key: ValueKey('select-ride-row-${ride.id}'),
+                          child: _swapSlot(
+                            index,
+                            AnimatedBuilder(
+                              // Only the chosen row follows the sheet (its LOW
+                              // foot); the others never rebuild on a drag tick.
+                              // Same widget either way, so choosing keeps state.
+                              animation: chosen
+                                  ? _r5.foot
+                                  : kAlwaysCompleteAnimation,
+                              builder: (context, _) =>
+                                  row(foot: chosen ? _r5.foot.value : 0),
+                            ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -203,14 +207,18 @@ extension _SelectRideTiles on _SelectRideState {
                 height: 14,
                 child: IgnorePointer(
                   child: ListenableBuilder(
-                    listenable: Listenable.merge([scroll, high]),
+                    listenable: Listenable.merge([scroll, high, _r5.under]),
                     builder: (context, _) {
                       final scrolled =
                           scroll.hasClients &&
                           scroll.positions.last.pixels > 0.5;
                       return AnimatedOpacity(
                         key: const ValueKey('select-ride-header-shadow'),
-                        opacity: scrolled ? high.value : 0,
+                        opacity: _r5.under.value
+                            ? 0.6
+                            : scrolled
+                            ? high.value
+                            : 0,
                         duration: const Duration(milliseconds: 150),
                         child: const DecoratedBox(
                           decoration: BoxDecoration(
@@ -265,6 +273,7 @@ extension _SelectRideTiles on _SelectRideState {
       ],
     );
     return Stack(
+      key: _r5.bodyKey,
       children: [
         Positioned.fill(child: body),
         // Plan job 10: the thin line under the promotion row.
@@ -352,7 +361,14 @@ extension _SelectRideTiles on _SelectRideState {
               : const Duration(milliseconds: 260),
           child: row!,
         ),
-        child: child,
+        // Its own layer: a slide only moves it, it is not painted again.
+        child: _PushPress(
+          press: _r5.press,
+          item: item,
+          chosen:
+              _r5.swapItems.elementAtOrNull(item) == _selection.selectedRideId,
+          child: RepaintBoundary(child: child),
+        ),
       ),
     );
   }
@@ -1415,70 +1431,6 @@ const double _v38LineBox = 26;
 /// Exact-v2 mockup: the built-in RECOMMENDED / FASTER badge's fill.
 // Owner (Uber "Item delivery" tag): light grey with dark text (was black).
 const Color _v38BuiltInBadge = Color(0xFFE8E8EA);
-
-/// Draws [child] moved down by [dy]. A swap (a new [step]: the chosen row
-/// took another place) animates; other changes, like the chosen row
-/// following the pay row as the sheet moves, follow at once (an animation
-/// restarted every frame would trail behind).
-class _SwapMove extends StatefulWidget {
-  const _SwapMove({
-    required this.dy,
-    required this.step,
-    required this.duration,
-    required this.child,
-  });
-
-  final double dy;
-  final int? step;
-  final Duration duration;
-  final Widget child;
-
-  @override
-  State<_SwapMove> createState() => _SwapMoveState();
-}
-
-class _SwapMoveState extends State<_SwapMove>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _run = AnimationController(
-    vsync: this,
-    duration: widget.duration,
-    value: 1,
-  );
-  late double _from = widget.dy, _to = widget.dy;
-
-  double get _now =>
-      _from + (_to - _from) * Curves.easeInOutCubic.transform(_run.value);
-
-  @override
-  void didUpdateWidget(_SwapMove old) {
-    super.didUpdateWidget(old);
-    _run.duration = widget.duration;
-    if (widget.dy == _to) return;
-    if (widget.step != old.step && widget.duration > Duration.zero) {
-      _from = _now;
-      _to = widget.dy;
-      _run.forward(from: 0);
-    } else {
-      // Follow: keep a running swap's progress, aim it at the new place.
-      if (!_run.isAnimating) _from = widget.dy;
-      _to = widget.dy;
-    }
-  }
-
-  @override
-  void dispose() {
-    _run.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _run,
-    builder: (context, child) =>
-        Transform.translate(offset: Offset(0, _now), child: child),
-    child: widget.child,
-  );
-}
 
 /// Owner 2026-12-10: the HIGH chips (in their order).
 enum _RideSort { recommended, delivery, fastest }

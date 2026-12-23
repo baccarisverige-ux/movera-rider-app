@@ -736,7 +736,11 @@ extension _SelectRideSheetControl on _SelectRideState {
   /// they swap, animated. As the sheet goes lower it keeps swapping with
   /// the next row up; at LOW it is the one row shown, on the pay card.
   /// Opening swaps them back; at HIGH every row is in its own place.
-  void _r5GlideSelected() => _r5SwapSelected();
+  ///
+  /// Owner 2026-12-23: the push took the swap's place ([_pushSelected]);
+  /// with reduce motion it stays the swap.
+  void _r5GlideSelected() =>
+      MoveraMotion.reduced(context) ? _r5SwapSelected() : _pushSelected();
 
   void _r5SwapSelected({bool again = false}) {
     final media = _media;
@@ -897,6 +901,8 @@ extension _SelectRideSheetControl on _SelectRideState {
     if (!mounted || media == null) return;
     // At the low stop the list is hidden and kept at its top.
     if (_sheetSlide.value < 0.02 || _settledStop == 0) return;
+    // The push shows the chosen ride at the list's top below full.
+    if (!MoveraMotion.reduced(context) && !_r5.push.full) return;
     if (scroll == null || !scroll.hasClients) return;
     final position = scroll.positions.last;
     final viewport = position.context.notificationContext;
@@ -1063,6 +1069,15 @@ class _SelectRideR5 {
   /// or the promotion row's), written once per frame before everything that
   /// follows it: the map, the logo, the list.
   final ValueNotifier<double> sheetTop = ValueNotifier(double.nan);
+
+  /// The push of the list, how far the sheet is held back at a touch, how
+  /// hard each row is touched, and whether rows are under the list's edge.
+  final _PushState push = _PushState();
+  final ValueNotifier<double> hold = ValueNotifier(0);
+  final ValueNotifier<Map<int, double>> press = ValueNotifier(const {});
+  final ValueNotifier<bool> under = ValueNotifier(false);
+  final GlobalKey bodyKey = GlobalKey();
+  final GlobalKey listKey = GlobalKey();
 
   /// Plan job 11: the map box's own place and the logo's padding for the
   /// sheet where it is, the two framings, and the newest camera place.

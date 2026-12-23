@@ -21,52 +21,59 @@ extension _SelectRideSheetLayer on _SelectRideState {
           const ValueKey('categories-split-sheet'),
           NotificationListener<DraggableScrollableNotification>(
             onNotification: (n) => _onSheetExtent(n, media),
-            child: DraggableScrollableSheet(
-              key: const ValueKey('select-ride-sheet'),
-              controller: _sheetController,
-              initialChildSize: _fractionOf(_midSheet(media), media),
-              minChildSize: _fractionOf(minSheet, media),
-              maxChildSize: _fractionOf(_maxSheet(media), media),
-              snap: true,
-              snapSizes: [_fractionOf(_midSheet(media), media)],
-              snapAnimationDuration: MoveraMotion.of(
-                context,
-                selectRideSnapDuration,
-              ),
-              builder: (context, scroll) {
-                // CHOOSE-RIDE-REDESIGN R-5: the list's controller (the
-                // sheet's own, disposed with it) for the list top on open
-                // and the chosen ride on a switch.
-                _r5.scroll = scroll;
-                return Listener(
-                  onPointerDown: _onSheetPointerDown,
-                  onPointerMove: (e) =>
-                      _r5.lift?.addPosition(e.timeStamp, e.position),
-                  onPointerUp: _onSheetPointerUp,
-                  onPointerCancel: _onSheetPointerUp,
-                  child: PointerInterceptor(
-                    child: Material(
-                      // Plan job 10: under the promotion row the sheet has
-                      // no round top and no shadow of its own (one sheet).
-                      elevation: _promoBandPercent == null ? 18 : 0,
-                      shadowColor: const Color(
-                        0xFF162C36,
-                      ).withValues(alpha: 0.16),
-                      color: Colors.white,
-                      borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(
-                          _promoBandPercent == null ? 28 : 0,
+            // The push: at a touch the sheet is drawn a little behind the
+            // finger; its lower edge is under the footer.
+            child: ValueListenableBuilder<double>(
+              valueListenable: _r5.hold,
+              builder: (context, hold, sheet) =>
+                  Transform.translate(offset: Offset(0, -hold), child: sheet),
+              child: DraggableScrollableSheet(
+                key: const ValueKey('select-ride-sheet'),
+                controller: _sheetController,
+                initialChildSize: _fractionOf(_midSheet(media), media),
+                minChildSize: _fractionOf(minSheet, media),
+                maxChildSize: _fractionOf(_maxSheet(media), media),
+                snap: true,
+                snapSizes: [_fractionOf(_midSheet(media), media)],
+                snapAnimationDuration: MoveraMotion.of(
+                  context,
+                  selectRideSnapDuration,
+                ),
+                builder: (context, scroll) {
+                  // CHOOSE-RIDE-REDESIGN R-5: the list's controller (the
+                  // sheet's own, disposed with it) for the list top on open
+                  // and the chosen ride on a switch.
+                  _r5.scroll = scroll;
+                  return Listener(
+                    onPointerDown: _onSheetPointerDown,
+                    onPointerMove: (e) =>
+                        _r5.lift?.addPosition(e.timeStamp, e.position),
+                    onPointerUp: _onSheetPointerUp,
+                    onPointerCancel: _onSheetPointerUp,
+                    child: PointerInterceptor(
+                      child: Material(
+                        // Plan job 10: under the promotion row the sheet has
+                        // no round top and no shadow of its own (one sheet).
+                        elevation: _promoBandPercent == null ? 18 : 0,
+                        shadowColor: const Color(
+                          0xFF162C36,
+                        ).withValues(alpha: 0.16),
+                        color: Colors.white,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(
+                            _promoBandPercent == null ? 28 : 0,
+                          ),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: NotificationListener<ScrollNotification>(
+                          onNotification: (n) => _onSheetScroll(n, media),
+                          child: _sheetBody(media, scroll),
                         ),
                       ),
-                      clipBehavior: Clip.antiAlias,
-                      child: NotificationListener<ScrollNotification>(
-                        onNotification: (n) => _onSheetScroll(n, media),
-                        child: _sheetBody(media, scroll),
-                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
         ),

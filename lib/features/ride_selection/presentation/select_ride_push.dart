@@ -1,0 +1,453 @@
+// ignore_for_file: invalid_use_of_protected_member
+
+part of 'select_ride.dart';
+
+/// The push (owner 2026-12-23, "that's exactly what I want",
+/// job-11-push-both-ways.mp4): between full and the middle stop the chosen
+/// ride goes to the list's top and takes the rows over it along, touch by
+/// touch; opening is the other way round ([PushChain] has the sums).
+///
+/// ONE place holds both positions: below the full stop the list's own scroll
+/// is always 0 and [PushChain.lifts] says how far each row is drawn over its
+/// own place; at full the rows are in their own places and the scroll says
+/// it. The change from one to the other is made in one frame and is not seen.
+///
+/// Reduce motion keeps the old swap ([_r5SwapSelected]).
+extension _SelectRidePush on _SelectRideState {
+  /// The finger moves the sheet now, wherever it is laid on it.
+  bool get _fingerOnSheet => _sheetFingerDown || _headerDragging;
+
+  void _pushSelected({bool again = false}) {
+    final media = _media;
+    final scroll = _r5.scroll;
+    if (media == null || scroll == null || !scroll.hasClients) return;
+    if (!_sheetController.isAttached) return;
+    final push = _r5.push;
+    final position = scroll.positions.last;
+    final chosen = _r5.swapItems.indexOf(_selection.selectedRideId);
+    final rows = _pushRows(position);
+    if (chosen < 0 || rows == null || chosen >= rows.length) return;
+
+    final list = _r5.swapItems.join('|');
+    if (push.list != list) {
+      // Other rows, or another order: each row is in its own place first.
+      push.list = list;
+      push.slots.clear();
+      push.chain.clear();
+    }
+    final other = push.chosen != chosen;
+    push.chosen = chosen;
+
+    final px = _sheetController.pixels;
+    final middle = _midSheet(media);
+    final full = _maxSheet(media);
+    final range = full - middle;
+    if (range <= 0) return;
+    final closed = ((full - px) / range).clamp(0.0, 1.0);
+
+    // Room under the view: a row whose own place is under the sheet's lower
+    // edge is only painted when the view reaches it. Set before a slide, so
+    // no frame of a slide lays the list out again.
+    final top = rows[chosen].at;
+    final room = chosen == 0 && push.home == 0
+        ? 0.0
+        : ((top + rows[chosen].height + 40) / 80).ceilToDouble() * 80;
+    if (room > _r5.swapRoom.value) _r5.swapRoom.value = room;
+
+    if (closed <= 0.0005) {
+      if (!push.full) {
+        push.full = true;
+        final home = push.home.clamp(0.0, position.maxScrollExtent);
+        push.chain.clear();
+        if ((position.pixels - home).abs() > 0.05) position.forcePixels(home);
+      }
+      push.home = position.pixels;
+      push.ownHome = true;
+      _r5.under.value = false;
+      _drawPush(rows.length, chosen, media, glide: false);
+      return;
+    }
+    if (push.full) {
+      // The list's scroll becomes the rows' lift, in this very frame.
+      push.full = false;
+      push.home = position.pixels;
+      push.ownHome = true;
+      push.chain.clear();
+      if (push.home != 0) position.forcePixels(0);
+    } else if (position.pixels != 0 && !_fingerOnSheet) {
+      position.forcePixels(0);
+    }
+    if (closed >= 1 || other) push.ownHome = false;
+    // Where the chosen ride's row comes to rest at full: where it was, or,
+    // after another choice or a rest lower down, whole over the pay row.
+    var home = push.home;
+    if (!push.ownHome) {
+      final need = _pushHomeNeeded(media, rows[chosen]);
+      home = push.home = math.min(math.max(push.home, need), top);
+    }
+    push.chain.move(
+      gaps: _pushGaps(rows, chosen),
+      home: home,
+      top: top,
+      share: closed,
+      sheet: full - px,
+    );
+    _r5.under.value = closed < 0.97 && push.chain.lifts.last > home + 4;
+    _drawPush(rows.length, chosen, media, glide: other);
+    if (push.felt != push.chain.touches) {
+      push.felt = push.chain.touches;
+      // One light tap a touch; the web has none.
+      if (!kIsWeb) HapticFeedback.selectionClick();
+    }
+    if (!again) {
+      // Rows that change their height in this frame (the description, the
+      // badge) are read again once they are laid out.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _pushSelected(again: true);
+      });
+    }
+  }
+
+  /// Each row's lift goes to the screen, on whole pixels.
+  void _drawPush(
+    int count,
+    int chosen,
+    MediaQueryData media, {
+    required bool glide,
+  }) {
+    final chain = _r5.push.chain;
+    final px = media.devicePixelRatio;
+    double drawn(int i) {
+      final lift = chain.drawn(i, edge: _v38ListTop + 1);
+      return -(lift * px).roundToDouble() / px;
+    }
+
+    final moves = <int, double>{
+      for (var i = 0; i < count; i++)
+        if (drawn(i) != 0) i: drawn(i),
+    };
+    if (glide) _r5.push.turn++;
+    final next = (into: _r5.push.turn, moves: moves);
+    final was = _r5.swaps.value;
+    if (was.into != next.into || !mapEquals(was.moves, next.moves)) {
+      _r5.swaps.value = next;
+    }
+    final press = {
+      for (var i = 0; i <= chosen; i++)
+        if (chain.pressOn(i) > 0.01) i: chain.pressOn(i),
+    };
+    if (!mapEquals(press, _r5.press.value)) _r5.press.value = press;
+  }
+
+  /// How far the sheet is drawn behind the finger now: only while a finger
+  /// moves it; after the lift it is gone within a few frames.
+  double _pushHold() {
+    if (MoveraMotion.reduced(context)) return 0;
+    final push = _r5.push;
+    if (_fingerOnSheet) {
+      push.lifted = null;
+      return push.chain.hold;
+    }
+    final since = push.lifted ??= _frameTime;
+    final gone = (_frameTime - since).inMicroseconds / 160000;
+    return gone >= 1 ? 0 : push.chain.hold * (1 - gone);
+  }
+
+  /// The rows as they are laid out in the list, without any move: place and
+  /// height. Null: not laid out yet.
+  List<({double at, double height})>? _pushRows(ScrollPosition position) {
+    final view = position.context.notificationContext;
+    if (view == null) return null;
+    final rows = <({double at, double height})>[];
+    for (var i = 0; i < _r5.swapItems.length; i++) {
+      final slot = _slotOf(i, view);
+      if (slot == null) break;
+      RenderObject? box = slot.findRenderObject();
+      while (box != null &&
+          box.parentData is! SliverMultiBoxAdaptorParentData) {
+        box = box.parent;
+      }
+      if (box is! RenderBox || !box.hasSize) break;
+      final at =
+          (box.parentData! as SliverMultiBoxAdaptorParentData).layoutOffset;
+      if (at == null) break;
+      rows.add((at: at, height: box.size.height));
+    }
+    return rows.isEmpty ? null : rows;
+  }
+
+  Element? _slotOf(int item, BuildContext view) {
+    final key = _slotKey(item);
+    final known = _r5.push.slots[key];
+    if (known != null && known.mounted) return known;
+    final found = _findKeyed(view, ValueKey(key));
+    if (found != null) _r5.push.slots[key] = found;
+    return found;
+  }
+
+  /// Every row's slot, for a tap ([_PushTaps]).
+  Iterable<Element> _rowSlots() sync* {
+    final scroll = _r5.scroll;
+    if (scroll == null || !scroll.hasClients) return;
+    final view = scroll.positions.last.context.notificationContext;
+    if (view == null) return;
+    for (var i = 0; i < _r5.swapItems.length; i++) {
+      final slot = _slotOf(i, view);
+      if (slot != null) yield slot;
+    }
+  }
+
+  String _slotKey(int item) =>
+      'select-ride-slot-${_r5.swapItems.elementAtOrNull(item) ?? 'h$item'}';
+
+  /// The empty space under each row over the chosen one, from the rows' own
+  /// padding. The heading is one part with the row under it.
+  List<double> _pushGaps(List<({double at, double height})> rows, int chosen) =>
+      [
+        for (var i = 0; i < chosen; i++)
+          if (_r5.swapItems[i] == null)
+            0.0
+          else
+            math.max(
+              0.0,
+              rows[i + 1].at -
+                  rows[i].at -
+                  rows[i].height +
+                  _v38RowPadding.bottom +
+                  _v38Border +
+                  (_r5.swapItems[i + 1] == null
+                      ? _v38HeadingTop
+                      : i + 1 == chosen
+                      ? 0
+                      : _v38RowPadding.top + _v38Border) -
+                  _v38PushTouch,
+            ),
+      ];
+
+  /// How far the list must be scrolled at full to show the chosen ride whole
+  /// over the pay row.
+  double _pushHomeNeeded(
+    MediaQueryData media,
+    ({double at, double height}) row,
+  ) {
+    final body = _r5.bodyKey.currentContext?.findRenderObject();
+    final list = _r5.listKey.currentContext?.findRenderObject();
+    if (body is! RenderBox || list is! RenderBox) return 0;
+    if (!body.hasSize || !list.hasSize) return 0;
+    final header = body.size.height - list.size.height;
+    final view = _maxSheet(media) - _footerHeight(media) - header - _v38ListTop;
+    return math.max(0, row.at + row.height + 8 - view);
+  }
+}
+
+/// What the push keeps between two frames.
+class _PushState {
+  final PushChain chain = PushChain();
+
+  /// The sheet is at full: the rows are in their own places.
+  bool full = true;
+
+  /// The chosen row's lift (or the list's scroll) at full.
+  double home = 0;
+
+  /// [home] is the place the rider left the list at.
+  bool ownHome = true;
+  int? chosen;
+  String? list;
+
+  /// One more for every other choice below full: those glide.
+  int turn = 0;
+
+  /// The touches the finger has felt.
+  int felt = 0;
+  Duration? lifted;
+  final Map<String, Element> slots = {};
+}
+
+/// A row that is touched gives a little (7 % at most, at the edge that is
+/// touched); the ride that pushes has a light shadow.
+class _PushPress extends StatelessWidget {
+  const _PushPress({
+    required this.press,
+    required this.item,
+    required this.chosen,
+    required this.child,
+  });
+
+  final ValueListenable<Map<int, double>> press;
+  final int item;
+  final bool chosen;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: press,
+    builder: (context, press, child) {
+      final own = press[item] ?? 0;
+      final any = chosen
+          ? press.values.fold<double>(0, (a, b) => math.max(a, b))
+          : 0.0;
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(_v38Radius),
+          boxShadow: any == 0
+              ? null
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.18 * any),
+                    blurRadius: 12 * any,
+                    offset: Offset(0, -4 * any),
+                  ),
+                ],
+        ),
+        child: Transform(
+          alignment: chosen ? Alignment.topCenter : Alignment.bottomCenter,
+          transform: Matrix4.diagonal3Values(1, 1 - 0.05 * own, 1),
+          child: child,
+        ),
+      );
+    },
+    child: child,
+  );
+}
+
+/// Draws [child] moved down by [dy]. A swap (a new [step]: the chosen row
+/// took another place) animates; other changes, like the chosen row
+/// following the pay row as the sheet moves, follow at once (an animation
+/// restarted every frame would trail behind).
+class _SwapMove extends StatefulWidget {
+  const _SwapMove({
+    required this.dy,
+    required this.step,
+    required this.duration,
+    required this.child,
+  });
+
+  final double dy;
+  final int? step;
+  final Duration duration;
+  final Widget child;
+
+  @override
+  State<_SwapMove> createState() => _SwapMoveState();
+}
+
+class _SwapMoveState extends State<_SwapMove>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _run = AnimationController(
+    vsync: this,
+    duration: widget.duration,
+    value: 1,
+  );
+  late double _from = widget.dy, _to = widget.dy;
+
+  double get _now =>
+      _from + (_to - _from) * Curves.easeInOutCubic.transform(_run.value);
+
+  @override
+  void didUpdateWidget(_SwapMove old) {
+    super.didUpdateWidget(old);
+    _run.duration = widget.duration;
+    if (widget.dy == _to) return;
+    if (widget.step != old.step && widget.duration > Duration.zero) {
+      _from = _now;
+      _to = widget.dy;
+      _run.forward(from: 0);
+    } else {
+      // Follow: keep a running swap's progress, aim it at the new place.
+      if (!_run.isAnimating) _from = widget.dy;
+      _to = widget.dy;
+    }
+  }
+
+  @override
+  void dispose() {
+    _run.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _run,
+    builder: (context, child) => _RowMove(dy: _now, child: child),
+    child: widget.child,
+  );
+}
+
+/// Taps go to the row that is DRAWN under the finger. A list looks for a tap
+/// in its rows' own places only, so a row drawn somewhere else would not
+/// answer. The list itself is asked too: it takes the drags.
+class _PushTaps extends SingleChildRenderObjectWidget {
+  const _PushTaps({required this.rows, super.child});
+
+  /// The rows' slots.
+  final Iterable<Element> Function() rows;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderPushTaps(rows);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderPushTaps box) =>
+      box.rows = rows;
+}
+
+class _RenderPushTaps extends RenderProxyBox {
+  _RenderPushTaps(this.rows);
+
+  Iterable<Element> Function() rows;
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    for (final row in rows()) {
+      if (!row.mounted) continue;
+      final box = row.findRenderObject();
+      if (box is! _RenderRowMove || !box.attached || !box.hasSize) continue;
+      if (box.dy == 0) continue; // in its own place: the list finds it
+      final hit = result.addWithPaintTransform(
+        transform: box.getTransformTo(this),
+        position: position,
+        hitTest: box.hitWhereDrawn,
+      );
+      if (hit) break;
+    }
+    return super.hitTestChildren(result, position: position);
+  }
+}
+
+/// Draws a row [dy] away from its own place. A tap finds it there by
+/// [hitWhereDrawn] only: through the list it would be found a second time
+/// where the two places lie over each other.
+class _RowMove extends SingleChildRenderObjectWidget {
+  const _RowMove({required this.dy, super.child});
+
+  final double dy;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderRowMove(dy);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderRowMove box) =>
+      box.dy = dy;
+}
+
+class _RenderRowMove extends RenderTransform {
+  _RenderRowMove(double dy)
+    : _dy = dy,
+      super(transform: Matrix4.translationValues(0, dy, 0));
+
+  double get dy => _dy;
+  double _dy;
+  set dy(double value) {
+    if (value == _dy) return;
+    _dy = value;
+    transform = Matrix4.translationValues(0, value, 0);
+  }
+
+  bool hitWhereDrawn(BoxHitTestResult result, Offset position) =>
+      super.hitTest(result, position: position);
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      _dy == 0 && super.hitTest(result, position: position);
+}

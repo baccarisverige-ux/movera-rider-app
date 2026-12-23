@@ -16,7 +16,7 @@ extension _SelectRideMapFollow on _SelectRideState {
     final px =
         sheet ??
         (_sheetController.isAttached
-            ? _sheetController.pixels
+            ? _sheetController.pixels + _r5.hold.value
             : _midSheet(media));
     return math.max(0, px - _minSheet(media) + _promoBandRise);
   }
@@ -104,7 +104,7 @@ extension _SelectRideMapFollow on _SelectRideState {
     }
     final share = middle - low <= 0
         ? 1.0
-        : (_sheetController.pixels - low) / (middle - low);
+        : (_sheetController.pixels + _r5.hold.value - low) / (middle - low);
     return SheetCameraLink.between(frames.low, frames.middle, share);
   }
 
