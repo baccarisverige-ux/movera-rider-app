@@ -307,18 +307,24 @@ void main() {
     // Q48 on #909: + paymentSwitchKeepsMethod (0.18.252 switchDeclined) and
     // the new paymentSwitchLocked words (0.18.253): en 3215 -> 3217, fr and sv
     // 2269 -> 2270; hashes recomputed.
+    // L-REFUND-SAME-METHOD H4 (contract 0.18.258
+    // refundDestinationCardRow.method.title): + cardRefundRowTitleMethod:
+    // en 3217 -> 3219, fr and sv 2270 -> 2271; hashes recomputed.
+    // Joined with rider main dbd86556 (+ receiptNotPaidYet, 0.18.247
+    // Receipt.cardOpen): en 3217 + 2 + 2 = 3221, fr and sv 2270 + 1 + 1 =
+    // 2272; hashes recomputed on the merged files.
     const before = {
       'en': (
-        '631ba9256391fb5752d961e8b21e51e01e530f9d69ea053446c476b13d040144',
-        3251,
+        '54391a0e4c1376df564e64b2a3300c07d31f78bb08dd50776dcdd720efcfc62e',
+        3253,
       ),
       'fr': (
-        '5664ce24e05a5cac44d8e44ab552bb4c1baca009f27d50acb90350fe345eb3e6',
-        2287,
+        'db696aa76d61b94f5720782db9da297117fbe2cfdae34981fdb088fc9c751697',
+        2288,
       ),
       'sv': (
-        '64143671980135a631dc34e82f43545babfd6955326094ae1bbf8eab83165565',
-        2287,
+        'f87a7c05fedd7e92e9475954c61918b139ca883bbeb7d441cfa44b68288ca1c5',
+        2288,
       ),
     };
     for (final lang in _langs) {

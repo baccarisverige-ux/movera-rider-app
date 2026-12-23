@@ -1202,6 +1202,7 @@
   "cardRenewalPayInCarBody": "Votre carte a été refusée. Votre trajet reste réservé, au même prix.",
   "cardRenewalConfirmLine": "Votre banque demande de confirmer votre carte. Faites-le avant {time}.",
   "cardRenewalConfirmButton": "Confirmer la carte",
+  "cardRefundRowTitleMethod": "{amount} remboursés sur {method}.",
   "walletSheetLabel": "Course Movera (estimation)",
   "ridePriceNowWas": "Maintenant {price}, au lieu de {oldPrice}",
   "promotionOfferEnded": "Cette offre n'est plus disponible. Voici le nouveau prix.",

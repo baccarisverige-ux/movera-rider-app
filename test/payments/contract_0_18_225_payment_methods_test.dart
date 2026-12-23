@@ -33,10 +33,8 @@ void main() {
   group('contract 0.18.225', () {
     test('the app claims the copy\'s version (X-Contract-Version)', () {
       // The three app methods stay locked in the app until K5b.
-      // The copy is 0.18.259 (frozen 5e7fd96a, for the cleaning fee page);
-      // the app claims 0.18.253 (the cleaning routes depend on no claim).
-      expect(contract['version'], '0.18.259');
-      expect(TripStateMachine.contractVersion, '0.18.253');
+      expect(contract['version'], '0.18.258');
+      expect(TripStateMachine.contractVersion, '0.18.258');
       expect(ApiClient.contractVersion, TripStateMachine.contractVersion);
     });
 

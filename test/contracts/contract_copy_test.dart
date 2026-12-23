@@ -37,13 +37,16 @@ void main() {
     expect(onDisk, listed, reason: 'files added or removed without a re-sync');
   });
 
-  test('the copy is contract v0.18.259 and the app claims 0.18.253', () {
+  test('the copy is contract v0.18.258 and the app claims 0.18.258', () {
     expect(contract['contract'], 'movera');
-    expect(contract['version'], '0.18.259');
-    // 0.18.259 frozen 2026-12-23 (movera-contracts 5e7fd96a), copied by
-    // tool/sync_contract.sh for the cleaning fee page (session E, not
-    // linked). The claim stays 0.18.253: the cleaning claims routes are new
-    // and depend on no claim, so nothing the server does changes.
+    expect(contract['version'], '0.18.258');
+    // 0.18.258 on 2026-12-23 (tag v0.18.258), copied by tool/sync_contract.sh
+    // (L-REFUND-SAME-METHOD H4: RiderRefund.paymentMethod, the method named
+    // on the Wallet refund row). Session D searched the whole contract: the
+    // highest claim gate is 0.18.247, nothing is gated on 0.18.254 to
+    // 0.18.258, so the claim changes nothing the server does. Rider items of
+    // 0.18.254 to 0.18.257 (walkToPickup, topRatedRow, pickup-walk) are
+    // optional and wait for their own jobs.
     // 0.18.253 on 2026-12-23 (contracts #275, tag v0.18.253), copied by
     // tool/sync_contract.sh. No server answer depends on a claim of 0.18.252
     // or later, so the claim changes nothing the server does. 0.18.252 the
@@ -67,7 +70,7 @@ void main() {
     // purpose. The app claims 0.18.229 (and so is served Klarna, Revolut Pay
     // and Link) only in K5b, when it can list AND book them. Main's claim
     // moved to 0.18.228 (debtWallet) in #822.
-    expect(TripStateMachine.contractVersion, '0.18.253');
+    expect(TripStateMachine.contractVersion, '0.18.258');
     expect(kAppMethodsOpen, isFalse);
   });
 
