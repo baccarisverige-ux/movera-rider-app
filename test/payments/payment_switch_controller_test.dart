@@ -227,7 +227,7 @@ void main() {
     L10n.use('sv');
     expect(
       e.message(L10n.current),
-      'Betalsättet för en resa kan ändras högst 3 gånger.',
+      'Betalsättet för den här resan kan inte ändras fler gånger.',
     );
     L10n.use('fr');
     expect(

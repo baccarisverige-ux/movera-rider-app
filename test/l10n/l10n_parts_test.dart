@@ -313,24 +313,26 @@ void main() {
     // Joined with rider main dbd86556 (+ receiptNotPaidYet, 0.18.247
     // Receipt.cardOpen): en 3217 + 2 + 2 = 3221, fr and sv 2270 + 1 + 1 =
     // 2272; hashes recomputed on the merged files.
+    // L-SWITCH-COUNT-FIRST: paymentSwitchLimit takes the contract's words
+    // without a number (cardPayments.errorTexts.payment_switch_limit);
+    // counts unchanged, hashes recomputed.
     // Two booking refusals get the contract's own words
     // (payment_method_not_for_business, payment_method_required): +
-    // paymentNotForBusiness, paymentMethodRequiredFirst: en 3221 -> 3225,
-    // fr and sv 2272 -> 2274; hashes recomputed.
-    // + cardPaymentsDown (503 payments_unavailable on a raise or a route
-    // change, contract cardPayments.errorTexts): en 3225 -> 3227, fr and sv
-    // 2274 -> 2275; hashes recomputed.
+    // paymentNotForBusiness, paymentMethodRequiredFirst; + cardPaymentsDown
+    // (503 payments_unavailable on a raise or a route change, contract
+    // cardPayments.errorTexts): en 3221 -> 3227, fr and sv 2272 -> 2275;
+    // joined with rider main 637af8361, hashes recomputed on the merged files.
     const before = {
       'en': (
-        'd6cd1d4fa6709cce20eefe63f54b0f442d7e233a529aae8923923d8e631d3fe6',
+        'ffb73d55da4d2a52c9a744ffd2d0e92e7b29b7f01c88b34553e8f38460fc4ec4',
         3227,
       ),
       'fr': (
-        'db7fd2ec0095eb9bae51ea41e50edc3566d1beb4f03d727115d8e507b0fa27d5',
+        '63bb74e6e457b9c431331f5a3198cfb230334e9f7002b12e82a1c58c963896c7',
         2275,
       ),
       'sv': (
-        '53e4f339c7444df8d38ed2750b26b3df5ee303bb02a741f08abac16f9c0a0750',
+        'cde2cec66ae9286c08abf70a7d7a8fc446ad19aa0a402a2d7855fee1c90af22e',
         2275,
       ),
     };

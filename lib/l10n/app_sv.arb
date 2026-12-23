@@ -1731,7 +1731,7 @@
   "paymentSwitchDeclined": "Ditt kort nekades. Välj ett annat kort.",
   "paymentSwitchKeepsMethod": "Din resa behåller sitt betalsätt.",
   "paymentSwitchLocked": "En resa som betalas i appen betalas alltid på det sättet.",
-  "paymentSwitchLimit": "Betalsättet för en resa kan ändras högst 3 gånger.",
+  "paymentSwitchLimit": "Betalsättet för den här resan kan inte ändras fler gånger.",
   "paymentSwitchBankCheck": "Din bank ber dig bekräfta betalningen.",
   "walletNoHigherPrice": "Den här resan med {wallet} kan inte få ett högre pris. Välj ett annat betalsätt först.",
   "shareTrip": "Dela resan",
