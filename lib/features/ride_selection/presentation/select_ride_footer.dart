@@ -85,7 +85,12 @@ extension _SelectRideFooter on _SelectRideState {
           // LOW 12: the booking summary says the free change / cancel rule.
           if (_scheduledPickup != null)
             Padding(
-              padding: const EdgeInsets.only(bottom: 4),
+              // Room for the payment line, which stands lower at LOW
+              // ([_footer]): it never runs through this text.
+              padding: const EdgeInsets.only(
+                top: _v38PayLineGap + 2,
+                bottom: 4,
+              ),
               child: Text(
                 ReservationFormat.freeRule(
                   _zoneConfig?.freeChangeBeforeMin ??
