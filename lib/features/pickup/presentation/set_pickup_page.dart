@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
 
 import 'package:movera_rider/app/theme/app_font.dart';

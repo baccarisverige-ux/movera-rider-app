@@ -344,7 +344,7 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
                   style: _style(13, weight: FontWeight.w400, color: _muted),
                 ),
                 const SizedBox(height: 22),
-                SizedBox(
+                ButtonMinHeight(
                   height: 52,
                   child: FilledButton(
                     key: const ValueKey('wallet-remove-card-confirm'),

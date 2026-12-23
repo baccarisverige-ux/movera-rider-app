@@ -531,7 +531,7 @@ extension _SetPickupSheet on _SetPickupPageState {
   }
 
   Widget _confirmButton() {
-    return SizedBox(
+    return ButtonMinHeight(
       width: double.infinity,
       height: 56,
       child: FilledButton(

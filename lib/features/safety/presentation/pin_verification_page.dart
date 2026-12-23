@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/safety/application/safety_controller.dart';
 import 'package:movera_rider/features/safety/presentation/safety_ui.dart';
@@ -217,7 +218,7 @@ class _PinVerificationPageState extends State<PinVerificationPage> {
                 style: SafetyUi.text(14, color: SafetyUi.muted),
               ),
             const SizedBox(height: 18),
-            SizedBox(
+            ButtonMinHeight(
               height: 52,
               child: OutlinedButton(
                 onPressed: _confirmRotate,

@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/features/home/presentation/widgets/rider_tab_scope.dart';
 import 'package:movera_rider/app/config/demo_features.dart';
 import 'package:movera_rider/features/payments/presentation/card_brand_label.dart';
@@ -852,7 +853,7 @@ class _WalletHomeState extends State<WalletHome> {
                         ),
                       ),
                       const SizedBox(height: 22),
-                      SizedBox(
+                      ButtonMinHeight(
                         width: double.infinity,
                         height: 48,
                         child: FilledButton(

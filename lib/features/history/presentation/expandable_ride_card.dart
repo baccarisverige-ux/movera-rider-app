@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -386,7 +387,7 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
         children: [
           if (rebook) ...[
             Expanded(
-              child: SizedBox(
+              child: ButtonMinHeight(
                 height: 46,
                 child: ElevatedButton.icon(
                   key: ValueKey(
@@ -414,7 +415,7 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
             const SizedBox(width: 10),
           ],
           Expanded(
-            child: SizedBox(
+            child: ButtonMinHeight(
               height: 46,
               child: TextButton.icon(
                 key: ValueKey('ride-card-help-${widget.ride.reservationId}'),
