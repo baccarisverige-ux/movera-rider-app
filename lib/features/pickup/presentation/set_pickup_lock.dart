@@ -43,6 +43,28 @@ extension _SetPickupLock on _SetPickupPageState {
     return false;
   }
 
+  /// A spot inside the circle, chosen while the pin stands outside, when no
+  /// street is known for the circle (opened without one, left before it
+  /// was looked up): the spot's own street is asked, so it is never named
+  /// with the street outside (supervisor on rider #915). Without an answer
+  /// it is named as a dropped pin.
+  Future<void> _streetForSpotInCircle(PickupSpot spot) async {
+    if (_circleAddress != null ||
+        !_addressOutside ||
+        !_insideCircle(spot.position)) {
+      return;
+    }
+    final found = await _pickup.reverse(spot.position);
+    if (!mounted) return;
+    final known = !isUnusablePickupLabel(found);
+    final street = known
+        ? found!.trim()
+        : droppedPinPickupAddress(spot.position);
+    if (known) _circleAddress = street;
+    _spotStreet = pickupSpotStreet(street);
+    _addressOutside = false;
+  }
+
   /// A spot inside the circle, chosen while the pin stands outside: it is
   /// named with the circle's street, not with the one outside.
   void _spotBackInCircle(PickupSpot spot) {

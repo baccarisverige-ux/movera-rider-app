@@ -861,6 +861,8 @@ class _SetPickupPageState extends State<SetPickupPage>
 
   Future<void> _useSpot(PickupSpot spot) async {
     if (_selectedSpot?.id == spot.id) return;
+    await _streetForSpotInCircle(spot);
+    if (!mounted) return;
     _spotBackInCircle(spot);
     final street = _spotStreet.isNotEmpty
         ? _spotStreet
