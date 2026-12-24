@@ -12,6 +12,7 @@ import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 
@@ -181,146 +182,132 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: RiderBlueTop(
-        sky: RiderTripLook.sky,
-        coverStatusBar: false,
-        child: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 4, 12, 0),
-                child: IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(
-                    Icons.arrow_back_rounded,
-                    color: RiderLook.ink,
-                  ),
-                  tooltip: l10n.back,
+    return RiderFixedTopPage(
+      title: l10n.getHelpWithRide,
+      backLabel: l10n.back,
+      onBack: () => Navigator.pop(context),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  RiderFixedTopPage.over(context) + 24,
+                  20,
+                  24,
                 ),
-              ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                  children: [
-                    Text(
-                      l10n.getHelpWithRide,
-                      style: RiderTripLook.text(
-                        26,
-                        weight: FontWeight.w700,
-                        letterSpacing: -0.5,
-                      ),
+                children: [
+                  _RideSummary(ride: widget.ride),
+                  const SizedBox(height: 22),
+                  Text(
+                    l10n.rideHelpWhatAbout,
+                    style: RiderTripLook.text(17, weight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 10),
+                  _choices(l10n),
+                  const SizedBox(height: 20),
+                  Text(
+                    l10n.rideHelpMessage,
+                    style: RiderTripLook.text(17, weight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    keyboardAppearance: MoveraKeyboard.appearance,
+                    autocorrect: MoveraKeyboard.autocorrect,
+                    enableSuggestions: MoveraKeyboard.enableSuggestions,
+                    textInputAction: MoveraKeyboard.action,
+                    key: const ValueKey('ride-help-message'),
+                    controller: _message,
+                    enabled: !_sent,
+                    // The line being written stays clear of the top.
+                    scrollPadding: EdgeInsets.fromLTRB(
+                      20,
+                      RiderFixedTopPage.over(context) + 20,
+                      20,
+                      20,
                     ),
-                    const SizedBox(height: 14),
-                    _RideSummary(ride: widget.ride),
-                    const SizedBox(height: 22),
-                    Text(
-                      l10n.rideHelpWhatAbout,
-                      style: RiderTripLook.text(17, weight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 10),
-                    _choices(l10n),
-                    const SizedBox(height: 20),
-                    Text(
-                      l10n.rideHelpMessage,
-                      style: RiderTripLook.text(17, weight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      keyboardAppearance: MoveraKeyboard.appearance,
-                      autocorrect: MoveraKeyboard.autocorrect,
-                      enableSuggestions: MoveraKeyboard.enableSuggestions,
-                      textInputAction: MoveraKeyboard.action,
-                      key: const ValueKey('ride-help-message'),
-                      controller: _message,
-                      enabled: !_sent,
-                      minLines: 8,
-                      maxLines: 14,
-                      style: RiderTripLook.text(14, height: 1.45),
-                      decoration: InputDecoration(
-                        filled: true,
-                        fillColor: RiderLook.card,
-                        contentPadding: const EdgeInsets.all(14),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(
-                            RiderTripLook.cardRadius,
-                          ),
-                          borderSide: BorderSide.none,
+                    minLines: 8,
+                    maxLines: 14,
+                    style: RiderTripLook.text(14, height: 1.45),
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: RiderLook.card,
+                      contentPadding: const EdgeInsets.all(14),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(
+                          RiderTripLook.cardRadius,
                         ),
+                        borderSide: BorderSide.none,
                       ),
                     ),
-                    if (_error case final error?) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        error,
-                        key: const ValueKey('ride-help-error'),
-                        style: RiderTripLook.text(
-                          13,
-                          color: Colors.red.shade700,
-                        ),
-                      ),
-                    ],
-                    if (_sent) ...[
-                      const SizedBox(height: 14),
-                      Text(
-                        l10n.rideHelpSent,
-                        key: const ValueKey('ride-help-sent'),
-                        style: RiderTripLook.text(14, weight: FontWeight.w600),
-                      ),
-                    ],
+                  ),
+                  if (_error case final error?) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      error,
+                      key: const ValueKey('ride-help-error'),
+                      style: RiderTripLook.text(13, color: Colors.red.shade700),
+                    ),
                   ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                child: ButtonMinHeight(
-                  width: double.infinity,
-                  height: 54,
-                  child: ElevatedButton(
-                    key: const ValueKey('ride-help-send'),
-                    onPressed: _sent
-                        ? () => Navigator.of(context).pushReplacement(
-                            RightToLeftTransition(const SupportMessages()),
-                          )
-                        : (_choice == null || _sending ? null : _sendTicket),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: RiderLook.ink,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: _sending
-                          ? RiderLook.ink
-                          : RiderTripLook.closed,
-                      disabledForegroundColor: RiderTripLook.closedWords,
-                      elevation: 0,
-                      shape: const StadiumBorder(),
+                  if (_sent) ...[
+                    const SizedBox(height: 14),
+                    Text(
+                      l10n.rideHelpSent,
+                      key: const ValueKey('ride-help-sent'),
+                      style: RiderTripLook.text(14, weight: FontWeight.w600),
                     ),
-                    child: _sending
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Text(
-                            _sent
-                                ? l10n.rideHelpOpenMessages
-                                : l10n.rideHelpSend,
-                            textAlign: TextAlign.center,
-                            style: RiderTripLook.text(
-                              15,
-                              weight: FontWeight.w600,
-                              color: _sent || _choice != null
-                                  ? Colors.white
-                                  : RiderTripLook.closedWords,
-                            ),
-                          ),
+                  ],
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: ButtonMinHeight(
+                width: double.infinity,
+                height: 54,
+                child: ElevatedButton(
+                  key: const ValueKey('ride-help-send'),
+                  onPressed: _sent
+                      ? () => Navigator.of(context).pushReplacement(
+                          RightToLeftTransition(const SupportMessages()),
+                        )
+                      : (_choice == null || _sending ? null : _sendTicket),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: RiderLook.ink,
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor: _sending
+                        ? RiderLook.ink
+                        : RiderTripLook.closed,
+                    disabledForegroundColor: RiderTripLook.closedWords,
+                    elevation: 0,
+                    shape: const StadiumBorder(),
                   ),
+                  child: _sending
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          _sent ? l10n.rideHelpOpenMessages : l10n.rideHelpSend,
+                          textAlign: TextAlign.center,
+                          style: RiderTripLook.text(
+                            15,
+                            weight: FontWeight.w600,
+                            color: _sent || _choice != null
+                                ? Colors.white
+                                : RiderTripLook.closedWords,
+                          ),
+                        ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

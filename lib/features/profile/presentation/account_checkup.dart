@@ -60,13 +60,11 @@ class _AccountCheckupPageState extends State<AccountCheckupPage> {
     final twoStepEnabled = security?.twoStepEnabled == true;
     final recoveryPhone = security?.recoveryPhone;
     return AccountCheckFrame(
+      title: context.l10n.accountCheck,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
+        padding: AccountCheckFrame.padding(context),
         children: [
-          AccountCheckHeadline(
-            context.l10n.accountCheck,
-            body: context.l10n.accountCheckBody,
-          ),
+          AccountCheckIntro(context.l10n.accountCheckBody),
           const SizedBox(height: 18),
           if (_security.loading && security == null)
             const Center(child: CircularProgressIndicator())

@@ -82,7 +82,7 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
       body: ListenableBuilder(
         listenable: _model,
         builder: (context, _) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+          padding: TripPageFrame.padding(context),
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(RiderTripLook.cardRadius),

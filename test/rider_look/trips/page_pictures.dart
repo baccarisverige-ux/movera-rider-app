@@ -84,6 +84,19 @@ class _PushedState extends State<_Pushed> {
   Widget build(BuildContext context) => const Scaffold();
 }
 
+/// The page slides up under its fixed top, which stays with its way back.
+Future<void> slideUnderTop(WidgetTester tester) async {
+  final back = find.byTooltip(L10n.current.back);
+  final place = tester.getRect(back);
+  await tester.drag(
+    find.byType(Scrollable).hitTestable().first,
+    const Offset(0, -130),
+  );
+  await tester.pump();
+  expect(tester.getRect(back), place);
+  expect(back.hitTestable(), findsOneWidget);
+}
+
 /// A sheet over a grey page, opened by [open].
 class SheetHost extends StatefulWidget {
   const SheetHost(this.open, {super.key});

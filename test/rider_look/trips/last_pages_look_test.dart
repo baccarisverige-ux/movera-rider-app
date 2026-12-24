@@ -162,6 +162,13 @@ void main() {
       enOnly: true,
       blueTop: true,
     ),
+    'security_scrolled': PicturePage(
+      () => pushed(() => SecurityPage(securityController: _security())),
+      act: slideUnderTop,
+      height: 600,
+      enOnly: true,
+      blueTop: true,
+    ),
     'refer_and_earn': PicturePage(
       () => pushed(() => const ReferAndEarn()),
       blueTop: true,

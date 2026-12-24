@@ -63,6 +63,13 @@ Future<void> _popup(WidgetTester tester) async {
 }
 
 void main() => lookPictures('airport_pages', {
+  'receipt_scrolled': PicturePage(
+    _receipt,
+    act: slideUnderTop,
+    height: 600,
+    enOnly: true,
+    blueTop: true,
+  ),
   'receipt': PicturePage(_receipt, height: 1000, blueTop: true),
   'receipt_rated': PicturePage(
     () => _receipt(rated: true),

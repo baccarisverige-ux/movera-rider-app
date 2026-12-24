@@ -201,12 +201,16 @@ class _LanguageRow extends StatelessWidget {
                   border: Border.all(color: AuthColors.line),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(
-                  code.toUpperCase(),
-                  style: AuthText.body(
-                    size: 11,
-                    weight: FontWeight.w600,
-                    color: AuthColors.muted,
+                // Large text: the letters end at the frame, never outside.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    code.toUpperCase(),
+                    style: AuthText.body(
+                      size: 11,
+                      weight: FontWeight.w600,
+                      color: AuthColors.muted,
+                    ),
                   ),
                 ),
               ),

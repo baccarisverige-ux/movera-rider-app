@@ -186,6 +186,20 @@ void main() {
       enOnly: true,
       blueTop: true,
     ),
+    'trip_scrolled': PicturePage(
+      _completed,
+      act: slideUnderTop,
+      height: 600,
+      enOnly: true,
+      blueTop: true,
+    ),
+    'help_scrolled': PicturePage(
+      _help,
+      act: slideUnderTop,
+      height: 600,
+      enOnly: true,
+      blueTop: true,
+    ),
     'help': PicturePage(_help, height: 1000, blueTop: true),
     'help_chosen': PicturePage(
       _help,

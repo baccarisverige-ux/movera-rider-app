@@ -60,7 +60,7 @@ class TripReceiptScreen extends StatelessWidget {
     final rating = receipt?.driverRating;
     final number = base?.receiptNumber;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+      padding: TripPageFrame.padding(context),
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(RiderTripLook.cardRadius),

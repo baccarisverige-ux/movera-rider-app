@@ -53,19 +53,18 @@ class _SecurityPageState extends State<SecurityPage> {
   Widget build(BuildContext context) {
     final security = _security.state;
     if (_security.loading && security == null) {
-      return const AccountCheckFrame(
-        child: Center(child: CircularProgressIndicator()),
+      return AccountCheckFrame(
+        title: context.l10n.accountSecurity,
+        child: const Center(child: CircularProgressIndicator()),
       );
     }
     if (!_security.available || security == null) {
       return AccountCheckFrame(
+        title: context.l10n.accountSecurity,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
+          padding: AccountCheckFrame.padding(context),
           children: [
-            AccountCheckHeadline(
-              context.l10n.accountSecurity,
-              body: context.l10n.securityBody,
-            ),
+            AccountCheckIntro(context.l10n.securityBody),
             const SizedBox(height: 18),
             AccountCheckCard(
               children: [
@@ -90,13 +89,11 @@ class _SecurityPageState extends State<SecurityPage> {
     final caps = security.capabilities;
     final hasOtherLogin = security.sessions.any((item) => !item.current);
     return AccountCheckFrame(
+      title: context.l10n.accountSecurity,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
+        padding: AccountCheckFrame.padding(context),
         children: [
-          AccountCheckHeadline(
-            context.l10n.accountSecurity,
-            body: context.l10n.securityBody,
-          ),
+          AccountCheckIntro(context.l10n.securityBody),
           const SizedBox(height: 18),
           // v0.18.189 (contract.json#biometricSignIn.apps.switch): "Logga in
           // med Face ID"; hidden on the web, in the demo, without biometrics.

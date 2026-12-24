@@ -147,7 +147,7 @@ void main() {
       expect(row, findsNothing);
       // Ride, total and the big total.
       expect(amount('589,00 kr'), findsNWidgets(3));
-      await t.pageBack();
+      await t.tap(find.byTooltip(L10n.current.back));
       await t.pumpAndSettle();
       expect(row, findsNothing);
       await lines(t, json);

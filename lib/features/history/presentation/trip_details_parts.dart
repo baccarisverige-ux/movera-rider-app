@@ -1,6 +1,5 @@
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/history/application/trip_details_data.dart';
@@ -15,9 +14,10 @@ import 'package:movera_rider/features/ride_selection/presentation/ride_labels.da
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 
-/// The page around the details and the receipt: blue behind the clock, the
-/// app bar and the top of the list; the list ends under the app bar.
+/// The page around the details and the receipt: the fixed top of the Account
+/// page (owner, 2026-12-24); the list slides under it.
 class TripPageFrame extends StatelessWidget {
   const TripPageFrame({
     super.key,
@@ -28,31 +28,20 @@ class TripPageFrame extends StatelessWidget {
 
   final Key? pageKey;
   final String title;
+
+  /// A list with [padding].
   final Widget body;
 
+  static EdgeInsets padding(BuildContext context) =>
+      EdgeInsets.fromLTRB(16, RiderFixedTopPage.over(context) + 16, 16, 32);
+
   @override
-  Widget build(BuildContext context) => RiderBlueTop(
-    sky: RiderTripLook.sky,
-    coverStatusBar: false,
-    child: Scaffold(
-      key: pageKey,
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        foregroundColor: RiderLook.ink,
-        surfaceTintColor: Colors.transparent,
-        systemOverlayStyle: SystemUiOverlayStyle.dark.copyWith(
-          statusBarColor: Colors.transparent,
-        ),
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: Text(
-          title,
-          style: RiderTripLook.text(17, weight: FontWeight.w600),
-        ),
-      ),
-      body: body,
-    ),
+  Widget build(BuildContext context) => RiderFixedTopPage(
+    key: pageKey,
+    title: title,
+    backLabel: context.l10n.back,
+    onBack: () => Navigator.maybePop(context),
+    child: body,
   );
 }
 

@@ -2,76 +2,54 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 /// Account check and Security in the rider look (approved picture
-/// ov-last.png): the blue top, the grey card and its rows.
+/// ov-last.png): the grey card and its rows, under the fixed top of the
+/// Account page (owner, 2026-12-24).
 class AccountCheckFrame extends StatelessWidget {
-  const AccountCheckFrame({super.key, required this.child});
+  const AccountCheckFrame({
+    super.key,
+    required this.title,
+    required this.child,
+  });
 
+  final String title;
+
+  /// A list with [padding].
   final Widget child;
 
+  /// The list starts below the top and slides under it.
+  static EdgeInsets padding(BuildContext context) => EdgeInsets.fromLTRB(
+    16,
+    RiderFixedTopPage.over(context) + 14,
+    16,
+    36 + MediaQuery.paddingOf(context).bottom,
+  );
+
   @override
-  Widget build(BuildContext context) => RiderBlueTop(
-    sky: RiderTripLook.sky,
-    coverStatusBar: false,
-    child: Scaffold(
-      backgroundColor: Colors.transparent,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 20, 0),
-              child: IconButton(
-                // maybePop: a page can hold Back while it is busy.
-                onPressed: () => Navigator.maybePop(context),
-                icon: const Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  size: 18,
-                  color: RiderLook.ink,
-                ),
-                tooltip: context.l10n.back,
-              ),
-            ),
-            Expanded(child: child),
-          ],
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => RiderFixedTopPage(
+    title: title,
+    backLabel: context.l10n.back,
+    // maybePop: a page can hold Back while it is busy.
+    onBack: () => Navigator.maybePop(context),
+    child: child,
   );
 }
 
-class AccountCheckHeadline extends StatelessWidget {
-  const AccountCheckHeadline(this.title, {super.key, required this.body});
+/// The grey line under the top.
+class AccountCheckIntro extends StatelessWidget {
+  const AccountCheckIntro(this.body, {super.key});
 
-  final String title;
   final String body;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: RiderTripLook.text(
-            32,
-            weight: FontWeight.w700,
-            letterSpacing: -0.7,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          body,
-          style: RiderTripLook.text(
-            15,
-            color: RiderTripLook.muted,
-            height: 1.4,
-          ),
-        ),
-      ],
+    padding: const EdgeInsets.symmetric(horizontal: 4),
+    child: Text(
+      body,
+      style: RiderTripLook.text(15, color: RiderTripLook.muted, height: 1.4),
     ),
   );
 }
