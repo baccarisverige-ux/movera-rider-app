@@ -111,4 +111,71 @@ void main() {
       },
     );
   }
+
+  group('the airport around the new spot (AirportRepository.at)', () {
+    const terminal5 = AirportPoint(
+      pointId: 't5',
+      label: 'Terminal 5',
+      at: GeoPoint(59.6510, 17.9290),
+    );
+    const airport = AirportPickup(
+      airportId: 'ARN',
+      code: 'ARN',
+      name: 'Example airport',
+      city: 'Example',
+      center: GeoPoint(59.6500, 17.9290),
+      radiusMeters: 2000,
+      points: [terminal4, terminal5],
+    );
+
+    Future<Map<String, dynamic>> sent(
+      GeoPoint to,
+      Future<AirportPickup?> Function(double, double) at,
+    ) async {
+      final bodies = <Map<String, dynamic>>[];
+      final api = ApiClient(
+        env: live,
+        client: MockClient((request) async {
+          bodies.add(jsonDecode(request.body) as Map<String, dynamic>);
+          return http.Response(
+            jsonEncode({
+              'projection': {'tripId': 'trp_1', 'version': 5},
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+      await PickupMoveController(
+        api: api,
+        airportAt: at,
+      ).move(tripId: 'trp_1', address: 'x', to: to);
+      return bodies.single['pickup'] as Map<String, dynamic>;
+    }
+
+    test('about 10 m from Terminal 5: names Terminal 5', () async {
+      final pickup = await sent(
+        const GeoPoint(59.65109, 17.9290),
+        (_, _) async => airport,
+      );
+      expect(pickup['airportPointId'], 't5');
+    });
+
+    test('about 60 m from any terminal: names none', () async {
+      final pickup = await sent(
+        const GeoPoint(59.65155, 17.9290),
+        (_, _) async => airport,
+      );
+      expect(pickup.containsKey('airportPointId'), isFalse);
+    });
+
+    test('the airport cannot be read: the move goes as before', () async {
+      final pickup = await sent(
+        const GeoPoint(59.65109, 17.9290),
+        (_, _) async => throw Exception('offline'),
+      );
+      expect(pickup.containsKey('airportPointId'), isFalse);
+      expect(pickup['lat'], 59.65109);
+    });
+  });
 }

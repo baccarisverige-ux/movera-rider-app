@@ -3,6 +3,7 @@ import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/trip_terms.dart';
 import 'package:movera_rider/core/maps/geo_distance.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -23,6 +24,10 @@ enum PickupMoveFailure {
 
   /// No answer from the server.
   network,
+
+  /// `400 airport_point_invalid`: the terminal is not offered any more
+  /// (forgotten; the next try goes without it), as on a route change.
+  airportPoint,
 }
 
 class PickupMoveException implements Exception {
@@ -43,6 +48,7 @@ class PickupMoveException implements Exception {
     PickupMoveFailure.stale => L10n.current.rideJustChanged,
     PickupMoveFailure.rideFinished => L10n.current.routeNoLongerChangeable,
     PickupMoveFailure.network => L10n.current.routeUpdateFailed,
+    PickupMoveFailure.airportPoint => L10n.current.airportChooseTerminal,
   };
 }
 
@@ -52,12 +58,48 @@ class PickupMoveException implements Exception {
 /// `booking.maxPickupMoveMeters`, admin Dispatch › Booking, default 300 since v0.18.160),
 /// measured from the BOOKED pickup; the fare does not change.
 class PickupMoveController {
-  PickupMoveController({required ApiClient api, RideSession? session})
-    : _api = api,
-      _session = session;
+  PickupMoveController({
+    required ApiClient api,
+    RideSession? session,
+    Future<AirportPickup?> Function(double lat, double lng)? airportAt,
+  }) : _api = api,
+       _session = session,
+       _airportAt = airportAt;
 
   final ApiClient _api;
   final RideSession? _session;
+
+  /// The enabled airport whose radius holds a place, with its points
+  /// (AirportRepository.at); null: no airport is looked up.
+  final Future<AirportPickup?> Function(double lat, double lng)? _airportAt;
+
+  /// L-MOVED-PICKUP-TERMINAL (server fa03d709, contract.json#airportPickup
+  /// .validation): the terminal a moved pickup names. A point the rider
+  /// picked (exactly there), else the airport's nearest point when the new
+  /// spot is within the server's 30 m of it; else none (not at a terminal:
+  /// the server drops the old name). Only the server writes the label.
+  Future<String?> terminalAt(GeoPoint to) async {
+    final picked = AirportPlaceMemory.pointIdAt(to.latitude, to.longitude);
+    if (picked != null) return picked;
+    AirportPickup? airport;
+    try {
+      airport = await _airportAt?.call(to.latitude, to.longitude);
+    } catch (_) {
+      airport = null;
+    }
+    if (airport == null || airport.points.isEmpty) return null;
+    final nearest = airport.nearest(to);
+    final meters = GeoDistance.metersBetween(
+      nearest.at.latitude,
+      nearest.at.longitude,
+      to.latitude,
+      to.longitude,
+    );
+    return meters <= terminalSnapMeters ? nearest.pointId : null;
+  }
+
+  /// The server takes a terminal only within 30 m of its point.
+  static const terminalSnapMeters = 30.0;
 
   /// `details: ["maxMeters=200", "meters=…"]` of a `pickup_move_too_far`.
   static int? maxMetersOf(List<String>? details) {
@@ -110,16 +152,19 @@ class PickupMoveController {
       if (refused != null) throw refused;
     }
     final version = _session?.projectionVersionOf(tripId);
+    final terminal = await terminalAt(to);
+    final pickup = <String, dynamic>{
+      'address': address,
+      'lat': to.latitude,
+      'lng': to.longitude,
+      if (terminal != null) 'airportPointId': terminal,
+    };
     try {
       final response = await _api.patch(
         _api.tripPath(tripId),
         body: {
           if (version != null) 'expectedVersion': version,
-          'pickup': {
-            'address': address,
-            'lat': to.latitude,
-            'lng': to.longitude,
-          },
+          'pickup': pickup,
         },
       );
       _session?.observeProjection(response);
@@ -129,6 +174,9 @@ class PickupMoveController {
           : <String, dynamic>{};
     } on ApiError catch (error) {
       _session?.observeProjection(error.projection);
+      if (error.detail == 'airport_point_invalid') {
+        AirportPlaceMemory.forgetIn([pickup]);
+      }
       throw _translate(error);
     } catch (_) {
       throw const PickupMoveException(PickupMoveFailure.network);
@@ -142,6 +190,9 @@ class PickupMoveController {
         PickupMoveFailure.tooFar,
         maxMeters: maxMetersOf(error.details),
       );
+    }
+    if (reason == 'airport_point_invalid') {
+      return const PickupMoveException(PickupMoveFailure.airportPoint);
     }
     if (reason == 'pickup_fixed_after_arrival') {
       return const PickupMoveException(PickupMoveFailure.fixedAfterArrival);
