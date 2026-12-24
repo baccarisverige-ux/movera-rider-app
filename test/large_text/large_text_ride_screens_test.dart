@@ -19,6 +19,7 @@ import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/features/pickup/presentation/confirm_pickup_spot.dart';
+import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
 
 import '../fixtures/fake_maps_platform.dart';
 import 'large_text_screens.dart';
@@ -115,6 +116,17 @@ final Map<String, _Screen> _screens = {
     await t.pump();
     await t.tap(square, warnIfMissed: false);
   },
+  'book-later-time': (t, p, text, l) => pumpLargeTextScreen(
+    t,
+    ScheduleDateTimeSelector(
+      body: const SizedBox.shrink(),
+      now: () => DateTime(2026, 12, 24, 10, 5),
+      onConfirm: () {},
+    ),
+    p,
+    text,
+    l,
+  ),
   'set-pickup-spot': (t, p, text, l) => pumpLargeTextScreen(
     t,
     const ConfirmPickupSpot(
