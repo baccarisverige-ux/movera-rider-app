@@ -18,6 +18,7 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../book_later/hold_schedule_clock.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -133,6 +134,8 @@ void main() {
 
   testWidgets('Later: from Continue on the time screen to the categories, '
       'Plan your ride never flashes in between', (tester) async {
+    // 3B (ANSWERS 21:59): Continue on the date page, not on the real clock.
+    holdScheduleClock();
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

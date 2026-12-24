@@ -307,18 +307,35 @@ void main() {
     // Q48 on #909: + paymentSwitchKeepsMethod (0.18.252 switchDeclined) and
     // the new paymentSwitchLocked words (0.18.253): en 3215 -> 3217, fr and sv
     // 2269 -> 2270; hashes recomputed.
+    // L-REFUND-SAME-METHOD H4 (contract 0.18.258
+    // refundDestinationCardRow.method.title): + cardRefundRowTitleMethod:
+    // en 3217 -> 3219, fr and sv 2270 -> 2271; hashes recomputed.
+    // Joined with rider main dbd86556 (+ receiptNotPaidYet, 0.18.247
+    // Receipt.cardOpen): en 3217 + 2 + 2 = 3221, fr and sv 2270 + 1 + 1 =
+    // 2272; hashes recomputed on the merged files.
+    // L-SWITCH-COUNT-FIRST: paymentSwitchLimit takes the contract's words
+    // without a number (cardPayments.errorTexts.payment_switch_limit);
+    // counts unchanged, hashes recomputed.
+    // Two booking refusals get the contract's own words
+    // (payment_method_not_for_business, payment_method_required): +
+    // paymentNotForBusiness, paymentMethodRequiredFirst; + cardPaymentsDown
+    // (503 payments_unavailable on a raise or a route change, contract
+    // cardPayments.errorTexts): en 3221 -> 3227, fr and sv 2272 -> 2275;
+    // joined with rider main 6d73aec95, hashes recomputed on the merged files.
+    // L-SMALL-WORDS (3B, 2026-12-23): two French colons of the app's own
+    // words get the no-break space; fr count unchanged, its hash recomputed.
     const before = {
       'en': (
-        '6340c9ca0ac0c113159626bf6e688846082755513b2bb93d8434020dd1f0815b',
-        3219,
+        'ffb73d55da4d2a52c9a744ffd2d0e92e7b29b7f01c88b34553e8f38460fc4ec4',
+        3227,
       ),
       'fr': (
-        '448fed7fd6c0b6b658f9359c8fc507f3a7b275fc465c3d0887b5e09b1670f3c0',
-        2271,
+        'afad1310913812316fb2a778c967cd6bab503bafc9f7c008ced538a5e0969582',
+        2275,
       ),
       'sv': (
-        '2a598ced44893f702e2f6b04038049e77a0d7a12ded6a3fd7971f6d14bab2a37',
-        2271,
+        'cde2cec66ae9286c08abf70a7d7a8fc446ad19aa0a402a2d7855fee1c90af22e',
+        2275,
       ),
     };
     for (final lang in _langs) {

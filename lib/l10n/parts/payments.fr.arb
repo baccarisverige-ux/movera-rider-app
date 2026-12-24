@@ -86,7 +86,7 @@
   "paymentMethodComingSoonOther": "Ce moyen de paiement arrive bientôt. Choisissez-en un autre.",
   "paymentCardRemoved": "Cette carte n’est plus enregistrée sur votre compte. Choisissez un autre moyen de paiement.",
   "tipCustomAmount": "Autre montant",
-  "tipCustomAmountLabel": "Pourboire : autre montant",
+  "tipCustomAmountLabel": "Pourboire : autre montant",
   "tipMax": "{amount} maximum",
   "tipAmountNotAllowed": "Choisissez un des montants.",
   "tipAboveMax": "Le montant est trop élevé.",
@@ -149,5 +149,9 @@
   "cardRenewalPayInCarTitle": "Vous payez à bord",
   "cardRenewalPayInCarBody": "Votre carte a été refusée. Votre trajet reste réservé, au même prix.",
   "cardRenewalConfirmLine": "Votre banque demande de confirmer votre carte. Faites-le avant {time}.",
-  "cardRenewalConfirmButton": "Confirmer la carte"
+  "cardRenewalConfirmButton": "Confirmer la carte",
+  "cardRefundRowTitleMethod": "{amount} remboursés sur {method}.",
+  "paymentNotForBusiness": "Klarna ne peut pas être utilisé pour les courses professionnelles. Choisissez un autre moyen.",
+  "paymentMethodRequiredFirst": "Choisissez d'abord une carte.",
+  "cardPaymentsDown": "Le paiement par carte n'est pas disponible pour le moment."
 }
