@@ -135,34 +135,7 @@ class SupportHome extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 28),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.l10n.supportSelectARide,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text(16, weight: FontWeight.w700),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                MoveraHitArea(
-                  label: context.l10n.supportViewAllRides,
-                  onTap: () => guardedPush(
-                    context,
-                    RightToLeftTransition(
-                      SelectSupportRide(loadRides: loadRides),
-                    ),
-                  ),
-                  child: ExcludeSemantics(
-                    child: Text(
-                      context.l10n.supportViewAll,
-                      style: text(14, weight: FontWeight.w500, color: muted),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            _selectARideRow(context),
             const SizedBox(height: 12),
             _SupportRides(
               load: loadRides ?? rides,
@@ -291,6 +264,53 @@ class SupportHome extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  /// "Select a ride" and View all. L-RIDER-LARGE-TEXT-20: below the app's
+  /// large text one row as before (the title cut with dots when it must
+  /// be); from it View all goes under the title when both do not fit,
+  /// instead of running over the edge.
+  Widget _selectARideRow(BuildContext context) {
+    final viewAll = MoveraHitArea(
+      label: context.l10n.supportViewAllRides,
+      onTap: () => guardedPush(
+        context,
+        RightToLeftTransition(SelectSupportRide(loadRides: loadRides)),
+      ),
+      child: ExcludeSemantics(
+        child: Text(
+          context.l10n.supportViewAll,
+          style: text(14, weight: FontWeight.w500, color: muted),
+        ),
+      ),
+    );
+    final title = context.l10n.supportSelectARide;
+    final style = text(16, weight: FontWeight.w700);
+    if (MediaQuery.textScalerOf(context).scale(1) >= 1.6) {
+      return OverflowBar(
+        alignment: MainAxisAlignment.spaceBetween,
+        overflowAlignment: OverflowBarAlignment.start,
+        spacing: 12,
+        children: [
+          Text(title, style: style),
+          viewAll,
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style,
+          ),
+        ),
+        const SizedBox(width: 12),
+        viewAll,
+      ],
     );
   }
 }

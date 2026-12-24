@@ -456,9 +456,13 @@ class _TopicChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                label,
-                style: SupportHome.text(14.5, weight: FontWeight.w600),
+              // Large text on a narrow phone: the words wrap inside the pill
+              // instead of running over it (same size when they fit).
+              Flexible(
+                child: Text(
+                  label,
+                  style: SupportHome.text(14.5, weight: FontWeight.w600),
+                ),
               ),
               const SizedBox(width: 8),
               const Icon(

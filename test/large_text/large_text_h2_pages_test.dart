@@ -8,6 +8,8 @@ import 'package:movera_rider/features/home/presentation/address_picker_layout.da
 import 'package:movera_rider/features/home/presentation/widgets/place_type_sheet.dart';
 import 'package:movera_rider/features/home/presentation/widgets/places_popup.dart';
 import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
+import 'package:movera_rider/features/support/domain/support.dart';
+import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 
@@ -152,7 +154,28 @@ final Map<String, (Widget Function(), _Open)> _pages = {
       await _settle(t);
     },
   ),
+  'Support, Help': (() => SupportHome(loadRides: () async => [_ride]), _settle),
+  'Support, Select an issue': (() => SelectIssue(ride: _ride), _settle),
+  'Support, Help articles': (() => const HelpArticles(), _settle),
+  'Support, Support cases': (() => const SupportMessages(), _settle),
+  'Support message, keyboard up': (
+    () => SupportChat(ride: _ride),
+    (t) async {
+      final size = t.view.physicalSize / t.view.devicePixelRatio;
+      t.view.viewInsets = FakeViewPadding(bottom: size.height * 0.4);
+      addTearDown(t.view.resetViewInsets);
+      await _settle(t);
+    },
+  ),
 };
+
+final _ride = SupportRide(
+  id: 'rsv_l10n',
+  title: 'Arlanda Express',
+  when: DateTime(2026, 10, 3, 14, 5),
+  price: 522,
+  image: 'missing.png',
+);
 
 Widget _bookLater() => ScheduleDateTimeSelector(
   body: const SizedBox.shrink(),
