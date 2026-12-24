@@ -50,13 +50,17 @@ class CardRenewalNote extends StatelessWidget {
   /// `payInCarAt` in the ride's zone time, with the day when not today.
   static String timeOf(String? timeZone, DateTime at, {DateTime? now}) {
     final wall = zoneWallTime(at, timeZone);
-    final clock = now ?? DateTime.now();
+    // 3B (ANSWERS 21:59): today is the ride zone's today (owner decision
+    // 9), also with the phone in another time zone (New Year night).
+    final clock = zoneWallTime(now ?? DateTime.now(), timeZone);
     final today =
         wall.year == clock.year &&
         wall.month == clock.month &&
         wall.day == clock.day;
     final time = ReservationFormat.time(wall);
-    return today ? time : '${ReservationFormat.cardDate(wall)}, $time';
+    return today
+        ? time
+        : '${ReservationFormat.cardDate(wall, now: clock)}, $time';
   }
 
   @override
