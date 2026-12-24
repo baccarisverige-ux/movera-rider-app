@@ -5,8 +5,9 @@
 #   e08bfc55  = rider main that is live, e08bfc55            200 starts
 #   main      = rider main 1ed022db (this branch's parent)  200 starts
 #   repair    = claude/acct2-e-empty-start a75b464a    200 starts
-#   named     = main 1ed022db as a profile build: Dart names kept, to NAME the function that throws   100 starts
-#   failboot  = repair, one boot step made to throw when the address has ?failboot                    10 starts
+#   named     = main 1ed022db as a profile build: Dart names kept, to NAME the function that throws   100 starts (50 per size)
+#   failboot  = repair, one boot step made to throw when the address has ?failboot                    10 starts (5 per size)
+# One job per build, side by side (matrix, fail-fast: false), each with its own summary and artifact.
 # Each build is a full checkout of its own commit (git worktree), changed in the job only, never committed:
 # lib/main_demo.dart prints BOOT_FAIL <type>: <message> <stack> when the boot stops on an error, and rethrows it.
 # The repair itself prints 'boot.step_failed <step>' (the name only) when a boot step fails.
@@ -30,9 +31,19 @@ concurrency:
 
 jobs:
   count:
-    name: WebKit start count
+    name: WebKit start count (${{ matrix.build }})
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { build: v4095d668, commit: 4095d668583694506e61c5afba276bb0689b804e, mode: --release, starts: 100, query: '' }
+          - { build: e08bfc55, commit: e08bfc55762513020b35cf2c05ac0a7495db0885, mode: --release, starts: 100, query: '' }
+          - { build: main, commit: 1ed022db4b5c26da3c728e15f22f7e8ae785e5bc, mode: --release, starts: 100, query: '' }
+          - { build: repair, commit: a75b464adaa07a9a6d6091017e77ace8e6c47eb8, mode: --release, starts: 100, query: '' }
+          - { build: named, commit: 1ed022db4b5c26da3c728e15f22f7e8ae785e5bc, mode: --profile, starts: 50, query: '' }
+          - { build: failboot, commit: a75b464adaa07a9a6d6091017e77ace8e6c47eb8, mode: --release, starts: 5, query: 'failboot=1' }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,7 +59,11 @@ jobs:
           npm init -y >/dev/null 2>&1
           npm install playwright@1.55.0 >/dev/null 2>&1
           npx playwright install --with-deps webkit
-      - name: Build the six pages
+      - name: Build the page
+        env:
+          COMMIT: ${{ matrix.commit }}
+          MODE: ${{ matrix.mode }}
+          BUILD: ${{ matrix.build }}
         run: |
           patch_main_demo() {
             python3 - "$1/lib/main_demo.dart" <<'PY'
@@ -77,45 +92,29 @@ jobs:
           open(p, 'w').write(s)
           PY
           }
-          build_at() {  # name, commit, mode (--release / --profile), extra patch
-            src="$RUNNER_TEMP/src-$1"
-            git worktree add --detach "$src" "$2"
-            patch_main_demo "$src"
-            if [ -n "${4:-}" ]; then "$4" "$src"; fi
-            (cd "$src" && git log -1 --format='%h %s' && flutter pub get >/dev/null \
-              && flutter build web "$3" --source-maps -t lib/main_demo.dart --dart-define=MOVERA_FLAVOR=demo)
-            cp -r "$src/build/web" "$RUNNER_TEMP/web-$1"
-          }
-          git fetch --no-tags origin 4095d668583694506e61c5afba276bb0689b804e e08bfc55762513020b35cf2c05ac0a7495db0885 a75b464adaa07a9a6d6091017e77ace8e6c47eb8
-          build_at v4095d668 4095d668583694506e61c5afba276bb0689b804e --release
-          build_at e08bfc55 e08bfc55762513020b35cf2c05ac0a7495db0885 --release
-          build_at main 1ed022db4b5c26da3c728e15f22f7e8ae785e5bc --release
-          build_at repair a75b464adaa07a9a6d6091017e77ace8e6c47eb8 --release
-          build_at named 1ed022db4b5c26da3c728e15f22f7e8ae785e5bc --profile
-          build_at failboot a75b464adaa07a9a6d6091017e77ace8e6c47eb8 --release patch_failboot
+          src="$RUNNER_TEMP/src"
+          git fetch --no-tags origin "$COMMIT"
+          git worktree add --detach "$src" "$COMMIT"
+          patch_main_demo "$src"
+          if [ "$BUILD" = failboot ]; then patch_failboot "$src"; fi
+          (cd "$src" && git log -1 --format='%h %s' && flutter pub get >/dev/null \
+            && flutter build web "$MODE" --source-maps -t lib/main_demo.dart --dart-define=MOVERA_FLAVOR=demo)
+          cp -r "$src/build/web" "$RUNNER_TEMP/web"
           git status --short
       - name: Count the starts in WebKit
+        env:
+          BUILD: ${{ matrix.build }}
+          STARTS: ${{ matrix.starts }}
+          QUERY: ${{ matrix.query }}
         run: |
-          cd "$RUNNER_TEMP"
-          port=4300
-          for b in v4095d668 e08bfc55 main repair named failboot; do
-            (cd "web-$b" && python3 -m http.server $port --bind 127.0.0.1 >/dev/null 2>&1 &)
-            eval "port_$b=$port"; port=$((port+1))
-          done
+          (cd "$RUNNER_TEMP/web" && python3 -m http.server 4300 --bind 127.0.0.1 >/dev/null 2>&1 &)
           sleep 2
-          mkdir -p "$GITHUB_WORKSPACE/count"
+          mkdir -p count
           export NODE_PATH="$RUNNER_TEMP/pw/node_modules"
-          C="$GITHUB_WORKSPACE/tool/safari_count/count.cjs"
-          O="$GITHUB_WORKSPACE/count"
-          for size in "390 844" "844 390"; do
-            set -- $size
-            for b in v4095d668 e08bfc55 main repair; do
-              eval "p=\$port_$b"
-              node "$C" "http://127.0.0.1:$p/" 100 webkit $1 $2 "$O/$b-$1x$2.jsonl"
-            done
-            node "$C" "http://127.0.0.1:$port_named/" 50 webkit $1 $2 "$O/named-$1x$2.jsonl"
-          done
-          node "$C" "http://127.0.0.1:$port_failboot/?failboot=1" 10 webkit 390 844 "$O/failboot-390x844.jsonl"
+          url="http://127.0.0.1:4300/"
+          if [ -n "$QUERY" ]; then url="$url?$QUERY"; fi
+          node tool/safari_count/count.cjs "$url" "$STARTS" webkit 844 390 "count/$BUILD-844x390.jsonl"
+          node tool/safari_count/count.cjs "$url" "$STARTS" webkit 390 844 "count/$BUILD-390x844.jsonl"
       - name: Summary
         if: always()
         run: python3 tool/safari_count/summary.py count | tee -a "$GITHUB_STEP_SUMMARY"
@@ -123,9 +122,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: safari-count
+          name: safari-count-${{ matrix.build }}
           path: |
             count/
-            ${{ runner.temp }}/web-*/main.dart.js.map
-            ${{ runner.temp }}/web-named/main.dart.js
+            ${{ runner.temp }}/web/main.dart.js.map
           retention-days: 14

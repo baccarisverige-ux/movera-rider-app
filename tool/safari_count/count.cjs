@@ -25,7 +25,7 @@ const crypto = require('node:crypto');
       stack: String(e?.stack || '').split('\n').slice(0, 12).join('\n') }));
     page.on('console', m => {
       if (/^(BOOT_FAIL|boot\.step_failed )/.test(m.text())) bootFail.push(m.text().slice(0, 4000));
-      if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 1000));  // as phase85 :176-184 (all, not only fatal)
+      if (m.type() === 'error' && consoleErrors.length < 10) consoleErrors.push(m.text().slice(0, 1000));  // as phase85 :176-184 (all, not only fatal)
     });
     page.on('requestfailed', r => failedRequests.push({ url: r.url().slice(0, 300), failure: r.failure()?.errorText || '' }));
     const t0 = Date.now();
