@@ -190,22 +190,16 @@ void main() {
     }
   }
 
-  testWidgets('no blue at the iPhone top over a map or on a white page', (
-    tester,
-  ) async {
+  testWidgets('no blue at the iPhone top over a map', (tester) async {
     await _pages['route']!(tester, lookCases.first);
     expect((await topColors(tester)).toSet(), {_behind});
     await _pages['location']!(tester, lookCases.first);
     // The page behind, dimmed by the sheet.
     expect((await topColors(tester)).toSet(), {const Color(0xFF646464)});
-    // The open sheet goes away with its page.
-    await tester.pumpWidget(const SizedBox());
-    await _pages['update']!(tester, lookCases.first);
-    expect((await topColors(tester)).toSet(), {Colors.white});
   });
 
   testWidgets('the blue pages are blue up to the iPhone edge', (tester) async {
-    for (final page in ['plan', 'when', 'call']) {
+    for (final page in ['plan', 'when', 'call', 'update']) {
       await _pages[page]!(tester, lookCases.first);
       final [edge, _, below] = await topColors(tester);
       expect(edge, RiderLook.sky, reason: page);

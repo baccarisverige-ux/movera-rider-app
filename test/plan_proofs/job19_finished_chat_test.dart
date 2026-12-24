@@ -98,7 +98,8 @@ void main() {
           .descendant(of: find.byType(AppBar), matching: find.byType(Material))
           .first,
     );
-    expect(bar.color, Colors.white);
+    // Rider look (owner 2026-12-24): the page's light blue top shows through.
+    expect(bar.color, Colors.transparent);
     final button = tester.widget<FilledButton>(
       find.byKey(const ValueKey('support-ticket-reply-send')),
     );

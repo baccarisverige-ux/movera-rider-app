@@ -42,118 +42,123 @@ class AccountStatusScreen extends StatelessWidget {
     final locale = Localizations.localeOf(context).toLanguageTag();
     return Material(
       color: Colors.white,
-      child: SafeArea(
-        // Job 19, F2: scrolls only when it does not fit (small phone, large
-        // text), so the ways to reach Movera are never cut off.
-        child: LayoutBuilder(
-          builder: (context, box) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: box.maxHeight),
-              child: IntrinsicHeight(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Same button and place as on "Update the app".
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: SosButton(
-                          onTap:
-                              EmergencyCallService.shared.callEmergencyNumber,
-                        ),
-                      ),
-                      const Spacer(),
-                      // The drawing is 64 in the room of 56 the icon had.
-                      SizedBox(
-                        height: 56,
-                        child: OverflowBox(
-                          maxHeight: 64,
-                          child:
-                              (paused
-                                      ? RiderPlainDrawing.accountPaused
-                                      : RiderPlainDrawing.accountBlocked)
-                                  .picture(64),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      Text(
-                        paused
-                            ? l10n.accountPausedTitle
-                            : l10n.accountBlockedTitle,
-                        key: const ValueKey('account-status-title'),
-                        textAlign: TextAlign.center,
-                        style: moveraFont(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                          color: RiderLook.ink,
-                        ),
-                      ),
-                      if (moderation.reason case final reason?) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          reason,
-                          key: const ValueKey('account-status-reason'),
-                          textAlign: TextAlign.center,
-                          style: moveraFont(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                            color: RiderPlain.strong,
+      child: RiderBlueTop(
+        child: SafeArea(
+          // Job 19, F2: scrolls only when it does not fit (small phone, large
+          // text), so the ways to reach Movera are never cut off.
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: box.maxHeight),
+                child: IntrinsicHeight(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Same button and place as on "Update the app".
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: SosButton(
+                            onTap:
+                                EmergencyCallService.shared.callEmergencyNumber,
                           ),
                         ),
-                      ],
-                      if (paused && until != null) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          l10n.accountPausedUntil(
-                            DateFormat.yMMMd(
-                              locale,
-                            ).add_Hm().format(until.toLocal()),
+                        const Spacer(),
+                        // The drawing is 64 in the room of 56 the icon had.
+                        SizedBox(
+                          height: 56,
+                          child: OverflowBox(
+                            maxHeight: 64,
+                            child:
+                                (paused
+                                        ? RiderPlainDrawing.accountPaused
+                                        : RiderPlainDrawing.accountBlocked)
+                                    .picture(64),
                           ),
-                          key: const ValueKey('account-status-until'),
+                        ),
+                        const SizedBox(height: 20),
+                        Text(
+                          paused
+                              ? l10n.accountPausedTitle
+                              : l10n.accountBlockedTitle,
+                          key: const ValueKey('account-status-title'),
                           textAlign: TextAlign.center,
                           style: moveraFont(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
                             color: RiderLook.ink,
                           ),
                         ),
-                      ],
-                      const SizedBox(height: 16),
-                      Text(
-                        l10n.accountStatusBody,
-                        textAlign: TextAlign.center,
-                        style: moveraFont(
-                          fontSize: 14,
-                          color: RiderPlain.words,
-                        ),
-                      ),
-                      const Spacer(),
-                      FilledButton(
-                        key: const ValueKey('account-status-support'),
-                        style: riderRoundButtonStyle(height: 52, fontSize: 15),
-                        onPressed: onContactSupport,
-                        child: Text(l10n.accountStatusContactSupport),
-                      ),
-                      TextButtonTheme(
-                        data: TextButtonThemeData(
-                          style: TextButton.styleFrom(
-                            textStyle: moveraFont(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
+                        if (moderation.reason case final reason?) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            reason,
+                            key: const ValueKey('account-status-reason'),
+                            textAlign: TextAlign.center,
+                            style: moveraFont(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              color: RiderPlain.strong,
                             ),
                           ),
+                        ],
+                        if (paused && until != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            l10n.accountPausedUntil(
+                              DateFormat.yMMMd(
+                                locale,
+                              ).add_Hm().format(until.toLocal()),
+                            ),
+                            key: const ValueKey('account-status-until'),
+                            textAlign: TextAlign.center,
+                            style: moveraFont(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: RiderLook.ink,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 16),
+                        Text(
+                          l10n.accountStatusBody,
+                          textAlign: TextAlign.center,
+                          style: moveraFont(
+                            fontSize: 14,
+                            color: RiderPlain.words,
+                          ),
                         ),
-                        child: const SupportContactLines(),
-                      ),
-                      const SizedBox(height: 12),
-                      OutlinedButton(
-                        key: const ValueKey('account-status-sign-out'),
-                        style: riderGreyButtonStyle(fontSize: 15),
-                        onPressed: onSignOut,
-                        child: Text(l10n.accountStatusSignOut),
-                      ),
-                    ],
+                        const Spacer(),
+                        FilledButton(
+                          key: const ValueKey('account-status-support'),
+                          style: riderRoundButtonStyle(
+                            height: 52,
+                            fontSize: 15,
+                          ),
+                          onPressed: onContactSupport,
+                          child: Text(l10n.accountStatusContactSupport),
+                        ),
+                        TextButtonTheme(
+                          data: TextButtonThemeData(
+                            style: TextButton.styleFrom(
+                              textStyle: moveraFont(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          child: const SupportContactLines(),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton(
+                          key: const ValueKey('account-status-sign-out'),
+                          style: riderGreyButtonStyle(fontSize: 15),
+                          onPressed: onSignOut,
+                          child: Text(l10n.accountStatusSignOut),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

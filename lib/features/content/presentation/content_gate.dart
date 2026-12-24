@@ -259,56 +259,62 @@ class UpdateRequiredScreen extends StatelessWidget {
     return Material(
       key: key == null ? const Key('content-update-required') : null,
       color: Colors.white,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
-          child: Column(
-            children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: SosButton(onTap: onCallSos),
-              ),
-              const Spacer(),
-              Container(
-                width: 88,
-                height: 88,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: RiderLook.card,
-                  shape: BoxShape.circle,
+      child: RiderBlueTop(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+            child: Column(
+              children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: SosButton(onTap: onCallSos),
                 ),
-                child: RiderPlainDrawing.update.picture(62),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                title ?? context.l10n.contentUpdateTitle,
-                textAlign: TextAlign.center,
-                style: _text(26, weight: FontWeight.w700, c: RiderLook.ink),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                body ?? context.l10n.contentUpdateBody,
-                textAlign: TextAlign.center,
-                style: _text(15, c: RiderPlain.words),
-              ),
-              const Spacer(),
-              ButtonMinHeight(
-                key: buttonKey ?? const Key('content-open-store'),
-                width: double.infinity,
-                height: 52,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: RiderLook.ink,
-                    shape: const StadiumBorder(),
+                const Spacer(),
+                Container(
+                  width: 88,
+                  height: 88,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: RiderLook.card,
+                    shape: BoxShape.circle,
                   ),
-                  onPressed: onOpenStore,
-                  child: Text(
-                    buttonLabel ?? context.l10n.contentUpdateStore,
-                    style: _text(16, weight: FontWeight.w600, c: Colors.white),
+                  child: RiderPlainDrawing.update.picture(62),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  title ?? context.l10n.contentUpdateTitle,
+                  textAlign: TextAlign.center,
+                  style: _text(26, weight: FontWeight.w700, c: RiderLook.ink),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  body ?? context.l10n.contentUpdateBody,
+                  textAlign: TextAlign.center,
+                  style: _text(15, c: RiderPlain.words),
+                ),
+                const Spacer(),
+                ButtonMinHeight(
+                  key: buttonKey ?? const Key('content-open-store'),
+                  width: double.infinity,
+                  height: 52,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: RiderLook.ink,
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed: onOpenStore,
+                    child: Text(
+                      buttonLabel ?? context.l10n.contentUpdateStore,
+                      style: _text(
+                        16,
+                        weight: FontWeight.w600,
+                        c: Colors.white,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

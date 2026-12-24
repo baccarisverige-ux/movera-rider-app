@@ -13,6 +13,7 @@ import 'package:movera_rider/features/payments/presentation/declined/declined_sh
 import 'package:movera_rider/features/payments/presentation/wallet_agreement_sheet.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_booking_overlay.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ride_selection/real_fonts.dart';
@@ -178,9 +179,18 @@ void main() {
       });
     }
 
-    testWidgets('no blue at the iPhone top: $page', (tester) async {
+    // The light blue top of every page (owner 2026-12-24).
+    final blue = page == 'blocked' || page == 'paused';
+    testWidgets('${blue ? 'light' : 'no'} blue at the iPhone top: $page', (
+      tester,
+    ) async {
       await open(tester, lookCases.first);
       final colors = await topColors(tester);
+      if (blue) {
+        expect(colors.first, RiderLook.sky);
+        expect(colors.last.b, greaterThan(colors.last.r));
+        return;
+      }
       // One flat colour: the map, the dimmed map or white, never the blue.
       expect(colors.toSet(), hasLength(1));
       final top = colors.first;

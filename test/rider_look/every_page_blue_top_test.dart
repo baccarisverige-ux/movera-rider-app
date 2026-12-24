@@ -15,6 +15,8 @@ import 'package:movera_rider/core/content/rider_content.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/legal/rider_legal.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
+import 'package:movera_rider/features/account_status/presentation/account_status_screens.dart';
 import 'package:movera_rider/features/auth/presentation/biometric/biometric_screens.dart';
 import 'package:movera_rider/features/auth/presentation/start_error.dart';
 import 'package:movera_rider/features/calls/domain/trip_call_session.dart';
@@ -274,6 +276,13 @@ final _pages = <String, Widget Function()>{
     onAccept: () async => true,
     onCallSos: () {},
   ),
+  'UpdateRequiredScreen': () =>
+      UpdateRequiredScreen(onOpenStore: () {}, onCallSos: () {}),
+  'AccountStatusScreen': () => AccountStatusScreen(
+    moderation: RiderModeration.fromJson(const {'level': 'banned'}),
+    onContactSupport: () {},
+    onSignOut: () {},
+  ),
   'BiometricChoiceScreen': () =>
       const BiometricChoiceScreen(method: BiometricMethod.faceId),
   'StartError': () => StartError(onRetry: () {}, onSignedOut: () {}),
@@ -292,6 +301,9 @@ const _others = <String, String>{
   '_RideHelpPage': 'frame',
   '_LookArticle': 'HelpArticle with a drawing',
   '_BiometricPage': 'frame',
+  'ConfirmingRideSheet': 'sheet',
+  'WalletAgreementSheet': 'sheet',
+  'DeclinedSheet': 'sheet',
   'BiometricUnlockGate':
       'opened in test/auth/sign_in_rider_look_pictures_test.dart, top too',
   'AuthScaffold': 'the login: the approved white city',
@@ -320,7 +332,9 @@ Set<String> _pagesInTheCode() {
   final draws = RegExp(
     r'\b(Scaffold|RiderPageFrame|RiderFixedTopPage|RiderInsidePage|RiderBlueTop'
     r'|TripPageFrame|AccountCheckFrame|AuthScaffold|_RideHelpPage|BookedPage'
-    r'|SafetyLookScaffold|_BiometricPage)\(',
+    r'|SafetyLookScaffold|_BiometricPage)\('
+    // A page without a frame: the whole screen in one Material.
+    r'|return (Material)\([^;]{0,160}SafeArea\(',
   );
   final head = RegExp(r'^(?:abstract |final )*(?:class|extension) (\w+)[^{]*');
   final found = <String>{};
