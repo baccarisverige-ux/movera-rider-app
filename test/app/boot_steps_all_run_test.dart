@@ -56,8 +56,10 @@ void main() {
     for (final name in [...early, ...later]) {
       expect(reached, contains(name), reason: '$name is not a guarded step');
     }
-    expect(reached.indexOf('stored_session_owner'),
-        lessThan(reached.indexOf('server_reads')));
+    expect(
+      reached.indexOf('stored_session_owner'),
+      lessThan(reached.indexOf('server_reads')),
+    );
     expect(reached.toSet().length, reached.length, reason: 'a name twice');
   });
 }

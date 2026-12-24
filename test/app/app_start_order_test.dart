@@ -48,9 +48,13 @@ void main() {
       },
       firstScreen: () => log.add('first screen'),
     );
-    await expectLater(start, throwsA(same(failure)),
-        reason: 'the error still reaches the crash reports and the page '
-            'error check');
+    await expectLater(
+      start,
+      throwsA(same(failure)),
+      reason:
+          'the error still reaches the crash reports and the page '
+          'error check',
+    );
     expect(log, ['early', 'boot', 'first screen']);
   });
 

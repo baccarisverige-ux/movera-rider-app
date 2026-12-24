@@ -98,30 +98,38 @@ void main() {
     expect(r.uncaught, [same(first)]);
   });
 
-  test('1. an old storage step throws: the first screen, it stays quiet',
-      () async {
-    debugBootStepGate = (name) async {
-      if (name == 'stored_session_owner') throw StateError('storage');
-    };
-    final r = await start();
-    expect(r.firstScreen, 1);
-    expect(r.uncaught, isEmpty);
-  });
+  test(
+    '1. an old storage step throws: the first screen, it stays quiet',
+    () async {
+      debugBootStepGate = (name) async {
+        if (name == 'stored_session_owner') throw StateError('storage');
+      };
+      final r = await start();
+      expect(r.firstScreen, 1);
+      expect(r.uncaught, isEmpty);
+    },
+  );
 
   test('1. on the web the error goes to the crash reports too, once; on a '
       'phone the zone hands it on (no double report)', () async {
     final failure = StateError('start failed');
     final web = <Object>[];
     await expectLater(
-      startAndReport(() async => throw failure,
-          record: (e, _) => web.add(e), web: true),
+      startAndReport(
+        () async => throw failure,
+        record: (e, _) => web.add(e),
+        web: true,
+      ),
       throwsA(same(failure)),
     );
     expect(web, [same(failure)]);
     final phone = <Object>[];
     await expectLater(
-      startAndReport(() async => throw failure,
-          record: (e, _) => phone.add(e), web: false),
+      startAndReport(
+        () async => throw failure,
+        record: (e, _) => phone.add(e),
+        web: false,
+      ),
       throwsA(same(failure)),
     );
     expect(phone, isEmpty);
