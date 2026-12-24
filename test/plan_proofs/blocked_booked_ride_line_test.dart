@@ -83,8 +83,12 @@ void main() {
         _ride(ReservationStatus.scheduled),
         // A ride that ended is not a booked ride.
         _ride(ReservationStatus.completed, id: 'trp_done'),
+        // Nor one whose driver is on the way or there: the server counts
+        // it as going (limitedSession.ts RIDE_GOING), not "not started".
+        _ride(ReservationStatus.driverEnRoute, id: 'trp_on_way'),
+        _ride(ReservationStatus.driverArrived, id: 'trp_there'),
       ]);
-      expect(AppScope.instance.reservations.upcoming(), hasLength(1));
+      expect(AppScope.instance.reservations.upcoming(), hasLength(3));
       RiderModeration.current.value = RiderModeration.fromJson({
         'level': level,
         'reason': 'Unpaid fees',
