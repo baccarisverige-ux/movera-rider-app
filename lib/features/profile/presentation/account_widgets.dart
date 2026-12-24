@@ -11,6 +11,7 @@ import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/legal/rider_legal.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 
 const Color kAccountInk = Color(0xFF1C2329);
@@ -533,29 +534,32 @@ class _AccountLegalPageState extends State<AccountLegalPage> {
   RiderSticker get _sticker =>
       widget.kind == 'terms' ? RiderSticker.document : RiderSticker.info;
 
-  Widget _frame(Widget child) => RiderPageFrame(
+  Widget _frame(Widget child, {String title = ''}) => RiderFixedTopPage(
+    title: title,
     backLabel: context.l10n.back,
     onBack: () => Navigator.maybePop(context),
     child: child,
   );
 
   /// The server's texts: title, then the paragraphs (blank-line separated),
-  /// a grey card each.
+  /// on the white page with a thin line between them.
   Widget _server(BuildContext context, LegalTexts texts) {
     final doc = texts.of(widget.kind);
     final code = L10n.code;
+    final paragraphs = doc.paragraphsIn(code).toList();
     return _frame(
       ListView(
         key: const ValueKey('legal-server-text'),
-        padding: EdgeInsets.only(bottom: RiderPageFrame.end(context, 32)),
+        padding: EdgeInsets.only(
+          top: RiderFixedTopPage.over(context) + 6,
+          bottom: RiderPageFrame.end(context, 32),
+        ),
         children: [
-          RiderPageHead(title: doc.titleIn(code), sticker: _sticker),
-          for (final paragraph in doc.paragraphsIn(code)) ...[
-            const SizedBox(height: 32 / 3),
-            RiderTextCard(paragraph),
-          ],
+          for (final (i, paragraph) in paragraphs.indexed)
+            RiderTextPart(paragraph, last: i == paragraphs.length - 1),
         ],
       ),
+      title: doc.titleIn(code),
     );
   }
 
@@ -563,17 +567,20 @@ class _AccountLegalPageState extends State<AccountLegalPage> {
     final kind = widget.kind;
     final terms = kind == 'terms';
     final l = context.l10n;
+    final sections = AccountLegalPage.sections(l, terms: terms);
     return _frame(
       ListView(
-        padding: EdgeInsets.only(bottom: RiderPageFrame.end(context, 32)),
+        padding: EdgeInsets.only(
+          top: RiderFixedTopPage.over(context) + RiderTopCard.over,
+          bottom: RiderPageFrame.end(context, 32),
+        ),
         children: [
-          RiderPageHead(
-            title: terms ? l.accountTerms : l.accountPrivacyNotice,
-            subtitle: terms ? l.legalTermsBody : l.legalPrivacyBody,
+          RiderTopCard(
             sticker: _sticker,
+            text: terms ? l.legalTermsBody : l.legalPrivacyBody,
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: Text(
               l.legalUpdatedOn,
               style: moveraFont(
@@ -583,17 +590,22 @@ class _AccountLegalPageState extends State<AccountLegalPage> {
               ),
             ),
           ),
-          const SizedBox(height: 32 / 3),
-          RiderTextCard(terms ? l.legalTermsIntro : l.legalPrivacyIntro),
-          for (final (i, section) in AccountLegalPage.sections(
-            l,
-            terms: terms,
-          ).indexed) ...[
-            const SizedBox(height: 32 / 3),
-            RiderTextCard(section.body, title: '${i + 1}. ${section.title}'),
-          ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            child: Text(
+              terms ? l.legalTermsIntro : l.legalPrivacyIntro,
+              style: RiderTextCard.bodyStyle,
+            ),
+          ),
+          for (final (i, section) in sections.indexed)
+            RiderTextPart(
+              section.body,
+              title: '${i + 1}. ${section.title}',
+              last: i == sections.length - 1,
+            ),
         ],
       ),
+      title: terms ? l.accountTerms : l.accountPrivacyNotice,
     );
   }
 }

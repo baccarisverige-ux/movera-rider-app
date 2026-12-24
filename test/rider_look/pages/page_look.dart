@@ -11,6 +11,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../large_text/large_text_audit.dart';
@@ -39,6 +40,9 @@ class LookPage {
   /// Taps to the state the picture shows (a sheet opened).
   final Future<void> Function(WidgetTester tester)? after;
   final RiderSky sky;
+
+  /// A page with the fixed top it slides under.
+  static const fixed = RiderSky.fixed(59 + RiderFixedTopPage.height);
 
   /// A sheet over a page: the top is dimmed, its colour is not read.
   final bool overlay;

@@ -3,6 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/app/config/demo_features.dart';
 import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/features/home/presentation/widgets/rider_tab_scope.dart';
 import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
 import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
 import 'package:movera_rider/features/payments/presentation/add_card/add_payment_method_page.dart';
@@ -61,13 +62,23 @@ void main() {
   lookTests([
     LookPage(
       'payments_tab',
-      () => const WalletAndPaymentsScreen(initialTab: 1),
+      () => RiderTabScope(
+        goHome: () {},
+        child: const WalletAndPaymentsScreen(initialTab: 1),
+      ),
       before: _live,
     ),
     LookPage(
       'wallet_tab',
+      () =>
+          RiderTabScope(goHome: () {}, child: const WalletAndPaymentsScreen()),
+      before: _live,
+    ),
+    LookPage(
+      'wallet_menu',
       () => const WalletAndPaymentsScreen(),
       before: _live,
+      sky: LookPage.fixed,
     ),
     LookPage('payment', _payment, before: _live),
     LookPage(
@@ -75,8 +86,12 @@ void main() {
       () => _payment(cards: const [visa]),
       before: _live,
     ),
-    LookPage('add_payment_method', _method),
-    LookPage('add_payment_method_cards', () => _method(const [visa])),
+    LookPage('add_payment_method', _method, sky: LookPage.fixed),
+    LookPage(
+      'add_payment_method_cards',
+      () => _method(const [visa]),
+      sky: LookPage.fixed,
+    ),
     LookPage(
       'add_card_sheet',
       _method,

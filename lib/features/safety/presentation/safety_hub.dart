@@ -11,6 +11,7 @@ import 'package:movera_rider/features/safety/presentation/trip_share_page.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 
 class SafetyHub extends StatefulWidget {
@@ -59,61 +60,56 @@ class _SafetyHubState extends State<SafetyHub> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return RiderPageFrame(
+    return RiderFixedTopPage(
+      title: l.safetyTitle,
       backLabel: l.back,
       onBack: () => Navigator.pop(context),
       child: ListView(
-        padding: EdgeInsets.only(bottom: RiderPageFrame.end(context, 32)),
+        padding: EdgeInsets.only(
+          top: RiderFixedTopPage.over(context) + RiderTopCard.over,
+          bottom: RiderPageFrame.end(context, 32),
+        ),
         children: [
-          RiderPageHead(
-            title: l.safetyTitle,
-            subtitle: l.safetyHubTagline,
-            sticker: RiderSticker.shield,
-          ),
+          RiderTopCard(sticker: RiderSticker.shield, text: l.safetyHubTagline),
           if (!_ctl.serverKeepsSettings) ...[
-            const SizedBox(height: 10),
-            RiderRowCard(
+            const SizedBox(height: 40 / 3),
+            RiderLineRow(
               key: const ValueKey<String>('safety-not-on-server'),
-              children: [
-                RiderFreeRow(
-                  leading: const RiderStickerIcon(RiderSticker.info),
-                  children: [
-                    Text(l.safetyNotOnServer, style: RiderTextCard.bodyStyle),
-                  ],
-                ),
+              icon: RiderLineIcon.info,
+              words: [
+                Text(l.safetyNotOnServer, style: RiderTextCard.bodyStyle),
               ],
             ),
           ],
-          RiderGroupHeading(l.safetyPreferences),
-          RiderRowCard(
-            lineStart: RiderRoomyRow.lineStart,
+          RiderSectionTitle(l.safetyPreferences),
+          Column(
             children: [
               // v0.18.175 (owner 2026-11-28 "the Safety PIN row always
               // shows"; replaces G1's hiding): the rider can turn the PIN
               // on for all his rides even where the area does not ask.
               _SafetyLookRow(
-                sticker: RiderSticker.pinPink,
+                icon: RiderLineIcon.pinCode,
                 title: l.safetyPinTitle,
                 subtitle: l.safetyPinSubtitle,
                 status: _ctl.pinStatusLabel(),
                 onTap: () => _open(PinVerificationPage(controller: _ctl)),
               ),
               _SafetyLookRow(
-                sticker: RiderSticker.people,
+                icon: RiderLineIcon.people,
                 title: l.safetyContactsTitle,
                 subtitle: l.safetyContactsSubtitle,
                 status: _ctl.contactsStatusLabel(),
                 onTap: () => _open(EmergencyContactsPage(controller: _ctl)),
               ),
               _SafetyLookRow(
-                sticker: RiderSticker.share,
+                icon: RiderLineIcon.share,
                 title: l.safetyShareTitle,
                 subtitle: l.safetyShareSubtitle,
                 status: _ctl.shareStatusLabel(),
                 onTap: () => _open(TripSharePage(controller: _ctl)),
               ),
               _SafetyLookRow(
-                sticker: RiderSticker.car,
+                icon: RiderLineIcon.shieldCheck,
                 title: l.rideCheckTitle,
                 subtitle: l.safetyRideCheckSubtitle,
                 status: _ctl.rideCheckStatusLabel(),
@@ -121,18 +117,17 @@ class _SafetyHubState extends State<SafetyHub> {
               ),
             ],
           ),
-          RiderGroupHeading(l.safetyResources),
-          RiderRowCard(
-            lineStart: RiderRoomyRow.lineStart,
+          RiderSectionTitle(l.safetyResources),
+          Column(
             children: [
               _SafetyLookRow(
-                sticker: RiderSticker.bulb,
+                icon: RiderLineIcon.bulb,
                 title: l.safetyTipsTitle,
                 subtitle: l.safetyTipsSubtitle,
                 onTap: () => _open(const SafetyTipsPage()),
               ),
               _SafetyLookRow(
-                sticker: RiderSticker.shield,
+                icon: RiderLineIcon.book,
                 title: l.safetyProtectsTitle,
                 subtitle: l.safetyProtectsSubtitle,
                 onTap: () => _open(const HowMoveraProtectsPage()),
@@ -149,14 +144,14 @@ class _SafetyHubState extends State<SafetyHub> {
 /// as one, as before (UI-7).
 class _SafetyLookRow extends StatelessWidget {
   const _SafetyLookRow({
-    required this.sticker,
+    required this.icon,
     required this.title,
     required this.subtitle,
     required this.onTap,
     this.status,
   });
 
-  final RiderSticker sticker;
+  final RiderLineIcon icon;
   final String title;
   final String subtitle;
   final String? status;
@@ -172,8 +167,8 @@ class _SafetyLookRow extends StatelessWidget {
     ].where((part) => part.trim().isNotEmpty).join(', '),
     onTap: onTap,
     child: ExcludeSemantics(
-      child: RiderRoomyRow(
-        sticker: sticker,
+      child: RiderLineRow(
+        icon: icon,
         title: title,
         subtitle: subtitle,
         value: (status ?? '').trim().isEmpty ? null : status,

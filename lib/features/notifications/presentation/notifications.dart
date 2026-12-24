@@ -11,7 +11,7 @@ import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/shared/widgets/push_permission_primer.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/features/notifications/presentation/notification_look_row.dart';
-import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/features/notifications/application/card_debt_notice.dart';
 
@@ -63,63 +63,57 @@ class NotificationScreen extends StatelessWidget {
         controller ?? NotificationsController(fetch: _serverFetch());
     _ServerRead.once(notificationController);
 
-    return RiderPageFrame(
+    final banner = PushStatusBanner(gate: AppScope.instance.pushPermission);
+    return RiderFixedTopPage(
+      title: context.l10n.notification,
       backLabel: context.l10n.back,
       onBack: () => Navigator.pop(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          RiderPageHead(
-            title: context.l10n.notification,
-            sticker: RiderSticker.bell,
-          ),
-          PushStatusBanner(gate: AppScope.instance.pushPermission),
-          Expanded(
-            child: StreamBuilder<List<AppNotification>>(
-              stream: notificationController.watch(),
-              initialData: notificationController.feed(),
-              // rider-r5-45: the stream only says when to rebuild; the
-              // feed is read on every build, so its time labels follow a
-              // language switch instead of the last emitted copy.
-              builder: (context, _) {
-                final items = notificationController.feed();
-                if (items.isEmpty) {
-                  return MoveraEmptyState(
-                    riderLook: true,
-                    icon: Icons.notifications_none_rounded,
-                    title: context.l10n.allCaughtUp,
-                    message: context.l10n.notificationsEmptyBody,
-                  );
-                }
-                final groups = NotificationLookRow.groups(items);
-                return ListView.builder(
-                  padding: EdgeInsets.only(
-                    top: 10,
-                    bottom: RiderPageFrame.end(context),
-                  ),
-                  itemCount: groups.length,
-                  itemBuilder: (context, index) => Padding(
-                    padding: const EdgeInsets.only(bottom: 32 / 3),
-                    child: RiderRowCard(
-                      lineStart: RiderRoomyRow.lineStart,
-                      children: [
-                        for (final notification in groups[index])
-                          NotificationLookRow(
-                            notification,
-                            onTap: () => _open(
-                              context,
-                              notificationController,
-                              notification,
-                            ),
-                          ),
-                      ],
+      child: StreamBuilder<List<AppNotification>>(
+        stream: notificationController.watch(),
+        initialData: notificationController.feed(),
+        // rider-r5-45: the stream only says when to rebuild; the
+        // feed is read on every build, so its time labels follow a
+        // language switch instead of the last emitted copy.
+        builder: (context, _) {
+          final items = notificationController.feed();
+          final over = RiderFixedTopPage.over(context);
+          if (items.isEmpty) {
+            return Padding(
+              padding: EdgeInsets.only(top: over),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  banner,
+                  Expanded(
+                    child: MoveraEmptyState(
+                      riderLook: true,
+                      icon: Icons.notifications_none_rounded,
+                      title: context.l10n.allCaughtUp,
+                      message: context.l10n.notificationsEmptyBody,
                     ),
                   ),
-                );
-              },
+                ],
+              ),
+            );
+          }
+          return ListView.builder(
+            padding: EdgeInsets.only(
+              top: over + 7,
+              bottom: RiderPageFrame.end(context),
             ),
-          ),
-        ],
+            itemCount: items.length + 1,
+            itemBuilder: (context, index) => index == 0
+                ? banner
+                : NotificationLookRow(
+                    items[index - 1],
+                    onTap: () => _open(
+                      context,
+                      notificationController,
+                      items[index - 1],
+                    ),
+                  ),
+          );
+        },
       ),
     );
   }

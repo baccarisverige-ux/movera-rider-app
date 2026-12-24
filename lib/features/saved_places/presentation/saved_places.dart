@@ -11,6 +11,7 @@ import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/shared/widgets/sizedbox_extention.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 
 class SavedPlaces extends StatefulWidget {
@@ -110,19 +111,19 @@ class _SavedPlacesState extends State<SavedPlaces> {
         .toList();
     final l = context.l10n;
     // Favourites (Home, Work), then the other places and "Add location".
-    return RiderPageFrame(
+    return RiderFixedTopPage(
+      title: l.menuSavedPlaces,
       backLabel: l.back,
       onBack: () => Navigator.pop(context),
       child: SingleChildScrollView(
-        padding: EdgeInsets.only(bottom: RiderPageFrame.end(context)),
+        padding: EdgeInsets.only(
+          top: RiderFixedTopPage.over(context) + RiderTopCard.over,
+          bottom: RiderPageFrame.end(context),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            RiderPageHead(
-              title: l.menuSavedPlaces,
-              subtitle: l.spQuickTagline,
-              sticker: RiderSticker.pin,
-            ),
+            RiderTopCard(sticker: RiderSticker.pin, text: l.spQuickTagline),
             if (_loading) ...[
               24.height,
               const Center(
@@ -148,9 +149,8 @@ class _SavedPlacesState extends State<SavedPlaces> {
                 ),
               ),
             ] else ...[
-              RiderGroupHeading(_heading(l.spFavoritesHeader)),
-              RiderRowCard(
-                lineStart: RiderRoomyRow.lineStart,
+              RiderSectionTitle(_heading(l.spFavoritesHeader)),
+              Column(
                 children: [
                   home == null
                       ? _addRow(l.spAddHome, 'home')
@@ -161,15 +161,14 @@ class _SavedPlacesState extends State<SavedPlaces> {
                 ],
               ),
               if (others.isNotEmpty)
-                RiderGroupHeading(_heading(l.spOtherPlacesHeader))
+                RiderSectionTitle(_heading(l.spOtherPlacesHeader))
               else
                 const SizedBox(height: 32 / 3),
-              RiderRowCard(
-                lineStart: RiderRoomyRow.lineStart,
+              Column(
                 children: [
                   for (final place in others)
                     _savedRow(place, RiderSticker.star),
-                  RiderRoomyRow(
+                  RiderLineRow(
                     key: const ValueKey('saved-places-add'),
                     sticker: RiderSticker.plus,
                     title: l.spAddLocation,
@@ -191,10 +190,9 @@ class _SavedPlacesState extends State<SavedPlaces> {
 
   static const _tool = Color(0xFF5B616D);
 
-  Widget _savedRow(PlaceShortcut place, RiderSticker sticker) => RiderFreeRow(
-    minHeight: RiderRoomyRow.minHeight,
+  Widget _savedRow(PlaceShortcut place, RiderSticker sticker) => RiderLineRow(
     tools: true,
-    leading: RiderRoomyRow.stickerOf(sticker),
+    sticker: sticker,
     onTap: () => _openEditor(place: place),
     trailing: Row(
       mainAxisSize: MainAxisSize.min,
@@ -215,14 +213,14 @@ class _SavedPlacesState extends State<SavedPlaces> {
         ),
       ],
     ),
-    children: [
-      Text(place.title, style: RiderRow.titleStyle),
+    words: [
+      Text(place.title, style: RiderLineRow.titleStyleOf(FontWeight.w400)),
       if (place.subtitle.isNotEmpty)
         Text(place.subtitle, style: RiderRow.subtitleStyle),
     ],
   );
 
-  Widget _addRow(String title, String kind) => RiderRoomyRow(
+  Widget _addRow(String title, String kind) => RiderLineRow(
     sticker: RiderSticker.plus,
     title: title,
     onTap: () => _openEditor(kind: kind),

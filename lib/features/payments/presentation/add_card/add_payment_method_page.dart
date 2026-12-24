@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
@@ -134,7 +135,8 @@ class _AddPaymentMethodPageState extends State<AddPaymentMethodPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) Navigator.of(context).pop(_changed);
       },
-      child: RiderPageFrame(
+      child: RiderFixedTopPage(
+        title: l10n.addPaymentMethodTitle,
         key: const ValueKey('add-payment-method-page'),
         backKey: const ValueKey('add-method-back'),
         backLabel: l10n.back,
@@ -146,13 +148,10 @@ class _AddPaymentMethodPageState extends State<AddPaymentMethodPage> {
             children: [
               Expanded(
                 child: ListView(
-                  padding: EdgeInsets.zero,
+                  padding: EdgeInsets.only(
+                    top: RiderFixedTopPage.over(context) + 16,
+                  ),
                   children: [
-                    RiderPageHead(
-                      title: l10n.addPaymentMethodTitle,
-                      sticker: RiderSticker.card,
-                      below: 14,
-                    ),
                     if (cards.isNotEmpty) ...[
                       RiderGroupHeading(l10n.yourCards, top: 0),
                       RiderRowCard(

@@ -1,4 +1,5 @@
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/features/home/presentation/widgets/rider_tab_scope.dart';
@@ -201,18 +202,109 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
           : button;
     }
 
+    // On Home's tab layer the arrow goes Home; from the menu (no scope)
+    // it pops the page as before.
+    final scope = RiderTabScope.maybeOf(context);
+    void back() => scope != null ? scope.goHome() : Navigator.pop(context);
+    final body = [
+      // Payment screens D-tab, in the rider look: the light grey round
+      // track; the selected tab is a white pill and fills its half; the other one has no fill and no outline.
+      // The track and the outlines are 42 pt (the pictures); each tab
+      // keeps its 48 pt tap target (Material's padding around it).
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 19),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned.fill(
+              child: Center(
+                child: SizedBox(
+                  height: stacked ? double.infinity : 42,
+                  width: double.infinity,
+                  child: DecoratedBox(
+                    key: const ValueKey('wallet-tab-track'),
+                    decoration: BoxDecoration(
+                      color: RiderLook.card,
+                      borderRadius: BorderRadius.circular(21),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (stacked)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (index, title) in tabs) tab(index, title),
+                ],
+              )
+            else
+              Row(
+                children: [
+                  for (final (index, title) in tabs)
+                    Expanded(child: tab(index, title)),
+                ],
+              ),
+          ],
+        ),
+      ),
+      Expanded(
+        // Job C8 (session A 19:22): while a tab's list is scrolled,
+        // its top 16 pt (32 at text 2.0 and up) fade into the white,
+        // so the cut half of a line is not seen under the tabs.
+        child: NotificationListener<ScrollUpdateNotification>(
+          onNotification: _onListScroll,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              IndexedStack(
+                index: _tab,
+                children: [
+                  const WalletHome(embedded: true),
+                  WalletScreen(embedded: true, refreshToken: _paymentsVisits),
+                ],
+              ),
+              if (_scrolled.contains(_tab))
+                Positioned(
+                  key: const ValueKey('wallet-list-top-fade'),
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  // 16 pt at 1.0, growing with the text up to 2.0.
+                  height: 16 * scale.clamp(1.0, 2.0),
+                  child: const IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Colors.white, Color(0x00FFFFFF)],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ];
+    // From the menu it is one of the inside pages: the fixed top (owner
+    // 2026-12-24). The tab of the bottom bar keeps its own approved head.
+    if (scope == null) {
+      return RiderFixedTopPage(
+        title: context.l10n.walletAndPayments,
+        backLabel: context.l10n.back,
+        onBack: back,
+        child: Padding(
+          padding: EdgeInsets.only(top: RiderFixedTopPage.over(context) + 16),
+          child: SafeArea(top: false, child: Column(children: body)),
+        ),
+      );
+    }
     return RiderPageFrame(
       backLabel: context.l10n.back,
-      // On Home's tab layer the arrow goes Home; from the menu (no scope)
-      // it pops the page as before.
-      onBack: () {
-        final scope = RiderTabScope.maybeOf(context);
-        if (scope != null) {
-          scope.goHome();
-        } else {
-          Navigator.pop(context);
-        }
-      },
+      onBack: back,
       child: SafeArea(
         top: false,
         child: Column(
@@ -226,90 +318,7 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
                 below: 8,
               ),
             ),
-            // Payment screens D-tab, in the rider look: the light grey round
-            // track; the selected tab is a white pill and fills its half; the other one has no fill and no outline.
-            // The track and the outlines are 42 pt (the pictures); each tab
-            // keeps its 48 pt tap target (Material's padding around it).
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 19),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Positioned.fill(
-                    child: Center(
-                      child: SizedBox(
-                        height: stacked ? double.infinity : 42,
-                        width: double.infinity,
-                        child: DecoratedBox(
-                          key: const ValueKey('wallet-tab-track'),
-                          decoration: BoxDecoration(
-                            color: RiderLook.card,
-                            borderRadius: BorderRadius.circular(21),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (stacked)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final (index, title) in tabs) tab(index, title),
-                      ],
-                    )
-                  else
-                    Row(
-                      children: [
-                        for (final (index, title) in tabs)
-                          Expanded(child: tab(index, title)),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-            Expanded(
-              // Job C8 (session A 19:22): while a tab's list is scrolled,
-              // its top 16 pt (32 at text 2.0 and up) fade into the white,
-              // so the cut half of a line is not seen under the tabs.
-              child: NotificationListener<ScrollUpdateNotification>(
-                onNotification: _onListScroll,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    IndexedStack(
-                      index: _tab,
-                      children: [
-                        const WalletHome(embedded: true),
-                        WalletScreen(
-                          embedded: true,
-                          refreshToken: _paymentsVisits,
-                        ),
-                      ],
-                    ),
-                    if (_scrolled.contains(_tab))
-                      Positioned(
-                        key: const ValueKey('wallet-list-top-fade'),
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        // 16 pt at 1.0, growing with the text up to 2.0.
-                        height: 16 * scale.clamp(1.0, 2.0),
-                        child: const IgnorePointer(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [Colors.white, Color(0x00FFFFFF)],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
+            ...body,
           ],
         ),
       ),

@@ -14,8 +14,6 @@ import 'package:movera_rider/features/profile/presentation/account_widgets.dart'
 import 'package:movera_rider/features/profile/presentation/language_picker.dart';
 import 'package:movera_rider/features/profile/presentation/personal_info.dart';
 import 'package:movera_rider/features/profile/presentation/privacy.dart';
-import 'package:movera_rider/shared/rider_look/rider_look.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 
 import 'page_look.dart';
 
@@ -63,20 +61,29 @@ LookPage _sheet(String name, void Function(BuildContext) open) => LookPage(
 );
 
 void main() => lookTests([
-  LookPage(
-    'account',
-    _account,
-    before: _rider,
-    sky: const RiderSky.fixed(59 + RiderFixedTopPage.height),
-  ),
+  LookPage('account', _account, before: _rider, sky: LookPage.fixed),
   LookPage(
     'personal_info',
     () => PersonalInfoPage(controller: _profile, securityController: _security),
     before: _rider,
+    sky: LookPage.fixed,
   ),
-  LookPage('privacy', () => PrivacyPage(controller: _profile), before: _rider),
-  LookPage('terms', () => const AccountLegalPage(kind: 'terms')),
-  LookPage('privacy_notice', () => const AccountLegalPage(kind: 'privacy')),
+  LookPage(
+    'privacy',
+    () => PrivacyPage(controller: _profile),
+    before: _rider,
+    sky: LookPage.fixed,
+  ),
+  LookPage(
+    'terms',
+    () => const AccountLegalPage(kind: 'terms'),
+    sky: LookPage.fixed,
+  ),
+  LookPage(
+    'privacy_notice',
+    () => const AccountLegalPage(kind: 'privacy'),
+    sky: LookPage.fixed,
+  ),
   _sheet('language', (context) => pickAppLanguage(context, profile: _profile)),
   _sheet('sign_out', confirmAndSignOut),
 ]);

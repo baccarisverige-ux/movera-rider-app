@@ -181,20 +181,28 @@ class _LookArticle extends StatelessWidget {
   final HelpArticle article;
 
   @override
-  Widget build(BuildContext context) => RiderPageFrame(
+  Widget build(BuildContext context) => RiderFixedTopPage(
+    title: article.title,
     backLabel: context.l10n.back,
     onBack: () => Navigator.pop(context),
     child: ListView(
-      padding: EdgeInsets.only(bottom: RiderPageFrame.end(context)),
+      padding: EdgeInsets.only(
+        top: RiderFixedTopPage.over(context) + RiderTopCard.over,
+        bottom: RiderPageFrame.end(context),
+      ),
       children: [
-        RiderPageHead(
-          title: article.title,
-          subtitle: article.subtitle,
-          sticker: article.sticker,
+        RiderTopCard(
+          sticker: article.sticker!,
+          text: article.subtitle ?? article.body,
+          small: article.subtitle == null,
         ),
-        const SizedBox(height: 10),
-        RiderTextCard(article.body),
-        const SizedBox(height: 12),
+        // Greener rides: the text is the card. About: under it.
+        if (article.subtitle != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 40 / 3, 20, 0),
+            child: Text(article.body, style: RiderTextCard.bodyStyle),
+          ),
+        const SizedBox(height: 44 / 3),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: RiderLook.side),
           child: RiderRoundButton(

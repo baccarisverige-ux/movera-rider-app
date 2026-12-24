@@ -15,7 +15,6 @@ import 'package:movera_rider/features/support/domain/support.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 
 import 'page_look.dart';
 
@@ -119,12 +118,12 @@ void main() => lookTests([
   LookPage(
     'help',
     () => SupportHome(loadRides: () async => _rides),
-    sky: const RiderSky.fixed(59 + RiderFixedTopPage.height),
+    sky: LookPage.fixed,
   ),
   LookPage(
     'help_failed',
     () => SupportHome(loadRides: () async => throw StateError('offline')),
-    sky: const RiderSky.fixed(59 + RiderFixedTopPage.height),
+    sky: LookPage.fixed,
   ),
   LookPage(
     'safety',
@@ -135,6 +134,7 @@ void main() => lookTests([
         ),
       ),
     ),
+    sky: LookPage.fixed,
   ),
   LookPage(
     'greener',
@@ -143,6 +143,7 @@ void main() => lookTests([
       body: L10n.current.menuGreenerArticle,
       sticker: RiderSticker.leaf,
     ),
+    sky: LookPage.fixed,
   ),
   LookPage(
     'about',
@@ -152,12 +153,14 @@ void main() => lookTests([
       body: L10n.current.menuAboutArticle,
       sticker: RiderSticker.company,
     ),
+    sky: LookPage.fixed,
   ),
   LookPage(
     'saved_places',
     () => SavedPlaces(controller: _places),
     before: _savePlaces,
+    sky: LookPage.fixed,
   ),
-  LookPage('notification', _feed),
-  LookPage('notification_empty', () => _feed(empty: true)),
+  LookPage('notification', _feed, sky: LookPage.fixed),
+  LookPage('notification_empty', () => _feed(empty: true), sky: LookPage.fixed),
 ]);

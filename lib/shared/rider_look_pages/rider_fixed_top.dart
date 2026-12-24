@@ -20,6 +20,7 @@ class RiderFixedTopPage extends StatelessWidget {
     required this.backLabel,
     required this.onBack,
     required this.child,
+    this.backKey,
     this.close = false,
     this.showBack = true,
     this.trailing,
@@ -28,6 +29,7 @@ class RiderFixedTopPage extends StatelessWidget {
   final String title;
   final String backLabel;
   final VoidCallback onBack;
+  final Key? backKey;
 
   /// An X in place of the arrow.
   final bool close;
@@ -118,6 +120,7 @@ class RiderFixedTopPage extends StatelessWidget {
                         message: backLabel,
                         excludeFromSemantics: true,
                         child: IconButton(
+                          key: backKey,
                           onPressed: onBack,
                           icon: Semantics(
                             label: backLabel,
@@ -163,6 +166,21 @@ enum RiderLineIcon {
   info('info_circle'),
   signOut('logout_2'),
   bin('trash_bin_minimalistic'),
+  nameTag('user_id'),
+  gender('users_group_rounded'),
+  phone,
+  mail('letter'),
+  bell,
+  apps('widget'),
+  receipt('bill_list'),
+  pin('map_point'),
+  pinCode('password_minimalistic_input'),
+  people('users_group_two_rounded'),
+  share,
+  bulb('lightbulb'),
+  book('book_2'),
+  wallet('wallet_money'),
+  offers('star'),
   helpRide('help_ride'),
   helpApp('help_app'),
   helpBag('help_bag'),
@@ -180,31 +198,173 @@ enum RiderLineIcon {
   String get asset => riderLookAsset('line_${_file ?? name}');
 }
 
-/// A white row: a thin line icon, the words, a grey value, the arrow and a
-/// thin line under it. It grows with large text; nothing is cut.
+/// The one grey card at the top of a page: the page's drawing and its line.
+class RiderTopCard extends StatelessWidget {
+  const RiderTopCard({
+    super.key,
+    required this.sticker,
+    required this.text,
+    this.small = false,
+  });
+
+  final RiderSticker sticker;
+  final String text;
+
+  /// Running text (Greener rides), not a line about the page.
+  final bool small;
+
+  /// The room between the fixed top and this card.
+  static const over = 23.0;
+
+  static const _sticker = 50.0;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 24),
+    child: RiderGreyCard(
+      margin: EdgeInsets.zero,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 220 / 3),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 44 / 3,
+            vertical: 28 / 3,
+          ),
+          child: Row(
+            children: [
+              RiderStickerIcon(sticker, size: _sticker),
+              const SizedBox(width: 16),
+              Expanded(
+                child: RiderWholeWords(
+                  text,
+                  style: moveraFont(
+                    fontSize: small ? 41 / 3 : 15,
+                    height: small ? 62 / 41 : 62 / 45,
+                    fontWeight: small ? FontWeight.w400 : FontWeight.w500,
+                    letterSpacing: small ? 0 : -.5 / 3,
+                    color: RiderLook.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The black words over a group of white rows ("Safety preferences").
+class RiderSectionTitle extends StatelessWidget {
+  const RiderSectionTitle(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 56 / 3, 20, 2),
+    child: Text(
+      text,
+      style: RiderGroupHeading.style.copyWith(
+        fontSize: 46 / 3,
+        fontWeight: FontWeight.w600,
+        color: RiderLook.ink,
+      ),
+    ),
+  );
+}
+
+/// Running text on the white page, with a bold line over it when [title] is
+/// given and a thin line under it unless it is the [last].
+class RiderTextPart extends StatelessWidget {
+  const RiderTextPart(this.text, {super.key, this.title, this.last = false});
+
+  final String text;
+  final String? title;
+  final bool last;
+
+  static final _titleStyle = moveraFont(
+    fontSize: 47 / 3,
+    height: 62 / 47,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -.2,
+    color: RiderLook.ink,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final head = title;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(vertical: 38 / 3),
+      decoration: BoxDecoration(
+        border: last
+            ? null
+            : const Border(bottom: BorderSide(color: RiderLook.line)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (head != null) ...[
+            Semantics(
+              header: true,
+              child: RiderWholeWords(head, style: _titleStyle),
+            ),
+            const SizedBox(height: 8 / 3),
+          ],
+          Text(text, style: RiderTextCard.bodyStyle),
+        ],
+      ),
+    );
+  }
+}
+
+/// A white row: a thin line icon (or a small drawing), the words, a grey
+/// value, the arrow and a thin line under it. It grows with large text;
+/// nothing is cut.
 class RiderLineRow extends StatelessWidget {
   const RiderLineRow({
     super.key,
-    required this.icon,
-    required this.title,
+    this.icon,
+    this.sticker,
+    this.iconKey,
+    this.title = '',
     this.subtitle,
+    this.words,
     this.value,
     this.heard,
+    this.trailing,
+    this.tools = false,
     this.onTap,
     this.last = false,
     this.side = RiderLook.side,
     this.weight = FontWeight.w400,
   });
 
-  final RiderLineIcon icon;
+  final RiderLineIcon? icon;
+
+  /// In place of [icon], where the approved picture keeps the drawing
+  /// (Saved Places).
+  final RiderSticker? sticker;
+  final Key? iconKey;
   final String title;
 
   /// Shown under the title.
   final String? subtitle;
+
+  /// In place of [title] and [subtitle]: lines the page builds itself.
+  final List<Widget>? words;
   final String? value;
 
   /// Only said by a screen reader, after the title.
   final String? heard;
+
+  /// In place of the arrow: a switch, or buttons ([tools]).
+  final Widget? trailing;
+
+  /// [trailing] is a pair of 44 point buttons; the last drawing stands at
+  /// the end of the line, not the button's edge.
+  final bool tools;
   final VoidCallback? onTap;
 
   /// Without the line under it.
@@ -215,62 +375,82 @@ class RiderLineRow extends StatelessWidget {
   static const line = RiderLook.line;
   static const _icon = 74 / 3;
 
+  static TextStyle titleStyleOf(FontWeight weight) => moveraFont(
+    fontSize: 16,
+    fontWeight: weight,
+    letterSpacing: -.2,
+    color: RiderLook.ink,
+  );
+
   @override
   Widget build(BuildContext context) {
-    final titleStyle = moveraFont(
-      fontSize: 16,
-      fontWeight: weight,
-      letterSpacing: -.2,
-      color: RiderLook.ink,
-    );
-    final below = subtitle, end = value, said = heard;
+    final titleStyle = titleStyleOf(weight);
+    final below = subtitle, end = value, said = heard, mark = trailing;
+    final drawing = sticker;
     final row = InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: side),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: last ? null : const Border(bottom: BorderSide(color: line)),
-          ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 166 / 3),
+      child: Stack(
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: below == null && words == null ? 166 / 3 : 62,
+            ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: EdgeInsetsDirectional.fromSTEB(
+                side,
+                8,
+                tools ? side - 12 : side,
+                8,
+              ),
               child: Row(
                 children: [
-                  SvgPicture.asset(
-                    icon.asset,
-                    width: _icon,
-                    height: _icon,
-                    excludeFromSemantics: true,
-                  ),
+                  if (drawing != null)
+                    RiderSmallMark.sticker(
+                      drawing,
+                      key: iconKey,
+                      box: _icon,
+                      size: 92 / 3,
+                    )
+                  else if (icon case final icon?)
+                    SvgPicture.asset(
+                      icon.asset,
+                      key: iconKey,
+                      width: _icon,
+                      height: _icon,
+                      excludeFromSemantics: true,
+                    ),
                   const SizedBox(width: 46 / 3),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (end == null)
-                          RiderWholeWords(title, style: titleStyle)
-                        else
-                          SizedBox(
-                            width: double.infinity,
-                            child: Wrap(
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 12,
-                              children: [
-                                Text(title, style: titleStyle),
-                                Text(end, style: RiderRow.valueStyle),
-                              ],
-                            ),
-                          ),
-                        if (below != null)
-                          Text(below, style: RiderRow.subtitleStyle),
-                      ],
+                      children:
+                          words ??
+                          [
+                            if (end == null)
+                              RiderWholeWords(title, style: titleStyle)
+                            else
+                              SizedBox(
+                                width: double.infinity,
+                                child: Wrap(
+                                  alignment: WrapAlignment.spaceBetween,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 12,
+                                  children: [
+                                    Text(title, style: titleStyle),
+                                    Text(end, style: RiderRow.valueStyle),
+                                  ],
+                                ),
+                              ),
+                            if (below != null)
+                              Text(below, style: RiderRow.subtitleStyle),
+                          ],
                     ),
                   ),
-                  if (onTap != null) ...[
+                  if (mark != null) ...[
+                    SizedBox(width: tools ? 4 : 12),
+                    mark,
+                  ] else if (onTap != null && words == null) ...[
                     const SizedBox(width: 12),
                     const RiderChevron(),
                   ],
@@ -278,7 +458,15 @@ class RiderLineRow extends StatelessWidget {
               ),
             ),
           ),
-        ),
+          if (!last)
+            Positioned(
+              left: side,
+              right: side,
+              bottom: 0,
+              height: 1,
+              child: const ColoredBox(color: line),
+            ),
+        ],
       ),
     );
     if (said == null) {

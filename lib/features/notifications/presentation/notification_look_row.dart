@@ -4,36 +4,28 @@ import 'package:movera_rider/core/notifications/push_payload.dart';
 import 'package:movera_rider/features/notifications/domain/notifications.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 
-/// One notice: its sticker, its words, when, and the blue dot of a new one.
+/// One notice: its line icon, its words, when, and the blue dot of a new one.
 class NotificationLookRow extends StatelessWidget {
   const NotificationLookRow(this.notice, {super.key, required this.onTap});
 
   final AppNotification notice;
   final VoidCallback onTap;
 
-  /// The feed in its own order, a card for each run of new or seen notices.
-  static List<List<AppNotification>> groups(List<AppNotification> feed) {
-    final out = <List<AppNotification>>[];
-    for (final notice in feed) {
-      if (out.isEmpty || out.last.first.read != notice.read) out.add([]);
-      out.last.add(notice);
-    }
-    return out;
-  }
-
-  RiderSticker get _sticker {
+  RiderLineIcon get _icon {
     final payload = PushPayload(type: notice.kind, deepLink: notice.deepLink);
-    if (notice.kind == PushPayload.refundKind) return RiderSticker.cash;
     if (payload.routedTicketId != null ||
         notice.kind == PushPayload.supportReplyKind) {
-      return RiderSticker.chat;
+      return RiderLineIcon.chat;
     }
-    if (PushPayload.opensWalletFor(notice.kind, notice.deepLink)) {
-      return RiderSticker.wallet;
+    if (notice.kind == PushPayload.refundKind ||
+        PushPayload.opensWalletFor(notice.kind, notice.deepLink)) {
+      return RiderLineIcon.wallet;
     }
-    return RiderSticker.car;
+    return notice.kind.contains('completed') || notice.kind == 'receipt'
+        ? RiderLineIcon.receipt
+        : RiderLineIcon.pin;
   }
 
   @override
@@ -61,23 +53,20 @@ class NotificationLookRow extends StatelessWidget {
     );
     final title = Text(
       notice.title,
-      style: notice.read
-          ? RiderRow.titleStyle
-          : RiderRow.titleStyle.copyWith(fontWeight: FontWeight.w600),
+      style: RiderLineRow.titleStyleOf(
+        notice.read ? FontWeight.w400 : FontWeight.w600,
+      ),
     );
     final words = notice.subtitle.isEmpty
         ? null
         : Text(notice.subtitle, style: RiderRow.subtitleStyle);
-    return RiderFreeRow(
-      minHeight: RiderRoomyRow.minHeight,
+    return RiderLineRow(
       onTap: onTap,
-      leading: RiderRoomyRow.stickerOf(
-        _sticker,
-        key: notice.kind == PushPayload.refundKind
-            ? const ValueKey('notification-refund')
-            : null,
-      ),
-      children: [
+      icon: _icon,
+      iconKey: notice.kind == PushPayload.refundKind
+          ? const ValueKey('notification-refund')
+          : null,
+      words: [
         if (large)
           title
         else

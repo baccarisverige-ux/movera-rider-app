@@ -8,6 +8,7 @@ import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 
 class PrivacyPage extends StatefulWidget {
@@ -56,23 +57,25 @@ class _PrivacyPageState extends State<PrivacyPage> {
   @override
   Widget build(BuildContext context) {
     final ride = _profile.profile;
-    return RiderPageFrame(
+    return RiderFixedTopPage(
+      title: context.l10n.accountPrivacy,
       backLabel: context.l10n.back,
       onBack: () => Navigator.maybePop(context),
       child: ListView(
-        padding: EdgeInsets.only(bottom: RiderPageFrame.end(context)),
+        padding: EdgeInsets.only(
+          top: RiderFixedTopPage.over(context) + RiderTopCard.over,
+          bottom: RiderPageFrame.end(context),
+        ),
         children: [
-          RiderPageHead(
-            title: context.l10n.accountPrivacy,
-            subtitle: context.l10n.privacyBody,
+          RiderTopCard(
             sticker: RiderSticker.lock,
+            text: context.l10n.privacyBody,
           ),
-          const SizedBox(height: 10),
-          RiderRowCard(
-            lineStart: RiderRoomyRow.lineStart,
+          const SizedBox(height: 40 / 3),
+          Column(
             children: [
-              RiderRoomyRow(
-                sticker: RiderSticker.info,
+              RiderLineRow(
+                icon: RiderLineIcon.info,
                 title: context.l10n.accountPrivacyNotice,
                 subtitle: context.l10n.privacyNoticeBody,
                 onTap: () {
@@ -86,13 +89,12 @@ class _PrivacyPageState extends State<PrivacyPage> {
               ),
             ],
           ),
-          RiderGroupHeading(context.l10n.howWeReachYou),
-          RiderRowCard(
-            lineStart: RiderRoomyRow.lineStart,
+          RiderSectionTitle(context.l10n.howWeReachYou),
+          Column(
             children: [
               MergeSemantics(
-                child: RiderRoomyRow(
-                  sticker: RiderSticker.bell,
+                child: RiderLineRow(
+                  icon: RiderLineIcon.bell,
                   title: context.l10n.rideUpdates,
                   subtitle: context.l10n.rideUpdatesBody,
                   trailing: Switch.adaptive(
@@ -108,8 +110,8 @@ class _PrivacyPageState extends State<PrivacyPage> {
               // yet (promotions are hidden until later): demo builds only.
               if (_promoSwitches)
                 MergeSemantics(
-                  child: RiderRoomyRow(
-                    sticker: RiderSticker.mail,
+                  child: RiderLineRow(
+                    icon: RiderLineIcon.mail,
                     title: context.l10n.email,
                     subtitle: context.l10n.emailBody,
                     trailing: Switch.adaptive(
@@ -123,8 +125,8 @@ class _PrivacyPageState extends State<PrivacyPage> {
                 ),
               if (_promoSwitches)
                 MergeSemantics(
-                  child: RiderRoomyRow(
-                    sticker: RiderSticker.star,
+                  child: RiderLineRow(
+                    icon: RiderLineIcon.offers,
                     title: context.l10n.offers,
                     subtitle: context.l10n.offersBody,
                     trailing: Switch.adaptive(
@@ -138,12 +140,11 @@ class _PrivacyPageState extends State<PrivacyPage> {
                 ),
             ],
           ),
-          RiderGroupHeading(context.l10n.appsWithAccess),
-          RiderRowCard(
-            lineStart: RiderRoomyRow.lineStart,
+          RiderSectionTitle(context.l10n.appsWithAccess),
+          Column(
             children: [
-              RiderRoomyRow(
-                sticker: RiderSticker.apps,
+              RiderLineRow(
+                icon: RiderLineIcon.apps,
                 title: context.l10n.noConnectedApps,
                 subtitle: context.l10n.noConnectedAppsBody,
               ),

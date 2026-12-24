@@ -12,6 +12,7 @@ import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/features/profile/presentation/account_look.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 
 class PersonalInfoPage extends StatefulWidget {
@@ -98,20 +99,22 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
 
   /// The phone or the e-mail; "Verified" after it is green (the picture).
   Widget _contactRow({
-    required RiderSticker sticker,
+    required RiderLineIcon icon,
     required String title,
     required String? words,
     required bool verified,
     required VoidCallback onTap,
   }) {
     final at = words?.lastIndexOf(' · ') ?? -1;
-    return RiderFreeRow(
-      minHeight: RiderRoomyRow.minHeight,
-      leading: RiderRoomyRow.stickerOf(sticker),
+    return RiderLineRow(
+      icon: icon,
       trailing: const RiderChevron(),
       onTap: onTap,
-      children: [
-        Text(title, style: RiderRow.titleStyle),
+      words: [
+        RiderWholeWords(
+          title,
+          style: RiderLineRow.titleStyleOf(FontWeight.w400),
+        ),
         if (words != null && (!verified || at < 0))
           Text(words, style: RiderRow.subtitleStyle)
         else if (words != null)
@@ -168,18 +171,21 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
     final account = _security.state;
     final hasPhoto = ride.photoAsset.trim().isNotEmpty;
 
-    return RiderPageFrame(
+    return RiderFixedTopPage(
+      title: context.l10n.accountPersonalInfo,
       backLabel: context.l10n.back,
       onBack: () => Navigator.maybePop(context),
       child: ListView(
-        padding: EdgeInsets.only(bottom: RiderPageFrame.end(context)),
+        padding: EdgeInsets.only(
+          top: RiderFixedTopPage.over(context) + RiderTopCard.over,
+          bottom: RiderPageFrame.end(context),
+        ),
         children: [
-          RiderPageHead(
-            title: context.l10n.accountPersonalInfo,
-            subtitle: context.l10n.personalInfoBody,
+          RiderTopCard(
             sticker: RiderSticker.person,
+            text: context.l10n.personalInfoBody,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 40 / 3),
           // Her photo, when there is one (the pictures show none).
           if (hasPhoto) ...[
             Center(
@@ -191,11 +197,10 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
             ),
             const SizedBox(height: 16),
           ],
-          RiderRowCard(
-            lineStart: RiderRoomyRow.lineStart,
+          Column(
             children: [
-              RiderRoomyRow(
-                sticker: RiderSticker.nameTag,
+              RiderLineRow(
+                icon: RiderLineIcon.nameTag,
                 title: context.l10n.name,
                 subtitle: _valueOrNotAdded(ride.name),
                 onTap: () async {
@@ -215,8 +220,8 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                   }
                 },
               ),
-              RiderRoomyRow(
-                sticker: RiderSticker.gender,
+              RiderLineRow(
+                icon: RiderLineIcon.gender,
                 title: context.l10n.gender,
                 subtitle: _valueOrNotAdded(
                   ride.gender == 'Woman'
@@ -242,7 +247,7 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                 },
               ),
               _contactRow(
-                sticker: RiderSticker.phone,
+                icon: RiderLineIcon.phone,
                 title: context.l10n.phone,
                 words: _serverContact(
                   account?.phone ?? '',
@@ -254,7 +259,7 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                 onTap: () => _changeContact(ContactKind.phone),
               ),
               _contactRow(
-                sticker: RiderSticker.mail,
+                icon: RiderLineIcon.mail,
                 title: context.l10n.email,
                 words: _serverContact(
                   account?.email ?? '',
@@ -265,8 +270,8 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                 verified: account?.emailVerified == true,
                 onTap: () => _changeContact(ContactKind.email),
               ),
-              RiderRoomyRow(
-                sticker: RiderSticker.globe,
+              RiderLineRow(
+                icon: RiderLineIcon.globe,
                 title: context.l10n.language,
                 subtitle: AppScope.instance.language.language.label,
                 onTap: () async {
