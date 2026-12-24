@@ -8,6 +8,9 @@ import 'package:movera_rider/features/profile/application/account_deletion_contr
 import 'package:movera_rider/features/profile/presentation/account_widgets.dart';
 import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 /// Delete account (FLOW-2): says what is deleted, asks once more, sends the
 /// request, then signs out and wipes this device.
@@ -100,8 +103,8 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
   }
 
   Widget _mainView() {
-    return AccountScaffold(
-      child: ListView(
+    return _page(
+      ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
         children: [
           Padding(
@@ -111,36 +114,50 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
               body: context.l10n.deleteBody,
             ),
           ),
-          AccountGroup(
-            children: [
-              AccountTile(
-                mark: AccountIcon.asset(AppAssets.solarUserRounded),
-                title: context.l10n.deleteYourProfile,
-                body: context.l10n.deleteYourProfileBody,
+          _group([
+            AccountTile(
+              mark: RiderIconSpot.sticker(
+                RiderSticker.person,
+                box: 26,
+                size: 35,
               ),
-              AccountTile(
-                mark: AccountIcon.asset(AppAssets.solarMapPoint),
-                title: context.l10n.deleteYourPlaces,
-                body: context.l10n.deleteYourPlacesBody,
+              title: context.l10n.deleteYourProfile,
+              body: context.l10n.deleteYourProfileBody,
+            ),
+            AccountTile(
+              mark: RiderIconSpot.sticker(RiderSticker.pin, box: 26, size: 35),
+              title: context.l10n.deleteYourPlaces,
+              body: context.l10n.deleteYourPlacesBody,
+            ),
+            AccountTile(
+              mark: RiderIconSpot.sticker(
+                RiderSticker.wallet,
+                box: 26,
+                size: 35,
               ),
-              AccountTile(
-                mark: AccountIcon.asset(AppAssets.solarWallet),
-                title: context.l10n.payments,
-                body: context.l10n.deletePaymentsBody,
+              title: context.l10n.payments,
+              body: context.l10n.deletePaymentsBody,
+            ),
+            AccountTile(
+              mark: RiderIconSpot.sticker(
+                RiderSticker.clock,
+                box: 26,
+                size: 35,
               ),
-              AccountTile(
-                mark: AccountIcon.asset(AppAssets.solarClock),
-                title: context.l10n.deleteTrips,
-                body: context.l10n.deleteTripsBody,
-                showDivider: false,
-              ),
-            ],
-          ),
+              title: context.l10n.deleteTrips,
+              body: context.l10n.deleteTripsBody,
+              showDivider: false,
+            ),
+          ]),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
             child: Text(
               context.l10n.deleteLegalNote,
-              style: accountText(13, color: kAccountMuted, height: 1.4),
+              style: accountText(
+                13,
+                color: const Color(0xFF5C656C),
+                height: 1.4,
+              ),
             ),
           ),
           if (_error != null)
@@ -156,9 +173,11 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
             child: _sending
                 ? const SizedBox(
                     height: 54,
-                    child: Center(child: CircularProgressIndicator()),
+                    child: Center(
+                      child: CircularProgressIndicator(color: RiderLook.blue),
+                    ),
                   )
-                : AccountFillButton(
+                : _button(
                     label: context.l10n.deleteMyAccount,
                     onTap: _confirmAndSend,
                   ),
@@ -168,6 +187,68 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     );
   }
 
+  // The look the owner approved on 2026-12-24, at the sizes of the account
+  // pages.
+  Widget _page(Widget child) => Scaffold(
+    backgroundColor: Colors.white,
+    body: RiderBlueTop(
+      // The list ends under the back arrow, so nothing scrolls up there.
+      coverStatusBar: false,
+      child: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 20, 0),
+              child: Row(
+                children: [
+                  IconButton(
+                    // maybePop: the page holds Back while it is busy.
+                    onPressed: () => Navigator.maybePop(context),
+                    icon: const RiderBackMark(size: 18),
+                    tooltip: context.l10n.back,
+                  ),
+                ],
+              ),
+            ),
+            Expanded(child: child),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _group(List<Widget> children) => RiderGreyCard(
+    margin: const EdgeInsets.symmetric(horizontal: 20),
+    radius: 22,
+    child: Column(children: children),
+  );
+
+  Widget _button({required String label, required VoidCallback onTap}) =>
+      PointerInterceptor(
+        child: SizedBox(
+          width: double.infinity,
+          height: 54,
+          child: Material(
+            color: RiderLook.ink,
+            shape: const StadiumBorder(),
+            child: InkWell(
+              onTap: onTap,
+              customBorder: const StadiumBorder(),
+              child: Center(
+                child: Text(
+                  label,
+                  style: accountText(
+                    15,
+                    weight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
   /// The session is already over: back and Done both lead to Sign in.
   Widget _sentView() {
     return PopScope(
@@ -176,26 +257,29 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
         if (!didPop) _done();
       },
       child: Scaffold(
-        backgroundColor: kAccountSoft,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 48, 24, 32),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const AppIconAsset(
-                  AppAssets.solarCheckCircle,
-                  size: 44,
-                  color: kAccountAccent,
-                ),
-                const SizedBox(height: 18),
-                AccountHeadline(
-                  context.l10n.deleteSent,
-                  body: context.l10n.deleteSentBody,
-                ),
-                const Spacer(),
-                AccountFillButton(label: context.l10n.done, onTap: _done),
-              ],
+        backgroundColor: Colors.white,
+        body: RiderBlueTop(
+          coverStatusBar: false,
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 48, 24, 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const AppIconAsset(
+                    AppAssets.solarCheckCircle,
+                    size: 44,
+                    color: RiderLook.blueText,
+                  ),
+                  const SizedBox(height: 18),
+                  AccountHeadline(
+                    context.l10n.deleteSent,
+                    body: context.l10n.deleteSentBody,
+                  ),
+                  const Spacer(),
+                  _button(label: context.l10n.done, onTap: _done),
+                ],
+              ),
             ),
           ),
         ),
