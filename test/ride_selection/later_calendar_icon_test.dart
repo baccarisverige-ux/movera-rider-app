@@ -14,6 +14,7 @@ import 'package:movera_rider/features/home/presentation/widgets/where_to_card.da
 import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
 import 'package:movera_rider/shared/widgets/later_calendar_icon.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
 import 'choose_ride_v38_harness.dart';
 import 'real_fonts.dart';
@@ -127,7 +128,7 @@ void main() {
       ),
     );
     final icon = t.getRect(_icon);
-    final clock = t.getRect(find.byIcon(Icons.schedule_rounded).first);
+    final clock = t.getRect(find.byType(RiderSmallDrawing).first);
     expect(icon.size, const Size(20, 20));
     expect(icon.left, clock.left);
     await _shot(

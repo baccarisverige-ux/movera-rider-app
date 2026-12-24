@@ -3,7 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 
 import 'rider_look_colors.dart';
-import 'rider_sticker.dart' show riderLookAsset;
+import 'rider_sticker.dart' show RiderPicture, riderLookAsset;
 
 /// The parts of the approved white sheets and pages (payment, blocked):
 /// no blue, a grey line at the top and grey words.
@@ -17,6 +17,15 @@ abstract final class RiderPlain {
   /// The loading bars on a grey card and the light that runs over them.
   static const bar = Color(0xFFDCE6F2);
   static const barLight = Color(0xFFE9EDF5);
+
+  /// A button that cannot be used yet, and its words; a hint in a field.
+  static const off = Color(0xFFE9ECF2);
+  static const offWords = Color(0xFF9AA1AD);
+  static const hint = Color(0xFF8A909B);
+
+  /// Red words, and the round red button of a call.
+  static const red = Color(0xFFD93A2F);
+  static const callRed = Color(0xFFE8493F);
 
   static const top = BorderRadius.vertical(top: Radius.circular(26));
 }
@@ -60,6 +69,7 @@ enum RiderPlainDrawing {
   school('school'),
   cup('cup'),
   verified('verified'),
+  update('update'),
 
   /// The wide scene of "Your ride is taking longer" (224 x 82).
   longRide('long_ride');
@@ -105,6 +115,81 @@ class RiderSmallDrawing extends StatelessWidget {
         width: size,
         height: size,
         excludeFromSemantics: true,
+      ),
+    ),
+  );
+}
+
+/// The marks of a route: the green dot of the pickup, the blue one of a stop
+/// and the red square of the drop-off.
+enum RiderRouteMark {
+  pickup(Color(0xFF2F9E5B), 3),
+  stop(RiderLook.blue, 3),
+  dropoff(Color(0xFFF2705F), 2.5);
+
+  const RiderRouteMark(this._fill, this._line);
+
+  final Color _fill;
+  final double _line;
+
+  Widget get mark => SizedBox.square(
+    dimension: 12,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: _fill,
+        shape: this == dropoff ? BoxShape.rectangle : BoxShape.circle,
+        borderRadius: this == dropoff ? BorderRadius.circular(3) : null,
+        border: Border.all(color: RiderLook.ink, width: _line),
+      ),
+    ),
+  );
+}
+
+/// The town with the blue car, as wide as its room allows (282 x 113).
+class RiderTownPicture extends StatelessWidget {
+  const RiderTownPicture({super.key});
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: SizedBox(
+          width: 282,
+          height: 113,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [RiderLook.sky, Color(0xFFEAF3FD)],
+                      ),
+                    ),
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: SvgPicture.asset(
+                        RiderPicture.city.asset,
+                        width: 282,
+                        height: 282 / RiderPicture.city.aspectRatio,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 90,
+                top: 60.6,
+                child: RiderPlainDrawing.car.picture(56.4),
+              ),
+            ],
+          ),
+        ),
       ),
     ),
   );

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/core/sound/app_tones.dart';
 import 'package:movera_rider/features/calls/domain/trip_call_session.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
 /// v0.18.38 §62 (fix job 8, owner G15 2026-11-05 "In-app calls only",
 /// "Just 'Call failed'"): the in-app call with the driver. Calling… →
@@ -18,7 +20,7 @@ class TripCallScreen extends StatefulWidget {
   final TripCallSession session;
 
   /// A button that can no longer be used (the call is over or failed).
-  static const Color disabledColor = Color(0xFF3A3A3A);
+  static const Color disabledColor = RiderPlain.off;
 
   /// The driver's first name, when known.
   final String? name;
@@ -129,7 +131,8 @@ class _TripCallScreenState extends State<TripCallScreen> {
     required IconData icon,
     required String label,
     required VoidCallback? onTap,
-    Color color = const Color(0xFF2B2B2B),
+    Color color = RiderLook.card,
+    Color mark = RiderLook.ink,
     bool on = false,
   }) => Column(
     mainAxisSize: MainAxisSize.min,
@@ -137,7 +140,7 @@ class _TripCallScreenState extends State<TripCallScreen> {
       Material(
         color: onTap == null
             ? TripCallScreen.disabledColor
-            : (on ? Colors.white : color),
+            : (on ? RiderLook.ink : color),
         shape: const CircleBorder(),
         child: IconButton(
           key: key,
@@ -147,8 +150,8 @@ class _TripCallScreenState extends State<TripCallScreen> {
           icon: Icon(
             icon,
             color: onTap == null
-                ? Colors.white38
-                : (on ? Colors.black : Colors.white),
+                ? RiderPlain.offWords
+                : (on ? Colors.white : mark),
           ),
           onPressed: onTap,
         ),
@@ -157,7 +160,7 @@ class _TripCallScreenState extends State<TripCallScreen> {
       Text(
         label,
         style: TextStyle(
-          color: onTap == null ? Colors.white38 : Colors.white70,
+          color: onTap == null ? RiderPlain.offWords : RiderPlain.words,
           fontSize: 13,
         ),
       ),
@@ -172,7 +175,8 @@ class _TripCallScreenState extends State<TripCallScreen> {
               key: const ValueKey<String>('call-decline'),
               icon: Icons.call_end,
               label: L10n.current.callDecline,
-              color: const Color(0xFFE53935),
+              color: RiderPlain.callRed,
+              mark: Colors.white,
               onTap: _s.decline,
             ),
             _round(
@@ -180,6 +184,7 @@ class _TripCallScreenState extends State<TripCallScreen> {
               icon: Icons.call,
               label: L10n.current.callAnswer,
               color: const Color(0xFF2E7D32),
+              mark: Colors.white,
               onTap: _s.answer,
             ),
           ]
@@ -195,7 +200,8 @@ class _TripCallScreenState extends State<TripCallScreen> {
               key: const ValueKey<String>('call-end'),
               icon: Icons.call_end,
               label: L10n.current.callEnd,
-              color: const Color(0xFFE53935),
+              color: RiderPlain.callRed,
+              mark: Colors.white,
               onTap: _s.over ? null : _hangUpAndLeave,
             ),
             _round(
@@ -219,105 +225,119 @@ class _TripCallScreenState extends State<TripCallScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF111111),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final short = box.maxHeight < 520;
-            return Stack(
-              children: [
-                SingleChildScrollView(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: box.maxHeight,
-                      minWidth: box.maxWidth,
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        24,
-                        short ? 56 : 72,
-                        24,
-                        short ? 16 : 40,
+    return RiderBlueTop(
+      // The blue fades out over the whole page.
+      sky: RiderSky(MediaQuery.sizeOf(context).height),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final short = box.maxHeight < 520;
+              return Stack(
+                children: [
+                  SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: box.maxHeight,
+                        minWidth: box.maxWidth,
                       ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            children: [
-                              CircleAvatar(
-                                radius: short ? 32 : 44,
-                                backgroundColor: const Color(0xFF2B2B2B),
-                                child: Icon(
-                                  Icons.person,
-                                  color: Colors.white,
-                                  size: short ? 36 : 48,
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              if (widget.name != null)
-                                Text(
-                                  widget.name!,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          24,
+                          short ? 56 : 72,
+                          24,
+                          short ? 16 : 40,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              children: [
+                                Container(
+                                  width: short ? 64 : 88,
+                                  height: short ? 64 : 88,
+                                  alignment: Alignment.center,
+                                  decoration: const BoxDecoration(
                                     color: Colors.white,
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.w700,
+                                    shape: BoxShape.circle,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: RiderLook.ink,
+                                        spreadRadius: 2.5,
+                                      ),
+                                    ],
+                                  ),
+                                  child: RiderStickerIcon(
+                                    RiderSticker.person,
+                                    size: short ? 48 : 66,
                                   ),
                                 ),
-                              const SizedBox(height: 8),
-                              Text(
-                                _line,
-                                key: const ValueKey<String>('call-state'),
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: _s.state == TripCallState.failed
-                                      ? const Color(0xFFFF6B6B)
-                                      : Colors.white70,
-                                  fontSize: 17,
-                                ),
-                              ),
-                              // v0.18.66 §87 (owner 2026-11-11 "Add hint"):
-                              // only when the connect time limit ran out.
-                              if (_s.state == TripCallState.failed &&
-                                  _s.connectTimedOut) ...[
+                                const SizedBox(height: 16),
+                                if (widget.name != null)
+                                  Text(
+                                    widget.name!,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: RiderLook.ink,
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  L10n.current.callConnectFailedHint,
-                                  key: const ValueKey<String>(
-                                    'call-failed-hint',
-                                  ),
+                                  _line,
+                                  key: const ValueKey<String>('call-state'),
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 14,
+                                  style: TextStyle(
+                                    color: _s.state == TripCallState.failed
+                                        ? RiderPlain.red
+                                        : RiderPlain.words,
+                                    fontSize: 17,
                                   ),
                                 ),
+                                // v0.18.66 §87 (owner 2026-11-11 "Add hint"):
+                                // only when the connect time limit ran out.
+                                if (_s.state == TripCallState.failed &&
+                                    _s.connectTimedOut) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    L10n.current.callConnectFailedHint,
+                                    key: const ValueKey<String>(
+                                      'call-failed-hint',
+                                    ),
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: RiderPlain.words,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ],
                               ],
-                            ],
-                          ),
-                          SizedBox(height: short ? 24 : 48),
-                          _buttons(),
-                        ],
+                            ),
+                            SizedBox(height: short ? 24 : 48),
+                            _buttons(),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                // Always a way out: back to the trip. A call still going
-                // on is hung up when the screen goes (see dispose).
-                Positioned(
-                  top: 8,
-                  left: 8,
-                  child: IconButton(
-                    key: const ValueKey<String>('call-close'),
-                    tooltip: L10n.current.close,
-                    icon: const Icon(Icons.close, color: Colors.white),
-                    onPressed: _leave,
+                  // Always a way out: back to the trip. A call still going
+                  // on is hung up when the screen goes (see dispose).
+                  Positioned(
+                    top: 8,
+                    left: 8,
+                    child: IconButton(
+                      key: const ValueKey<String>('call-close'),
+                      tooltip: L10n.current.close,
+                      icon: const Icon(Icons.close, color: RiderLook.ink),
+                      onPressed: _leave,
+                    ),
                   ),
-                ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
       ),
     );

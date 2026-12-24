@@ -1,21 +1,19 @@
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
-import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/features/guest_booking/application/contact_name_picker.dart';
 import 'package:movera_rider/features/guest_booking/domain/guest_name.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
-import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
-const _black = Color(0xFF000000);
-const _ink = Color(0xFF1D252C);
-const _muted = Color(0xFF6B7278);
-const _line = Color(0xFFEEF1F2);
-const _fill = Color(0xFFF3F4F5);
-const _faded = Color(0xFFABABAB);
+const _ink = RiderLook.ink;
+const _muted = RiderPlain.words;
+const _line = RiderLook.line;
+const _fill = RiderLook.card;
 const _error = Color(0xFFB3261E);
 
 TextStyle _t(double size, {FontWeight w = FontWeight.w500, Color c = _ink}) =>
@@ -23,11 +21,11 @@ TextStyle _t(double size, {FontWeight w = FontWeight.w500, Color c = _ink}) =>
 
 Widget _handle() => Center(
   child: Container(
-    width: 36,
+    width: 40,
     height: 4,
     margin: const EdgeInsets.only(top: 8, bottom: 8),
     decoration: BoxDecoration(
-      color: const Color(0xFFD9DCDE),
+      color: const Color(0xFFD5D8DF),
       borderRadius: BorderRadius.circular(2),
     ),
   ),
@@ -44,15 +42,19 @@ Widget _blackButton({
     onPressed: onPressed,
     style: FilledButton.styleFrom(
       minimumSize: const Size.fromHeight(52),
-      backgroundColor: _black,
-      disabledBackgroundColor: _faded,
+      backgroundColor: _ink,
+      disabledBackgroundColor: RiderPlain.off,
       foregroundColor: Colors.white,
-      disabledForegroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      disabledForegroundColor: RiderPlain.offWords,
+      shape: const StadiumBorder(),
     ),
     child: Text(
       label,
-      style: _t(16, w: FontWeight.w600, c: Colors.white),
+      style: _t(
+        16,
+        w: FontWeight.w600,
+        c: onPressed == null ? RiderPlain.offWords : Colors.white,
+      ),
     ),
   ),
 );
@@ -113,15 +115,18 @@ class _WhoIsRidingSheet extends StatefulWidget {
 class _WhoIsRidingSheetState extends State<_WhoIsRidingSheet> {
   late String? _value = widget.chosen;
 
-  Widget _avatar(String? letter) => Container(
-    width: 36,
-    height: 36,
-    alignment: Alignment.center,
-    decoration: const BoxDecoration(color: _fill, shape: BoxShape.circle),
-    child: letter == null
-        ? const Icon(Icons.person_outline, size: 18, color: _ink)
-        : Text(letter, style: _t(13, w: FontWeight.w600)),
-  );
+  Widget _avatar(String? letter) => letter == null
+      ? const RiderStickerIcon(RiderSticker.person, size: 36)
+      : Container(
+          width: 36,
+          height: 36,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            color: RiderLook.blueFill,
+            shape: BoxShape.circle,
+          ),
+          child: Text(letter, style: _t(13, w: FontWeight.w600)),
+        );
 
   Widget _row({
     required Key key,
@@ -161,7 +166,22 @@ class _WhoIsRidingSheetState extends State<_WhoIsRidingSheet> {
     groupValue: _value,
     // ignore: deprecated_member_use
     onChanged: (v) => setState(() => _value = v),
-    fillColor: const WidgetStatePropertyAll(_black),
+    // The approved radio: a thick blue ring, white in the middle.
+    fillColor: const WidgetStatePropertyAll(Colors.white),
+    backgroundColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.selected)
+          ? RiderLook.blue
+          : Colors.transparent,
+    ),
+    innerRadius: const WidgetStatePropertyAll(4),
+    side: WidgetStateBorderSide.resolveWith(
+      (states) => BorderSide(
+        color: states.contains(WidgetState.selected)
+            ? RiderLook.blue
+            : RiderPlain.hint,
+        width: 2,
+      ),
+    ),
   );
 
   @override
@@ -205,7 +225,11 @@ class _WhoIsRidingSheetState extends State<_WhoIsRidingSheet> {
               key: const ValueKey('guest-who-add'),
               leading: const SizedBox(
                 width: 36,
-                child: Icon(Icons.person_add_alt_outlined, color: _ink),
+                height: 24,
+                child: OverflowBox(
+                  maxHeight: 32,
+                  child: RiderStickerIcon(RiderSticker.plus, size: 32),
+                ),
               ),
               label: l10n.guestAddSomeone,
               onTap: () => Navigator.of(
@@ -282,18 +306,18 @@ class _AddSomeoneSheetState extends State<_AddSomeoneSheet> {
 
   InputDecoration _decoration(String hint) => InputDecoration(
     hintText: hint,
-    hintStyle: _t(16, w: FontWeight.w400, c: _muted),
+    hintStyle: _t(16, w: FontWeight.w400, c: RiderPlain.hint),
     filled: true,
     fillColor: _fill,
     isDense: true,
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
     enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(18),
       borderSide: BorderSide.none,
     ),
     focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: _black, width: 2),
+      borderRadius: BorderRadius.circular(18),
+      borderSide: const BorderSide(color: RiderLook.blue, width: 2),
     ),
   );
 
@@ -349,10 +373,10 @@ class _AddSomeoneSheetState extends State<_AddSomeoneSheet> {
             if (ContactNamePicker.shown)
               Material(
                 color: _fill,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(20),
                 child: InkWell(
                   key: const ValueKey('guest-contacts'),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(20),
                   // Pressed: a little darker (mockup v8 step 3).
                   highlightColor: const Color(0x14000000),
                   onTap: _pickContact,
@@ -364,21 +388,20 @@ class _AddSomeoneSheetState extends State<_AddSomeoneSheet> {
                           width: 40,
                           height: 40,
                           alignment: Alignment.center,
-                          decoration: BoxDecoration(
+                          decoration: const BoxDecoration(
                             color: Colors.white,
-                            borderRadius: BorderRadius.circular(10),
+                            shape: BoxShape.circle,
                           ),
-                          child: const AppIconAsset(
-                            AppAssets.solarUserId,
-                            size: 22,
-                            color: _ink,
+                          child: const RiderStickerIcon(
+                            RiderSticker.book,
+                            size: 28,
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(l10n.guestChooseContacts, style: _t(15)),
                         ),
-                        const Icon(Icons.chevron_right, color: _muted),
+                        const Icon(Icons.chevron_right, color: _ink),
                       ],
                     ),
                   ),
@@ -396,7 +419,7 @@ class _AddSomeoneSheetState extends State<_AddSomeoneSheet> {
               autofocus: true,
               textCapitalization: TextCapitalization.words,
               style: _t(16, w: FontWeight.w400),
-              cursorColor: _black,
+              cursorColor: _ink,
               decoration: _decoration(l10n.firstName),
             ),
             if (_invalid)
@@ -419,7 +442,7 @@ class _AddSomeoneSheetState extends State<_AddSomeoneSheet> {
               controller: _last,
               textCapitalization: TextCapitalization.words,
               style: _t(16, w: FontWeight.w400),
-              cursorColor: _black,
+              cursorColor: _ink,
               decoration: _decoration(l10n.lastName),
             ),
             const SizedBox(height: 14),

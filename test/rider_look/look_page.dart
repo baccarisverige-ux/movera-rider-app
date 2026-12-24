@@ -50,6 +50,12 @@ Future<void> pumpLook(WidgetTester tester, LookCase c, Widget page) async {
     ),
   );
   await tester.pumpAndSettle();
+  await tester.runAsync(() async {
+    for (final e in find.byType(Image).evaluate()) {
+      await precacheImage((e.widget as Image).image, e);
+    }
+  });
+  await tester.pumpAndSettle();
 }
 
 /// The colours at the left edge at y = 0, 20 and 58: under the clock.
