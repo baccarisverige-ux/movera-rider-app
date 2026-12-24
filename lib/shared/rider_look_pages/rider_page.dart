@@ -733,7 +733,7 @@ class RiderRoomyRow extends StatelessWidget {
   );
 }
 
-/// A pop-up sheet in the look: the blue at its top, and the grab line when
+/// A pop-up sheet in the look: the kit's ground, and the grab line when
 /// today's sheet has one.
 class RiderSheetSky extends StatelessWidget {
   const RiderSheetSky({super.key, required this.child, this.handle = false});
@@ -743,17 +743,7 @@ class RiderSheetSky extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: Colors.white,
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [RiderLook.sky, Colors.white],
-      ),
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(RiderLook.sheetRadius),
-      ),
-    ),
+    decoration: riderSheetGround(),
     child: Material(
       type: MaterialType.transparency,
       child: handle

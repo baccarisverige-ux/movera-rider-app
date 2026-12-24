@@ -25,7 +25,7 @@ Widget _handle() => Center(
     height: 4,
     margin: const EdgeInsets.only(top: 8, bottom: 8),
     decoration: BoxDecoration(
-      color: const Color(0xFFD5D8DF),
+      color: RiderLook.handle,
       borderRadius: BorderRadius.circular(2),
     ),
   ),

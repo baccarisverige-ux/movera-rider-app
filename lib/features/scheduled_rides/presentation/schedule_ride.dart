@@ -376,7 +376,7 @@ class _ScheduleRideState extends State<ScheduleRide> {
                       Row(
                         children: [
                           Material(
-                            color: RiderLook.card,
+                            color: RiderLook.softButton,
                             shape: const CircleBorder(),
                             child: InkWell(
                               onTap: goToPreviousStep,

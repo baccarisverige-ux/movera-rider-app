@@ -47,7 +47,7 @@ class RiderSheetLine extends StatelessWidget {
       padding: EdgeInsets.only(bottom: below),
       child: const DecoratedBox(
         decoration: ShapeDecoration(
-          color: Color(0xFFD5D8DF),
+          color: RiderLook.handle,
           shape: StadiumBorder(),
         ),
         child: SizedBox(width: 40, height: 4),
@@ -69,8 +69,6 @@ enum RiderPlainDrawing {
   music('music'),
   warning('warning'),
   done('done'),
-  gym('gym'),
-  school('school'),
   cup('cup'),
   verified('verified'),
   update('update'),

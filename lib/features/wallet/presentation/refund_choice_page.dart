@@ -315,6 +315,12 @@ class _RefundChoicePageState extends State<RefundChoicePage> {
     );
   }
 
+  static OutlineInputBorder _frame(Color color, [double width = 1]) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: color, width: width),
+      );
+
   Widget _field(
     String key,
     TextEditingController controller,
@@ -344,6 +350,9 @@ class _RefundChoicePageState extends State<RefundChoicePage> {
           labelText: label,
           errorText: _checked && !ok ? context.l10n.refundFieldInvalid : null,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          enabledBorder: _frame(RiderLook.fieldFrame),
+          disabledBorder: _frame(RiderLook.fieldFrame),
+          focusedBorder: _frame(RiderLook.ink, 2),
         ),
       ),
     );

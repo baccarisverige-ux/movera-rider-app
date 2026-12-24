@@ -426,8 +426,8 @@ class _PlaceSaveSheetState extends State<PlaceSaveSheet>
 String _typeDrawing(String type) => switch (type) {
   'home' => RiderSticker.home.asset,
   'work' => RiderSticker.work.asset,
-  'school' => RiderPlainDrawing.school.asset,
-  'gym' => RiderPlainDrawing.gym.asset,
+  'school' => RiderSticker.school.asset,
+  'gym' => RiderSticker.gym.asset,
   'family' => RiderSticker.people.asset,
   _ => RiderSticker.pin.asset,
 };

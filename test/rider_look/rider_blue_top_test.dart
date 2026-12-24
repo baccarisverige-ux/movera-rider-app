@@ -64,8 +64,13 @@ Matcher _isColor(Color want) => predicate<Color>((got) {
   return near(got.r, want.r) && near(got.g, want.g) && near(got.b, want.b);
 }, 'the colour $want');
 
-Color _blueAt(double y) =>
-    Color.lerp(const Color(0xFFEAF3FE), Colors.white, y / (500 / 3))!;
+// Owner 2026-12-24, "THE BLUE, FINAL RULE": #F4F9FF, full down to 9 points
+// above the end of the phone's bar, white from 56 points below it.
+Color _blueAt(double y, double inset) {
+  final full = inset > 9 ? inset - 9 : 0.0;
+  final t = ((y - full) / (inset + 56 - full)).clamp(0.0, 1.0);
+  return Color.lerp(const Color(0xFFF4F9FF), Colors.white, t)!;
+}
 
 void main() {
   void phone(WidgetTester tester) {
@@ -74,11 +79,26 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  Future<void> expectBlueTop(WidgetTester tester, String when) async {
+  Future<void> expectBlueTop(
+    WidgetTester tester,
+    String when, {
+    double inset = 59,
+    bool under = false,
+  }) async {
     final at = await _pixels(tester);
     for (final x in [2.0, 201.0, 399.0]) {
-      for (final y in [0.0, 20.0, 58.0]) {
-        expect(at(x, y), _isColor(_blueAt(y + .5)), reason: '$when: $x, $y');
+      for (final y in [0.0, 20.0, 50.0]) {
+        expect(
+          at(x, y),
+          _isColor(_blueAt(y + .5, inset)),
+          reason: '$when: $x, $y',
+        );
+      }
+      // Nothing blue below: white from there on.
+      if (under) {
+        for (final y in [inset + 60, inset + 90]) {
+          expect(at(x, y), _isColor(Colors.white), reason: '$when: $x, $y');
+        }
       }
     }
   }
@@ -89,7 +109,7 @@ void main() {
     ) async {
       phone(tester);
       await tester.pumpWidget(_page(inset));
-      await expectBlueTop(tester, 'at rest');
+      await expectBlueTop(tester, 'at rest', inset: inset, under: true);
     });
 
     testWidgets('pulled down past its end: no white strip, inset $inset', (
@@ -105,10 +125,10 @@ void main() {
         tester.state<ScrollableState>(find.byType(Scrollable)).position.pixels,
         lessThan(-20),
       );
-      await expectBlueTop(tester, 'bouncing');
+      await expectBlueTop(tester, 'bouncing', inset: inset, under: true);
       await finger.up();
       await tester.pumpAndSettle();
-      await expectBlueTop(tester, 'back at rest');
+      await expectBlueTop(tester, 'back at rest', inset: inset);
     });
   }
 
@@ -178,8 +198,13 @@ void main() {
       final at = await _pixels(tester);
       for (final x in [2.0, 100.0, 201.0, 300.0, 399.0]) {
         final got = at(x, 0);
-        // The page under is dimmed a little by the change: blue, never white.
-        expect((got.b - got.r) * 255, greaterThan(15), reason: '$x: $got');
+        // The page under is dimmed a little by the change: it is the approved
+        // blue, only darker, never white or another blue.
+        const want = Color(0xFFF4F9FF);
+        final light = got.b / want.b;
+        expect(light, greaterThan(.85), reason: '$x: $got');
+        expect(got.r, closeTo(want.r * light, .006), reason: '$x: $got');
+        expect(got.g, closeTo(want.g * light, .006), reason: '$x: $got');
       }
     }
     await tester.pumpAndSettle();

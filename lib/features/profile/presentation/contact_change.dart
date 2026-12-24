@@ -201,7 +201,7 @@ class _ContactChangePageState extends State<ContactChangePage> {
   });
 
   static const _line = UnderlineInputBorder(
-    borderSide: BorderSide(color: RiderLook.cardLine, width: 2),
+    borderSide: BorderSide(color: RiderLook.fieldFrame, width: 2),
   );
   static const _lines = InputDecoration(
     labelStyle: TextStyle(color: RiderPlain.words),

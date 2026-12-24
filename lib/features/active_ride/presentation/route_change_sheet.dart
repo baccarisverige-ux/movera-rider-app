@@ -420,7 +420,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
             color: Colors.white,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: selected ? RiderLook.blue : RiderLook.line,
+              color: selected ? RiderLook.blue : RiderLook.cardFrame,
               width: selected ? 1.8 : 1,
             ),
           ),

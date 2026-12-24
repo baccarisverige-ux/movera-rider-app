@@ -337,7 +337,7 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFD5D8DF),
+                        color: RiderLook.handle,
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
@@ -462,7 +462,7 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFD5D8DF),
+                    color: RiderLook.handle,
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
@@ -708,7 +708,7 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
     return Row(
       children: [
         Material(
-          color: RiderLook.card,
+          color: RiderLook.softButton,
           shape: const CircleBorder(),
           child: InkWell(
             onTap: widget.onBack ?? () => Navigator.maybePop(context),
