@@ -233,26 +233,50 @@ void main() {
     }
   });
 
-  // L-RIDER-SESSION-GUARD-OPEN, L's follow-up: when the guard cannot finish,
-  // a mark held in memory for this run says the stored session is not to be
-  // trusted; the app then shows Sign in and no stored data.
-  group('a stored session the guard could not check is not trusted', () {
+  // L-RIDER-SESSION-GUARD-OPEN, L's follow-up (L 09:14): the danger is the
+  // earlier rider's data KEPT ON THE PHONE, never the session. When the
+  // guard cannot finish, a mark held in memory for this run says the
+  // phone's rider data is not trusted: the session stays, and that run
+  // reads rider data from the server only.
+  group('phone data the guard could not check is not trusted', () {
     setUp(UserDataWipe.debugResetSessionTrust);
 
-    test('(a) the token cannot be read: not trusted in this run', () async {
-      final (_, tokens) = await _killedIn(session: 'rider-b');
+    test('(a) the owner note cannot be read (private window): the session '
+        'is kept, the phone data is not trusted in this run, and the next '
+        'run starts trusted', () async {
+      final original = SharedPreferencesStorePlatform.instance;
+      SharedPreferences.resetStatic();
+      SharedPreferencesStorePlatform.instance = _Unreadable();
+      addTearDown(() {
+        SharedPreferencesStorePlatform.instance = original;
+        SharedPreferences.resetStatic();
+      });
+      final tokens = MemoryTokenStore();
+      await tokens.save(access: _token('rider-b'), refresh: 'refresh');
+
+      await UserDataWipe.guardStoredSession(tokens);
+
+      expect(await tokens.readAccess(), isNotNull);
+      expect(UserDataWipe.phoneDataTrusted, isFalse);
+
+      UserDataWipe.debugResetSessionTrust();
+      expect(UserDataWipe.phoneDataTrusted, isTrue, reason: 'next run');
+    });
+
+    test('the token cannot be read: the phone data is not trusted in this '
+        'run', () async {
+      await _killedIn(session: 'rider-b');
       final broken = _BrokenTokens();
       await broken.save(access: _token('rider-b'), refresh: 'r');
       broken.readFails = true;
 
       await UserDataWipe.guardStoredSession(broken);
 
-      expect(UserDataWipe.storedSessionTrusted, isFalse);
-      expect(await tokens.readAccess(), isNotNull, reason: 'other store');
+      expect(UserDataWipe.phoneDataTrusted, isFalse);
     });
 
-    test('(b) the wipe failed and the tokens cannot be cleared: not trusted '
-        'in this run', () async {
+    test('(b) the wipe failed and the tokens cannot be cleared: the phone '
+        'data is not trusted in this run', () async {
       final (store, _) = await _killedIn(session: 'rider-b');
       final broken = _BrokenTokens();
       await broken.save(access: _token('rider-b'), refresh: 'r');
@@ -261,36 +285,17 @@ void main() {
 
       await UserDataWipe.guardStoredSession(broken);
 
-      expect(UserDataWipe.storedSessionTrusted, isFalse);
+      expect(UserDataWipe.phoneDataTrusted, isFalse);
     });
 
     test('the same rider, or the wipe finished: trusted', () async {
       final (_, own) = await _killedIn(session: 'rider-a');
       await UserDataWipe.guardStoredSession(own);
-      expect(UserDataWipe.storedSessionTrusted, isTrue);
+      expect(UserDataWipe.phoneDataTrusted, isTrue);
 
       final (_, other) = await _killedIn(session: 'rider-b');
       await UserDataWipe.guardStoredSession(other);
-      expect(UserDataWipe.storedSessionTrusted, isTrue);
-    });
-
-    test('the mark is for this run only: it is never written to the phone, '
-        'so a private window is not signed out at every start', () async {
-      final (_, _) = await _killedIn(session: 'rider-b');
-      final broken = _BrokenTokens();
-      await broken.save(access: _token('rider-b'), refresh: 'r');
-      broken.readFails = true;
-      final before = (await _prefs()).getKeys().toSet();
-
-      await UserDataWipe.guardStoredSession(broken);
-      expect(UserDataWipe.storedSessionTrusted, isFalse);
-      expect((await _prefs()).getKeys().toSet(), before);
-
-      // The next start (a new run) begins trusted again.
-      UserDataWipe.debugResetSessionTrust();
-      broken.readFails = false;
-      await UserDataWipe.guardStoredSession(broken);
-      expect(UserDataWipe.storedSessionTrusted, isTrue);
+      expect(UserDataWipe.phoneDataTrusted, isTrue);
     });
   });
 }
