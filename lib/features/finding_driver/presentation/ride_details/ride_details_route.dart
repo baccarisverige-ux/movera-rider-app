@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
 
 import 'ride_details_style.dart';
 
-/// c4 route block: a small dot (pickup), a hairline, small hollow dots
-/// (stops), a small square (drop-off); ONE "Edit" link on the drop-off
+/// c4 route block: the green dot (pickup), a thin line, white dots (stops),
+/// the red square (drop-off); ONE "Edit" link on the drop-off
 /// line (owner 2026-12-19) and "+ Add stop" under the block.
 ///
 /// Edit opens the route screen ([onEditDestination]), where the pickup,
@@ -34,19 +35,19 @@ class RideDetailsRoute extends StatelessWidget {
     final points = <Widget>[
       _Point(
         key: const ValueKey('ride-details-pickup'),
-        mark: _Mark.dot,
+        mark: RiderRoutePoint.pickup,
         address: pickupAddress,
       ),
       for (var i = 0; i < stops.length; i++)
         _Point(
           key: ValueKey('ride-details-stop-$i'),
-          mark: _Mark.stop,
+          mark: RiderRoutePoint.stop,
           label: context.l10n.stopNumber('${i + 1}'),
           address: stops[i].address,
         ),
       _Point(
         key: const ValueKey('ride-details-destination'),
-        mark: _Mark.square,
+        mark: RiderRoutePoint.dropoff,
         address: destinationAddress,
         onEdit: onEditDestination,
         editKey: const ValueKey('ride-details-edit-destination'),
@@ -73,7 +74,7 @@ class RideDetailsRoute extends StatelessWidget {
               ),
               child: Text(
                 '+ ${context.l10n.addStop}',
-                style: RideDetailsStyle.link(),
+                style: RideDetailsStyle.action(),
               ),
             ),
           ),
@@ -82,18 +83,16 @@ class RideDetailsRoute extends StatelessWidget {
   }
 }
 
-enum _Mark { dot, stop, square }
-
 class _Line extends StatelessWidget {
   const _Line();
 
   @override
   Widget build(BuildContext context) => Container(
     key: const ValueKey('ride-details-route-line'),
-    width: 1,
+    width: 2,
     height: RideDetailsStyle.routeLine,
-    margin: const EdgeInsetsDirectional.only(start: 4.5),
-    color: RideDetailsStyle.label.withValues(alpha: 0.5),
+    margin: const EdgeInsetsDirectional.only(start: 5),
+    color: const Color(0xFFC9D3E0),
   );
 }
 
@@ -109,7 +108,7 @@ class _Point extends StatelessWidget {
 
   static const double textInset = 34;
 
-  final _Mark mark;
+  final RiderRoutePoint mark;
   final String address;
   final String? label;
   final VoidCallback? onEdit;
@@ -117,33 +116,10 @@ class _Point extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = switch (mark) {
-      _Mark.dot => Container(
-        width: 8,
-        height: 8,
-        decoration: const BoxDecoration(
-          color: RideDetailsStyle.ink,
-          shape: BoxShape.circle,
-        ),
-      ),
-      _Mark.stop => Container(
-        width: 8,
-        height: 8,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: RideDetailsStyle.ink, width: 1.5),
-        ),
-      ),
-      _Mark.square => Container(
-        width: 8,
-        height: 8,
-        color: RideDetailsStyle.ink,
-      ),
-    };
     return Row(
       children: [
-        SizedBox(width: 10, child: Center(child: icon)),
-        const SizedBox(width: textInset - 10),
+        RiderRouteMark(mark),
+        const SizedBox(width: textInset - RiderRouteMark.size),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -177,7 +153,7 @@ class _Point extends StatelessWidget {
                 ),
                 child: Text(
                   context.l10n.rideDetailsEdit,
-                  style: RideDetailsStyle.link(),
+                  style: RideDetailsStyle.action(),
                 ),
               ),
             ),

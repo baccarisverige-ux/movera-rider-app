@@ -6,11 +6,13 @@ import 'package:movera_rider/features/auth/application/auth_error_message.dart';
 import 'package:movera_rider/features/vouchers/application/voucher_controller.dart';
 import 'package:movera_rider/features/vouchers/application/voucher_wiring.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 
-const Color _ink = Color(0xFF111111);
+const Color _ink = RiderLook.ink;
 const Color _red = Color(0xFFD92D20);
 const Color _green = Color(0xFF12A150);
 
@@ -115,6 +117,11 @@ class _VoucherSheetState extends State<VoucherSheet> {
     return l10n.errTooManyIn(authWaitText(wait));
   }
 
+  static OutlineInputBorder _line(Color color) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(18),
+    borderSide: BorderSide(color: color, width: 2),
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -146,28 +153,39 @@ class _VoucherSheetState extends State<VoucherSheet> {
               ],
             ),
             const SizedBox(height: 12),
-            TextField(
-              keyboardAppearance: MoveraKeyboard.appearance,
-              autocorrect: MoveraKeyboard.autocorrect,
-              enableSuggestions: MoveraKeyboard.enableSuggestions,
-              textInputAction: MoveraKeyboard.action,
-              key: const ValueKey('voucher-field'),
-              autofocus: true,
-              enabled: !added,
-              onChanged: _c.codeChanged,
-              onSubmitted: (_) => _c.submit(),
-              textCapitalization: TextCapitalization.characters,
-              // The server's codePattern: A–Z, 0–9 and "-", at most 24.
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9-]')),
-                LengthLimitingTextInputFormatter(24),
-              ],
-              style: _text(17),
-              decoration: InputDecoration(
-                labelText: l10n.voucherCodeField,
-                labelStyle: _text(16, color: const Color(0xFF6E6E73)),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+            // Once a code is typed the field's name is no longer drawn; a screen
+            // reader still says it.
+            MergeSemantics(
+              child: Semantics(
+                label: _c.code.isEmpty ? null : l10n.voucherCodeField,
+                child: TextField(
+                  keyboardAppearance: MoveraKeyboard.appearance,
+                  autocorrect: MoveraKeyboard.autocorrect,
+                  enableSuggestions: MoveraKeyboard.enableSuggestions,
+                  textInputAction: MoveraKeyboard.action,
+                  key: const ValueKey('voucher-field'),
+                  autofocus: true,
+                  enabled: !added,
+                  onChanged: _c.codeChanged,
+                  onSubmitted: (_) => _c.submit(),
+                  textCapitalization: TextCapitalization.characters,
+                  // The server's codePattern: A–Z, 0–9 and "-", at most 24.
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9-]')),
+                    LengthLimitingTextInputFormatter(24),
+                  ],
+                  style: _text(17),
+                  decoration: InputDecoration(
+                    // The name stands in the empty field, not on its line.
+                    hintText: l10n.voucherCodeField,
+                    hintStyle: _text(16, color: const Color(0xFF6E6E73)),
+                    filled: true,
+                    fillColor: RiderLook.card,
+                    border: _line(RiderLook.card),
+                    enabledBorder: _line(RiderLook.card),
+                    disabledBorder: _line(RiderLook.card),
+                    focusedBorder: _line(RiderLook.blue),
+                  ),
                 ),
               ),
             ),
@@ -206,12 +224,12 @@ class _VoucherSheetState extends State<VoucherSheet> {
                 onPressed: _c.canSubmit ? _c.submit : null,
                 style: FilledButton.styleFrom(
                   backgroundColor: _ink,
-                  disabledBackgroundColor: _ink.withValues(alpha: 0.3),
+                  disabledBackgroundColor: _c.stage == VoucherStage.submitting
+                      ? _ink
+                      : RiderTripLook.closed,
                   foregroundColor: Colors.white,
-                  disabledForegroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                  disabledForegroundColor: RiderTripLook.closedWords,
+                  shape: const StadiumBorder(),
                 ),
                 child: _c.stage == VoucherStage.submitting
                     ? const SizedBox(
@@ -227,7 +245,9 @@ class _VoucherSheetState extends State<VoucherSheet> {
                         style: _text(
                           17,
                           weight: FontWeight.w600,
-                          color: Colors.white,
+                          color: _c.canSubmit
+                              ? Colors.white
+                              : RiderTripLook.closedWords,
                         ),
                       ),
               ),

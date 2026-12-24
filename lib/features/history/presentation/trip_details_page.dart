@@ -11,9 +11,10 @@ import 'package:movera_rider/features/history/presentation/trip_receipt_screen.d
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
-import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
 import 'package:movera_rider/features/support/presentation/ride_help_screen.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 
 /// P1b (owner 2026-12-16, contract 0.18.226; approved pictures "trip page
@@ -75,25 +76,16 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Scaffold(
-      key: const ValueKey('trip-details-page'),
-      backgroundColor: kReservationSoft,
-      appBar: AppBar(
-        backgroundColor: kReservationSoft,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        title: Text(
-          l10n.tripDetails,
-          style: reservationText(17, weight: FontWeight.w700),
-        ),
-      ),
+    return TripPageFrame(
+      pageKey: const ValueKey('trip-details-page'),
+      title: l10n.tripDetails,
       body: ListenableBuilder(
         listenable: _model,
         builder: (context, _) => ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(RiderTripLook.cardRadius),
               child: PastRideRouteMap(
                 tripId: _model.tripId,
                 pickup: _ride.pickup,
@@ -141,10 +133,10 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
             Expanded(
               child: Text(
                 named ? l10n.tripRideWith(driver) : category,
-                style: reservationText(20, weight: FontWeight.w700),
+                style: RiderTripLook.text(20, weight: FontWeight.w700),
               ),
             ),
-            if (status != null) ReservationHistoryStatusChip(label: status),
+            if (status != null) TripStatusPill(label: status),
           ],
         ),
         const SizedBox(height: 4),
@@ -154,7 +146,7 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
             // Without a driver name the title is the category: not twice.
             named ? category : null,
           ),
-          style: reservationText(13.5, color: kReservationMuted),
+          style: RiderTripLook.text(13.5, color: RiderTripLook.muted),
         ),
       ],
     );
@@ -217,7 +209,7 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
               TripText.payment(receipt, _ride),
               ?length,
             ].where((part) => part.isNotEmpty).join(' · '),
-            style: reservationText(13.5, color: kReservationMuted),
+            style: RiderTripLook.text(13.5, color: RiderTripLook.muted),
           ),
         ),
         if (receipt?.invoiceAvailable == true) ...[
@@ -249,7 +241,7 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
         ? null
         : ReservationFormat.knownReasonLabel(raw);
     final at = _ride.cancelledAt;
-    final muted = reservationText(13.5, color: kReservationMuted);
+    final muted = RiderTripLook.text(13.5, color: RiderTripLook.muted);
     return TripCard(
       children: [
         if (reversed && (refunded ?? fee) != null)
@@ -314,7 +306,7 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
       if (receipt != null)
         TripRow(
           key: const ValueKey('trip-row-receipt'),
-          icon: Icons.receipt_long_outlined,
+          drawing: RiderSticker.document.asset,
           label: l10n.tripShowReceipt,
           onTap: () => Navigator.push(
             context,
@@ -329,14 +321,14 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
         ),
       TripRow(
         key: const ValueKey('trip-row-help'),
-        icon: Icons.help_outline_rounded,
+        drawing: RiderTripDrawing.help.asset,
         label: l10n.getHelpWithRide,
         onTap: () => _help(null),
       ),
       if (_pickedUp)
         TripRow(
           key: const ValueKey('trip-row-lost'),
-          icon: Icons.work_outline_rounded,
+          drawing: RiderTripDrawing.lostItems.asset,
           label: l10n.tripLostItems,
           onTap: () => _help('lost_item'),
         ),
