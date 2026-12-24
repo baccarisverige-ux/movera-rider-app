@@ -7,9 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/early_input_capture.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/features/pickup/presentation/confirm_pickup_spot.dart';
 import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
@@ -21,6 +24,36 @@ typedef _Screen =
     Future<void> Function(WidgetTester t, Phone p, double text, String l);
 
 final Map<String, _Screen> _screens = {
+  for (final (stops, keyboard) in const [
+    (<String>[], false),
+    (['Odenplan 2, 113 22 Stockholm'], false),
+    (['Odenplan 2, 113 22 Stockholm'], true),
+  ])
+    'plan-your-ride${stops.isEmpty ? '' : '-with-stop'}'
+        '${keyboard ? '-keyboard' : ''}': (t, p, text, l) async {
+      await pumpLargeTextScreen(
+        t,
+        RoutePickerPage(
+          pickupAddress: 'Sergels torg 1, 111 57 Stockholm',
+          destinationAddress: 'Hornsgatan 2, 118 20 Stockholm',
+          stops: stops,
+          stopsSupported: true,
+          initialField: 'destination',
+          capture: EarlyInputCapture(),
+          here: const GeoPoint(59.33, 18.06),
+          homeAddress: 'Sveavägen 1, 111 57 Stockholm',
+          workAddress: null,
+          recent: const ['Kungsgatan 42, 111 56 Stockholm'],
+          onPickOnMap: ({required pickup, required address}) async => null,
+          onFinish: (s) async => null,
+        ),
+        p,
+        text,
+        l,
+      );
+      // The keyboard up, as when the rider types.
+      if (keyboard) t.view.viewInsets = const FakeViewPadding(bottom: 300);
+    },
   'choose-ride-when-sheet': (t, p, text, l) async {
     await largeTextScreens['1-choose-ride']!(t, p, text, l);
     final square = find.byKey(const ValueKey('select-ride-book-later'));
@@ -61,10 +94,6 @@ Future<List<String>> _overflows(
   FlutterError.onError = (d) {
     final s = d.toString();
     if (s.contains('overflowed')) {
-      if (const bool.fromEnvironment('WHERE')) {
-        // ignore: avoid_print
-        print('WHERE $s');
-      }
       seen.add(d.exceptionAsString().split('\n').first);
     } else {
       old?.call(d);
