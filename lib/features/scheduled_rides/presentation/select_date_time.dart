@@ -722,12 +722,15 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
             ),
           ),
         ),
-        const Spacer(),
-        Text(
-          context.l10n.navScheduleRide,
-          style: _style(12, weight: FontWeight.w600),
+        // Large text: the title wraps between the two 44 pt sides
+        // (L-RIDER-LARGE-TEXT-20); centred as before.
+        Expanded(
+          child: Text(
+            context.l10n.navScheduleRide,
+            textAlign: TextAlign.center,
+            style: _style(12, weight: FontWeight.w600),
+          ),
         ),
-        const Spacer(),
         const SizedBox(width: A11y.minTapIOS),
       ],
     );
