@@ -6,6 +6,8 @@ import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/auth/domain/phone_country.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_style.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -27,7 +29,7 @@ Future<PhoneCountry?> showPhoneCountryPicker(
       );
       return SizedBox(
         height: math.max(height, 240),
-        child: PhoneCountrySheet(selected: selected),
+        child: RiderSheetBody(child: PhoneCountrySheet(selected: selected)),
       );
     },
   );
@@ -82,7 +84,7 @@ class _PhoneCountrySheetState extends State<PhoneCountrySheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: AuthColors.stepIdle,
+                color: RiderLook.handle,
                 borderRadius: BorderRadius.circular(4),
               ),
             ),
@@ -104,7 +106,7 @@ class _PhoneCountrySheetState extends State<PhoneCountrySheet> {
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
                 color: AuthColors.field,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(24),
               ),
               child: Row(
                 children: [
@@ -131,7 +133,7 @@ class _PhoneCountrySheetState extends State<PhoneCountrySheet> {
                         hintText: context.l10n.searchCountry,
                         hintStyle: AuthText.input().copyWith(
                           fontSize: 15,
-                          color: const Color(0xFF9AA79F),
+                          color: AuthColors.hint,
                           fontWeight: FontWeight.w400,
                         ),
                       ),
@@ -199,7 +201,7 @@ class _CountryRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: selected
               ? BoxDecoration(
-                  color: AuthColors.noteGround,
+                  color: AuthColors.chip,
                   borderRadius: BorderRadius.circular(14),
                 )
               : null,
@@ -234,7 +236,7 @@ class _CountryRow extends StatelessWidget {
                 const Icon(
                   Icons.check_rounded,
                   size: 18,
-                  color: AuthColors.green,
+                  color: AuthColors.blueText,
                 ),
               ],
             ],

@@ -19,7 +19,9 @@ import 'package:movera_rider/features/auth/presentation/auth_navigation.dart';
 import 'package:movera_rider/features/auth/presentation/rider_name.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_controls.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_scaffold.dart';
+import 'package:movera_rider/features/auth/presentation/widgets/auth_scene.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_style.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/slow_server_note.dart';
 import 'package:pinput/pinput.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -287,6 +289,7 @@ class _PhoneVerificationState extends State<PhoneVerification> {
   Widget _content(BuildContext context, String? phone, bool complete) {
     return AuthScaffold(
       step: 2,
+      city: AuthCity.code,
       onBack: () => Navigator.of(context).maybePop(),
       headline: context.l10n.enterYourCodeHead,
       headlineAccent: context.l10n.enterYourCodeAccent,
@@ -325,7 +328,9 @@ class _PhoneVerificationState extends State<PhoneVerification> {
                 child: Text(
                   _info!,
                   textAlign: TextAlign.center,
-                  style: AuthText.cardSub().copyWith(color: AuthColors.green),
+                  style: AuthText.cardSub().copyWith(
+                    color: AuthColors.blueText,
+                  ),
                 ),
               ),
             ),
@@ -342,6 +347,7 @@ class _PhoneVerificationState extends State<PhoneVerification> {
           const SizedBox(height: 16),
           AuthNote(
             icon: Icons.verified_user_outlined,
+            sticker: RiderSticker.shield,
             text: context.l10n.neverAskCode,
           ),
           const SizedBox(height: 14),
@@ -412,7 +418,7 @@ class _PhoneVerificationState extends State<PhoneVerification> {
     FocusManager.instance.applyFocusChangesIfNeeded();
   }
 
-  /// Owner round 3: each digit on its own underline, ink while focused.
+  /// Owner round 3: each digit on its own underline, blue while focused.
   PinTheme _box({
     double width = _boxWidth,
     bool focused = false,
@@ -429,8 +435,10 @@ class _PhoneVerificationState extends State<PhoneVerification> {
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-            color: authUnderlineColor(focused: focused, error: error),
-            width: focused ? 2 : 1.2,
+            color: focused && !error
+                ? RiderLook.blue
+                : authUnderlineColor(focused: focused, error: error),
+            width: focused ? 3 : 1.2,
           ),
         ),
       ),
@@ -451,7 +459,7 @@ class _PhoneVerificationState extends State<PhoneVerification> {
       return DecoratedBox(
         key: const ValueKey('auth-resend-wait-highlight'),
         decoration: BoxDecoration(
-          color: AuthColors.green.withValues(alpha: 0.10),
+          color: AuthColors.blueText.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(18),
         ),
         child: Padding(
@@ -479,7 +487,7 @@ class _PhoneVerificationState extends State<PhoneVerification> {
               TextSpan(
                 text: '$mm:$ss',
                 style: const TextStyle(
-                  color: AuthColors.green,
+                  color: AuthColors.blueText,
                   fontWeight: FontWeight.w600,
                   fontFeatures: [FontFeature.tabularFigures()],
                 ),
@@ -497,8 +505,8 @@ class _PhoneVerificationState extends State<PhoneVerification> {
       key: ValueKey(_tooManyWrong ? 'auth-resend-highlight' : 'auth-resend'),
       onPressed: _resend,
       style: TextButton.styleFrom(
-        foregroundColor: _tooManyWrong ? Colors.white : AuthColors.green,
-        backgroundColor: _tooManyWrong ? AuthColors.green : null,
+        foregroundColor: _tooManyWrong ? Colors.white : AuthColors.blueText,
+        backgroundColor: _tooManyWrong ? AuthColors.blueText : null,
         shape: const StadiumBorder(),
         padding: EdgeInsets.symmetric(horizontal: _tooManyWrong ? 18 : 8),
         minimumSize: const Size(0, 36),

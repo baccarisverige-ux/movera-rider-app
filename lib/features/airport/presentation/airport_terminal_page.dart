@@ -12,6 +12,7 @@ import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart'
     show PickupPin, pickupPinDrop, pickupPinLift, pickupPinTipOffset;
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_icon_button.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 
@@ -510,13 +511,13 @@ class AirportTerminalPageState extends State<AirportTerminalPage>
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFE3E6E8),
+                color: RiderLook.handle,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
           ),
           const SizedBox(height: 14),
-          Text(a.title, style: airportText(20, w: FontWeight.w500)),
+          Text(a.title, style: airportText(20, w: FontWeight.w600)),
           const SizedBox(height: 2),
           Text(
             context.l10n.airportSubtitle(a.city),
@@ -534,12 +535,11 @@ class AirportTerminalPageState extends State<AirportTerminalPage>
     return Container(
       key: const ValueKey('airport-sheet'),
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        boxShadow: [
+      decoration: riderSheetGround(
+        radius: 28,
+        shadow: const [
           BoxShadow(
-            color: Color(0x1A000000),
+            color: RiderLook.sheetShadow,
             blurRadius: 24,
             offset: Offset(0, -4),
           ),

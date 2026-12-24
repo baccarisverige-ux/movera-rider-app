@@ -459,8 +459,8 @@ void main() {
     final text = tester.widget<Text>(
       find.descendant(of: cancel, matching: find.text('Avboka resan')),
     );
-    // c4: red text #C62828 on a #F1F1F1 button.
-    expect(text.style?.color, const Color(0xFFC62828));
+    // c4: red text #D93A2F on a #F1F2F7 button.
+    expect(text.style?.color, const Color(0xFFD93A2F));
   });
 
   testWidgets('7: profile P1v2 — plain photo, stats card, icon chips, '

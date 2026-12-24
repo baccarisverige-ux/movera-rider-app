@@ -30,6 +30,7 @@ void main() {
       app(
         const AuthScaffold(
           step: 1,
+          city: AuthCity.first,
           headline: 'Hello',
           headlineAccent: ' there',
           card: SizedBox(height: 120),
@@ -44,13 +45,18 @@ void main() {
     final box = tester.widget<Container>(
       find.byKey(const ValueKey('auth-card')),
     );
-    final decoration = box.decoration! as BoxDecoration;
-    expect(decoration.color, Colors.white);
-    expect(decoration.borderRadius, isNull, reason: 'no rounded corners');
-    expect(decoration.border, isNull);
-    // Raised over the scene: the shadow is cast upward.
-    expect(decoration.boxShadow!.first.offset.dy, lessThan(0));
-    // The step bar's current step is ink, not green.
+    expect(box.color, Colors.white);
+    // Owner 2026-12-24 (ov-login3D.png): no corners, no line and no shadow;
+    // the last 44 points of the city fade into the white of the card.
+    expect(box.decoration, isNull);
+    final fade = tester.getRect(
+      find.descendant(
+        of: find.byType(AuthScene),
+        matching: find.byType(DecoratedBox),
+      ),
+    );
+    expect(fade, Rect.fromLTRB(0, card.top - 44, 390, card.top));
+    // The step bar's current step is ink, not blue.
     final bars = tester.widgetList<AnimatedContainer>(
       find.byType(AnimatedContainer),
     );
@@ -80,18 +86,15 @@ void main() {
         .toList();
     final on = boxes
         .map((b) => b.decoration as BoxDecoration)
-        .firstWhere((d) => d.gradient != null);
-    expect(
-      (on.gradient! as LinearGradient).colors.last,
-      const Color(0xFF050506),
-    );
+        .firstWhere((d) => d.color == const Color(0xFF1B1C20));
+    expect(on.gradient, isNull);
     final off = boxes
         .map((b) => b.decoration as BoxDecoration)
         .firstWhere(
           (d) => d.gradient == null && d.color == AuthColors.disabled,
         );
-    expect(off.color, const Color(0xFFF0F0F1));
-    expect(AuthColors.disabledText, const Color(0xFFA6A7A9));
+    expect(off.color, const Color(0xFFE9ECF2));
+    expect(AuthColors.disabledText, const Color(0xFF9AA1AD));
   });
 
   testWidgets('inputs are underlined, ink while focused', (tester) async {
@@ -170,10 +173,10 @@ void main() {
       app(
         AuthScaffold(
           step: 1,
+          city: AuthCity.first,
           headline: '',
           headlineAccent: '',
           hero: BalloonBrandIntro(progress: story, wordmarkKey: wordmarkKey),
-          sceneProgress: story,
           sceneKey: sceneKey,
           overlay: BalloonFlight(
             progress: story,
@@ -204,7 +207,7 @@ void main() {
         )
         .scale;
 
-    // In the hand: the scene draws it; the wordmark already reads "Movera"
+    // In the pin of the city picture; the wordmark already reads "Movera"
     // with its pin, only the dot waits for the balloon.
     story.value = 0.2;
     await tester.pump();
@@ -235,10 +238,10 @@ void main() {
     expect(BalloonFlight.shrink(1), 1);
     await tester.pumpAndSettle();
 
-    // The arc leaves the hand's position and ends on the dot's centre.
+    // The arc leaves the picture's blue ball and ends on the dot's centre.
     final scene = sceneKey.currentContext!.findRenderObject()! as RenderBox;
-    final start = AuthScene.balloonCentre(scene.size);
-    expect(start.dx, closeTo(304 * scene.size.width / 390, 0.01));
+    final start = AuthCity.first.toLocal(scene.size, AuthCity.ball);
+    expect(start.dx, closeTo(201.5 * scene.size.width / 402, 0.01));
     expect(start.dy, lessThan(scene.size.height));
     const from = Offset(300, 500);
     const to = Offset(120, 60);

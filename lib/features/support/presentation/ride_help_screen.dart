@@ -1,17 +1,18 @@
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/support/presentation/support_limits.dart';
-import 'package:movera_rider/features/history/presentation/expandable_ride_card.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
-import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
 import 'package:movera_rider/features/ride_complete/domain/ride_dispute_not_served.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 
@@ -181,48 +182,36 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
+    return RiderFixedTopPage(
+      title: l10n.getHelpWithRide,
+      backLabel: l10n.back,
+      onBack: () => Navigator.pop(context),
+      child: SafeArea(
+        top: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 12, 0),
-              child: IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(
-                  Icons.arrow_back_rounded,
-                  color: SupportHome.ink,
-                ),
-                tooltip: l10n.back,
-              ),
-            ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  RiderFixedTopPage.over(context) + 24,
+                  20,
+                  24,
+                ),
                 children: [
-                  Text(
-                    l10n.getHelpWithRide,
-                    style: SupportHome.text(
-                      26,
-                      weight: FontWeight.w700,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
                   _RideSummary(ride: widget.ride),
                   const SizedBox(height: 22),
                   Text(
                     l10n.rideHelpWhatAbout,
-                    style: SupportHome.text(17, weight: FontWeight.w700),
+                    style: RiderTripLook.text(17, weight: FontWeight.w700),
                   ),
                   const SizedBox(height: 10),
                   _choices(l10n),
                   const SizedBox(height: 20),
                   Text(
                     l10n.rideHelpMessage,
-                    style: SupportHome.text(17, weight: FontWeight.w700),
+                    style: RiderTripLook.text(17, weight: FontWeight.w700),
                   ),
                   const SizedBox(height: 10),
                   TextField(
@@ -233,15 +222,24 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
                     key: const ValueKey('ride-help-message'),
                     controller: _message,
                     enabled: !_sent,
+                    // The line being written stays clear of the top.
+                    scrollPadding: EdgeInsets.fromLTRB(
+                      20,
+                      RiderFixedTopPage.over(context) + 20,
+                      20,
+                      20,
+                    ),
                     minLines: 8,
                     maxLines: 14,
-                    style: SupportHome.text(14, height: 1.45),
+                    style: RiderTripLook.text(14, height: 1.45),
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: kReservationSoft,
+                      fillColor: RiderLook.card,
                       contentPadding: const EdgeInsets.all(14),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(
+                          RiderTripLook.cardRadius,
+                        ),
                         borderSide: BorderSide.none,
                       ),
                     ),
@@ -251,7 +249,7 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
                     Text(
                       error,
                       key: const ValueKey('ride-help-error'),
-                      style: SupportHome.text(13, color: Colors.red.shade700),
+                      style: RiderTripLook.text(13, color: Colors.red.shade700),
                     ),
                   ],
                   if (_sent) ...[
@@ -259,7 +257,7 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
                     Text(
                       l10n.rideHelpSent,
                       key: const ValueKey('ride-help-sent'),
-                      style: SupportHome.text(14, weight: FontWeight.w600),
+                      style: RiderTripLook.text(14, weight: FontWeight.w600),
                     ),
                   ],
                 ],
@@ -278,14 +276,14 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
                         )
                       : (_choice == null || _sending ? null : _sendTicket),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: kReservationCta,
+                    backgroundColor: RiderLook.ink,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor: const Color(0xFFC9CED1),
-                    disabledForegroundColor: Colors.white,
+                    disabledBackgroundColor: _sending
+                        ? RiderLook.ink
+                        : RiderTripLook.closed,
+                    disabledForegroundColor: RiderTripLook.closedWords,
                     elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                    ),
+                    shape: const StadiumBorder(),
                   ),
                   child: _sending
                       ? const SizedBox.square(
@@ -297,10 +295,13 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
                         )
                       : Text(
                           _sent ? l10n.rideHelpOpenMessages : l10n.rideHelpSend,
-                          style: SupportHome.text(
+                          textAlign: TextAlign.center,
+                          style: RiderTripLook.text(
                             15,
                             weight: FontWeight.w600,
-                            color: Colors.white,
+                            color: _sent || _choice != null
+                                ? Colors.white
+                                : RiderTripLook.closedWords,
                           ),
                         ),
                 ),
@@ -334,15 +335,16 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
               selected: _choice == code,
               onSelected: _sent ? null : (_) => setState(() => _choice = code),
               showCheckmark: false,
-              labelStyle: SupportHome.text(
+              labelStyle: RiderTripLook.text(
                 14,
                 weight: FontWeight.w600,
-                color: _choice == code ? Colors.white : SupportHome.ink,
+                color: RiderLook.ink,
               ),
-              selectedColor: kReservationCta,
-              backgroundColor: Colors.white,
+              selectedColor: RiderTripLook.chosen,
+              backgroundColor: RiderLook.card,
               side: BorderSide(
-                color: _choice == code ? kReservationCta : kReservationLine,
+                color: _choice == code ? RiderLook.blue : RiderLook.card,
+                width: _choice == code ? 2 : 1,
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
@@ -373,51 +375,47 @@ class _RideSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       key: const ValueKey('ride-help-ride'),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: kReservationLine),
+        color: RiderLook.card,
+        borderRadius: BorderRadius.circular(22),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              SizedBox(
-                width: 54,
-                height: 36,
-                child: Image.asset(
-                  ExpandableRideCard.carAsset(ride),
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Icon(
-                    Icons.directions_car_filled_rounded,
-                    color: kReservationMuted,
-                  ),
-                ),
+              RiderDrawingSpot(
+                RiderSticker.car.asset,
+                box: const Size(54, 36),
+                size: 44,
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   rideNameFor(ride.categoryName),
-                  style: reservationText(15, weight: FontWeight.w700),
+                  style: RiderTripLook.text(15, weight: FontWeight.w700),
                 ),
               ),
               Text(
                 ReservationFormat.price(ride),
-                style: reservationText(14, weight: FontWeight.w600),
+                style: RiderTripLook.text(14, weight: FontWeight.w600),
               ),
             ],
           ),
           const SizedBox(height: 10),
           Text(
             ReservationFormat.historyWhen(ride),
-            style: reservationText(13, color: kReservationMuted),
+            style: RiderTripLook.text(13, color: RiderTripLook.muted),
           ),
           const SizedBox(height: 4),
           Text(
             '${ride.pickup.label} → ${ride.destination.label}',
-            style: reservationText(13.5, weight: FontWeight.w500, height: 1.35),
+            style: RiderTripLook.text(
+              13.5,
+              weight: FontWeight.w500,
+              height: 1.35,
+            ),
           ),
         ],
       ),

@@ -20,6 +20,7 @@ import 'package:movera_rider/features/safety/presentation/ride_check_trip_entry.
 import 'package:movera_rider/features/history/application/on_demand_history_controller.dart';
 import 'package:movera_rider/features/history/application/trip_path.dart';
 import 'package:movera_rider/features/history/domain/ride_history_repository.dart';
+import 'package:movera_rider/features/history/presentation/scheduled_rides_sheet.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
@@ -307,64 +308,7 @@ class _RideHistoryState extends State<RideHistory> {
   Future<void> _showHowItWorks() async {
     // NAV-12: the sheet closes with a choice and Schedule opens only after
     // its exit animation has finished (MoveraSheet.show waits for that).
-    final schedule = await MoveraSheet.show<bool>(
-      context: context,
-      builder: (context) {
-        return RiderSheetSky(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 38,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: _line,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  context.l10n.scheduledRides,
-                  style: _text(20, weight: FontWeight.w700),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  context.l10n.historyHowBody,
-                  style: _text(14, color: _muted, height: 1.45),
-                ),
-                const SizedBox(height: 22),
-                ButtonMinHeight(
-                  width: double.infinity,
-                  height: 52,
-                  child: FilledButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _cta,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(26),
-                      ),
-                    ),
-                    child: Text(
-                      context.l10n.scheduleARide,
-                      style: _text(
-                        16,
-                        weight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
+    final schedule = await showScheduledRidesSheet(context);
     if (schedule == true && mounted) _openSchedule();
   }
 

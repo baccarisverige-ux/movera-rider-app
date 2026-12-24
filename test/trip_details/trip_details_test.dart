@@ -673,7 +673,7 @@ void main() {
 
   testWidgets('the pushed page has the back arrow', (t) async {
     await pumpPage(t, testRide(), completedSource());
-    expect(find.byType(BackButton), findsOneWidget);
+    expect(find.byTooltip(L10n.current.back), findsOneWidget);
   });
 
   testWidgets('an OLD server: the page opens with what it has, no invoice', (

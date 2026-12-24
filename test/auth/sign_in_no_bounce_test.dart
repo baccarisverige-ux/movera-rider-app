@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_scaffold.dart';
+import 'package:movera_rider/features/auth/presentation/widgets/auth_scene.dart';
 import 'package:movera_rider/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -25,6 +26,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: AuthScaffold(
           step: 1,
+          city: AuthCity.first,
           headline: 'Hello',
           headlineAccent: ' there',
           card: SizedBox(height: cardHeight),

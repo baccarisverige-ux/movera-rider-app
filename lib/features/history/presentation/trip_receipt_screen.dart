@@ -5,8 +5,9 @@ import 'package:movera_rider/features/history/presentation/expandable_ride_card.
 import 'package:movera_rider/features/history/presentation/past_ride_route_map.dart';
 import 'package:movera_rider/features/history/presentation/trip_details_parts.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
-import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
 
 /// P1b (owner 2026-12-16, approved picture "receipt v2"): the simple
 /// receipt of a past ride, from its details page. Its numbers are the
@@ -27,17 +28,8 @@ class TripReceiptScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Scaffold(
-      backgroundColor: kReservationSoft,
-      appBar: AppBar(
-        backgroundColor: kReservationSoft,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        title: Text(
-          l10n.receiptHeading,
-          style: reservationText(17, weight: FontWeight.w700),
-        ),
-      ),
+    return TripPageFrame(
+      title: l10n.receiptHeading,
       body: ListenableBuilder(
         listenable: model,
         builder: (context, _) => _body(context),
@@ -68,10 +60,10 @@ class TripReceiptScreen extends StatelessWidget {
     final rating = receipt?.driverRating;
     final number = base?.receiptNumber;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+      padding: TripPageFrame.padding(context),
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(RiderTripLook.cardRadius),
           child: PastRideRouteMap(
             tripId: model.tripId,
             pickup: ride.pickup,
@@ -83,13 +75,13 @@ class TripReceiptScreen extends StatelessWidget {
         const SizedBox(height: 14),
         Text(
           TripText.when(receipt?.startedAt ?? ride.scheduledPickupAt, category),
-          style: reservationText(13.5, color: kReservationMuted),
+          style: RiderTripLook.text(13.5, color: RiderTripLook.muted),
         ),
         if (picked) ...[
           const SizedBox(height: 4),
           Text(
             name.isEmpty ? l10n.tripThanks : l10n.tripThanksName(name),
-            style: reservationText(20, weight: FontWeight.w700),
+            style: RiderTripLook.text(20, weight: FontWeight.w700),
           ),
         ],
         if (paid != null) ...[
@@ -97,7 +89,7 @@ class TripReceiptScreen extends StatelessWidget {
           Text(
             TripText.money(paid),
             key: const ValueKey('trip-receipt-total'),
-            style: reservationText(30, weight: FontWeight.w700),
+            style: RiderTripLook.text(30, weight: FontWeight.w700),
           ),
         ],
         const SizedBox(height: 14),
@@ -135,7 +127,7 @@ class TripReceiptScreen extends StatelessWidget {
             if (base?.cardPaidNothing != true)
               Text(
                 TripText.payment(receipt, ride),
-                style: reservationText(13.5, color: kReservationMuted),
+                style: RiderTripLook.text(13.5, color: RiderTripLook.muted),
               ),
           ],
         ),
@@ -151,7 +143,7 @@ class TripReceiptScreen extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 [category, if (length != null) length].join(' · '),
-                style: reservationText(13.5, color: kReservationMuted),
+                style: RiderTripLook.text(13.5, color: RiderTripLook.muted),
               ),
               if (driver != null)
                 Padding(
@@ -161,18 +153,21 @@ class TripReceiptScreen extends StatelessWidget {
                     children: [
                       Text(
                         '${l10n.driver} $driver',
-                        style: reservationText(14, weight: FontWeight.w600),
+                        style: RiderTripLook.text(14, weight: FontWeight.w600),
                       ),
                       if (rating != null) ...[
                         const SizedBox(width: 6),
-                        const Icon(
-                          Icons.star_rounded,
-                          size: 16,
-                          color: Color(0xFFF5B301),
+                        RiderDrawingSpot(
+                          RiderSticker.star.asset,
+                          box: const Size.square(16),
+                          size: 17,
                         ),
                         Text(
                           L10n.formatDecimal(rating),
-                          style: reservationText(14, weight: FontWeight.w600),
+                          style: RiderTripLook.text(
+                            14,
+                            weight: FontWeight.w600,
+                          ),
                         ),
                       ],
                     ],
@@ -187,7 +182,7 @@ class TripReceiptScreen extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             '${l10n.receiptNumberLabel} $number',
-            style: reservationText(13.5, color: kReservationMuted),
+            style: RiderTripLook.text(13.5, color: RiderTripLook.muted),
           ),
         ],
         if (receipt?.invoiceAvailable == true) ...[

@@ -44,7 +44,7 @@ void main() {
       expect(path.contains(const Offset(16, 28)), isTrue, reason: 'the body');
       expect(path.contains(const Offset(16, 41)), isTrue, reason: 'the tip');
       expect(AuthColors.ink, const Color(0xFF111214));
-      expect(AuthColors.green, const Color(0xFF147A50));
+      expect(AuthColors.logoBlue, const Color(0xFF2E9BFF));
     },
   );
 
@@ -70,7 +70,7 @@ void main() {
     expect(pin.top - box.top, closeTo(l.pinRect.top, 0.01));
     expect(find.text('M'), findsOneWidget);
     expect(find.textContaining('era', findRichText: true), findsOneWidget);
-    // "era" is green, the rest ink.
+    // "era" is blue, the rest ink.
     final rich = tester.widget<RichText>(
       find.textContaining('era', findRichText: true),
     );
@@ -82,11 +82,11 @@ void main() {
       return true;
     });
     expect(colours['v'], AuthColors.ink);
-    expect(colours['era'], AuthColors.green);
+    expect(colours['era'], AuthColors.logoBlue);
   });
 
   testWidgets(
-    'the small green dot sits in the hole, and can wait for the balloon',
+    'the small blue dot sits in the hole, and can wait for the balloon',
     (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -109,7 +109,7 @@ void main() {
       );
       expect(rect.width / 2, closeTo(MoveraPin.dotRadius * pinScale, 0.01));
       expect(MoveraPin.dotRadius, lessThan(MoveraPin.holeRadius));
-      expect(MoveraPin.dotColor, AuthColors.green);
+      expect(MoveraPin.dotColor, AuthColors.logoBlue);
 
       await tester.pumpWidget(
         const MaterialApp(

@@ -9,6 +9,7 @@ import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
+import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
 
 import 'ride_details/ride_details_route.dart';
 import 'ride_details/ride_details_row.dart';
@@ -157,8 +158,7 @@ class RideDetailsSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final inset = MediaQuery.paddingOf(context).bottom;
     final l10n = context.l10n;
-    return ColoredBox(
-      color: Colors.white,
+    return RiderSheetBody(
       child: Padding(
         padding: EdgeInsets.fromLTRB(24, 8, 24, 16 + inset),
         child: SingleChildScrollView(
