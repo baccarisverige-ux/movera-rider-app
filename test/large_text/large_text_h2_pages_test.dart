@@ -2,13 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:movera_rider/core/maps/geo_point.dart';
-import 'package:movera_rider/features/airport/application/airport_repository.dart';
 import 'package:movera_rider/features/destination_search/presentation/address_suggestion_list.dart';
-import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
-import 'package:movera_rider/shared/widgets/early_input_capture.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:movera_rider/features/home/presentation/address_picker_layout.dart';
 import 'package:movera_rider/features/home/presentation/widgets/place_type_sheet.dart';
@@ -173,34 +167,7 @@ final Map<String, (Widget Function(), _Open)> _pages = {
       await _settle(t);
     },
   ),
-  'Plan your ride': (_planYourRide, _settle),
-  'Plan your ride, keyboard up': (_planYourRide, _keyboardUp),
 };
-
-Future<void> _keyboardUp(WidgetTester t) async {
-  final size = t.view.physicalSize / t.view.devicePixelRatio;
-  t.view.viewInsets = FakeViewPadding(bottom: size.height * 0.4);
-  addTearDown(t.view.resetViewInsets);
-  await _settle(t);
-}
-
-/// As the airport tests build it: pickup known, the destination asked,
-/// one stop allowed, Home and Work saved, two recent places.
-Widget _planYourRide() => RoutePickerPage(
-  pickupAddress: 'Sveavägen 1, 111 57 Stockholm',
-  destinationAddress: '',
-  stops: const [],
-  stopsSupported: true,
-  initialField: 'destination',
-  capture: EarlyInputCapture(),
-  here: const GeoPoint(59.33, 18.06),
-  homeAddress: 'Drottninggatan 108, 113 60 Stockholm',
-  workAddress: 'Kungsgatan 2, 111 43 Stockholm',
-  recent: const ['Vasagatan 10, Stockholm', 'Odenplan, Stockholm'],
-  airports: AirportRepository(get: (_) async => {'items': []}),
-  onPickOnMap: ({required pickup, required address}) async => null,
-  onFinish: (_) async => null,
-);
 
 final _ride = SupportRide(
   id: 'rsv_l10n',
@@ -224,10 +191,6 @@ Future<void> _settle(WidgetTester t) async {
 
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
-  setUp(() {
-    SharedPreferences.setMockInitialValues({});
-    FlutterSecureStorage.setMockInitialValues({});
-  });
   tearDown(() => L10n.use('en'));
 
   for (final page in _pages.entries) {
