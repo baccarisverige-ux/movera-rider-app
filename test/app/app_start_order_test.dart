@@ -32,6 +32,32 @@ void main() {
     expect(log, ['early', 'boot', 'boot done', 'first screen']);
   });
 
+  test('L-RIDER-SAFARI-START: a boot step that throws still shows the first '
+      'screen once, and the error is not hidden', () async {
+    // CI run 51528153593 (main 53879d95, WebKit 390x844): an error thrown
+    // during the start, and the page stayed empty (Flutter surface there,
+    // nothing drawn), because the first screen came only after a boot that
+    // ended well.
+    final log = <String>[];
+    final failure = StateError('a boot step failed');
+    final start = runAppStart(
+      early: () => log.add('early'),
+      boot: () async {
+        log.add('boot');
+        throw failure;
+      },
+      firstScreen: () => log.add('first screen'),
+    );
+    await expectLater(
+      start,
+      throwsA(same(failure)),
+      reason:
+          'the error still reaches the crash reports and the page '
+          'error check',
+    );
+    expect(log, ['early', 'boot', 'first screen']);
+  });
+
   test('the page is told to load the map early only after a start that '
       'opened Home', () async {
     SharedPreferences.setMockInitialValues({});

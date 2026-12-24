@@ -40,6 +40,16 @@ extension _WaitingLocation on _WaitingForDriverState {
     );
   }
 
+  /// The one way this screen moves a pickup (the banner and "Move pickup"):
+  /// beside an airport's terminal the move names it.
+  PickupMoveController get _pickupMover =>
+      widget.pickupMove ??
+      PickupMoveController(
+        api: AppScope.instance.api,
+        session: AppScope.instance.ride,
+        airportAt: AppScope.instance.airports.at,
+      );
+
   Future<bool> _adjustPickupTo(GeoPoint to) async {
     final rideId = _rideId;
     if (rideId == null) return false;
@@ -52,19 +62,15 @@ extension _WaitingLocation on _WaitingForDriverState {
       ),
     );
     try {
-      final projection =
-          await PickupMoveController(
-            api: AppScope.instance.api,
-            session: AppScope.instance.ride,
-          ).move(
-            tripId: rideId,
-            address: address,
-            to: to,
-            bookedPickup: _bookedPickup,
-            maxMeters:
-                _tracking.terms?.maxPickupMoveMeters ??
-                _zoneConfig?.maxPickupMoveMeters,
-          );
+      final projection = await _pickupMover.move(
+        tripId: rideId,
+        address: address,
+        to: to,
+        bookedPickup: _bookedPickup,
+        maxMeters:
+            _tracking.terms?.maxPickupMoveMeters ??
+            _zoneConfig?.maxPickupMoveMeters,
+      );
       if (!mounted) return false;
       final pickup = projection['pickup'];
       _applyMovedPickup(

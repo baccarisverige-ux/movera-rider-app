@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/features/pickup/application/pickup_spots_controller.dart';
 import 'package:movera_rider/features/pickup/domain/pickup_spot.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 
 import 'tree_snapshot.dart';
+import '../harness/iphone_interceptor.dart';
 
 // Rule 25 split (2026-11-07): Set pickup split into part files with no
 // behaviour change. Each snapshot was written before the split and must
@@ -25,6 +27,10 @@ class _MemoryStore implements PreviousPickupsStore {
 void main() {
   // The sheet as it was before Option A (owner 2026-12-12), kept behind
   // the flag (Rule 21); Option A: test/pickup/confirm_sheet_a_test.dart.
+  // The outline is of the app's own widgets, without the test's wrapper.
+  setUp(
+    () => PointerInterceptorPlatform.instance = AndroidPointerInterceptor(),
+  );
   setUp(() => SetPickupPage.optionA = false);
   tearDown(() => SetPickupPage.optionA = true);
   TestWidgetsFlutterBinding.ensureInitialized();

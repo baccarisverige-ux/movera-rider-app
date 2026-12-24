@@ -135,13 +135,7 @@ extension _WaitingDetails on _WaitingForDriverState {
       setState(() {});
       if (picked == null) return;
       final to = GeoPoint(picked.position.latitude, picked.position.longitude);
-      final controller =
-          widget.pickupMove ??
-          PickupMoveController(
-            api: AppScope.instance.api,
-            session: AppScope.instance.ride,
-            airportAt: AppScope.instance.airports.at,
-          );
+      final controller = _pickupMover;
       final maxMeters =
           _tracking.terms?.maxPickupMoveMeters ??
           _zoneConfig?.maxPickupMoveMeters ??
