@@ -743,7 +743,8 @@ class RiderSheetSky extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: riderSheetGround(),
+    // The sheet itself cuts the corners.
+    decoration: riderSheetGround(radius: 0),
     child: Material(
       type: MaterialType.transparency,
       child: handle

@@ -30,7 +30,7 @@ class PayingAsCard extends StatelessWidget {
     // overflows. Below, one row as before.
     final stacked = MediaQuery.textScalerOf(context).scale(1) >= _stackedFrom;
     final icon = RiderStickerIcon(
-      business ? RiderSticker.work : RiderSticker.person,
+      business ? RiderSticker.business : RiderSticker.person,
       size: 30,
     );
     const gap = SizedBox(width: 11.25);

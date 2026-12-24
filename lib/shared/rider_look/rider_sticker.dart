@@ -8,6 +8,9 @@ enum RiderSticker {
   bin,
   book,
   bulb,
+
+  /// Paying as Business (black leather); a saved place Work is [work].
+  business,
   call,
   carHeadset('car'),
   car('car0'),
@@ -19,13 +22,16 @@ enum RiderSticker {
   document('doc'),
   info('eye'),
   flag,
+  food('fork'),
   gender('gen'),
   globe,
+  gym,
   home('homei'),
   company('house'),
   leaf,
   lock,
   mail,
+  mall,
   credit('mcr'),
   nameTag('name'),
   signOut('out'),
@@ -33,9 +39,11 @@ enum RiderSticker {
   phone,
   pin,
   pinPink('pink'),
+  plane,
   apps('plug'),
   plus,
   people('ppl'),
+  school,
   share,
   shield,
   star,
@@ -48,6 +56,19 @@ enum RiderSticker {
   final String? _file;
 
   String get asset => riderLookAsset(_file ?? name);
+
+  /// The drawing of a saved place, by its type (home, work, gym, ...).
+  static RiderSticker forPlace(String type) => switch (type) {
+    'home' => home,
+    'work' || 'office' => work,
+    'gym' => gym,
+    'mall' => mall,
+    'school' => school,
+    'airport' => plane,
+    'family' => people,
+    'restaurant' => food,
+    _ => pin,
+  };
 }
 
 /// The wide pictures (scenes 846 x 406, big ones 803 x 596).

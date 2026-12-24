@@ -334,47 +334,52 @@ Future<String?> showAccountTextEditor(
               Navigator.pop(context, text);
             }
 
-            return Padding(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                8,
-                20,
-                16 + MediaQuery.paddingOf(context).bottom,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: accountText(22, weight: FontWeight.w700)),
-                  const SizedBox(height: 14),
-                  TextField(
-                    keyboardAppearance: MoveraKeyboard.appearance,
-                    autocorrect: MoveraKeyboard.autocorrect,
-                    enableSuggestions: MoveraKeyboard.enableSuggestions,
-                    controller: controller,
-                    keyboardType: keyboard,
-                    inputFormatters: [
-                      if (maxLength != null)
-                        LengthLimitingTextInputFormatter(maxLength),
-                    ],
-                    autofocus: true,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => save(),
-                    onChanged: (_) => error.value = null,
-                    style: accountText(16),
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: kAccountSoft,
-                      errorText: errorText,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide.none,
+            return RiderSheetSky(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  8,
+                  20,
+                  16 + MediaQuery.paddingOf(context).bottom,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: accountText(22, weight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      keyboardAppearance: MoveraKeyboard.appearance,
+                      autocorrect: MoveraKeyboard.autocorrect,
+                      enableSuggestions: MoveraKeyboard.enableSuggestions,
+                      controller: controller,
+                      keyboardType: keyboard,
+                      inputFormatters: [
+                        if (maxLength != null)
+                          LengthLimitingTextInputFormatter(maxLength),
+                      ],
+                      autofocus: true,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => save(),
+                      onChanged: (_) => error.value = null,
+                      style: accountText(16),
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: kAccountSoft,
+                        errorText: errorText,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  AccountFillButton(label: context.l10n.save, onTap: save),
-                ],
+                    const SizedBox(height: 16),
+                    AccountFillButton(label: context.l10n.save, onTap: save),
+                  ],
+                ),
               ),
             );
           },
@@ -399,28 +404,30 @@ Future<String?> showAccountChoice(
     context: context,
     radius: 20,
     builder: (context) {
-      return Padding(
-        padding: EdgeInsets.fromLTRB(
-          RiderLook.side,
-          8,
-          RiderLook.side,
-          16 + MediaQuery.paddingOf(context).bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            RiderSheetHead(title: title, sticker: sticker),
-            for (final option in options)
-              // rider-u151: the current option is selected for screen
-              // readers too, not only marked with the ring.
-              RiderChoiceRow(
-                label: labelOf?.call(option) ?? option,
-                mark: markOf?.call(option),
-                chosen: option == selected,
-                onTap: () => Navigator.pop(context, option),
-              ),
-          ],
+      return RiderSheetSky(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            RiderLook.side,
+            8,
+            RiderLook.side,
+            16 + MediaQuery.paddingOf(context).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              RiderSheetHead(title: title, sticker: sticker),
+              for (final option in options)
+                // rider-u151: the current option is selected for screen
+                // readers too, not only marked with the ring.
+                RiderChoiceRow(
+                  label: labelOf?.call(option) ?? option,
+                  mark: markOf?.call(option),
+                  chosen: option == selected,
+                  onTap: () => Navigator.pop(context, option),
+                ),
+            ],
+          ),
         ),
       );
     },

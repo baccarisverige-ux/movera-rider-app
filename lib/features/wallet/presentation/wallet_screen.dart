@@ -651,14 +651,14 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
         children: [
           _profileOption(
             label: context.l10n.profilePersonal,
-            icon: Icons.person_outline_rounded,
+            icon: RiderSticker.person,
             selected: !_businessProfile,
             onTap: () => _selectProfile(false),
             frame: const EdgeInsets.fromLTRB(4, 4, 0, 4),
           ),
           _profileOption(
             label: context.l10n.profileBusiness,
-            icon: Icons.business_center_outlined,
+            icon: RiderSticker.business,
             selected: _businessProfile,
             onTap: () => _selectProfile(true),
             frame: const EdgeInsets.fromLTRB(0, 4, 4, 4),
@@ -670,7 +670,7 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
 
   Widget _profileOption({
     required String label,
-    required IconData icon,
+    required RiderSticker icon,
     required bool selected,
     required VoidCallback onTap,
     required EdgeInsets frame,
@@ -706,7 +706,7 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, color: selected ? _ink : _muted, size: 16),
+                    RiderSmallMark.sticker(icon, box: 16, size: 24),
                     const SizedBox(width: 7),
                     Flexible(
                       child: Text(

@@ -102,7 +102,9 @@ class _SignOutSheetState extends State<_SignOutSheet> {
                     MediaQuery.sizeOf(context).height -
                     MediaQuery.paddingOf(context).top,
               ),
-              child: SafeArea(top: false, child: _words(context)),
+              child: RiderSheetSky(
+                child: SafeArea(top: false, child: _words(context)),
+              ),
             ),
           ),
         ),

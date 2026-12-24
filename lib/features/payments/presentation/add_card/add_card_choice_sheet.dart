@@ -59,7 +59,7 @@ class AddCardChoiceSheet extends StatelessWidget {
                       width: 100 / 3,
                       height: 100 / 3,
                       decoration: const BoxDecoration(
-                        color: Colors.white,
+                        color: RiderLook.softButton,
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
@@ -79,7 +79,7 @@ class AddCardChoiceSheet extends StatelessWidget {
                   borderRadius: BorderRadius.circular(RiderLook.cardRadius),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x1F3C78BE),
+                      color: RiderLook.cardShadow,
                       blurRadius: 10,
                       offset: Offset(0, 2),
                     ),
@@ -87,7 +87,10 @@ class AddCardChoiceSheet extends StatelessWidget {
                 ),
                 child: Material(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(RiderLook.cardRadius),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(RiderLook.cardRadius),
+                    side: const BorderSide(color: RiderLook.cardFrame),
+                  ),
                   clipBehavior: Clip.antiAlias,
                   child: AddMethodRow(
                     key: const ValueKey('add-card-international'),

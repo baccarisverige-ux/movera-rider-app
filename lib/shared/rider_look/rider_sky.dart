@@ -20,6 +20,14 @@ class RiderSky extends LinearGradient {
         colors: const [RiderLook.sky, Colors.white],
       );
 
+  const RiderSky._(
+    this.height, {
+    required this.above,
+    required this.full,
+    required super.colors,
+    super.stops,
+  }) : super(begin: Alignment.topCenter, end: Alignment.bottomCenter);
+
   /// THE rule for every page: [inset] is the height of the phone's own bar
   /// (59 on an iPhone with the island: full to 50, white at 115).
   const RiderSky.top(double inset)
@@ -36,7 +44,7 @@ class RiderSky extends LinearGradient {
         colors: const [RiderLook.sky, RiderLook.fixedSkyEnd],
       );
 
-  /// A sheet over the map: white all over.
+  /// White all over.
   const RiderSky.white(this.height)
     : above = 0,
       full = 0,
@@ -44,6 +52,23 @@ class RiderSky extends LinearGradient {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: const [RiderLook.sheetGround, RiderLook.sheetGround],
+      );
+
+  /// The top of a sheet (owner 2026-12-24): the lightest blue at the edge,
+  /// the page's blue at 30, white at 140 points from the sheet's top.
+  const RiderSky.sheetTop()
+    : height = 140,
+      above = 0,
+      full = 0,
+      super(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: const [
+          RiderLook.sheetTopSky,
+          RiderLook.sky,
+          RiderLook.sheetGround,
+        ],
+        stops: const [0, 30 / 140, 1],
       );
 
   /// The menu page: its blue is there already at 70 % of the height.
@@ -76,8 +101,20 @@ class RiderSky extends LinearGradient {
   /// A page on a phone with a bar of 59. [RiderBlueTop] takes the phone's
   /// own height in its place.
   static const page = RiderSky.top(59);
-  static const sheet = RiderSky.white(153);
+
+  /// THE ground of every bottom sheet. To make them all white again, put
+  /// `RiderSky.white(140)` here; it stands nowhere else.
+  static const sheet = RiderSky.sheetTop();
   static const menuPage = RiderSky.menu(850 / 3);
+
+  /// The same colours in a box that starts [above] points further down.
+  RiderSky shifted(double above) => RiderSky._(
+    height,
+    above: above,
+    full: full,
+    colors: colors,
+    stops: stops,
+  );
 
   bool get isMenu => colors.first == RiderLook.menuSky;
 
@@ -166,7 +203,14 @@ class RiderBlueTop extends StatelessWidget {
   }
 }
 
-/// The ground of a sheet: round top corners, white.
+/// The ground of the lower part of a sheet that is made of two boxes: [above]
+/// points of the same sheet lie above the box this fills.
+BoxDecoration riderSheetTopGround({double above = 0}) => BoxDecoration(
+  gradient: above == 0 ? RiderSky.sheet : RiderSky.sheet.shifted(above),
+);
+
+/// The ground of every bottom sheet: round top corners, the very light blue
+/// at the top ([RiderSky.sheet]). Pop-ups and small dialogs are white.
 BoxDecoration riderSheetGround({
   RiderSky sky = RiderSky.sheet,
   double radius = RiderLook.sheetRadius,
