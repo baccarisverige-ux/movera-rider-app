@@ -46,6 +46,23 @@ class RiderSky extends LinearGradient {
         colors: const [RiderLook.sheetGround, RiderLook.sheetGround],
       );
 
+  /// A sheet over the map with a very light blue at its top (owner
+  /// 2026-12-24): lightest blue at the edge, the page's blue at 30, white at
+  /// 140 points from the sheet's top. Only Choose a ride has it.
+  const RiderSky.sheetTop({this.above = 0})
+    : height = 140,
+      full = 0,
+      super(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: const [
+          RiderLook.sheetTopSky,
+          RiderLook.sky,
+          RiderLook.sheetGround,
+        ],
+        stops: const [0, 30 / 140, 1],
+      );
+
   /// The menu page: its blue is there already at 70 % of the height.
   const RiderSky.menu(this.height)
     : above = 0,
@@ -165,6 +182,12 @@ class RiderBlueTop extends StatelessWidget {
     );
   }
 }
+
+/// The ground of a sheet with the very light blue at its top. [above] is how
+/// much of the sheet lies above the box this fills. To give another sheet
+/// the same top, put this in place of its white ground.
+BoxDecoration riderSheetTopGround({double above = 0}) =>
+    BoxDecoration(gradient: RiderSky.sheetTop(above: above));
 
 /// The ground of a sheet: round top corners, white.
 BoxDecoration riderSheetGround({

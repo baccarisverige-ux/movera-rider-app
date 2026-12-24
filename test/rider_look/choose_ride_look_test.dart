@@ -1,5 +1,5 @@
-// Choose a ride in the rider look (owner approved 2026-12-24): the blue sheet
-// top, the grey cards, the blue line round the chosen one. Sizes, stops and
+// Choose a ride in the rider look (owner approved 2026-12-24): the light
+// blue sheet top, the white cards, the black line round the chosen one. Sizes, stops and
 // the push are checked where they always were (test/ride_selection).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,34 +88,37 @@ void main() {
     });
   }
 
-  testWidgets('white from the sheet top at every stop, also '
-      'while the list scrolls', (tester) async {
-    await open(tester);
-    Future<void> look(String when) async {
-      final top = 874 - v38SheetPixels(tester);
-      final at = await paintedPixels(tester);
-      for (final dy in [1.0, 11.0]) {
-        final y = (top + dy).ceilToDouble();
-        expect(
-          at(60, y),
-          isPaint(Colors.white),
-          reason: '$when, $dy under the edge',
-        );
+  testWidgets(
+    'the light blue from the sheet top at every stop, it stands still '
+    'while the list scrolls',
+    (tester) async {
+      await open(tester);
+      Future<void> look(String when) async {
+        final top = 874 - v38SheetPixels(tester);
+        final at = await paintedPixels(tester);
+        for (final dy in [1.0, 11.0]) {
+          final y = (top + dy).ceilToDouble();
+          expect(
+            at(60, y),
+            isPaint(sheetTopBlueAt(y - top)),
+            reason: '$when, $dy under the edge',
+          );
+        }
       }
-    }
 
-    for (final stop in ['low', 'middle', 'full']) {
-      await v38JumpTo(tester, stop);
-      await look(stop);
-    }
-    await tester.drag(
-      find.byKey(const ValueKey('select-ride-list')),
-      const Offset(0, -160),
-    );
-    await v38Frames(tester, 30);
-    await look('scrolled');
-    await close(tester);
-  });
+      for (final stop in ['low', 'middle', 'full']) {
+        await v38JumpTo(tester, stop);
+        await look(stop);
+      }
+      await tester.drag(
+        find.byKey(const ValueKey('select-ride-list')),
+        const Offset(0, -160),
+      );
+      await v38Frames(tester, 30);
+      await look('scrolled');
+      await close(tester);
+    },
+  );
 
   testWidgets('the push: no card lies over the words of another car', (
     tester,
