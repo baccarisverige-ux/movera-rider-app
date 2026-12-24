@@ -83,6 +83,7 @@ extension _WaitingCancel on _WaitingForDriverState {
         // Tracking is only torn down once the custom handler has actually
         // taken over the ride; if it throws, live updates must still work.
         await customCancel(context, outcome.reasonId);
+        unawaited(ShareLocationMemory.forget());
         if (!mounted) return;
         _cancelInFlight = false;
         _tracking.dispose();

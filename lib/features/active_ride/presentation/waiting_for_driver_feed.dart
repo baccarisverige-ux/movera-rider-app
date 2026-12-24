@@ -19,6 +19,16 @@ extension _WaitingFeed on _WaitingForDriverState {
   void _onLiveTick() {
     if (!mounted) return;
     final status = _tracking.status;
+    // Decision 274: in the car, over, or searching again (the next driver is
+    // another person): sharing does not come back by itself.
+    if (!_shareForgotten &&
+        (DriverEta.isInTrip(status) ||
+            status.isTerminal ||
+            status.isCompletedSurface ||
+            _tracking.backToSearch)) {
+      _shareForgotten = true;
+      unawaited(ShareLocationMemory.forget());
+    }
     // G6 (owner decision 6): one short message per waiting alert, no sound.
     _pumpWaitingAlerts();
     _maybeFetchPin();
