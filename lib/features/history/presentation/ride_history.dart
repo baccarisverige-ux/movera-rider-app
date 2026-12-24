@@ -307,55 +307,59 @@ class _RideHistoryState extends State<RideHistory> {
     final schedule = await MoveraSheet.show<bool>(
       context: context,
       builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 38,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: _line,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                context.l10n.scheduledRides,
-                style: _text(20, weight: FontWeight.w700),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                context.l10n.historyHowBody,
-                style: _text(14, color: _muted, height: 1.45),
-              ),
-              const SizedBox(height: 22),
-              ButtonMinHeight(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton(
-                  onPressed: () => Navigator.pop(context, true),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: _cta,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(26),
-                    ),
-                  ),
-                  child: Text(
-                    context.l10n.scheduleARide,
-                    style: _text(
-                      16,
-                      weight: FontWeight.w600,
-                      color: Colors.white,
+        // L-RIDER-LARGE-TEXT-20: at large text the sheet's words are taller
+        // than the screen; they scroll (at 1.0 nothing changes).
+        return SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: _line,
+                      borderRadius: BorderRadius.circular(8),
                     ),
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 20),
+                Text(
+                  context.l10n.scheduledRides,
+                  style: _text(20, weight: FontWeight.w700),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  context.l10n.historyHowBody,
+                  style: _text(14, color: _muted, height: 1.45),
+                ),
+                const SizedBox(height: 22),
+                ButtonMinHeight(
+                  width: double.infinity,
+                  height: 52,
+                  child: FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _cta,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(26),
+                      ),
+                    ),
+                    child: Text(
+                      context.l10n.scheduleARide,
+                      style: _text(
+                        16,
+                        weight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -525,83 +529,91 @@ class _RideHistoryState extends State<RideHistory> {
   }
 
   Widget _emptyUpcoming() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-      child: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              child: Padding(
-                padding: const EdgeInsets.only(top: 20, bottom: 20),
-                child: Column(
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      height: 140,
-                      // Owner 2026-12-11: the owner's own picture (was
-                      // schedule_timeline_exact_v3.png, kept: Book for later
-                      // still shows it).
-                      child: Image.asset(
-                        'assets/images/rides_upcoming_empty.webp',
-                        key: const ValueKey('rides-upcoming-empty-picture'),
-                        fit: BoxFit.contain,
+    // L-RIDER-LARGE-TEXT-20: one scroll body that fills the page: the words
+    // at the top and Schedule a ride at the bottom, as before; when they do
+    // not fit together (large text, small phone), all of it scrolls instead
+    // of the button running over the page's edge.
+    return CustomScrollView(
+      physics: const ClampingScrollPhysics(),
+      slivers: [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 20, bottom: 20),
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        width: double.infinity,
+                        height: 140,
+                        // Owner 2026-12-11: the owner's own picture (was
+                        // schedule_timeline_exact_v3.png, kept: Book for later
+                        // still shows it).
+                        child: Image.asset(
+                          'assets/images/rides_upcoming_empty.webp',
+                          key: const ValueKey('rides-upcoming-empty-picture'),
+                          fit: BoxFit.contain,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 28),
-                    Text(
-                      context.l10n.noUpcomingRides,
-                      style: _text(22, weight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      context.l10n.noUpcomingBody,
-                      textAlign: TextAlign.center,
-                      style: _text(14.5, color: _muted, height: 1.45),
-                    ),
-                    const SizedBox(height: 16),
-                    MoveraHitArea(
-                      label: context.l10n.learnHow,
-                      onTap: _showHowItWorks,
-                      child: ExcludeSemantics(
-                        child: Text(
-                          context.l10n.learnHow,
-                          style: _text(
-                            15,
-                            weight: FontWeight.w600,
-                            color: _accent,
+                      const SizedBox(height: 28),
+                      Text(
+                        context.l10n.noUpcomingRides,
+                        style: _text(22, weight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        context.l10n.noUpcomingBody,
+                        textAlign: TextAlign.center,
+                        style: _text(14.5, color: _muted, height: 1.45),
+                      ),
+                      const SizedBox(height: 16),
+                      MoveraHitArea(
+                        label: context.l10n.learnHow,
+                        onTap: _showHowItWorks,
+                        child: ExcludeSemantics(
+                          child: Text(
+                            context.l10n.learnHow,
+                            style: _text(
+                              15,
+                              weight: FontWeight.w600,
+                              color: _accent,
+                            ),
                           ),
                         ),
                       ),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                ButtonMinHeight(
+                  width: double.infinity,
+                  height: 56,
+                  child: FilledButton(
+                    onPressed: _openSchedule,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _cta,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(28),
+                      ),
                     ),
-                  ],
+                    child: Text(
+                      context.l10n.scheduleARide,
+                      style: _text(
+                        16.5,
+                        weight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
-          ButtonMinHeight(
-            width: double.infinity,
-            height: 56,
-            child: FilledButton(
-              onPressed: _openSchedule,
-              style: FilledButton.styleFrom(
-                backgroundColor: _cta,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(28),
-                ),
-              ),
-              child: Text(
-                context.l10n.scheduleARide,
-                style: _text(
-                  16.5,
-                  weight: FontWeight.w600,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

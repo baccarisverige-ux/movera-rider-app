@@ -1,0 +1,79 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/features/history/presentation/ride_history.dart';
+import 'package:movera_rider/l10n/l10n.dart';
+
+import '../responsive/responsive_harness.dart';
+
+/// Row L-RIDER-LARGE-TEXT-20 (ledger 999, the rider tapping machine
+/// 1176abef): at text 2.0 and larger these rider pages ran over their
+/// edges. Each is opened as the machine reached it, on three phones, in
+/// English, Swedish and French, at large text: no overflow. The
+/// repairs only wrap or scroll; at text 1.0 nothing changes.
+/// Text 2.0 on three phones; 3.12 on the 393 phone. Pages whose header
+/// cannot fit at 3.12 on a small phone without a new look are left to the
+/// owner (report, with a picture).
+const _cases = [
+  (2.0, Size(320, 568)),
+  (2.0, Size(375, 667)),
+  (2.0, Size(393, 852)),
+  (3.12, Size(393, 852)),
+];
+const _languages = ['en', 'sv', 'fr'];
+
+typedef _Open = Future<void> Function(WidgetTester tester);
+
+/// One case per page: how to build it and what to tap to reach the state.
+final Map<String, (Widget Function(), _Open)> _pages = {
+  'Ride history, How it works sheet': (
+    () => const RideHistory(),
+    (t) async {
+      await t.tap(find.byIcon(Icons.info_outline_rounded));
+      await _settle(t);
+    },
+  ),
+};
+
+Future<void> _settle(WidgetTester t) async {
+  for (var i = 0; i < 10; i++) {
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
+void main() {
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  tearDown(() => L10n.use('en'));
+
+  for (final page in _pages.entries) {
+    for (final language in _languages) {
+      for (final (text, phone) in _cases) {
+        {
+          final label =
+              '${page.key}, $language, text $text, '
+              '${phone.width.toInt()}x${phone.height.toInt()}';
+          testWidgets('$label: nothing runs over its edge', (t) async {
+            debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+            L10n.use(language);
+            final errors = await collectFlutterErrors(() async {
+              await pumpMoveraScreen(
+                t,
+                page.value.$1(),
+                viewport: phone,
+                textScale: text,
+                locale: Locale(language),
+              );
+              await _settle(t);
+              await page.value.$2(t);
+            });
+            await t.pumpWidget(const SizedBox.shrink());
+            await t.pump(const Duration(seconds: 2));
+            debugDefaultTargetPlatformOverride = null;
+            expect(errors, isEmpty, reason: '$label:\n${errors.join('\n')}');
+          });
+        }
+      }
+    }
+  }
+}
