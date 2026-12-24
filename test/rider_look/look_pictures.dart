@@ -80,6 +80,8 @@ void lookPictures(
       final name = '${screen.key}_$look';
       testWidgets(name, (tester) async {
         debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        // The pictures for the owner show the real, soft shadows.
+        debugDisableShadows = _dir == null;
         L10n.use(code);
         final tall = size.width > 320;
         tester.view.padding = tester.view.viewPadding = FakeViewPadding(
@@ -138,6 +140,7 @@ void lookPictures(
             matchesGoldenFile('goldens/$name.png'),
           );
         }
+        debugDisableShadows = true;
         debugDefaultTargetPlatformOverride = null;
       });
     }

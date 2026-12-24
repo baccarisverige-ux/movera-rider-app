@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 
 import '../responsive/responsive_harness.dart';
 
@@ -35,12 +36,13 @@ Future<List<Color>> topColors(WidgetTester tester) async {
   return colors;
 }
 
-void expectBlue(List<Color> got, String when) {
+/// [fixed]: the top of the Account style, this high.
+void expectBlue(List<Color> got, String when, {double? fixed}) {
   for (final (i, y) in [0, 20, 58].indexed) {
     final want = Color.lerp(
       RiderLook.sky,
-      Colors.white,
-      (y + .5) / RiderSky.page.height,
+      fixed == null ? Colors.white : RiderLook.fixedSkyEnd,
+      (y + .5) / (fixed ?? RiderSky.page.height),
     )!;
     for (final (a, b) in [
       (got[i].r, want.r),
@@ -57,17 +59,24 @@ void topInset(WidgetTester tester, double top) {
   addTearDown(tester.view.reset);
 }
 
-void blueTopTests(Map<String, Widget Function()> pages) {
+/// [fixedTop]: the pages in the Account style.
+void blueTopTests(
+  Map<String, Widget Function()> pages, {
+  Set<String> fixedTop = const {},
+}) {
   for (final page in pages.entries) {
     for (final top in [59.0, 0.0]) {
       testWidgets('${page.key}: blue to the top edge, inset $top', (
         tester,
       ) async {
         topInset(tester, top);
+        final fixed = fixedTop.contains(page.key)
+            ? top + RiderFixedTopPage.height
+            : null;
         await pumpMoveraScreen(tester, page.value(), viewport: blueTopSize);
         // Not to rest: the PIN page has a wheel while it fetches the PIN.
         await tester.pump(const Duration(milliseconds: 400));
-        expectBlue(await topColors(tester), 'at rest');
+        expectBlue(await topColors(tester), 'at rest', fixed: fixed);
         final style = SystemChrome.latestStyle!;
         expect(style.statusBarIconBrightness, Brightness.dark);
         expect(style.statusBarBrightness, Brightness.light);
@@ -77,10 +86,10 @@ void blueTopTests(Map<String, Widget Function()> pages) {
         await finger.moveBy(const Offset(0, 40));
         await finger.moveBy(const Offset(0, 160));
         await tester.pump();
-        expectBlue(await topColors(tester), 'pulled down');
+        expectBlue(await topColors(tester), 'pulled down', fixed: fixed);
         await finger.moveBy(const Offset(0, -500));
         await tester.pump();
-        expectBlue(await topColors(tester), 'scrolled up');
+        expectBlue(await topColors(tester), 'scrolled up', fixed: fixed);
         await finger.up();
         await tester.pump(const Duration(seconds: 1));
       });

@@ -9,10 +9,12 @@ import 'package:movera_rider/features/messages/domain/chat_options.dart';
 import 'package:movera_rider/features/messages/domain/messages.dart';
 import 'package:movera_rider/features/messages/domain/trip_messages_transport.dart';
 import 'package:movera_rider/features/messages/presentation/chat.dart';
+import 'package:movera_rider/features/profile/application/account_deletion_controller.dart';
 import 'package:movera_rider/features/profile/presentation/delete_account.dart';
 import 'package:movera_rider/features/saved_places/presentation/add_place.dart';
 import 'package:movera_rider/features/support/domain/support.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../plan_proofs/job19_support_server.dart';
 
@@ -91,6 +93,12 @@ Widget _filledChat() {
   );
 }
 
+/// The server takes the request at once.
+class _Deleted extends AccountDeletionController {
+  @override
+  Future<void> requestDeletion() async {}
+}
+
 Widget _withTickets({String status = 'open'}) {
   SupportServer()
     ..status = status
@@ -114,6 +122,7 @@ final helpPages = <String, Widget Function()>{
 /// The same pages with something on them; the drawings do not show these.
 final filledHelpPages = <String, Widget Function()>{
   'new_place_gym': () => const AddPlace(),
+  'delete_sent': () => DeleteAccountPage(controller: _Deleted()),
   'help_article': () => const HelpArticle(
     title: 'Lost something?',
     body: 'Write to us and we ask the driver.',
@@ -137,6 +146,14 @@ final helpActs = <String, Future<void> Function(WidgetTester)>{
     );
     await tester.ensureVisible(chips.first);
     await tester.tap(chips.first);
+  },
+  'delete_sent': (tester) async {
+    // The black button at the end of the page.
+    await tester.drag(find.byType(ListView), const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(PointerInterceptor));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('delete-account-confirm')));
   },
   'help_message_written': (tester) => _write(tester, 'I left my bag.'),
   'chat_filled': (tester) => _write(tester, 'See you soon'),

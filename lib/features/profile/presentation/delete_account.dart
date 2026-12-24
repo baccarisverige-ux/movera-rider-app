@@ -8,8 +8,8 @@ import 'package:movera_rider/features/profile/application/account_deletion_contr
 import 'package:movera_rider/features/profile/presentation/account_widgets.dart';
 import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_inside_page.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 /// Delete account (FLOW-2): says what is deleted, asks once more, sends the
@@ -103,125 +103,75 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
   }
 
   Widget _mainView() {
-    return _page(
-      ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(4, 0, 4, 18),
-            child: AccountHeadline(
-              context.l10n.accountDelete,
-              body: context.l10n.deleteBody,
-            ),
-          ),
-          _group([
-            AccountTile(
-              mark: RiderIconSpot.sticker(
+    return RiderInsidePage(
+      title: context.l10n.accountDelete,
+      // maybePop: the page holds Back while it is busy.
+      onBack: () => Navigator.maybePop(context),
+      children: [
+        RiderLeadCard(text: context.l10n.deleteBody),
+        const SizedBox(height: 6),
+        Column(
+          children: [
+            RiderInsideRow(
+              leading: const RiderStickerIcon(
                 RiderSticker.person,
-                box: 26,
-                size: 35,
+                size: 92 / 3,
               ),
               title: context.l10n.deleteYourProfile,
-              body: context.l10n.deleteYourProfileBody,
+              subtitle: context.l10n.deleteYourProfileBody,
             ),
-            AccountTile(
-              mark: RiderIconSpot.sticker(RiderSticker.pin, box: 26, size: 35),
+            RiderInsideRow(
+              leading: const RiderStickerIcon(RiderSticker.pin, size: 92 / 3),
               title: context.l10n.deleteYourPlaces,
-              body: context.l10n.deleteYourPlacesBody,
+              subtitle: context.l10n.deleteYourPlacesBody,
             ),
-            AccountTile(
-              mark: RiderIconSpot.sticker(
+            RiderInsideRow(
+              leading: const RiderStickerIcon(
                 RiderSticker.wallet,
-                box: 26,
-                size: 35,
+                size: 92 / 3,
               ),
               title: context.l10n.payments,
-              body: context.l10n.deletePaymentsBody,
+              subtitle: context.l10n.deletePaymentsBody,
             ),
-            AccountTile(
-              mark: RiderIconSpot.sticker(
-                RiderSticker.clock,
-                box: 26,
-                size: 35,
-              ),
+            RiderInsideRow(
+              leading: const RiderStickerIcon(RiderSticker.clock, size: 92 / 3),
               title: context.l10n.deleteTrips,
-              body: context.l10n.deleteTripsBody,
-              showDivider: false,
+              subtitle: context.l10n.deleteTripsBody,
             ),
-          ]),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-            child: Text(
-              context.l10n.deleteLegalNote,
-              style: accountText(
-                13,
-                color: const Color(0xFF5C656C),
-                height: 1.4,
-              ),
-            ),
-          ),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-              child: Text(
-                _error!,
-                style: accountText(13.5, color: const Color(0xFFB42318)),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: _sending
-                ? const SizedBox(
-                    height: 54,
-                    child: Center(
-                      child: CircularProgressIndicator(color: RiderLook.blue),
-                    ),
-                  )
-                : _button(
-                    label: context.l10n.deleteMyAccount,
-                    onTap: _confirmAndSend,
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // The look the owner approved on 2026-12-24, at the sizes of the account
-  // pages.
-  Widget _page(Widget child) => Scaffold(
-    backgroundColor: Colors.white,
-    body: RiderBlueTop(
-      // The list ends under the back arrow, so nothing scrolls up there.
-      coverStatusBar: false,
-      child: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 20, 0),
-              child: Row(
-                children: [
-                  IconButton(
-                    // maybePop: the page holds Back while it is busy.
-                    onPressed: () => Navigator.maybePop(context),
-                    icon: const RiderBackMark(size: 18),
-                    tooltip: context.l10n.back,
-                  ),
-                ],
-              ),
-            ),
-            Expanded(child: child),
           ],
         ),
-      ),
-    ),
-  );
-
-  Widget _group(List<Widget> children) => RiderGreyCard(
-    margin: const EdgeInsets.symmetric(horizontal: 20),
-    radius: 22,
-    child: Column(children: children),
-  );
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          child: Text(
+            context.l10n.deleteLegalNote,
+            style: accountText(13, color: const Color(0xFF5C656C), height: 1.4),
+          ),
+        ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: Text(
+              _error!,
+              style: accountText(13.5, color: const Color(0xFFB42318)),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: _sending
+              ? const SizedBox(
+                  height: 54,
+                  child: Center(
+                    child: CircularProgressIndicator(color: RiderLook.blue),
+                  ),
+                )
+              : _button(
+                  label: context.l10n.deleteMyAccount,
+                  onTap: _confirmAndSend,
+                ),
+        ),
+      ],
+    );
+  }
 
   Widget _button({required String label, required VoidCallback onTap}) =>
       PointerInterceptor(
@@ -256,33 +206,23 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _done();
       },
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        body: RiderBlueTop(
-          coverStatusBar: false,
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 48, 24, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const AppIconAsset(
-                    AppAssets.solarCheckCircle,
-                    size: 44,
-                    color: RiderLook.blueText,
-                  ),
-                  const SizedBox(height: 18),
-                  AccountHeadline(
-                    context.l10n.deleteSent,
-                    body: context.l10n.deleteSentBody,
-                  ),
-                  const Spacer(),
-                  _button(label: context.l10n.done, onTap: _done),
-                ],
-              ),
-            ),
-          ),
+      child: RiderInsidePage(
+        title: context.l10n.deleteSent,
+        showBack: false,
+        footer: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+          child: _button(label: context.l10n.done, onTap: _done),
         ),
+        children: [
+          RiderLeadCard(
+            picture: const AppIconAsset(
+              AppAssets.solarCheckCircle,
+              size: 44,
+              color: RiderLook.blueText,
+            ),
+            text: context.l10n.deleteSentBody,
+          ),
+        ],
       ),
     );
   }

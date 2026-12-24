@@ -8,5 +8,8 @@ import 'help_pages.dart';
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  blueTopTests(helpPages);
+  blueTopTests(
+    helpPages,
+    fixedTop: helpPages.keys.toSet()..removeAll(['new_place', 'chat']),
+  );
 }

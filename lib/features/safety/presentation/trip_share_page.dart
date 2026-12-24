@@ -11,6 +11,7 @@ import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_empty_state.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look/rider_safety_picture.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_inside_page.dart';
 
 class TripSharePage extends StatefulWidget {
   const TripSharePage({super.key, required this.controller});
@@ -73,146 +74,99 @@ class _TripSharePageState extends State<TripSharePage> {
     final shareable = _ctl.contacts.where((c) => c.isEnabled).toList();
     return SafetyLookScaffold(
       title: context.l10n.safetyShareTitle,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-        children: [
-          const Center(child: RiderSafetyArt(RiderSafetyPicture.plane)),
-          const SizedBox(height: 16),
-          Text(
-            context.l10n.shareIntro,
-            textAlign: TextAlign.center,
-            style: SafetyLook.text(15, color: SafetyLook.lead, height: 1.45),
-          ),
-          const SizedBox(height: 20),
-          Container(
-            decoration: SafetyLook.card(),
-            padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
-            // The rows' ink needs a Material above the card's colour.
-            child: Material(
-              type: MaterialType.transparency,
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          context.l10n.protectSharingTitle,
-                          style: SafetyLook.text(15.5, weight: FontWeight.w500),
-                        ),
-                      ),
-                      Switch.adaptive(
-                        value: prefs.tripShareEnabled,
-                        onChanged: (value) => runSafetyChange(
-                          context,
-                          _ctl,
-                          () => _ctl.setTripShare(enabled: value),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Divider(height: 1, color: SafetyLook.line),
-                  SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      context.l10n.shareAuto,
-                      style: SafetyLook.text(15),
-                    ),
-                    subtitle: Text(
-                      context.l10n.shareAutoBody,
-                      style: SafetyLook.text(12.5, color: SafetyLook.muted),
-                    ),
-                    value: prefs.tripShareMode == TripShareMode.auto,
-                    onChanged: prefs.tripShareEnabled
-                        ? (value) => runSafetyChange(
-                            context,
-                            _ctl,
-                            () => _ctl.setTripShare(
-                              mode: value
-                                  ? TripShareMode.auto
-                                  : TripShareMode.manual,
-                            ),
-                          )
-                        : null,
-                  ),
-                ],
-              ),
+      children: [
+        RiderLeadCard(
+          picture: const RiderSafetyArt(RiderSafetyPicture.plane),
+          text: context.l10n.shareIntro,
+        ),
+        const SizedBox(height: 6),
+        RiderInsideRow(
+          title: context.l10n.protectSharingTitle,
+          end: Switch.adaptive(
+            value: prefs.tripShareEnabled,
+            onChanged: (value) => runSafetyChange(
+              context,
+              _ctl,
+              () => _ctl.setTripShare(enabled: value),
             ),
           ),
-          const SizedBox(height: 18),
-          Text(
-            context.l10n.shareTrusted,
-            style: SafetyLook.text(16, weight: FontWeight.w700),
+        ),
+        SwitchListTile.adaptive(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: RiderLook.side,
           ),
-          const SizedBox(height: 8),
-          Text(
-            context.l10n.shareLinkNote,
-            style: SafetyLook.text(13, color: SafetyLook.muted, height: 1.4),
+          title: Text(
+            context.l10n.shareAuto,
+            style: RiderInsideRow.titleStyle(),
           ),
-          const SizedBox(height: 12),
-          Container(
-            decoration: SafetyLook.card(),
-            child: shareable.isEmpty
-                ? RiderEmptyState(
-                    compact: true,
-                    sticker: RiderSticker.people,
-                    title: context.l10n.shareEmptyTitle,
-                    message: context.l10n.shareEmptyBody,
-                    actionLabel: context.l10n.shareAddContact,
-                    onAction: () {
-                      Navigator.push(
-                        context,
-                        RightToLeftTransition(
-                          EmergencyContactsPage(controller: _ctl),
-                        ),
-                      );
-                    },
-                  )
-                : Material(
-                    type: MaterialType.transparency,
-                    child: Column(
-                      children: [
-                        for (var i = 0; i < shareable.length; i++)
-                          Column(
-                            children: [
-                              CheckboxListTile(
-                                value:
-                                    prefs.tripShareContactIds.contains(
-                                      shareable[i].id,
-                                    ) ||
-                                    shareable[i].shareTrips,
-                                activeColor: RiderLook.blue,
-                                title: Text(
-                                  shareable[i].name,
-                                  style: SafetyLook.text(15.5),
-                                ),
-                                // rider-u218: as on Emergency contacts.
-                                subtitle: Text(
-                                  relationshipLabel(shareable[i].relationship),
-                                  style: SafetyLook.text(
-                                    12.5,
-                                    color: SafetyLook.muted,
-                                  ),
-                                ),
-                                onChanged: prefs.tripShareEnabled
-                                    ? (value) => _setShared(
-                                        shareable[i],
-                                        value == true,
-                                      )
-                                    : null,
-                              ),
-                              if (i != shareable.length - 1)
-                                const Divider(
-                                  height: 1,
-                                  color: SafetyLook.line,
-                                ),
-                            ],
-                          ),
-                      ],
-                    ),
+          subtitle: Text(
+            context.l10n.shareAutoBody,
+            style: RiderRow.subtitleStyle,
+          ),
+          value: prefs.tripShareMode == TripShareMode.auto,
+          onChanged: prefs.tripShareEnabled
+              ? (value) => runSafetyChange(
+                  context,
+                  _ctl,
+                  () => _ctl.setTripShare(
+                    mode: value ? TripShareMode.auto : TripShareMode.manual,
                   ),
+                )
+              : null,
+        ),
+        const RiderInsideLine(),
+        RiderInsideHeading(context.l10n.shareTrusted),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 2, 20, 4),
+          child: Text(
+            context.l10n.shareLinkNote,
+            style: RiderRow.subtitleStyle,
           ),
-        ],
-      ),
+        ),
+        if (shareable.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            child: RiderEmptyState(
+              compact: true,
+              sticker: RiderSticker.people,
+              title: context.l10n.shareEmptyTitle,
+              message: context.l10n.shareEmptyBody,
+              actionLabel: context.l10n.shareAddContact,
+              onAction: () {
+                Navigator.push(
+                  context,
+                  RightToLeftTransition(
+                    EmergencyContactsPage(controller: _ctl),
+                  ),
+                );
+              },
+            ),
+          )
+        else
+          Column(
+            children: [
+              for (final contact in shareable) ...[
+                CheckboxListTile(
+                  contentPadding: const EdgeInsets.only(left: 16, right: 6),
+                  value:
+                      prefs.tripShareContactIds.contains(contact.id) ||
+                      contact.shareTrips,
+                  activeColor: RiderLook.blue,
+                  title: Text(contact.name, style: RiderInsideRow.titleStyle()),
+                  // rider-u218: as on Emergency contacts.
+                  subtitle: Text(
+                    relationshipLabel(contact.relationship),
+                    style: RiderRow.subtitleStyle,
+                  ),
+                  onChanged: prefs.tripShareEnabled
+                      ? (value) => _setShared(contact, value == true)
+                      : null,
+                ),
+                const RiderInsideLine(),
+              ],
+            ],
+          ),
+      ],
     );
   }
 }

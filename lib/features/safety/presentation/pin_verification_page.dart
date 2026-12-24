@@ -5,6 +5,7 @@ import 'package:movera_rider/features/safety/presentation/safety_look.dart';
 import 'package:movera_rider/features/safety/presentation/safety_ui.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_inside_page.dart';
 
 class PinVerificationPage extends StatefulWidget {
   const PinVerificationPage({super.key, required this.controller});
@@ -85,75 +86,48 @@ class _PinVerificationPageState extends State<PinVerificationPage> {
     final pin = _ctl.pin.pin;
     return SafetyLookScaffold(
       title: context.l10n.safetyPinTitle,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-        children: [
-          Text(
-            context.l10n.pinIntro,
-            style: SafetyLook.text(15, color: SafetyLook.lead, height: 1.45),
-          ),
-          const SizedBox(height: 22),
-          // R4 (owner 2026-11-20): on movera-server the PIN check before
-          // Start is switched on per area by Movera (admin, per zone; owner
-          // 2026-11-01), not by the rider. The switch here could only fail
-          // ("Could not update PIN verification."); the page now says how
-          // it works instead. The switch stays where the rider's own
-          // setting is served (demo and test builds).
-          // v0.18.175 (contract.json#pinPerZone.rider; owner 2026-11-28 "the
-          // rider can turn on PIN on all my rides"): on movera-server the
-          // rider's own switch (Rider.safety.pinAlways); the area note shows
-          // under it when the zone asks for a PIN anyway (features.pin).
-          // The old "decided by area" note (pinDecidedByArea) is kept in the
-          // texts (Rule 21) and no longer shown.
-          if (!_ctl.serverKeepsSettings) ...[
-            Container(
-              key: const ValueKey<String>('pin-always-card'),
-              decoration: SafetyLook.card(),
-              padding: const EdgeInsets.fromLTRB(18, 12, 12, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          context.l10n.pinAlwaysTitle,
-                          style: SafetyLook.text(15.5, weight: FontWeight.w500),
-                        ),
-                      ),
-                      Switch.adaptive(
-                        key: const ValueKey<String>('pin-always-switch'),
-                        value: _ctl.pinAlways,
-                        onChanged: (value) => runSafetyChange(
-                          context,
-                          _ctl,
-                          () => _ctl.setPinAlways(value),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Text(
-                      context.l10n.pinAlwaysHelp,
-                      style: SafetyLook.text(
-                        14,
-                        color: SafetyLook.muted,
-                        height: 1.45,
-                      ),
-                    ),
-                  ),
-                ],
+      children: [
+        RiderLeadCard(text: context.l10n.pinIntro),
+        const SizedBox(height: 6),
+        // R4 (owner 2026-11-20): on movera-server the PIN check before
+        // Start is switched on per area by Movera (admin, per zone; owner
+        // 2026-11-01), not by the rider. The switch here could only fail
+        // ("Could not update PIN verification."); the page now says how
+        // it works instead. The switch stays where the rider's own
+        // setting is served (demo and test builds).
+        // v0.18.175 (contract.json#pinPerZone.rider; owner 2026-11-28 "the
+        // rider can turn on PIN on all my rides"): on movera-server the
+        // rider's own switch (Rider.safety.pinAlways); the area note shows
+        // under it when the zone asks for a PIN anyway (features.pin).
+        // The old "decided by area" note (pinDecidedByArea) is kept in the
+        // texts (Rule 21) and no longer shown.
+        if (!_ctl.serverKeepsSettings) ...[
+          RiderInsideRow(
+            key: const ValueKey<String>('pin-always-card'),
+            title: context.l10n.pinAlwaysTitle,
+            subtitle: context.l10n.pinAlwaysHelp,
+            end: Switch.adaptive(
+              key: const ValueKey<String>('pin-always-switch'),
+              value: _ctl.pinAlways,
+              onChanged: (value) => runSafetyChange(
+                context,
+                _ctl,
+                () => _ctl.setPinAlways(value),
               ),
             ),
-            if (_ctl.areaPinOn) ...[
-              const SizedBox(height: 12),
-              Row(
-                key: const ValueKey<String>('pin-area-always'),
+          ),
+          if (_ctl.areaPinOn) ...[
+            Padding(
+              key: const ValueKey<String>('pin-area-always'),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.info_outline_rounded, size: 18),
+                  const Icon(
+                    Icons.info_outline_rounded,
+                    size: 18,
+                    color: RiderLook.ink,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -163,47 +137,45 @@ class _PinVerificationPageState extends State<PinVerificationPage> {
                   ),
                 ],
               ),
-            ],
-          ] else ...[
-            Container(
-              decoration: SafetyLook.card(),
-              padding: const EdgeInsets.fromLTRB(18, 10, 12, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      context.l10n.pinToggle,
-                      style: SafetyLook.text(15.5, weight: FontWeight.w500),
-                    ),
-                  ),
-                  Switch.adaptive(
-                    value: _ctl.preferences.pinRequired,
-                    onChanged: (value) => runSafetyChange(
-                      context,
-                      _ctl,
-                      () => _ctl.setPinRequired(value),
-                    ),
-                  ),
-                ],
+            ),
+          ],
+        ] else ...[
+          RiderInsideRow(
+            title: context.l10n.pinToggle,
+            end: Switch.adaptive(
+              value: _ctl.preferences.pinRequired,
+              onChanged: (value) => runSafetyChange(
+                context,
+                _ctl,
+                () => _ctl.setPinRequired(value),
               ),
             ),
-            const SizedBox(height: 22),
-            if (_ctl.loading || !_ctl.hasLoaded)
-              const Center(child: CircularProgressIndicator())
-            else if (_ctl.pin.isAvailable)
-              SafetyPinCadre(
+          ),
+          const SizedBox(height: 22),
+          if (_ctl.loading || !_ctl.hasLoaded)
+            const Center(child: CircularProgressIndicator())
+          else if (_ctl.pin.isAvailable)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: SafetyPinCadre(
                 pin: pin,
                 caption: _ctl.preferences.pinRequired
                     ? context.l10n.pinShareHint
                     : context.l10n.pinSavedHint,
-              )
-            else
-              Text(
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Text(
                 context.l10n.pinUnavailable,
                 style: SafetyLook.text(14, color: SafetyLook.muted),
               ),
-            const SizedBox(height: 18),
-            ButtonMinHeight(
+            ),
+          const SizedBox(height: 18),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: ButtonMinHeight(
               height: 52,
               child: OutlinedButton(
                 onPressed: _confirmRotate,
@@ -219,9 +191,9 @@ class _PinVerificationPageState extends State<PinVerificationPage> {
                 ),
               ),
             ),
-          ],
+          ),
         ],
-      ),
+      ],
     );
   }
 }

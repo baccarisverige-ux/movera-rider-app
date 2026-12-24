@@ -1,19 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/safety/presentation/safety_ui.dart';
-import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
-import 'package:movera_rider/shared/widgets/height_share.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_inside_page.dart';
 
-/// The approved look (owner, 2026-12-24) of the pages behind Safety: the
-/// blue top, grey cards, blue switches. Only colours, shapes and drawings;
-/// every size is the one these pages had.
+/// The words of the pages behind Safety in the approved look (owner,
+/// 2026-12-24).
 abstract final class SafetyLook {
   static const ink = RiderLook.ink;
   static const muted = Color(0xFF5C656C);
-
-  /// The words under the drawing, on the blue.
-  static const lead = RiderLook.sheetSubtitle;
-  static const line = RiderLook.cardLine;
 
   static TextStyle text(
     double size, {
@@ -27,14 +21,6 @@ abstract final class SafetyLook {
     color: color,
     height: height,
     letterSpacing: letterSpacing,
-  );
-
-  /// The grey card. Its edge has the card's own colour: it cannot be seen,
-  /// but keeps the inside as wide as it was with the old grey line.
-  static BoxDecoration card({double radius = 24}) => BoxDecoration(
-    color: RiderLook.card,
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: RiderLook.card),
   );
 }
 
@@ -69,18 +55,18 @@ class _SwitchLook extends Adaptation<SwitchThemeData> {
       defaultValue;
 }
 
-/// The page behind a Safety row: the blue top up to the edge of the phone,
-/// the back arrow and the title, then [child] and [footer].
+/// The page behind a Safety row in the Account style, with the switches and
+/// the colours of these pages.
 class SafetyLookScaffold extends StatelessWidget {
   const SafetyLookScaffold({
     super.key,
     required this.title,
-    required this.child,
+    required this.children,
     this.footer,
   });
 
   final String title;
-  final Widget child;
+  final List<Widget> children;
   final Widget? footer;
 
   @override
@@ -97,53 +83,7 @@ class SafetyLookScaffold extends StatelessWidget {
     );
     return Theme(
       data: light,
-      child: Scaffold(
-        backgroundColor: SafetyUi.canvas,
-        body: RiderBlueTop(
-          // The list ends under the title row, so nothing scrolls up there.
-          coverStatusBar: false,
-          child: SafeArea(
-            child: Column(
-              children: [
-                // 3B job 3: the title row keeps at most a quarter of a small
-                // phone at the largest text.
-                HeightShare(
-                  share: 0.25,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 4, 20, 0),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          onPressed: () => Navigator.pop(context),
-                          icon: const RiderBackMark(size: 18),
-                          tooltip: context.l10n.back,
-                        ),
-                        Expanded(
-                          child: MediaQuery.withClampedTextScaling(
-                            // A title word is never broken in two (3B job 3).
-                            maxScaleFactor: 2,
-                            child: Text(
-                              title,
-                              style: SafetyLook.text(
-                                17,
-                                weight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Expanded(child: child),
-                // 3B job 3: at the largest text the footer keeps at most
-                // 45 % of a small phone and scrolls inside it.
-                if (footer != null) HeightShare(share: 0.45, child: footer!),
-              ],
-            ),
-          ),
-        ),
-      ),
+      child: RiderInsidePage(title: title, footer: footer, children: children),
     );
   }
 }

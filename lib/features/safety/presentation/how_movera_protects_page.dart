@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/features/safety/presentation/safety_look.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_safety_picture.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_inside_page.dart';
 
 class HowMoveraProtectsPage extends StatelessWidget {
   const HowMoveraProtectsPage({super.key});
@@ -18,52 +19,23 @@ class HowMoveraProtectsPage extends StatelessWidget {
     ];
     return SafetyLookScaffold(
       title: l10n.safetyProtectsTitle,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-        children: [
-          const Center(child: RiderSafetyArt(RiderSafetyPicture.book)),
-          const SizedBox(height: 16),
-          Text(
-            l10n.safetyProtectsSubtitle,
-            textAlign: TextAlign.center,
-            style: SafetyLook.text(15, color: SafetyLook.lead, height: 1.45),
-          ),
-          const SizedBox(height: 18),
-          Container(
-            decoration: SafetyLook.card(),
-            padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
-            child: Column(
-              children: [
-                for (var i = 0; i < items.length; i++) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          items[i].$1,
-                          style: SafetyLook.text(16, weight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          items[i].$2,
-                          style: SafetyLook.text(
-                            13.5,
-                            color: SafetyLook.muted,
-                            height: 1.45,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (i != items.length - 1)
-                    const Divider(height: 1, color: SafetyLook.line),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
+      children: [
+        RiderLeadCard(
+          picture: const RiderSafetyArt(RiderSafetyPicture.book),
+          text: l10n.safetyProtectsSubtitle,
+        ),
+        const SizedBox(height: 6),
+        Column(
+          children: [
+            for (final (i, item) in items.indexed)
+              RiderTextPart(
+                title: item.$1,
+                body: item.$2,
+                line: i != items.length - 1,
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

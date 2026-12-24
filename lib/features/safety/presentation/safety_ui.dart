@@ -283,9 +283,9 @@ class SafetyPinCadre extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 26),
         decoration: BoxDecoration(
-          color: RiderLook.card,
+          color: Colors.white,
           borderRadius: BorderRadius.circular(27),
-          border: Border.all(color: RiderLook.card),
+          border: Border.all(color: Colors.white),
         ),
         child: Column(
           children: [

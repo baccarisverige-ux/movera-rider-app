@@ -11,5 +11,5 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await bookRide();
   });
-  blueTopTests(bookedPages);
+  blueTopTests(bookedPages, fixedTop: {'terms'});
 }

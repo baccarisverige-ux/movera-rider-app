@@ -13,7 +13,7 @@ void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  blueTopTests(safetyPages);
+  blueTopTests(safetyPages, fixedTop: safetyPages.keys.toSet());
 
   testWidgets('the driver sheet: no blue at the top of the phone', (
     tester,
