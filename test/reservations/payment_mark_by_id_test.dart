@@ -46,12 +46,12 @@ void main() {
     });
   }
 
-  testWidgets('Google Pay keeps the wallet picture, as by name before', (
+  testWidgets('Google Pay keeps the wallet drawing, as by name before', (
     t,
   ) async {
     await mark(t, 'Google Pay', brand: 'google_pay');
     expect(card, findsNothing);
     expect(cash, findsNothing);
-    expect(find.byType(Image), findsOneWidget);
+    expect(drawing(RiderSticker.wallet.asset), findsOneWidget);
   });
 }

@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/saved_places/application/saved_places_controller.dart';
 import 'package:movera_rider/features/saved_places/presentation/add_place.dart';
 import 'package:movera_rider/features/saved_places/presentation/confirm_location.dart';
 import 'package:movera_rider/features/saved_places/presentation/pickup_location.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../rider_look/find_drawing.dart';
 
 void main() {
   setUpAll(() {
@@ -239,7 +242,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Close'), findsOneWidget);
-    expect(find.byIcon(Icons.location_searching_outlined), findsOneWidget);
+    expect(findDrawing(RiderSticker.pin.asset), findsOneWidget);
 
     expect(find.textContaining('Islamabad'), findsNothing);
     expect(find.textContaining('Tashkent'), findsNothing);

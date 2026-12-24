@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/support/application/support_contact.dart';
 import 'package:movera_rider/features/support/application/support_controller.dart';
 import 'package:movera_rider/features/support/data/support_repository.dart';
 import 'package:movera_rider/features/support/domain/support.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../rider_look/find_drawing.dart';
 
 void main() {
   setUpAll(() {
@@ -47,7 +50,7 @@ void main() {
 
     expect(find.text('Help'), findsOneWidget);
     expect(find.text('No rides to review'), findsOneWidget);
-    expect(find.byIcon(Icons.inbox_outlined), findsOneWidget);
+    expect(findDrawing(RiderSticker.carHeadset.asset), findsOneWidget);
     expect(
       find.text('Your completed and cancelled rides will appear here.'),
       findsOneWidget,

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/home/presentation/widgets/places_popup.dart';
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
@@ -18,6 +19,8 @@ import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
 import 'choose_ride_v38_harness.dart';
 import 'real_fonts.dart';
+
+import '../rider_look/find_drawing.dart';
 
 final _icon = find.byType(LaterCalendarIcon);
 
@@ -80,7 +83,14 @@ void main() {
     await v38Frames(t, 8);
     final inSheet = _icon.last;
     expect(t.widget<LaterCalendarIcon>(inSheet).size, 20);
-    final bolt = t.getRect(find.byIcon(Icons.bolt_rounded).last);
+    final bolt = t.getRect(
+      find
+          .ancestor(
+            of: findDrawing(RiderDrawing.bolt.asset),
+            matching: find.byType(RiderIconSpot),
+          )
+          .last,
+    );
     expect(t.getRect(inSheet).left, bolt.left);
     expect(t.getRect(inSheet).width, bolt.width, reason: 'texts stay in line');
     await _shot(
