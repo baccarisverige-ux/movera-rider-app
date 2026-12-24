@@ -1,13 +1,10 @@
-import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-
-const Color _terminalInk = Color(0xFF1D252C);
-const Color _terminalMuted = Color(0xFF5C656C);
-const Color _terminalAction = Color(0xFF2D5878);
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
 
 /// A backend-owned terminal ride state rendered as an explicit Rider surface.
 ///
@@ -68,9 +65,7 @@ Future<bool> showRideEndedSearchAgainSheet(
             primaryLabel: blocked
                 ? base.primaryLabel
                 : context.l10n.searchAgain,
-            icon: base.icon,
-            iconBackground: base.iconBackground,
-            iconColor: base.iconColor,
+            drawing: base.drawing,
           ),
           onAcknowledge: () => Navigator.of(sheetContext).pop(!blocked),
           secondaryLabel: blocked ? null : context.l10n.backToHome,
@@ -121,9 +116,7 @@ Future<NoDriverChoice> showNoDriverFoundSheet(
             message: message ?? words.message,
             reassurance: words.reassurance,
             primaryLabel: words.primaryLabel,
-            icon: retry.icon,
-            iconBackground: retry.iconBackground,
-            iconColor: retry.iconColor,
+            drawing: retry.drawing,
           ),
           // One choice per sheet: a double tap never pops the screen under it.
           onAcknowledge: () => choose(
@@ -175,11 +168,15 @@ class RideTerminalStateSheet extends StatelessWidget {
                 Container(
                   width: 48,
                   height: 48,
-                  decoration: BoxDecoration(
-                    color: spec.iconBackground,
+                  decoration: const BoxDecoration(
+                    color: RiderLook.blueFill,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(spec.icon, color: spec.iconColor, size: 24),
+                  child: RiderDrawingSpot(
+                    spec.drawing,
+                    box: const Size.square(48),
+                    size: 36,
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -190,21 +187,21 @@ class RideTerminalStateSheet extends StatelessWidget {
                       children: [
                         Text(
                           spec.eyebrow,
-                          style: moveraFont(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: _terminalMuted,
+                          style: RiderTripLook.text(
+                            12,
+                            weight: FontWeight.w600,
+                            color: RiderTripLook.muted,
                             letterSpacing: 0.2,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           spec.title,
-                          style: moveraFont(
-                            fontSize: 21,
+                          style: RiderTripLook.text(
+                            21,
                             height: 1.2,
-                            fontWeight: FontWeight.w700,
-                            color: _terminalInk,
+                            weight: FontWeight.w700,
+                            color: RiderLook.ink,
                           ),
                         ),
                       ],
@@ -216,38 +213,37 @@ class RideTerminalStateSheet extends StatelessWidget {
             const SizedBox(height: 14),
             Text(
               spec.message,
-              style: moveraFont(
-                fontSize: 14,
+              style: RiderTripLook.text(
+                14,
                 height: 1.55,
-                fontWeight: FontWeight.w400,
-                color: _terminalMuted,
+                weight: FontWeight.w400,
+                color: RiderTripLook.muted,
               ),
             ),
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
               decoration: BoxDecoration(
-                color: const Color(0xFFF5F7F8),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE6EAEC)),
+                color: RiderLook.card,
+                borderRadius: BorderRadius.circular(18),
               ),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.verified_user_outlined,
-                    size: 18,
-                    color: _terminalMuted,
+                  RiderDrawingSpot(
+                    RiderSticker.shield.asset,
+                    box: const Size.square(18),
+                    size: 28,
                   ),
                   const SizedBox(width: 9),
                   Expanded(
                     child: Text(
                       spec.reassurance,
-                      style: moveraFont(
-                        fontSize: 12.5,
+                      style: RiderTripLook.text(
+                        12.5,
                         height: 1.4,
-                        fontWeight: FontWeight.w500,
-                        color: _terminalMuted,
+                        weight: FontWeight.w500,
+                        color: RiderTripLook.cardWords,
                       ),
                     ),
                   ),
@@ -262,16 +258,18 @@ class RideTerminalStateSheet extends StatelessWidget {
                 onPressed: onAcknowledge,
                 style: FilledButton.styleFrom(
                   elevation: 0,
-                  backgroundColor: _terminalAction,
+                  backgroundColor: RiderLook.ink,
                   foregroundColor: Colors.white,
                   minimumSize: const Size.fromHeight(54),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+                  shape: const StadiumBorder(),
                 ),
                 child: Text(
                   spec.primaryLabel,
-                  style: moveraFont(fontSize: 15, fontWeight: FontWeight.w600),
+                  style: RiderTripLook.text(
+                    15,
+                    weight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),
@@ -283,14 +281,15 @@ class RideTerminalStateSheet extends StatelessWidget {
                   key: const ValueKey<String>('ride-terminal-secondary'),
                   onPressed: onSecondary,
                   style: TextButton.styleFrom(
-                    foregroundColor: _terminalAction,
+                    foregroundColor: RiderLook.blueText,
                     minimumSize: const Size.fromHeight(48),
                   ),
                   child: Text(
                     secondaryLabel!,
-                    style: moveraFont(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                    style: RiderTripLook.text(
+                      15,
+                      weight: FontWeight.w600,
+                      color: RiderLook.blueText,
                     ),
                   ),
                 ),
@@ -310,9 +309,7 @@ class RideTerminalStateSpec {
     required this.message,
     required this.reassurance,
     required this.primaryLabel,
-    required this.icon,
-    required this.iconBackground,
-    required this.iconColor,
+    required this.drawing,
   });
 
   final String eyebrow;
@@ -320,9 +317,9 @@ class RideTerminalStateSpec {
   final String message;
   final String reassurance;
   final String primaryLabel;
-  final IconData icon;
-  final Color iconBackground;
-  final Color iconColor;
+
+  /// The drawing in the light blue round.
+  final String drawing;
 
   /// RIDE-19: "No driver found" when the same request can be sent again.
   static RideTerminalStateSpec get noDriverRetry => RideTerminalStateSpec(
@@ -333,9 +330,7 @@ class RideTerminalStateSpec {
     // D4 (owner, 2026-10-27): an expired search is never raised; the same
     // request is sent again instead.
     primaryLabel: L10n.current.searchAgain,
-    icon: Icons.local_taxi_outlined,
-    iconBackground: Color(0xFFEAF1F6),
-    iconColor: Color(0xFF2D5878),
+    drawing: RiderSticker.car.asset,
   );
 
   factory RideTerminalStateSpec.fromStatus(RideStatus status) {
@@ -346,9 +341,7 @@ class RideTerminalStateSpec {
         message: L10n.current.termNoDriverAvailableBody,
         reassurance: L10n.current.termNoDriverAvailableNote,
         primaryLabel: L10n.current.backToHome,
-        icon: Icons.local_taxi_outlined,
-        iconBackground: Color(0xFFEAF1F6),
-        iconColor: Color(0xFF2D5878),
+        drawing: RiderSticker.car.asset,
       ),
       RideStatus.bookingExpired => RideTerminalStateSpec(
         eyebrow: L10n.current.termRequestExpired,
@@ -356,9 +349,7 @@ class RideTerminalStateSpec {
         message: L10n.current.termBookingExpiredBody,
         reassurance: L10n.current.termBookingExpiredNote,
         primaryLabel: L10n.current.backToHome,
-        icon: Icons.schedule_rounded,
-        iconBackground: Color(0xFFFFF3DE),
-        iconColor: Color(0xFF9A6414),
+        drawing: RiderSticker.clock.asset,
       ),
       RideStatus.paymentFailed => RideTerminalStateSpec(
         eyebrow: L10n.current.termPaymentEyebrow,
@@ -366,9 +357,7 @@ class RideTerminalStateSpec {
         message: L10n.current.termPaymentBody,
         reassurance: L10n.current.termPaymentNote,
         primaryLabel: L10n.current.backToHome,
-        icon: Icons.credit_card_off_outlined,
-        iconBackground: Color(0xFFF8E8E6),
-        iconColor: Color(0xFF9B3B34),
+        drawing: RiderTripDrawing.paymentFailed.asset,
       ),
       RideStatus.cancelledByDriver => RideTerminalStateSpec(
         eyebrow: L10n.current.termDriverUpdate,
@@ -376,9 +365,7 @@ class RideTerminalStateSpec {
         message: L10n.current.termDriverCancelledBody,
         reassurance: L10n.current.termDriverCancelledNote,
         primaryLabel: L10n.current.continueLabel,
-        icon: Icons.person_off_outlined,
-        iconBackground: Color(0xFFF8E8E6),
-        iconColor: Color(0xFF9B3B34),
+        drawing: RiderTripDrawing.driverCancelled.asset,
       ),
       // Contract v0.3.0: each terminal cause has its own copy.
       RideStatus.cancelledByAdmin => RideTerminalStateSpec(
@@ -387,9 +374,7 @@ class RideTerminalStateSpec {
         message: L10n.current.termAdminBody,
         reassurance: L10n.current.termAdminNote,
         primaryLabel: L10n.current.backToHome,
-        icon: Icons.support_agent_rounded,
-        iconBackground: Color(0xFFEAF1F6),
-        iconColor: Color(0xFF2D5878),
+        drawing: RiderTripDrawing.headset.asset,
       ),
       RideStatus.noShow => RideTerminalStateSpec(
         eyebrow: L10n.current.termRideEnded,
@@ -397,9 +382,7 @@ class RideTerminalStateSpec {
         message: L10n.current.termNoShowBody,
         reassurance: L10n.current.termNoShowNote,
         primaryLabel: L10n.current.backToHome,
-        icon: Icons.person_search_rounded,
-        iconBackground: Color(0xFFFFF3DE),
-        iconColor: Color(0xFF9A6414),
+        drawing: RiderSticker.person.asset,
       ),
       RideStatus.tripFailed => RideTerminalStateSpec(
         eyebrow: L10n.current.termFailedEyebrow,
@@ -407,9 +390,7 @@ class RideTerminalStateSpec {
         message: L10n.current.termFailedBody,
         reassurance: L10n.current.termFailedNote,
         primaryLabel: L10n.current.backToHome,
-        icon: Icons.error_outline_rounded,
-        iconBackground: Color(0xFFF8E8E6),
-        iconColor: Color(0xFF9B3B34),
+        drawing: RiderTripDrawing.warning.asset,
       ),
       RideStatus.endedByDriver => RideTerminalStateSpec(
         eyebrow: L10n.current.termRideEnded,
@@ -417,9 +398,7 @@ class RideTerminalStateSpec {
         message: L10n.current.termEndedByDriverBody,
         reassurance: L10n.current.termEndedByDriverNote,
         primaryLabel: L10n.current.backToHome,
-        icon: Icons.person_off_outlined,
-        iconBackground: Color(0xFFF8E8E6),
-        iconColor: Color(0xFF9B3B34),
+        drawing: RiderTripDrawing.driverCancelled.asset,
       ),
       // cancelledBySystem. The rider's own cancel and a finished trip never
       // come here (decision 245); each has its own end.
@@ -429,9 +408,7 @@ class RideTerminalStateSpec {
         message: L10n.current.termSystemBody,
         reassurance: L10n.current.termSystemNote,
         primaryLabel: L10n.current.backToHome,
-        icon: Icons.info_outline_rounded,
-        iconBackground: Color(0xFFEAF1F6),
-        iconColor: Color(0xFF2D5878),
+        drawing: RiderSticker.info.asset,
       ),
     };
   }

@@ -1307,8 +1307,8 @@ class _BiometricSettingRowState extends State<BiometricSettingRow> {
       margin: const EdgeInsets.only(bottom: 18),
       padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        color: const Color(0xFFF1F2F7),
+        borderRadius: BorderRadius.circular(22),
       ),
       child: Row(
         children: [
