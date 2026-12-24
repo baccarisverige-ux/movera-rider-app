@@ -168,7 +168,7 @@ void main() {
     ('name', Color(0xFFF8F8F8)),
     ('face_id', Color(0xFFF4F9FF)),
     ('unlock_changed', Color(0xFFF4F9FF)),
-    ('start_error', Color(0xFFFFFFFF)),
+    ('start_error', Color(0xFFF4F9FF)),
   ]) {
     testWidgets('$page: the top edge behind the status bar', (tester) async {
       tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
@@ -200,13 +200,11 @@ void main() {
         expect((color.g - top.g).abs(), lessThan(near), reason: 'x $x: $color');
         expect((color.b - top.b).abs(), lessThan(near), reason: 'x $x: $color');
       }
-      if (page != 'start_error') {
-        // Dark clock and icons on the city's sky and on the blue.
-        expect(
-          SystemChrome.latestStyle?.statusBarIconBrightness,
-          Brightness.dark,
-        );
-      }
+      // Dark clock and icons on the city's sky and on the blue.
+      expect(
+        SystemChrome.latestStyle?.statusBarIconBrightness,
+        Brightness.dark,
+      );
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(minutes: 2));
     });
