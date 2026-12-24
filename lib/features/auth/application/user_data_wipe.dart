@@ -296,10 +296,12 @@ abstract final class UserDataWipe {
     return wipe;
   }
 
-  /// L-RIDER-SESSION-GUARD-OPEN (follow-up): false when the start check
-  /// could not finish, for this run only (never stored). Not built yet:
-  /// always true until the repair (after E's start repair).
-  static bool get storedSessionTrusted => true;
+  /// L-RIDER-SESSION-GUARD-OPEN (follow-up, L 09:14): false when the start
+  /// check could not tell whose data is kept on the phone, for this run
+  /// only (never stored). The session is kept (what the server sends is
+  /// the rider's own); the run reads rider data from the server only. Not
+  /// built yet: always true until the repair (after E's start repair).
+  static bool get phoneDataTrusted => true;
 
   /// Tests only: a new run.
   @visibleForTesting
