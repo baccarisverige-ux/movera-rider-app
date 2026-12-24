@@ -461,7 +461,7 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.28),
       builder: (sheetContext) {
-        // Large text (L-RIDER-LARGE-TEXT-20): from text 1.5 the sheet takes
+        // Large text (L-RIDER-LARGE-TEXT-20): above text 1.5 the sheet takes
         // the height of what it holds (the wheels keep 172 pt) and scrolls;
         // below that it is the 300 pt sheet it was.
         final large = MediaQuery.textScalerOf(sheetContext).scale(10) > 15;

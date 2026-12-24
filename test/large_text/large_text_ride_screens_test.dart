@@ -1,5 +1,5 @@
 // L-RIDER-LARGE-TEXT-20 (row 999): the ride screens and Set pickup at text
-// size 2.0 and 3.12 on the smallest phones. Nothing may run over its edge:
+// size 1.6 (just above the 1.5 switch), 2.0 and 3.12 on the smallest phones. Nothing may run over its edge:
 // no "overflowed" from Flutter on any screen, in any language.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -191,7 +191,7 @@ void main() {
   tearDown(() => CustomGoogleMap.debugWaitForMaps = true);
   for (final entry in _screens.entries) {
     for (final phone in phones.take(2)) {
-      for (final text in const [2.0, 3.12]) {
+      for (final text in const [1.6, 2.0, 3.12]) {
         for (final l in const ['en', 'sv', 'fr']) {
           testWidgets(
             '${entry.key} ${phone.$1.width.round()} text $text $l: nothing runs over',

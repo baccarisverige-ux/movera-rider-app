@@ -412,7 +412,7 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                 const SizedBox(height: 18),
                 ReservationHeroArt(asset: ride.categoryImage, height: 100),
                 const SizedBox(height: 8),
-                // Large text (L-RIDER-LARGE-TEXT-20): from text 1.5 the price
+                // Large text (L-RIDER-LARGE-TEXT-20): above text 1.5 the price
                 // goes under the ride; below that the row is as it was.
                 Builder(
                   builder: (context) {
@@ -707,7 +707,7 @@ class ReservationDriverCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final car = driver.carLabel;
-    // Large text (L-RIDER-LARGE-TEXT-20): from text 1.5 the plate goes
+    // Large text (L-RIDER-LARGE-TEXT-20): above text 1.5 the plate goes
     // under the car, so the name and the car keep the card's width.
     final plateBelow = MediaQuery.textScalerOf(context).scale(10) > 15;
     final plate = driver.plate == null
@@ -785,7 +785,7 @@ class ReservationDriverCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // From text 1.5 the rating may go under the name.
+                      // Above text 1.5 the rating may go under the name.
                       if (plateBelow)
                         Wrap(
                           spacing: 8,
