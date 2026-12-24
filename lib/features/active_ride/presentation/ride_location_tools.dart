@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
@@ -58,6 +59,54 @@ Future<RideFix?> currentRideFix([
   }
 }
 
+/// LOC-7B (the owner's decision 2026-12-24 12:41 UTC, option B): the
+/// phone's fixes while sharing is on, also with the app in the background or
+/// the phone locked. iPhone: the permission stays "While using" (never
+/// "Always"); background location updates with the blue indicator, so the
+/// rider sees it. Android: a foreground service of type location with a
+/// plain notice; no background location permission. Nothing on the web.
+/// Empty when location is not allowed or Precise is off (rider-u114).
+Stream<RideFix> backgroundRideFixes({
+  LocationRepository repo = const LocationRepository(),
+  Duration every = const Duration(seconds: 8),
+}) async* {
+  if (kIsWeb) return;
+  if (!await rideLocationAllowed(repo)) return;
+  if (await repo.isApproximateOnly()) return;
+  final LocationSettings settings;
+  switch (defaultTargetPlatform) {
+    case TargetPlatform.iOS:
+      settings = AppleSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 5,
+        pauseLocationUpdatesAutomatically: false,
+        allowBackgroundLocationUpdates: true,
+        showBackgroundLocationIndicator: true,
+      );
+    case TargetPlatform.android:
+      settings = AndroidSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 5,
+        intervalDuration: every,
+        // The owner (14:12 UTC): no new words; the notice says the switch's
+        // own words, no second line.
+        foregroundNotificationConfig: ForegroundNotificationConfig(
+          notificationTitle: L10n.current.liveShareSwitch,
+          notificationText: '',
+          setOngoing: true,
+        ),
+      );
+    default:
+      return;
+  }
+  yield* Geolocator.getPositionStream(locationSettings: settings).map(
+    (at) => (
+      point: GeoPoint(at.latitude, at.longitude),
+      accuracyMeters: at.accuracy,
+    ),
+  );
+}
+
 /// Contract v0.18.144 (owner 2026-11-20; approved mockup screens 6 and 7):
 /// the ride screen's adjust-pickup banner and, while the driver comes, the
 /// rider's "Share my location" switch. Lives only while the ride screen is
@@ -77,7 +126,19 @@ class RideLocationTools extends StatefulWidget {
     this.fix = currentRideFix,
     this.allowed = rideLocationAllowed,
     this.bannerAllowed = true,
+    this.backgroundFixes = backgroundRideFixes,
   });
+
+  /// LOC-7B: in the background, with no answer from the server for this
+  /// long the ride's state is not known: sharing stops by itself (it comes
+  /// back when the rider is back in front, as before).
+  static const unknownRideLimit = Duration(minutes: 5);
+
+  /// LOC-7B: the phone's fixes while sharing is on, in front and in the
+  /// background ([backgroundRideFixes]). They keep the app awake on the
+  /// iPhone while it is in the background.
+  final Stream<RideFix> Function({LocationRepository repo, Duration every})
+  backgroundFixes;
 
   /// False where the pickup cannot move now (the driver has arrived):
   /// no banner (contract: not at arrived).
@@ -126,6 +187,34 @@ class RideLocationToolsState extends State<RideLocationTools>
   bool _zoneOff = false;
   LiveLocationSender? _sender;
 
+  /// LOC-7B: the phone's fixes while sharing is on (also in the background).
+  StreamSubscription<RideFix>? _fixes;
+
+  void _watchFixes() {
+    unawaited(_fixes?.cancel());
+    _fixes = widget
+        .backgroundFixes(every: _every)
+        .listen(
+          (fix) {
+            if (!mounted) return;
+            setState(() {
+              _fix = fix;
+              _fixAt = DateTime.now();
+              _lastReadFailed = false;
+            });
+          },
+          // No plugin (tests, web) or the phone said no: the timed reads go
+          // on as before.
+          onError: (Object _) {},
+          cancelOnError: true,
+        );
+  }
+
+  void _unwatchFixes() {
+    unawaited(_fixes?.cancel());
+    _fixes = null;
+  }
+
   /// Decision 274: the ride he switched sharing on for ([ShareLocationMemory]);
   /// null: not on, or switched off. While the app is away sharing is off, and
   /// it starts again from here.
@@ -150,7 +239,8 @@ class RideLocationToolsState extends State<RideLocationTools>
   /// reuses that one fix), every 30 s while only the banner can show, and
   /// not at all when neither can.
   Duration? get _readEvery => _away
-      ? null
+      // LOC-7B: sharing goes on in the background; nothing else reads.
+      ? (_sharing ? _every : null)
       : _sharing
       ? _every
       : _bannerPossible
@@ -241,12 +331,10 @@ class RideLocationToolsState extends State<RideLocationTools>
     final away = _isAway(state);
     if (away == _away && state != AppLifecycleState.resumed) return;
     _away = away;
-    if (away && _sharing) {
-      unawaited(_setSharing(false));
-    } else {
-      _arm();
-      _comeBack();
-    }
+    // LOC-7B (owner 12:41, replaces decision 274's "no GPS, no sending"):
+    // sharing goes on in the background; only the banner's reads stop.
+    _arm();
+    if (!away) _comeBack();
   }
 
   /// The last fix when it is fresh enough for the banner (30 s reads: at
@@ -288,12 +376,24 @@ class RideLocationToolsState extends State<RideLocationTools>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    unawaited(_fixes?.cancel());
     // Ride screen closed (pickup, ride end, cancel): sharing stops.
     unawaited(_sender?.stop());
     super.dispose();
   }
 
   Future<void> _read() async {
+    // LOC-7B: in the background with no answer for too long, the ride's
+    // state is not known: sharing stops (not forgotten: back in front it
+    // comes back).
+    final sender = _sender;
+    if (_away &&
+        _sharing &&
+        sender != null &&
+        _every * sender.unanswered >= RideLocationTools.unknownRideLimit) {
+      unawaited(_setSharing(false));
+      return;
+    }
     final fix = await widget.fix();
     if (!mounted) return;
     if (fix == null) {
@@ -415,6 +515,7 @@ class RideLocationToolsState extends State<RideLocationTools>
         accuracyMeters: () => _fix?.accuracyMeters,
         onStopped: (why) {
           if (!mounted) return;
+          _unwatchFixes();
           _forget();
           setState(() {
             _sharing = false;
@@ -423,8 +524,10 @@ class RideLocationToolsState extends State<RideLocationTools>
           _arm();
         },
       )..start();
+      _watchFixes();
       _starting = false;
     } else {
+      _unwatchFixes();
       final sender = _sender;
       _sender = null;
       // Off from now, also while the server is still told: he may be back

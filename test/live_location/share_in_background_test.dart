@@ -44,6 +44,9 @@ class _Phone {
   /// No network: every call fails.
   bool offline = false;
 
+  /// Every call the app made, also the ones that never reached the server.
+  int calls = 0;
+
   /// The "off" waits for this on its way.
   Completer<void>? slowOff;
 
@@ -55,6 +58,7 @@ class _Phone {
     client: MockClient((r) async {
       final body = jsonDecode(r.body) as Map<String, Object?>;
       if (body['sharing'] == false) await slowOff?.future;
+      calls++;
       if (offline) throw const SocketException('offline');
       bodies.add({...body, 'path': r.url.path});
       if (status case final code?) {
@@ -199,60 +203,39 @@ void main() {
     });
   }
 
-  testWidgets('away, then the rider is picked up: sending stops and the '
-      'driver is told', (t) async {
-    const key = Key('tools');
-    await shared(t, key: key);
-    go(t, otherApp);
-    await settle(t);
-    await wait(t, const Duration(seconds: 20));
-    expect(phone.points.length, greaterThan(1));
-    // The ride screen moves on (picked up): no longer "driver coming".
-    await t.pumpWidget(phone.app(key: key, phase: AdjustPickupPhase.searching));
-    await settle(t);
-    expect(offs(), hasLength(1));
-    final sent = phone.points.length;
-    await wait(t, const Duration(minutes: 1));
-    expect(phone.points, hasLength(sent));
-    await end(t);
-  });
+  // In the background Flutter draws no frames: the ride screen does not
+  // change until the rider is back. What ends sharing there is the server
+  // (409 after pickup, cancel or the end; 401) or the time limit; the
+  // switch shows it when he is back in front.
+  for (final (name, reason) in [
+    ('picked up, cancelled or ended', 'live_location_not_active'),
+    ('the zone switched sharing off', 'live_location_off'),
+  ]) {
+    testWidgets('away, $name (the server says $reason): no call follows; '
+        'back in front the switch is off', (t) async {
+      await shared(t);
+      go(t, otherApp);
+      await settle(t);
+      await wait(t, const Duration(seconds: 20));
+      expect(phone.points.length, greaterThan(1));
+      phone.refuse = reason;
+      await wait(t, const Duration(seconds: 16));
+      final calls = phone.calls;
+      await wait(t, const Duration(minutes: 2));
+      expect(phone.calls, calls, reason: 'calls went on');
+      go(t, const [AppLifecycleState.inactive, AppLifecycleState.resumed]);
+      await settle(t);
+      if (reason == 'live_location_off') {
+        // As in front today: the zone's off hides the card.
+        expect(toggle, findsNothing);
+      } else {
+        expect(on(t), isFalse);
+      }
+      await end(t);
+    });
+  }
 
-  testWidgets('away, then the ride is cancelled or ends (the ride screen '
-      'closes): sending stops', (t) async {
-    await shared(t);
-    go(t, otherApp);
-    await settle(t);
-    await wait(t, const Duration(seconds: 20));
-    expect(phone.points.length, greaterThan(1));
-    await t.pumpWidget(const SizedBox());
-    await settle(t);
-    expect(offs(), hasLength(1));
-    final sent = phone.points.length;
-    await wait(t, const Duration(minutes: 1));
-    expect(phone.points, hasLength(sent));
-    go(t, const [AppLifecycleState.resumed]);
-    await settle(t);
-  });
-
-  testWidgets('away, the server says the ride is no longer before pickup '
-      '(409 live_location_not_active): sending stops', (t) async {
-    await shared(t);
-    go(t, otherApp);
-    await settle(t);
-    await wait(t, const Duration(seconds: 20));
-    expect(phone.points.length, greaterThan(1));
-    phone.refuse = 'live_location_not_active';
-    await wait(t, const Duration(seconds: 16));
-    final sent = phone.bodies.length;
-    await wait(t, const Duration(minutes: 1));
-    expect(phone.bodies, hasLength(sent));
-    expect(on(t), isFalse);
-    await end(t);
-  });
-
-  testWidgets('away, signed out elsewhere (401): sending stops at once', (
-    t,
-  ) async {
+  testWidgets('away, signed out elsewhere (401): no call follows', (t) async {
     await shared(t);
     go(t, otherApp);
     await settle(t);
@@ -260,10 +243,9 @@ void main() {
     expect(phone.points.length, greaterThan(1));
     phone.status = 401;
     await wait(t, const Duration(seconds: 16));
-    final sent = phone.bodies.length;
-    await wait(t, const Duration(minutes: 1));
-    expect(phone.bodies, hasLength(sent));
-    expect(on(t), isFalse);
+    final calls = phone.calls;
+    await wait(t, const Duration(minutes: 2));
+    expect(phone.calls, calls, reason: 'calls went on after 401');
     await end(t);
   });
 
@@ -273,18 +255,37 @@ void main() {
     go(t, otherApp);
     await settle(t);
     await wait(t, const Duration(seconds: 20));
-    final before = phone.points.length;
-    expect(before, greaterThan(1));
+    expect(phone.points.length, greaterThan(1));
     phone.offline = true;
+    final before = phone.calls;
     await wait(t, const Duration(minutes: 4));
-    expect(on(t), isTrue, reason: 'stopped too early');
+    expect(phone.calls, greaterThan(before), reason: 'stopped too early');
     await wait(t, const Duration(minutes: 2));
-    expect(on(t), isFalse, reason: 'still on with no answer for 6 minutes');
-    phone.offline = false;
-    final sent = phone.bodies.length;
-    await wait(t, const Duration(minutes: 1));
-    expect(phone.bodies, hasLength(sent));
+    final stopped = phone.calls;
+    await wait(t, const Duration(minutes: 2));
+    expect(phone.calls, stopped, reason: 'still trying after 6 minutes');
     await end(t);
+  });
+
+  testWidgets('the ride screen closes (cancel or end seen in front): the '
+      'driver is told and nothing follows, also later in the background', (
+    t,
+  ) async {
+    await shared(t);
+    go(t, otherApp);
+    await settle(t);
+    await wait(t, const Duration(seconds: 20));
+    go(t, const [AppLifecycleState.inactive, AppLifecycleState.resumed]);
+    await settle(t);
+    await t.pumpWidget(const SizedBox());
+    await settle(t);
+    expect(phone.bodies.last['sharing'], false);
+    final calls = phone.calls;
+    go(t, otherApp);
+    await wait(t, const Duration(minutes: 2));
+    expect(phone.calls, calls);
+    go(t, const [AppLifecycleState.resumed]);
+    await settle(t);
   });
 
   testWidgets('switch off: going away reads nothing and sends nothing (as '

@@ -63,6 +63,13 @@ class LiveLocationSender {
   Timer? _timer;
   bool _sending = false;
 
+  /// LOC-7B: ticks in a row that got no answer from the server (no network,
+  /// no place to send, an error). Each 2xx sets it back to 0: the server
+  /// only takes the place from accept to pickup, so an answer says the ride
+  /// is still there. The screen stops sharing in the background when this
+  /// has gone on for too long ([RideLocationTools.unknownRideLimit]).
+  int unanswered = 0;
+
   bool get running => _timer != null;
 
   String get _path =>
@@ -94,11 +101,17 @@ class LiveLocationSender {
     _sending = true;
     try {
       final at = await position();
-      if (at == null || _timer == null) return;
+      if (at == null || _timer == null) {
+        unanswered++;
+        return;
+      }
       final accuracy = accuracyMeters?.call();
       // LOC-6c: only a real width goes out; without one the place could be
       // wider than 100 m and would read as exact.
-      if (!isShareableAccuracy(accuracy)) return;
+      if (!isShareableAccuracy(accuracy)) {
+        unanswered++;
+        return;
+      }
       await _api.put(
         _path,
         body: {
@@ -108,20 +121,27 @@ class LiveLocationSender {
           'accuracyM': accuracy,
         },
       );
+      unanswered = 0;
     } on ApiError catch (error) {
-      final stop = switch (error.detail) {
-        'live_location_off' => LiveShareStop.zoneOff,
-        // Job 19: a blocked rider; the ride's own calls are closed.
-        'live_location_not_active' ||
-        'account_suspended' => LiveShareStop.rideOver,
-        _ => null,
-      };
+      unanswered++;
+      // LOC-7B: signed out (or the session ended) elsewhere: stop, also in
+      // the background.
+      final stop = error.statusCode == 401
+          ? LiveShareStop.rideOver
+          : switch (error.detail) {
+              'live_location_off' => LiveShareStop.zoneOff,
+              // Job 19: a blocked rider; the ride's own calls are closed.
+              'live_location_not_active' ||
+              'account_suspended' => LiveShareStop.rideOver,
+              _ => null,
+            };
       if (stop != null) {
         await this.stop(tellServer: false);
         onStopped?.call(stop);
       }
     } catch (_) {
       // Network: the next tick tries again.
+      unanswered++;
     } finally {
       _sending = false;
     }
