@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/app/router/home_history_observer.dart';
 import 'package:movera_rider/core/contracts/trip_long_ride.dart';
 import 'package:movera_rider/core/notifications/push_payload.dart';
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/active_ride/application/long_ride_controller.dart';
 import 'package:movera_rider/features/active_ride/presentation/driver_arrived_sheet.dart'
     show closeRouteByReference;
@@ -118,6 +119,11 @@ class LongRidePrompt with WidgetsBindingObserver {
         controller.busy != null ||
         !controller.isOpen ||
         _rideCheckOpen ||
+        // L-BLOCKED-SHARE (contract riderModeration.runningRide): a blocked
+        // rider's answer call is not open, so the server refuses Accept and
+        // Continue; the app never shows a button the server refuses. With
+        // no answer the agreed price stays (longRide.final).
+        RiderModeration.noRideChanges ||
         !mayShow()) {
       return;
     }
