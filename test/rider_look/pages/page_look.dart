@@ -25,7 +25,11 @@ class LookPage {
     this.after,
     this.sky = RiderSky.page,
     this.overlay = false,
+    this.height = 874,
   });
+
+  /// Of the picture; a long page is shown whole.
+  final double height;
 
   final String name;
   final Widget Function() build;
@@ -55,10 +59,11 @@ Future<void> pumpLook(
   double width = 402,
   double text = 1,
   double inset = 59,
+  double height = 874,
 }) async {
   SharedPreferences.setMockInitialValues({});
   await page.before?.call();
-  phone(tester, width: width);
+  phone(tester, width: width, height: height);
   tester.view
     ..padding = FakeViewPadding(top: inset, bottom: 34)
     ..viewPadding = FakeViewPadding(top: inset, bottom: 34);
@@ -170,6 +175,7 @@ void lookTests(List<LookPage> pages) {
           language: language,
           width: width,
           text: text,
+          height: page.height,
         );
         expect(tester.takeException(), isNull);
         await expectLater(

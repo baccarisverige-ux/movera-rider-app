@@ -212,32 +212,41 @@ class RiderWholeWords extends StatelessWidget {
   final String text;
   final TextStyle style;
 
+  /// [style], smaller when a word of [text] is wider than [width].
+  static TextStyle fitting(
+    BuildContext context,
+    String text,
+    TextStyle style,
+    double width,
+  ) {
+    var widest = 0.0;
+    final base = DefaultTextStyle.of(context).style.merge(style);
+    for (final word in text.split(RegExp(r'\s+'))) {
+      final painter = TextPainter(
+        text: TextSpan(text: word, style: base),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      widest = math.max(widest, painter.width);
+      painter.dispose();
+    }
+    if (widest <= width) return style;
+    final share = math.max(.1, (width - 1) / widest);
+    return style.copyWith(
+      fontSize: style.fontSize! * share,
+      letterSpacing: (style.letterSpacing ?? 0) * share,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final scaler = MediaQuery.textScalerOf(context);
     return LayoutBuilder(
       builder: (context, box) {
-        var widest = 0.0;
-        final base = DefaultTextStyle.of(context).style.merge(style);
-        for (final word in text.split(RegExp(r'\s+'))) {
-          final painter = TextPainter(
-            text: TextSpan(text: word, style: base),
-            textDirection: Directionality.of(context),
-            textScaler: scaler,
-          )..layout();
-          widest = math.max(widest, painter.width);
-          painter.dispose();
-        }
-        final fits = !box.hasBoundedWidth || widest <= box.maxWidth;
-        final share = fits ? 1.0 : (box.maxWidth - 1) / widest;
         return Text(
           text,
-          style: fits
-              ? style
-              : style.copyWith(
-                  fontSize: style.fontSize! * share,
-                  letterSpacing: (style.letterSpacing ?? 0) * share,
-                ),
+          style: box.hasBoundedWidth
+              ? fitting(context, text, style, box.maxWidth)
+              : style,
         );
       },
     );

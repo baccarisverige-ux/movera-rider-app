@@ -330,18 +330,20 @@ void main() {
     // sv 2314 -> 2317; hashes recomputed on the merged files.
     // L-SMALL-WORDS (3B, 2026-12-23): two French colons of the app's own
     // words get the no-break space; fr count unchanged, its hash recomputed.
+    // Rider look 2026-12-24 (the menu's Support card, approved picture): +
+    // menuStartChat: en 3314 -> 3315, fr and sv 2317 -> 2318; hashes recomputed.
     const before = {
       'en': (
-        'f2c8fefc11bf041aa9fbdb6e2f2f10a2682434bd8e1b1683f19d561f92cbefad',
-        3314,
+        '58a75582e62c8172dc88787783ae5ea9caf7ba39fd2aefc578fcf4e5f0082216',
+        3315,
       ),
       'fr': (
-        '151299a9af28123b137198d40412ccba055df90802c57df5d9fb20019be1437e',
-        2317,
+        '412a99bf9e723ef77f136c494c2a1744e171a09abd5a7cc048afc4dd18a84b15',
+        2318,
       ),
       'sv': (
-        '9b414f47e2d9c8cf5db6c823fa7591f6cc831152f43da64396f2344ffd0383a7',
-        2317,
+        '3cf43c19d7a6dda3e85dcdedd5142f46aff22c1cc12e814eefb97fb4858ba205',
+        2318,
       ),
     };
     for (final lang in _langs) {

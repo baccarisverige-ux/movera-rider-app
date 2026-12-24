@@ -8,6 +8,7 @@
   "menuNotifications": "Notifications",
   "menuSavedPlaces": "Mes adresses enregistrées",
   "menuSupport": "Assistance",
+  "menuStartChat": "Démarrer le chat",
   "menuPromoBodyNone": "Vos offres éligibles sont appliquées automatiquement lors de la réservation.",
   "menuNoPromosNow": "Vous n’avez aucune offre pour le moment. Vos prochaines promotions apparaîtront ici.",
   "menuPromoBody": "{percent} % de réduction sur vos {rides} prochaines courses · il en reste {left}. Nous appliquons l’offre la plus avantageuse pour vous.",

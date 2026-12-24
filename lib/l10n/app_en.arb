@@ -29,6 +29,7 @@
   "menuNotifications": "Notifications",
   "menuSavedPlaces": "Saved Places",
   "menuSupport": "Support",
+  "menuStartChat": "Start chat",
   "menuPromoBodyNone": "Offers you can use are applied automatically to your ride.",
   "menuNoPromosNow": "You have no offers right now. New offers will show here.",
   "menuPromoBody": "{percent}% off your next {rides} rides · {left} left. We apply the offer that saves you the most.",
