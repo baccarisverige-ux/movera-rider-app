@@ -19,6 +19,7 @@ import 'package:movera_rider/features/auth/presentation/auth_navigation.dart';
 import 'package:movera_rider/features/auth/presentation/rider_name.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_controls.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_scaffold.dart';
+import 'package:movera_rider/features/auth/presentation/widgets/auth_scene.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_style.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/slow_server_note.dart';
@@ -288,6 +289,7 @@ class _PhoneVerificationState extends State<PhoneVerification> {
   Widget _content(BuildContext context, String? phone, bool complete) {
     return AuthScaffold(
       step: 2,
+      city: AuthCity.code,
       onBack: () => Navigator.of(context).maybePop(),
       headline: context.l10n.enterYourCodeHead,
       headlineAccent: context.l10n.enterYourCodeAccent,

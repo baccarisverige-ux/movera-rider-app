@@ -162,10 +162,10 @@ void main() {
   tearDownAll(() => WidgetsApp.debugAllowBannerOverride = true);
 
   for (final (page, top) in const [
-    ('phone_number', Color(0xFFEAF3FE)),
-    ('code', Color(0xFFEAF3FE)),
-    ('add_phone', Color(0xFFEAF3FE)),
-    ('name', Color(0xFFEAF3FE)),
+    ('phone_number', Color(0xFFF8F8F8)),
+    ('code', Color(0xFFF8F8F8)),
+    ('add_phone', Color(0xFFF8F8F8)),
+    ('name', Color(0xFFF8F8F8)),
     ('face_id', Color(0xFFEAF3FE)),
     ('unlock_changed', Color(0xFFEAF3FE)),
     ('start_error', Color(0xFFFFFFFF)),
@@ -189,16 +189,19 @@ void main() {
         );
         pixels = (await image.toByteData())!;
       });
+      // The city is a photo-like picture: its white sky is up to 3 of 255
+      // off. The drawn blue must be exact.
+      final near = top == const Color(0xFFF8F8F8) ? .02 : .01;
       // The first row, from the left edge to the right.
       for (final x in const [0, 200, 401]) {
         final rgba = pixels.getUint32(x * 4);
         final color = Color((rgba >> 8) | 0xFF000000);
-        expect((color.r - top.r).abs(), lessThan(.01), reason: 'x $x: $color');
-        expect((color.g - top.g).abs(), lessThan(.01), reason: 'x $x: $color');
-        expect((color.b - top.b).abs(), lessThan(.01), reason: 'x $x: $color');
+        expect((color.r - top.r).abs(), lessThan(near), reason: 'x $x: $color');
+        expect((color.g - top.g).abs(), lessThan(near), reason: 'x $x: $color');
+        expect((color.b - top.b).abs(), lessThan(near), reason: 'x $x: $color');
       }
       if (page != 'start_error') {
-        // Dark clock and icons on the blue.
+        // Dark clock and icons on the city's sky and on the blue.
         expect(
           SystemChrome.latestStyle?.statusBarIconBrightness,
           Brightness.dark,

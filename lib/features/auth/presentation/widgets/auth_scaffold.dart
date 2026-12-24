@@ -29,7 +29,7 @@ class AuthScaffold extends StatelessWidget {
     this.headlineSize = 40,
     this.lede,
     this.hero,
-    this.sceneProgress,
+    required this.city,
     this.sceneKey,
     this.overlay,
     required this.card,
@@ -47,7 +47,9 @@ class AuthScaffold extends StatelessWidget {
   final double headlineSize;
   final Widget? lede;
   final Widget? hero;
-  final Animation<double>? sceneProgress;
+
+  /// The view of the city behind the top of this page.
+  final AuthCity city;
 
   /// Put on the scene, so an [overlay] can find it (the balloon flight).
   final Key? sceneKey;
@@ -60,7 +62,7 @@ class AuthScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      // Dark clock and icons on the blue, which runs up to the screen's edge.
+      // Dark clock and icons on the city's white sky.
       value: SystemUiOverlayStyle.dark.copyWith(
         statusBarColor: Colors.transparent,
       ),
@@ -96,18 +98,7 @@ class AuthScaffold extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: DecoratedBox(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [AuthColors.ground, AuthColors.groundEnd],
-              ),
-            ),
-            child: _top(context),
-          ),
-        ),
+        Expanded(child: _top(context)),
         _card(context, bottomInset),
       ],
     );
@@ -116,6 +107,28 @@ class AuthScaffold extends StatelessWidget {
   Widget _top(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      // From the bottom up, so the city is painted first and everything
+      // above it stands on it.
+      verticalDirection: VerticalDirection.up,
+      children: [
+        // Takes whatever height the card leaves, never less than
+        // 96: on short screens (landscape, keyboard up) the page
+        // scrolls instead of squeezing the form.
+        Expanded(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 96),
+            child: AuthScene(key: sceneKey, city: city),
+          ),
+        ),
+        _words(context),
+      ],
+    );
+  }
+
+  Widget _words(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 12, 0),
@@ -158,22 +171,12 @@ class AuthScaffold extends StatelessWidget {
               child: DefaultTextStyle(style: AuthText.lede(), child: lede!),
             ),
         ],
-        // Takes whatever height the card leaves, never less than
-        // 96: on short screens (landscape, keyboard up) the page
-        // scrolls instead of squeezing the form.
-        Expanded(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 96),
-            child: AuthScene(key: sceneKey, storyProgress: sceneProgress),
-          ),
-        ),
       ],
     );
   }
 
   Widget _card(BuildContext context, double bottomInset) {
-    // Owner round 3: a white, square card edge to edge, raised
-    // over the scene by a shadow cast upward.
+    // A white, square card edge to edge; the city fades into it.
     return Container(
       key: const ValueKey('auth-card'),
       padding: EdgeInsets.fromLTRB(
@@ -182,21 +185,7 @@ class AuthScaffold extends StatelessWidget {
         cardSidePadding,
         18 + bottomInset,
       ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x26000000),
-            blurRadius: 36,
-            offset: Offset(0, -14),
-          ),
-          BoxShadow(
-            color: Color(0x12000000),
-            blurRadius: 6,
-            offset: Offset(0, -2),
-          ),
-        ],
-      ),
+      color: Colors.white,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

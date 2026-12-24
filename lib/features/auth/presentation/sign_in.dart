@@ -16,6 +16,7 @@ import 'package:movera_rider/features/auth/presentation/auth_navigation.dart';
 import 'package:movera_rider/features/auth/presentation/phone_verify.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_controls.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_scaffold.dart';
+import 'package:movera_rider/features/auth/presentation/widgets/auth_scene.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_style.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/balloon_brand_intro.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/need_help.dart';
@@ -263,7 +264,7 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
       headline: '',
       headlineAccent: '',
       hero: BalloonBrandIntro(progress: _story, wordmarkKey: _wordmarkKey),
-      sceneProgress: _story,
+      city: AuthCity.first,
       sceneKey: _sceneKey,
       overlay: BalloonFlight(
         progress: _story,

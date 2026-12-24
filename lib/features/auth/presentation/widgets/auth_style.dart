@@ -5,13 +5,12 @@ import 'package:movera_rider/shared/rider_look/rider_look.dart';
 /// Colours and type for the sign-in flow ("Moving to a new era").
 ///
 /// The rider look (owner, 2026-12-24): black text and buttons on white and
-/// on the blue sky; blue for "era", the accent word of a headline, links and
+/// on the white city; blue for "era", the accent word of a headline, links and
 /// the resend timer.
 abstract final class AuthColors {
-  /// The sky behind the top of a page, up to the very edge of the screen,
-  /// and what it fades to at the card.
-  static const ground = RiderLook.sky;
-  static const groundEnd = Color(0xFFEAF3FD);
+  /// The near-white of the city picture's sky, up to the very edge of the
+  /// screen.
+  static const ground = Color(0xFFF8F8F8);
 
   /// The sign-in black: text, the wordmark, buttons, the pin.
   static const ink = Color(0xFF111214);
@@ -30,7 +29,7 @@ abstract final class AuthColors {
 
   /// Underline of a resting input.
   static const underline = Color(0xFFD5DAE2);
-  static const stepIdle = Colors.white;
+  static const stepIdle = Color(0xFFD3D8E0);
   static const stepDone = RiderLook.blue;
 
   /// Quiet grey for chips and the chosen row of a list.

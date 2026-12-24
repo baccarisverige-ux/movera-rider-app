@@ -11,6 +11,7 @@ import 'package:movera_rider/features/auth/domain/phone_country.dart';
 import 'package:movera_rider/features/auth/presentation/phone_verify.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_controls.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_scaffold.dart';
+import 'package:movera_rider/features/auth/presentation/widgets/auth_scene.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_style.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -108,6 +109,7 @@ class _AddPhoneNumberState extends State<AddPhoneNumber> {
         : context.l10n.signedInAs(link.name!);
     return AuthScaffold(
       step: 1,
+      city: AuthCity.addPhone,
       onBack: () => Navigator.of(context).maybePop(),
       headline: context.l10n.oneNumberHead,
       headlineAccent: context.l10n.oneNumberAccent,

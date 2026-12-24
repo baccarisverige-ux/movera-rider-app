@@ -67,7 +67,7 @@ class BalloonBrandIntro extends StatelessWidget {
                         fontSize: 19,
                         height: 1.2,
                         fontWeight: FontWeight.w600,
-                        color: AuthColors.ink,
+                        color: AuthColors.noteText,
                       ),
                     ),
                   ),
@@ -81,8 +81,8 @@ class BalloonBrandIntro extends StatelessWidget {
   }
 }
 
-/// One continuous flight: the blue balloon leaves the person's hand in the
-/// scene, rises in a single arc to the hero wordmark, shrinks over the last
+/// One continuous flight: the blue balloon leaves the pin of the city
+/// picture, rises in a single arc to the hero wordmark, shrinks over the last
 /// part of the way and settles inside the pin's hole as its small blue dot.
 ///
 /// Painted on a layer over the whole page, so there is no hand-over between
@@ -102,7 +102,7 @@ class BalloonFlight extends StatelessWidget {
   final GlobalKey wordmarkKey;
   final double wordmarkSize;
 
-  /// Story time when the balloon leaves the hand.
+  /// Story time when the balloon leaves the picture's pin.
   static const releaseAt = 0.44;
 
   /// Story time when it has settled in the "o".
@@ -160,7 +160,7 @@ class BalloonFlight extends StatelessWidget {
             return const SizedBox.shrink();
           }
           final from = scene.localToGlobal(
-            AuthScene.balloonCentre(scene.size),
+            AuthCity.first.toLocal(scene.size, AuthCity.ball),
             ancestor: overlay,
           );
           final layout = MoveraWordmark.layout(wordmarkSize);
@@ -168,11 +168,9 @@ class BalloonFlight extends StatelessWidget {
             layout.dotRect.center,
             ancestor: overlay,
           );
-          // Same size as the balloon the scene drew, then the dot's size.
+          // Same size as the ball in the picture, then the dot's size.
           final startRadius =
-              AuthScene.balloonRadius *
-              scene.size.width /
-              AuthScene.designSize.width;
+              AuthCity.ballRadius * scene.size.width / AuthCity.width;
           final endRadius = layout.dotRect.width / 2;
           return CustomPaint(
             size: Size.infinite,
