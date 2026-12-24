@@ -20,14 +20,18 @@ const crypto = require('node:crypto');
     });
     await context.addInitScript(() => localStorage.setItem('flutter.movera_app_language', '"en"'));
     const page = await context.newPage();
-    const errors = [], bootFail = [];
+    const errors = [], bootFail = [], consoleErrors = [], failedRequests = [];
     page.on('pageerror', e => errors.push({ type: e?.name || typeof e, message: e?.message ?? String(e),
       stack: String(e?.stack || '').split('\n').slice(0, 12).join('\n') }));
-    page.on('console', m => { if (/^(BOOT_FAIL|boot\.step_failed )/.test(m.text())) bootFail.push(m.text().slice(0, 4000)); });
+    page.on('console', m => {
+      if (/^(BOOT_FAIL|boot\.step_failed )/.test(m.text())) bootFail.push(m.text().slice(0, 4000));
+      if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 1000));  // as phase85 :176-184 (all, not only fatal)
+    });
+    page.on('requestfailed', r => failedRequests.push({ url: r.url().slice(0, 300), failure: r.failure()?.errorText || '' }));
     const t0 = Date.now();
-    let surfaceMs = null, contentMs = null, tapChanged = null, note = '';
+    let surfaceMs = null, contentMs = null, tapChanged = null, stillBeforeTap = null, note = '';
     try {
-      await page.goto(base + (base.includes('?') ? '&' : '?') + 'count=' + i, { waitUntil: 'load', timeout: 60000 });
+      await page.goto(base + (base.includes('?') ? '&' : '?') + 'count=' + i, { waitUntil: 'networkidle', timeout: 120000 }  /* as phase85 :187 */);
       let first = null;
       while (Date.now() - t0 < 20000) {
         if (surfaceMs === null && await page.evaluate(() =>
@@ -41,7 +45,11 @@ const crypto = require('node:crypto');
       }
       // One tap low on the page (Home's search field / tab bar), then: did the page change?
       await page.waitForTimeout(1500);
+      // Two pictures before the tap: if they differ, the page was still moving and "tap changed" means little.
+      const before1 = hash(await page.screenshot());
+      await page.waitForTimeout(1000);
       const before = hash(await page.screenshot());
+      stillBeforeTap = before1 === before;
       await page.touchscreen.tap(Math.round(width / 2), Math.round(height * 0.84));
       await page.waitForTimeout(1500);
       tapChanged = hash(await page.screenshot()) !== before;
@@ -52,7 +60,7 @@ const crypto = require('node:crypto');
       await page.screenshot({ path: out.replace(/\.jsonl$/, '') + `-start-${i}.png` });
     }
     fs.appendFileSync(out, JSON.stringify({ start: i, surface: surfaceMs !== null, surfaceMs,
-      content: contentMs !== null, contentMs, tapChanged, errors, bootFail, note }) + '\n');
+      content: contentMs !== null, contentMs, stillBeforeTap, tapChanged, errors, bootFail, consoleErrors, failedRequests, note }) + '\n');
     console.log(i, surfaceMs, contentMs, tapChanged, errors.length, bootFail.length);
     await context.close();
   }
