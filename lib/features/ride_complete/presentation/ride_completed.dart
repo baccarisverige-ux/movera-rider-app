@@ -694,7 +694,7 @@ class _CompletionHero extends StatelessWidget {
             width: 58,
             height: 58,
             decoration: const BoxDecoration(
-              color: RiderLook.blueFill,
+              color: RiderLook.softButton,
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,

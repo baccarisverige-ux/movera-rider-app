@@ -881,7 +881,7 @@ void main() {
                   )
                   .decoration
               as BoxDecoration;
-      expect(body.color, RiderLook.blueFill);
+      expect(body.color, RiderLook.softButton);
       expect(body.border, isNull, reason: 'no outline');
       expect(body.borderRadius, BorderRadius.circular(4));
       final card = tester.getRect(inList('select-ride-card-economy').first);
