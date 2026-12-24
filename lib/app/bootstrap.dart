@@ -132,38 +132,7 @@ Future<void> bootStep(String name, Future<void> Function() step) async {
   }
 }
 
-/// The app's start. On the web it runs in [runStartZone]'s guarded zone, so
-/// an async error that nobody catches still reaches the crash reports.
-Future<void> bootstrap() => runStartZone(_bootstrap);
-
-/// L-WEB-UNCAUGHT-ASYNC (medium, 2026-12-24): on the web an async error that
-/// nobody catches does not reach `PlatformDispatcher.instance.onError`; the
-/// root zone throws it to the browser (an "Error" with no text) and the
-/// crash reports never see it. On the web the whole start (the binding,
-/// the boot, runApp and all they schedule) therefore runs in one guarded
-/// zone that hands such errors to onError, which [_bootSteps] points at the
-/// crash reports, and then to the browser as before (once each). One zone for the binding and runApp: no "Zone mismatch"
-/// (see [runFirstScreen]). On a phone onError already gets them: the start
-/// runs in the caller's zone, as before.
-@visibleForTesting
-Future<void> runStartZone(Future<void> Function() start, {bool web = kIsWeb}) {
-  if (!web) return start();
-  return runZoned(
-    start,
-    zoneSpecification: ZoneSpecification(
-      handleUncaughtError: (self, parent, zone, error, stack) {
-        // Once to the crash reports (onError, set by the boot) ...
-        PlatformDispatcher.instance.onError?.call(error, stack);
-        // ... and once on to the browser, as before: the release checks find
-        // these errors by the page's error event, and a release build prints
-        // nothing else.
-        parent.handleUncaughtError(zone, error, stack);
-      },
-    ),
-  );
-}
-
-Future<void> _bootstrap() async {
+Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
   // L-a R1/R3 (owner Q5 A): a live build shows no sample zones or prices.
   LiveDataOnly.on = !AppEnv.current.allowsMockTransport;
@@ -352,8 +321,7 @@ Future<void> _bootSteps() async {
 /// as a "Zone mismatch" error, and the crash catcher sent that as a crash.
 /// Uncaught errors still reach the crash reports: through
 /// `PlatformDispatcher.instance.onError` and `FlutterError.onError`, both
-/// set in `_bootSteps` before the first screen (on the web through
-/// [runStartZone], which hands them to onError).
+/// set in `_bootSteps` before the first screen.
 @visibleForTesting
 void runFirstScreen(void Function() show) => show();
 
