@@ -328,13 +328,15 @@ void main() {
     // Joined with rider main 064e93db (+ paymentNotForBusiness,
     // paymentMethodRequiredFirst, cardPaymentsDown): en 3308 -> 3314, fr and
     // sv 2314 -> 2317; hashes recomputed on the merged files.
+    // L-SMALL-WORDS (3B, 2026-12-23): two French colons of the app's own
+    // words get the no-break space; fr count unchanged, its hash recomputed.
     const before = {
       'en': (
         'f2c8fefc11bf041aa9fbdb6e2f2f10a2682434bd8e1b1683f19d561f92cbefad',
         3314,
       ),
       'fr': (
-        'cf6580d04659a68ad78e47dc3d3aab6da4a43b56c829853809b0fa72d89a0274',
+        '151299a9af28123b137198d40412ccba055df90802c57df5d9fb20019be1437e',
         2317,
       ),
       'sv': (

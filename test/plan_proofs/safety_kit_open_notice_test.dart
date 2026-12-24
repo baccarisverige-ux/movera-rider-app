@@ -6,7 +6,9 @@ import 'package:movera_rider/features/safety/application/safety_controller.dart'
 import 'package:movera_rider/features/safety/data/safety_data_sources.dart';
 import 'package:movera_rider/features/safety/data/safety_store.dart';
 import 'package:movera_rider/features/safety/presentation/ride_safety_kit.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../harness/iphone_interceptor.dart';
 
 /// L-KIT-DEBUG-NOTICE: the trip screen listens to the same safety controller
 /// as the kit. Opening the kit read the settings while the screen was being
@@ -27,6 +29,8 @@ void main() {
     );
     var open = false;
     late StateSetter set;
+    // This page forces a height on the sheet, which the app never does.
+    PointerInterceptorPlatform.instance = AndroidPointerInterceptor();
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(

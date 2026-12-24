@@ -22,8 +22,12 @@ class _Browser extends http.BaseClient {
   /// When set, the stream answers only once this completes.
   Completer<void>? holdStream;
 
+  /// When true, the body's first read is already waiting when it opens
+  /// (a stream closed at once still carries that read's failure).
+  bool readFirst = false;
+
   Stream<List<int>> _body() async* {
-    yield ': open\n\n'.codeUnits;
+    if (!readFirst) yield ': open\n\n'.codeUnits;
     final read = Completer<List<int>>();
     reads.add(read);
     yield await read.future;
@@ -100,7 +104,9 @@ void main() {
   test('a stream that opens after the screen went is closed quietly', () async {
     expect(
       await _uncaught((browser) async {
-        browser.holdStream = Completer<void>();
+        browser
+          ..holdStream = Completer<void>()
+          ..readFirst = true;
         final realtime = _realtime(browser);
         final sub = realtime.subscribe('ride-1').listen((_) {});
         await _turns();
@@ -108,7 +114,10 @@ void main() {
         realtime.unsubscribe();
         browser.holdStream!.complete();
         await _turns();
+        // The closing waits on that read; the line's end fails it.
         browser.lineGoes();
+        await _turns();
+        expect(browser.reads, hasLength(1));
         realtime.dispose();
       }),
       isEmpty,

@@ -134,16 +134,18 @@ extension _HomeTabBar on _HomeState {
           ignoring: keyboard,
           child: ExcludeSemantics(
             excluding: keyboard,
-            child: PointerInterceptor(
-              child: ValueListenableBuilder<int>(
-                valueListenable: _tab,
-                // On Home a vertical drag from the bar still moves the sheet below
-                // (condition L): the bar lets the sheet be hit-tested too, and the
-                // gesture arena gives taps and horizontal slides to the bar.
-                builder: (context, tab, child) => _PassThroughBox(
-                  passThrough: tab == HomeTabs.home,
-                  child: child,
-                ),
+            child: ValueListenableBuilder<int>(
+              valueListenable: _tab,
+              // On Home a vertical drag from the bar still moves the sheet below
+              // (condition L): the bar lets the sheet be hit-tested too, and the
+              // gesture arena gives taps and horizontal slides to the bar.
+              // Outside the interceptor: on the iPhone and the web that one
+              // takes every touch itself, and the sheet got none.
+              builder: (context, tab, child) => _PassThroughBox(
+                passThrough: tab == HomeTabs.home,
+                child: child,
+              ),
+              child: PointerInterceptor(
                 child: AdaptiveGlassTabBar(
                   // Owner 2026-12-07 (prototype): iOS 26+ shows Apple's
                   // system Liquid Glass bar; older iOS keeps this bar.

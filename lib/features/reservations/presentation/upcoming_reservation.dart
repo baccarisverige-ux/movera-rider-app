@@ -540,7 +540,10 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                   asset: AppAssets.payment,
                   label: context.l10n.paymentMethod,
                   value: paymentLabelFor(ride.paymentMethod),
-                  trailing: ReservationPaymentMark(method: ride.paymentMethod),
+                  trailing: ReservationPaymentMark(
+                    method: ride.paymentMethod,
+                    brand: ride.paymentBrand,
+                  ),
                 ),
                 if (ride.hasPreferences) ...[
                   const SizedBox(height: 12),
@@ -752,42 +755,41 @@ class ReservationDriverCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      // 3B (ANSWERS 21:59, item 5): a long name wraps and
+                      // the rating follows it, or goes under it, instead of
+                      // "Ma…" at 320; a long car is shown whole.
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
                         children: [
-                          Flexible(
-                            child: Text(
-                              driver.displayFirstName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: reservationText(
-                                16,
-                                weight: FontWeight.w700,
-                              ),
-                            ),
+                          Text(
+                            driver.displayFirstName,
+                            style: reservationText(16, weight: FontWeight.w700),
                           ),
-                          if (driver.rating != null) ...[
-                            const SizedBox(width: 8),
-                            const Icon(
-                              Icons.star_rounded,
-                              size: 16,
-                              color: Color(0xFFE0A100),
+                          if (driver.rating != null)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.star_rounded,
+                                  size: 16,
+                                  color: Color(0xFFE0A100),
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  driver.rating!.toStringAsFixed(2),
+                                  style: reservationText(
+                                    13.5,
+                                    weight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 2),
-                            Text(
-                              driver.rating!.toStringAsFixed(2),
-                              style: reservationText(
-                                13.5,
-                                weight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                       if (car != null)
                         Text(
                           car,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
                           style: reservationText(
                             13,
                             color: kReservationMuted,
