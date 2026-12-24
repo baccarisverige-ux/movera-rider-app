@@ -14,6 +14,7 @@ import 'package:movera_rider/features/scheduled_rides/presentation/select_date_t
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../airport/airport_step.dart';
+import '../book_later/hold_schedule_clock.dart';
 
 /// Book for later follows the Book now screens: Home "Later" → Where to →
 /// date & time → categories (scheduled) → Set pickup ("Confirm and
@@ -45,6 +46,9 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      // 3B (ANSWERS 21:59): red once at 19:11 UTC on the real clock; see
+      // holdScheduleClock.
+      holdScheduleClock();
 
       await tester.pumpWidget(
         ScreenUtilInit(

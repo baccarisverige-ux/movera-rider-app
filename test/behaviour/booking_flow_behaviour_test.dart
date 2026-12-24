@@ -19,6 +19,7 @@ import 'package:movera_rider/features/scheduled_rides/presentation/select_date_t
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../airport/airport_step.dart';
+import '../book_later/hold_schedule_clock.dart';
 
 /// B16 (2026-11-04): Book now and Book for later, driven through the real
 /// Home on the in-process demo transport. These replace source-reading
@@ -140,6 +141,8 @@ void main() {
 
   testWidgets('Book for later never enters Finding Driver and ends on "Your '
       'ride is scheduled"', (tester) async {
+    // 3B (ANSWERS 21:59): Continue on the date page, not on the real clock.
+    holdScheduleClock();
     final finding = find.byType(FindingDrivers);
     await _pumpHome(tester);
     await tester.tap(find.text('Later'));
