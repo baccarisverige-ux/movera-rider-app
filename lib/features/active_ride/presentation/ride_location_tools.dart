@@ -8,6 +8,7 @@ import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/active_ride/application/adjust_pickup.dart';
 import 'package:movera_rider/features/active_ride/application/live_location_share.dart';
 import 'package:movera_rider/features/finding_driver/presentation/adjust_pickup_banner.dart';
+import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/features/ride_booking/application/share_location_memory.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/tokens.dart';
@@ -413,7 +414,11 @@ class RideLocationToolsState extends State<RideLocationTools>
       _sender = widget.senders(
         tripId: id,
         every: _every,
-        position: () async => freshPoint,
+        // LOC-6c: nothing goes out until the trip was read back from the
+        // server (after a restart the phone does not know yet whether it
+        // is a guest's ride), and never for a guest's ride.
+        position: () async =>
+            GuestNames.instance.ownRideKnown(id) ? freshPoint : null,
         // Read with the point (no await between): the same fix.
         accuracyMeters: () => _fix?.accuracyMeters,
         onStopped: (why) {
