@@ -433,6 +433,14 @@ class RideLocationToolsState extends State<RideLocationTools>
     _arm();
   }
 
+  /// Whether the place the sender would use now goes out: fresh and no
+  /// wider than [maxShareAccuracyMeters] (the sender's own rule).
+  bool get _placeGoesOut {
+    if (freshPoint == null) return false;
+    final accuracy = _fix?.accuracyMeters;
+    return accuracy == null || accuracy <= maxShareAccuracyMeters;
+  }
+
   @override
   Widget build(BuildContext context) {
     final meters = _meters;
@@ -457,6 +465,10 @@ class RideLocationToolsState extends State<RideLocationTools>
         if (showShare) ...[
           ShareLocationCard(
             on: _sharing,
+            // The boss's question on LOC-6a (12:08): on, and nothing goes
+            // out (a rough fix, Precise off, indoors): the card does not say
+            // the driver sees exactly where the rider is.
+            findingPlace: _sharing && !_placeGoesOut,
             driverName: widget.driverName,
             onChanged: _switch,
           ),
@@ -474,9 +486,15 @@ class ShareLocationCard extends StatelessWidget {
     required this.on,
     required this.onChanged,
     this.driverName,
+    this.findingPlace = false,
   });
 
   final bool on;
+
+  /// Sharing is on but no place goes out yet: the existing waiting words
+  /// "Finding your location…" instead of "{driver} sees exactly where you
+  /// are".
+  final bool findingPlace;
   final String? driverName;
   final ValueChanged<bool> onChanged;
 
@@ -506,7 +524,12 @@ class ShareLocationCard extends StatelessWidget {
                     color: MoveraTokens.ink,
                   ),
                 ),
-                if (name.isNotEmpty)
+                if (findingPlace)
+                  Text(
+                    l10n.homeFindingLocation,
+                    style: const TextStyle(color: MoveraTokens.muted),
+                  )
+                else if (name.isNotEmpty)
                   Text(
                     l10n.liveRiderShareBody(name),
                     style: const TextStyle(color: MoveraTokens.muted),
