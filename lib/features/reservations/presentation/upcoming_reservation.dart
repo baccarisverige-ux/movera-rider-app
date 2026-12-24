@@ -38,6 +38,9 @@ import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/features/reservations/presentation/booked_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 class UpcomingReservationPage extends StatefulWidget {
   const UpcomingReservationPage({
@@ -331,10 +334,9 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
     final policy = _reservations.policy;
     final top = MediaQuery.paddingOf(context).top;
     if (ride == null) {
-      return Scaffold(
-        backgroundColor: Colors.white,
-        body: Center(
-          child: Text(context.l10n.resNotFound, style: reservationText(16)),
+      return BookedPage(
+        child: Center(
+          child: Text(context.l10n.resNotFound, style: bookedText(16)),
         ),
       );
     }
@@ -343,9 +345,8 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
     final previousDriver = ride.previousDriver;
     final noDriverFound = _reservations.isNoDriverFound(ride);
     final stillLooking = _reservations.isStillLookingPastPickup(ride);
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
+    return BookedPage(
+      child: Column(
         children: [
           SizedBox(height: top + 4),
           Row(
@@ -354,7 +355,7 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                 onPressed: () => Navigator.pop(context),
                 icon: const Icon(
                   Icons.arrow_back_rounded,
-                  color: kReservationInk,
+                  color: RiderLook.ink,
                 ),
                 tooltip: context.l10n.back,
               ),
@@ -362,10 +363,10 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                 child: Text(
                   context.l10n.resScheduleCaps,
                   textAlign: TextAlign.center,
-                  style: reservationText(
+                  style: bookedText(
                     10,
                     weight: FontWeight.w600,
-                    color: kReservationMuted,
+                    color: kBookedMuted,
                     letterSpacing: 1.4,
                   ),
                 ),
@@ -384,11 +385,7 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                       : ride.status.isCompleted
                       ? context.l10n.resCompletedRide
                       : context.l10n.resUpcomingRide,
-                  style: reservationText(
-                    28,
-                    weight: FontWeight.w700,
-                    height: 1.15,
-                  ),
+                  style: bookedText(28, weight: FontWeight.w700, height: 1.15),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -398,11 +395,7 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                       : ride.status.isUpcoming
                       ? ReservationFormat.reservedHeadline(ride.pickupWallTime)
                       : ReservationFormat.pastHeadline(ride.pickupWallTime),
-                  style: reservationText(
-                    13.5,
-                    color: kReservationMuted,
-                    height: 1.4,
-                  ),
+                  style: bookedText(13.5, color: kBookedMuted, height: 1.4),
                 ),
                 // Guest booking R6: the guest's name, nothing else new.
                 GuestNameLine(
@@ -410,7 +403,7 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                   padding: const EdgeInsets.only(top: 4),
                 ),
                 const SizedBox(height: 18),
-                ReservationHeroArt(asset: ride.categoryImage, height: 100),
+                const ReservationHeroArt(height: 100),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -420,24 +413,21 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                         children: [
                           Text(
                             rideNameFor(ride.categoryName),
-                            style: reservationText(20, weight: FontWeight.w700),
+                            style: bookedText(20, weight: FontWeight.w700),
                           ),
                           Text(
                             context.l10n.resSeatsPayment(
                               ride.passengerCount,
                               paymentLabelFor(ride.paymentMethod),
                             ),
-                            style: reservationText(
-                              12.5,
-                              color: kReservationMuted,
-                            ),
+                            style: bookedText(12.5, color: kBookedMuted),
                           ),
                         ],
                       ),
                     ),
                     Text(
                       ReservationFormat.price(ride),
-                      style: reservationText(18, weight: FontWeight.w700),
+                      style: bookedText(18, weight: FontWeight.w700),
                     ),
                   ],
                 ),
@@ -503,11 +493,7 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                   const SizedBox(height: 14),
                   Text(
                     context.l10n.resDriverOnTheWay,
-                    style: reservationText(
-                      13,
-                      color: kReservationMuted,
-                      height: 1.4,
-                    ),
+                    style: bookedText(13, color: kBookedMuted, height: 1.4),
                   ),
                 ],
                 const SizedBox(height: 22),
@@ -518,12 +504,12 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                       '${ReservationFormat.longDate(ride.pickupWallTime)}, ${ReservationFormat.time(ride.pickupWallTime)}',
                 ),
                 ReservationFact(
-                  asset: AppAssets.gps,
+                  drawing: RiderDrawing.target.asset,
                   label: context.l10n.resPickupAt,
                   value: ride.pickup.label,
                 ),
                 ReservationFact(
-                  asset: AppAssets.location,
+                  drawing: RiderSticker.pin.asset,
                   label: context.l10n.resDropoffAt,
                   value: ride.destination.label,
                 ),
@@ -537,7 +523,7 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                     onConfirm: _actionBusy ? null : () => _confirmCard(ride),
                   ),
                 ReservationFact(
-                  asset: AppAssets.payment,
+                  drawing: RiderDrawing.cardFront.asset,
                   label: context.l10n.paymentMethod,
                   value: paymentLabelFor(ride.paymentMethod),
                   trailing: ReservationPaymentMark(
@@ -548,7 +534,7 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                 if (ride.hasPreferences) ...[
                   const SizedBox(height: 12),
                   ReservationFact(
-                    asset: AppAssets.note,
+                    drawing: RiderDrawing.bags.asset,
                     label: context.l10n.resPreferences,
                     value: RideNotes.displayNote(ride.note!.trim()),
                   ),
@@ -557,7 +543,7 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                     ride.cancellationFee != null) ...[
                   ReservationFact(
                     key: const Key('reservation-cancellation-fee'),
-                    asset: AppAssets.payment,
+                    drawing: RiderDrawing.cardFront.asset,
                     label: context.l10n.resCancellationFee,
                     value: ReservationFormat.money(ride.cancellationFee!),
                   ),
@@ -574,15 +560,15 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                     const SizedBox(height: 22),
                     Text(
                       context.l10n.resNeedAnother,
-                      style: reservationText(18, weight: FontWeight.w700),
+                      style: bookedText(18, weight: FontWeight.w700),
                     ),
                     const SizedBox(height: 10),
                     Material(
-                      color: kReservationSoft,
-                      borderRadius: BorderRadius.circular(18),
+                      color: RiderLook.card,
+                      borderRadius: BorderRadius.circular(20),
                       child: InkWell(
                         onTap: _actionBusy ? null : () => _planReturn(ride),
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(20),
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
                           child: Row(
@@ -600,24 +586,24 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                                   children: [
                                     Text(
                                       context.l10n.resPlanReturn,
-                                      style: reservationText(
+                                      style: bookedText(
                                         15,
                                         weight: FontWeight.w600,
                                       ),
                                     ),
                                     Text(
                                       context.l10n.resPlanReturnBody,
-                                      style: reservationText(
+                                      style: bookedText(
                                         12.5,
-                                        color: kReservationMuted,
+                                        color: kBookedMuted,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                              const Icon(
-                                Icons.chevron_right_rounded,
-                                color: kReservationMuted,
+                              const SizedBox.square(
+                                dimension: 24,
+                                child: Center(child: RiderChevron(size: 16)),
                               ),
                             ],
                           ),
@@ -628,7 +614,7 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                   const SizedBox(height: 22),
                   Text(
                     context.l10n.resThingsToKnow,
-                    style: reservationText(18, weight: FontWeight.w700),
+                    style: bookedText(18, weight: FontWeight.w700),
                   ),
                   const SizedBox(height: 12),
                   _KnowCard(
@@ -647,10 +633,10 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                     ),
                     child: Text(
                       context.l10n.resViewTerms,
-                      style: reservationText(
+                      style: bookedText(
                         14.5,
                         weight: FontWeight.w600,
-                        color: kReservationAccent,
+                        color: RiderLook.blueText,
                       ),
                     ),
                   ),
@@ -664,15 +650,13 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                       key: const ValueKey('reservation-cancel'),
                       onPressed: _actionBusy ? null : () => _cancel(ride),
                       style: TextButton.styleFrom(
-                        backgroundColor: const Color(0xFFF4F5F6),
+                        backgroundColor: RiderLook.card,
                         foregroundColor: const Color(0xFFB42318),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
+                        shape: const StadiumBorder(),
                       ),
                       child: Text(
                         context.l10n.cancelReservation,
-                        style: reservationText(
+                        style: bookedText(
                           15,
                           weight: FontWeight.w600,
                           color: const Color(0xFFB42318),
@@ -710,18 +694,19 @@ class ReservationDriverCard extends StatelessWidget {
         key: const Key('reservation-driver-card'),
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
         decoration: BoxDecoration(
-          border: Border.all(color: kReservationLine),
-          borderRadius: BorderRadius.circular(18),
+          color: RiderLook.card,
+          border: Border.all(color: RiderLook.card),
+          borderRadius: BorderRadius.circular(20),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               context.l10n.resYourDriverCaps,
-              style: reservationText(
+              style: bookedText(
                 10.5,
                 weight: FontWeight.w600,
-                color: kReservationMuted,
+                color: kBookedMuted,
                 letterSpacing: 1.2,
               ),
             ),
@@ -730,7 +715,7 @@ class ReservationDriverCard extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 26,
-                  backgroundColor: kReservationSoft,
+                  backgroundColor: RiderLook.blueFill,
                   backgroundImage: driver.photoAsset == null
                       ? null
                       : AssetImage(driver.photoAsset!),
@@ -739,14 +724,11 @@ class ReservationDriverCard extends StatelessWidget {
                             ? const Icon(
                                 Icons.person_outline_rounded,
                                 size: 20,
-                                color: kReservationMuted,
+                                color: kBookedMuted,
                               )
                             : Text(
                                 driver.initial,
-                                style: reservationText(
-                                  18,
-                                  weight: FontWeight.w700,
-                                ),
+                                style: bookedText(18, weight: FontWeight.w700),
                               ))
                       : null,
                 ),
@@ -764,7 +746,7 @@ class ReservationDriverCard extends StatelessWidget {
                         children: [
                           Text(
                             driver.displayFirstName,
-                            style: reservationText(16, weight: FontWeight.w700),
+                            style: bookedText(16, weight: FontWeight.w700),
                           ),
                           if (driver.rating != null)
                             Row(
@@ -778,7 +760,7 @@ class ReservationDriverCard extends StatelessWidget {
                                 const SizedBox(width: 2),
                                 Text(
                                   driver.rating!.toStringAsFixed(2),
-                                  style: reservationText(
+                                  style: bookedText(
                                     13.5,
                                     weight: FontWeight.w600,
                                   ),
@@ -790,9 +772,9 @@ class ReservationDriverCard extends StatelessWidget {
                       if (car != null)
                         Text(
                           car,
-                          style: reservationText(
+                          style: bookedText(
                             13,
-                            color: kReservationMuted,
+                            color: kBookedMuted,
                             height: 1.35,
                           ),
                         ),
@@ -807,13 +789,13 @@ class ReservationDriverCard extends StatelessWidget {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: kReservationSoft,
+                      color: Colors.white,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: kReservationLine),
                     ),
                     child: Text(
                       driver.plate!,
-                      style: reservationText(
+                      style: bookedText(
                         13,
                         weight: FontWeight.w700,
                         letterSpacing: 0.6,
@@ -845,9 +827,9 @@ class _KnowCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: RiderLook.card,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: kReservationLine),
+        border: Border.all(color: RiderLook.card),
       ),
       child: Column(
         children: [
@@ -860,7 +842,7 @@ class _KnowCard extends StatelessWidget {
             height: 1,
             indent: 20,
             endIndent: 20,
-            color: kReservationLine,
+            color: RiderLook.cardLine,
           ),
           _KnowItem(
             index: '02',
@@ -871,7 +853,7 @@ class _KnowCard extends StatelessWidget {
             height: 1,
             indent: 20,
             endIndent: 20,
-            color: kReservationLine,
+            color: RiderLook.cardLine,
           ),
           _KnowItem(index: '03', title: context.l10n.resPricing, body: pricing),
         ],
@@ -902,10 +884,10 @@ class _KnowItem extends StatelessWidget {
             width: 28,
             child: Text(
               index,
-              style: reservationText(
+              style: bookedText(
                 12,
                 weight: FontWeight.w600,
-                color: kReservationAccent,
+                color: RiderLook.blueText,
                 letterSpacing: 0.4,
               ),
             ),
@@ -916,21 +898,17 @@ class _KnowItem extends StatelessWidget {
               children: [
                 Text(
                   title.toUpperCase(),
-                  style: reservationText(
+                  style: bookedText(
                     11,
                     weight: FontWeight.w600,
-                    color: kReservationInk,
+                    color: RiderLook.ink,
                     letterSpacing: 1.1,
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   body,
-                  style: reservationText(
-                    13,
-                    color: kReservationMuted,
-                    height: 1.45,
-                  ),
+                  style: bookedText(13, color: kBookedMuted, height: 1.45),
                 ),
               ],
             ),

@@ -3,9 +3,10 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_policy.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
-import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/features/reservations/presentation/booked_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 class ScheduledRideTermsPage extends StatelessWidget {
   const ScheduledRideTermsPage({
@@ -49,15 +50,14 @@ class ScheduledRideTermsPage extends StatelessWidget {
         ? ReservationFormat.cancelRule(reservations.rules)
         : ReservationFormat.cancelRuleOf(reservations.cancelTermsFor(ride));
     final top = MediaQuery.paddingOf(context).top;
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
+    return BookedPage(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(height: top + 4),
           IconButton(
             onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.close_rounded, color: kReservationInk),
+            icon: const Icon(Icons.close_rounded, color: RiderLook.ink),
             tooltip: context.l10n.close,
           ),
           Expanded(
@@ -66,46 +66,34 @@ class ScheduledRideTermsPage extends StatelessWidget {
               children: [
                 Text(
                   context.l10n.resTermsTitle,
-                  style: reservationText(
-                    30,
-                    weight: FontWeight.w700,
-                    height: 1.15,
-                  ),
+                  style: bookedText(30, weight: FontWeight.w700, height: 1.15),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   context.l10n.resTermsOtherFees(cancelRule),
                   key: const Key('scheduled-terms-cancel-rule'),
-                  style: reservationText(
-                    14,
-                    color: kReservationMuted,
-                    height: 1.45,
-                  ),
+                  style: bookedText(14, color: kBookedMuted, height: 1.45),
                 ),
                 const SizedBox(height: 22),
                 Text(
                   terms.pricingDisclaimer,
-                  style: reservationText(14.5, height: 1.45),
+                  style: bookedText(14.5, height: 1.45),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   terms.assignmentDisclaimer,
-                  style: reservationText(14.5, height: 1.45),
+                  style: bookedText(14.5, height: 1.45),
                 ),
                 const SizedBox(height: 28),
                 for (final section in terms.sections) ...[
                   Text(
                     section.title,
-                    style: reservationText(16, weight: FontWeight.w700),
+                    style: bookedText(16, weight: FontWeight.w700),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     section.body,
-                    style: reservationText(
-                      14,
-                      color: kReservationMuted,
-                      height: 1.45,
-                    ),
+                    style: bookedText(14, color: kBookedMuted, height: 1.45),
                   ),
                   const SizedBox(height: 22),
                 ],

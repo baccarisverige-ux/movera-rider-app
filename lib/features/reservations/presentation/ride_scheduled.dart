@@ -14,6 +14,9 @@ import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/features/reservations/presentation/booked_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/accessibility/a11y.dart';
 import 'package:movera_rider/shared/widgets/height_share.dart';
 
@@ -114,16 +117,14 @@ class _RideScheduledPageState extends State<RideScheduledPage> {
     final ride = _reservations.byId(widget.reservationId);
     final top = MediaQuery.paddingOf(context).top;
     if (ride == null) {
-      return Scaffold(
-        backgroundColor: Colors.white,
-        body: Center(
-          child: Text(context.l10n.resNotFound, style: reservationText(16)),
+      return BookedPage(
+        child: Center(
+          child: Text(context.l10n.resNotFound, style: bookedText(16)),
         ),
       );
     }
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
+    return BookedPage(
+      child: Column(
         children: [
           SizedBox(height: top + 8),
           Padding(
@@ -131,7 +132,7 @@ class _RideScheduledPageState extends State<RideScheduledPage> {
             child: Align(
               alignment: Alignment.centerLeft,
               child: Material(
-                color: kReservationSoft,
+                color: Colors.white,
                 shape: const CircleBorder(),
                 child: InkWell(
                   onTap: _goBack,
@@ -145,7 +146,7 @@ class _RideScheduledPageState extends State<RideScheduledPage> {
                       height: A11y.minTapIOS,
                       child: Icon(
                         Icons.close_rounded,
-                        color: kReservationInk,
+                        color: RiderLook.ink,
                         size: 22,
                       ),
                     ),
@@ -158,38 +159,26 @@ class _RideScheduledPageState extends State<RideScheduledPage> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
               children: [
-                const ReservationHeroArt(
-                  asset: AppAssets.scheduleRideCar,
-                  height: 132,
-                ),
+                const ReservationHeroArt(height: 132),
                 const SizedBox(height: 18),
                 Text(
                   context.l10n.resScheduledTitle,
                   textAlign: TextAlign.center,
-                  style: reservationText(
-                    26,
-                    weight: FontWeight.w700,
-                    height: 1.15,
-                  ),
+                  style: bookedText(26, weight: FontWeight.w700, height: 1.15),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   ReservationFormat.notifyWhenAssigned,
                   textAlign: TextAlign.center,
-                  style: reservationText(
-                    14,
-                    color: kReservationMuted,
-                    height: 1.45,
-                  ),
+                  style: bookedText(14, color: kBookedMuted, height: 1.45),
                 ),
                 const SizedBox(height: 12),
-                Center(child: ReservationDriverBadge(ride: ride)),
+                Center(child: ReservationDriverBadge(ride: ride, blue: true)),
                 const SizedBox(height: 22),
                 Material(
-                  color: Colors.white,
+                  color: RiderLook.card,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(24),
-                    side: const BorderSide(color: kReservationLine),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -197,14 +186,14 @@ class _RideScheduledPageState extends State<RideScheduledPage> {
                       children: [
                         Text(
                           rideNameFor(ride.categoryName),
-                          style: reservationText(18, weight: FontWeight.w700),
+                          style: bookedText(18, weight: FontWeight.w700),
                         ),
                         Text(
                           ReservationFormat.price(ride),
-                          style: reservationText(
+                          style: bookedText(
                             15,
                             weight: FontWeight.w600,
-                            color: kReservationMuted,
+                            color: kBookedMuted,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -215,21 +204,21 @@ class _RideScheduledPageState extends State<RideScheduledPage> {
                               '${ReservationFormat.longDate(ride.pickupWallTime)}  ·  ${ReservationFormat.time(ride.pickupWallTime)}',
                         ),
                         ReservationFact(
-                          asset: AppAssets.gps,
+                          drawing: RiderDrawing.target.asset,
                           label: context.l10n.resFrom,
                           value: ReservationFormat.shortPlace(
                             ride.pickup.label,
                           ),
                         ),
                         ReservationFact(
-                          asset: AppAssets.location,
+                          drawing: RiderSticker.pin.asset,
                           label: context.l10n.resTo,
                           value: ReservationFormat.shortPlace(
                             ride.destination.label,
                           ),
                         ),
                         ReservationFact(
-                          asset: AppAssets.payment,
+                          drawing: RiderDrawing.cardFront.asset,
                           label: context.l10n.navPayment,
                           value: paymentLabelFor(ride.paymentMethod),
                           trailing: ReservationPaymentMark(
@@ -239,7 +228,7 @@ class _RideScheduledPageState extends State<RideScheduledPage> {
                         ),
                         if (ride.hasPreferences)
                           ReservationFact(
-                            asset: AppAssets.note,
+                            drawing: RiderDrawing.bags.asset,
                             label: context.l10n.resPreferences,
                             value: RideNotes.displayNote(ride.note!.trim()),
                           ),
@@ -275,6 +264,7 @@ class _RideScheduledPageState extends State<RideScheduledPage> {
                       const SizedBox(height: 10),
                       ReservationGhostButton(
                         label: context.l10n.resEdit,
+                        blue: true,
                         onTap: () => _editReservation(ride),
                       ),
                     ],
@@ -297,11 +287,8 @@ class _ReturnRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: const BorderSide(color: kReservationLine),
-      ),
+      color: RiderLook.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(22),
@@ -322,16 +309,19 @@ class _ReturnRow extends StatelessWidget {
                   children: [
                     Text(
                       context.l10n.resPlanReturn,
-                      style: reservationText(15, weight: FontWeight.w700),
+                      style: bookedText(15, weight: FontWeight.w700),
                     ),
                     Text(
                       context.l10n.resPlanReturnBody,
-                      style: reservationText(12.5, color: kReservationMuted),
+                      style: bookedText(12.5, color: kBookedMuted),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: kReservationMuted),
+              const SizedBox.square(
+                dimension: 24,
+                child: Center(child: RiderChevron(size: 16)),
+              ),
             ],
           ),
         ),
