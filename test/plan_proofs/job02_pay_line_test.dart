@@ -303,7 +303,7 @@ void main() {
       skipOffstage: false,
     );
     expect(tester.getSize(plus), const Size.square(9));
-    const ink = RiderLook.blueText;
+    const ink = RiderLook.blueTextOnGrey;
     expect(
       tester.renderObject(plus),
       paints

@@ -545,7 +545,7 @@ class _AddStopChip extends StatelessWidget {
           style: searchText(
             size: 12.8,
             weight: FontWeight.w600,
-            color: RiderLook.blueText,
+            color: RiderLook.blueTextOnGrey,
           ),
         ),
       ],
@@ -559,7 +559,7 @@ class _PlusPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = RiderLook.blueText
+      ..color = RiderLook.blueTextOnGrey
       ..strokeWidth = size.width * 0.15
       ..strokeCap = StrokeCap.round;
     final (mid, a, b) = (size.width / 2, size.width * .1, size.width * .9);

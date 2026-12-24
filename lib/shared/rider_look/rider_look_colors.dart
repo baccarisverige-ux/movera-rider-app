@@ -64,6 +64,10 @@ abstract final class RiderLook {
 
   /// Blue text, and the light blue behind it.
   static const blueText = Color(0xFF1F6FD6);
+
+  /// Small blue words on a light grey or light blue ground: a touch darker,
+  /// so that they keep 4.5:1 (blueText has 4.37 on the grey).
+  static const blueTextOnGrey = Color(0xFF1B67C9);
   static const blueFill = Color(0xFFE3F0FE);
 
   /// The big card's blue button.

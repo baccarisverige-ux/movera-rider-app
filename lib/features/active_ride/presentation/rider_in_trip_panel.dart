@@ -159,7 +159,7 @@ class RiderInTripPanel extends StatelessWidget {
                           const RiderRideMarkIcon(
                             RiderRideMark.onTrip,
                             size: 14,
-                            color: RiderLook.blueText,
+                            color: RiderLook.blueTextOnGrey,
                           ),
                           const SizedBox(width: 6),
                           // rider-u39: the label ellipsizes rather than
@@ -174,7 +174,7 @@ class RiderInTripPanel extends StatelessWidget {
                               style: waitingText(
                                 11,
                                 weight: FontWeight.w700,
-                                color: RiderLook.blueText,
+                                color: RiderLook.blueTextOnGrey,
                               ).copyWith(letterSpacing: 0.7),
                             ),
                           ),

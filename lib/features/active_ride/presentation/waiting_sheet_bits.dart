@@ -220,7 +220,7 @@ class WaitingRideDetailsCard extends StatelessWidget {
                   style: waitingText(
                     12,
                     weight: FontWeight.w500,
-                    color: RiderLook.blueText,
+                    color: RiderLook.blueTextOnGrey,
                   ),
                 ),
               ],
@@ -591,7 +591,7 @@ class WaitingNotesAndPin extends StatelessWidget {
                         style: waitingText(
                           12,
                           weight: FontWeight.w600,
-                          color: RiderLook.blueText,
+                          color: RiderLook.blueTextOnGrey,
                         ),
                       ),
                     ),
