@@ -133,6 +133,9 @@ Future<void> bootStep(String name, Future<void> Function() step) async {
     await debugBootStepGate?.call(name);
     await step();
   } catch (error, stackTrace) {
+    // L-RIDER-SAFARI-START (owner 07:44): the step's NAME on the console,
+    // also in a release build, and nothing of the error (no rider data).
+    debugPrint('boot.step_failed $name');
     AppLog.error(
       'boot.step_failed',
       error: error,
