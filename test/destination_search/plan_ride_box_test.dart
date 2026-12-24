@@ -127,7 +127,7 @@ void main() {
         final box = tester.widget<Container>(_key('route-picker-box'));
         final deco = box.decoration! as BoxDecoration;
         final border = deco.border! as Border;
-        // Rider look (owner 2026-12-24, ov-search4): the frame is light grey.
+        // Rider look (owner 2026-12-24): the frame is light grey.
         expect(border.top.color, RiderLook.fieldFrame);
         expect(border.top.width, 1.6);
         expect(deco.borderRadius, BorderRadius.circular(18));
