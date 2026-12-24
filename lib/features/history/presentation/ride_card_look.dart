@@ -24,7 +24,7 @@ bool rideCardLarge(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(1) >= 1.6;
 
 /// The white card with its thin line.
-const rideCardLine = Color(0xFFE6E8EC);
+const rideCardLine = RiderLook.cardFrame;
 final rideCardShape = RoundedRectangleBorder(
   borderRadius: BorderRadius.circular(RiderLook.cardRadius),
   side: const BorderSide(color: rideCardLine),

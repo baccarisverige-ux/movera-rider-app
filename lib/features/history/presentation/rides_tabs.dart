@@ -62,7 +62,7 @@ class RidesTabs extends StatelessWidget {
                   boxShadow: on
                       ? const [
                           BoxShadow(
-                            color: Color(0x24282C38),
+                            color: RiderLook.cardShadow,
                             blurRadius: 16 / 3,
                             offset: Offset(0, 4 / 3),
                           ),

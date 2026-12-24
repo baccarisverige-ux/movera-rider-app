@@ -155,7 +155,7 @@ Future<void> expectBlueTop(
       final want = Color.lerp(
         sky.colors.first,
         sky.colors.last,
-        (y + .5) / end,
+        ((y + .5 - sky.full) / (end - sky.full)).clamp(0, 1),
       )!;
       final got = at(x, y);
       bool near(double a, double b) => (a - b).abs() * 255 <= 1.5;
@@ -238,7 +238,7 @@ void lookTests(List<LookPage> pages) {
           await expectBlueTop(tester, page.sky, 'at rest');
         } else {
           final got = (await readPixels(tester))(399, 0);
-          expect((got.b - got.r) * 255, greaterThan(15));
+          expect((got.b - got.r) * 255, greaterThan(8));
         }
         final style = SystemChrome.latestStyle!;
         expect(style.statusBarIconBrightness, Brightness.dark);

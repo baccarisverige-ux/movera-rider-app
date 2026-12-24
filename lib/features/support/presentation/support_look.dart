@@ -28,7 +28,7 @@ class _LookPill extends StatelessWidget {
           ),
           child: DecoratedBox(
             decoration: ShapeDecoration(
-              color: white ? Colors.white : RiderLook.card,
+              color: white ? RiderLook.softButton : RiderLook.card,
               shape: const StadiumBorder(),
             ),
             child: Padding(
