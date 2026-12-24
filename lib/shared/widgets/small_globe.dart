@@ -288,7 +288,10 @@ class GlobePainter extends CustomPainter {
       ..clipPath(_ball)
       ..drawVertices(_net, BlendMode.srcOver, Paint()..shader = land)
       ..restore();
-    land.dispose();
+    // On the web, disposing the shader also disposes the picture it was made
+    // from: the land was gone after the first frame and every later frame
+    // threw. There the browser clears the shader away by itself.
+    if (!kIsWeb) land.dispose();
     whole(pictures.shade);
   }
 
