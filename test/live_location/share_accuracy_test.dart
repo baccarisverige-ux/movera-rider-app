@@ -172,4 +172,11 @@ void main() {
     expect(phone.points, isEmpty);
     await end(t);
   });
+
+  testWidgets('LOC-6c: a fix that says 0 m (the phone does not know its '
+      'width) is not sent as exact', (t) async {
+    final phone = await shareOn(t, _Repo(accuracy: 0));
+    expect(phone.points, isEmpty, reason: 'sent: ${phone.points}');
+    await end(t);
+  });
 }

@@ -183,6 +183,8 @@ void main() {
           api: api,
           tripId: 'trp_1',
           position: () async => away,
+          // LOC-6c: only a place with a real width goes out.
+          accuracyMeters: () => 5,
           every: const Duration(hours: 1),
           onStopped: (why) => stopped = why,
         );
@@ -192,6 +194,7 @@ void main() {
           'sharing': true,
           'lat': away.latitude,
           'lng': away.longitude,
+          'accuracyM': 5,
         });
         await sender.stop();
         expect(bodies.last, {'sharing': false});
