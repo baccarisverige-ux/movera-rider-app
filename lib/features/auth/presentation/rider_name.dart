@@ -105,7 +105,6 @@ class _RiderNameScreenState extends State<RiderNameScreen> {
       headline: context.l10n.whatCallHead,
       headlineAccent: context.l10n.whatCallAccent,
       lede: Text(context.l10n.soDriverKnows),
-      showCar: false,
       card: AutofillGroup(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

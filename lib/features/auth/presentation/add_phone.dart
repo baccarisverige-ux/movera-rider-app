@@ -120,7 +120,7 @@ class _AddPhoneNumberState extends State<AddPhoneNumber> {
             child: Container(
               padding: const EdgeInsets.fromLTRB(7, 6, 12, 6),
               decoration: BoxDecoration(
-                color: AuthColors.noteGround,
+                color: AuthColors.chip,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Row(

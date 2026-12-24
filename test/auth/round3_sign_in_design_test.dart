@@ -50,7 +50,7 @@ void main() {
     expect(decoration.border, isNull);
     // Raised over the scene: the shadow is cast upward.
     expect(decoration.boxShadow!.first.offset.dy, lessThan(0));
-    // The step bar's current step is ink, not green.
+    // The step bar's current step is ink, not blue.
     final bars = tester.widgetList<AnimatedContainer>(
       find.byType(AnimatedContainer),
     );
@@ -80,18 +80,15 @@ void main() {
         .toList();
     final on = boxes
         .map((b) => b.decoration as BoxDecoration)
-        .firstWhere((d) => d.gradient != null);
-    expect(
-      (on.gradient! as LinearGradient).colors.last,
-      const Color(0xFF050506),
-    );
+        .firstWhere((d) => d.color == const Color(0xFF1B1C20));
+    expect(on.gradient, isNull);
     final off = boxes
         .map((b) => b.decoration as BoxDecoration)
         .firstWhere(
           (d) => d.gradient == null && d.color == AuthColors.disabled,
         );
-    expect(off.color, const Color(0xFFF0F0F1));
-    expect(AuthColors.disabledText, const Color(0xFFA6A7A9));
+    expect(off.color, const Color(0xFFE9ECF2));
+    expect(AuthColors.disabledText, const Color(0xFF9AA1AD));
   });
 
   testWidgets('inputs are underlined, ink while focused', (tester) async {

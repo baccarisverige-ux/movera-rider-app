@@ -314,12 +314,12 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
                           height: 24,
                           decoration: BoxDecoration(
                             color: _agreed ? AuthColors.ink : Colors.white,
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(7),
                             border: Border.all(
                               color: _agreed
                                   ? AuthColors.ink
-                                  : const Color(0xFFB8C4BC),
-                              width: 1.5,
+                                  : const Color(0xFFA9B2C0),
+                              width: 2,
                             ),
                           ),
                           child: _agreed
@@ -446,7 +446,7 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
           child: Text(
             context.l10n.waitlistSaved,
             key: const ValueKey('auth-waitlist-saved'),
-            style: AuthText.small().copyWith(color: AuthColors.green),
+            style: AuthText.small().copyWith(color: AuthColors.blueText),
           ),
         ),
       );
@@ -458,10 +458,8 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
         child: OutlinedButton(
           key: const ValueKey('auth-join-waitlist'),
           onPressed: _waitlistBusy ? null : _joinWaitlist,
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AuthColors.ink,
-            side: const BorderSide(color: AuthColors.ink),
-            minimumSize: const Size(0, 40),
+          style: authGreyButtonStyle().copyWith(
+            minimumSize: const WidgetStatePropertyAll(Size(0, 40)),
           ),
           child: _waitlistBusy
               ? const SizedBox(

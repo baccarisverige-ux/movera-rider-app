@@ -1,25 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_style.dart';
+import 'package:movera_rider/features/auth/presentation/widgets/movera_wordmark.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
-/// The calm sign-in illustration: a soft green glow, a generic skyline, an arched
-/// bridge over water, a road with the green route, trees and a street lamp.
+/// The sign-in illustration of the rider look: the town with its sun and
+/// clouds, trees, and the blue Movera car on the road (the same drawings as
+/// city.svg and car0.svg in assets/images/rider_look).
 ///
 /// Drawn on a 390x230 design canvas scaled to the available width and
-/// anchored to the bottom, so it needs no image assets and simply fills
-/// whatever height is left above the sign-in card: when space is short the
-/// sky is trimmed and the road, bridge and water stay. When [showCar] is set,
-/// a car eases in along the road once (no endless animation, so tests can
-/// settle).
+/// anchored to the bottom, so it needs no image assets (the first screen of
+/// the app has it in its first frame) and simply fills whatever height is
+/// left above the sign-in card: when space is short the sky is trimmed and
+/// the road stays. The page's own blue is behind it. The car eases in along
+/// the road once (no endless animation, so tests can settle).
 class AuthScene extends StatefulWidget {
-  const AuthScene({super.key, this.showCar = true, this.storyProgress});
+  const AuthScene({super.key, this.storyProgress});
 
-  final bool showCar;
   final Animation<double>? storyProgress;
 
   static const designSize = Size(390, 230);
 
-  /// The top of the skyline's tall blocks on the design canvas (the spire
-  /// reaches higher). Owner 2026-11-02: the sign-in picture shows the city
+  /// Above everything of the town on the design canvas. Owner 2026-11-02: the sign-in picture shows the city
   /// skyline whole, so the scene is at least this tall.
   static const skylineTop = 86.0;
 
@@ -95,11 +96,9 @@ class _AuthSceneState extends State<AuthScene>
         builder: (context, _) => CustomPaint(
           size: Size.infinite,
           painter: _ScenePainter(
-            car: widget.showCar
-                ? widget.storyProgress == null
-                      ? Curves.easeOutCubic.transform(_drive.value)
-                      : _storyCarProgress(widget.storyProgress!.value)
-                : null,
+            car: widget.storyProgress == null
+                ? Curves.easeOutCubic.transform(_drive.value)
+                : _storyCarProgress(widget.storyProgress!.value),
             story: widget.storyProgress?.value,
           ),
         ),
@@ -109,15 +108,11 @@ class _AuthSceneState extends State<AuthScene>
 }
 
 class _ScenePainter extends CustomPainter {
-  const _ScenePainter({this.car, this.story});
+  const _ScenePainter({required this.car, this.story});
 
-  /// 0..1 progress of the car along the road, or null for no car.
-  final double? car;
+  /// 0..1 progress of the car along the road.
+  final double car;
   final double? story;
-
-  static final _road = Path()
-    ..moveTo(-10, 226)
-    ..cubicTo(100, 196, 220, 206, 400, 180);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -127,210 +122,119 @@ class _ScenePainter extends CustomPainter {
     // Bottom-anchored: any height shortfall trims the sky, never the road.
     canvas.translate(0, size.height - AuthScene.designSize.height * s);
     canvas.scale(s);
-    canvas.clipRect(Offset.zero & AuthScene.designSize);
-    _paintSky(canvas);
-    _paintCity(canvas);
-    _paintWater(canvas);
-    _paintRoad(canvas);
-    _paintTrees(canvas);
+    _paintTown(canvas);
     if (story != null) _paintPerson(canvas, story!);
-    final progress = car;
-    if (progress != null) _paintCar(canvas, progress);
+    _paintCar(canvas, car);
     canvas.restore();
   }
 
-  void _paintSky(Canvas canvas) {
-    const sun = Offset(300, 58);
-    canvas.drawCircle(
-      sun,
-      60,
-      Paint()
-        ..shader = const RadialGradient(
-          colors: [Color(0xFFD9EAE0), Color(0xFFE9F2EC), Color(0x00F7F8F6)],
-          stops: [0, 0.6, 1],
-        ).createShader(Rect.fromCircle(center: sun, radius: 60)),
-    );
-    canvas.drawCircle(sun, 24, Paint()..color = const Color(0x80E2EEE6));
-    final bird = Paint()
-      ..color = const Color(0xFF9CAAA1)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    if (story == null) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(250, 34)
-          ..lineTo(255, 38)
-          ..lineTo(260, 34)
-          ..moveTo(268, 26)
-          ..lineTo(272, 29)
-          ..lineTo(276, 26),
-        bird,
+  /// city.svg, 1206 x 400, over the full width at the bottom.
+  static const _town = Size(1206, 400);
+
+  void _paintTown(Canvas canvas) {
+    canvas.save();
+    final scale = AuthScene.designSize.width / _town.width;
+    canvas.translate(0, AuthScene.designSize.height - _town.height * scale);
+    canvas.scale(scale);
+    Paint fill(Color color) => Paint()..color = color;
+    final light = fill(const Color(0xFFC3D3E8));
+    final dark = fill(const Color(0xFFB3C6DF));
+    final white = fill(Colors.white);
+    final yellow = fill(_yellow);
+    void box(double x, double y, double w, double h, double r, Paint paint) =>
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(x, y, w, h),
+            Radius.circular(r),
+          ),
+          paint,
+        );
+    void windows(double x, double y, int across, int down) {
+      final glass = fill(const Color(0xFFEAF1FA));
+      for (var i = 0; i < across; i++) {
+        for (var k = 0; k < down; k++) {
+          box(x + i * 30, y + k * 38, 14, 18, 3, glass);
+        }
+      }
+    }
+
+    // A house standing on the road, which begins at 330.
+    void house(double x, double w, double h, Paint paint) =>
+        box(x, 330 - h, w, h, 8, paint);
+    void tree(double x, double h) {
+      canvas.drawRect(
+        Rect.fromLTWH(x - 4, 330 - h * .5, 8, h * .5),
+        fill(const Color(0xFF7C93B2)),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(x, 330 - h * .68),
+          width: h * .54,
+          height: h * .72,
+        ),
+        fill(const Color(0xFF8FCFA4)),
       );
     }
-  }
 
-  void _paintCity(Canvas canvas) {
-    canvas.drawPath(
-      Path()
-        ..moveTo(0, 128)
-        ..cubicTo(60, 112, 110, 120, 160, 116)
-        ..cubicTo(210, 112, 280, 108, 390, 118)
-        ..lineTo(390, 150)
-        ..lineTo(0, 150)
-        ..close(),
-      Paint()..color = const Color(0xFFECF1ED),
-    );
-    final building = Paint()..color = const Color(0xFFDCE6DF);
-    const blocks = [
-      Rect.fromLTWH(18, 98, 22, 46),
-      Rect.fromLTWH(44, 86, 18, 58),
-      Rect.fromLTWH(66, 106, 28, 38),
-      Rect.fromLTWH(148, 100, 22, 44),
-      Rect.fromLTWH(202, 104, 30, 40),
-      Rect.fromLTWH(240, 94, 20, 50),
-      Rect.fromLTWH(264, 108, 34, 36),
-    ];
-    for (final r in blocks) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(r, const Radius.circular(2)),
-        building,
-      );
-    }
-    // A domed hall and a spire, generic rather than any real landmark.
-    canvas.drawPath(
-      Path()
-        ..moveTo(112, 144)
-        ..lineTo(112, 96)
-        ..arcToPoint(const Offset(140, 96), radius: const Radius.circular(14))
-        ..lineTo(140, 144)
-        ..close(),
-      building,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(178, 144)
-        ..lineTo(178, 80)
-        ..lineTo(187, 52)
-        ..lineTo(196, 80)
-        ..lineTo(196, 144)
-        ..close(),
-      building,
-    );
-  }
+    canvas.drawCircle(const Offset(1010, 96), 46, yellow);
+    box(600, 86, 150, 34, 17, white);
+    box(640, 64, 74, 50, 25, white);
+    box(180, 52, 120, 28, 14, white);
 
-  void _paintWater(Canvas canvas) {
-    const water = Rect.fromLTWH(0, 142, 390, 40);
+    house(40, 110, 120, light);
+    windows(62, 232, 3, 2);
+    house(170, 86, 170, dark);
+    windows(187, 182, 2, 3);
+    canvas.drawPath(
+      Path()
+        ..addRect(const Rect.fromLTWH(300, 170, 70, 160))
+        ..addPolygon(const [
+          Offset(300, 170),
+          Offset(335, 100),
+          Offset(370, 170),
+        ], true)
+        ..addRect(const Rect.fromLTWH(331, 70, 8, 40)),
+      light,
+    );
+    house(390, 130, 105, dark);
+    windows(412, 246, 3, 2);
+    house(700, 110, 130, light);
+    windows(722, 222, 3, 2);
+    canvas.drawPath(
+      Path()
+        ..addRect(const Rect.fromLTWH(840, 120, 64, 210))
+        ..addPolygon(const [
+          Offset(836, 120),
+          Offset(908, 120),
+          Offset(894, 86),
+          Offset(850, 86),
+        ], true)
+        ..addRect(const Rect.fromLTWH(868.5, 44, 7, 42)),
+      dark,
+    );
+    canvas.drawCircle(const Offset(872, 42), 8, yellow);
+    windows(850, 146, 2, 4);
+    house(930, 120, 96, light);
+    windows(950, 254, 3, 1);
+    house(1070, 96, 150, dark);
+    windows(1088, 202, 2, 3);
+    tree(560, 120);
+    tree(670, 96);
+    tree(20, 100);
+    tree(1190, 110);
+
     canvas.drawRect(
-      water,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFE3EBE7), Color(0xFFF0F4F1)],
-        ).createShader(water),
+      const Rect.fromLTWH(0, 328, 1206, 72),
+      fill(RiderLook.slate),
     );
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(300, 158), width: 60, height: 6),
-      Paint()..color = const Color(0xB3D8E8DE),
-    );
-    final glint = Paint()
-      ..color = const Color(0xFFFFFFFF)
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
-    for (final (a, b) in const [
-      (Offset(20, 160), Offset(60, 160)),
-      (Offset(120, 170), Offset(176, 170)),
-      (Offset(230, 164), Offset(274, 164)),
-      (Offset(320, 174), Offset(360, 174)),
-    ]) {
-      canvas.drawLine(a, b, glint);
+    final dash = fill(const Color(0xBFFFFFFF));
+    for (var x = 0.0; x < _town.width; x += 94) {
+      canvas.drawRect(Rect.fromLTWH(x, 363, 54, 6), dash);
     }
-    final bridge = Paint()
-      ..color = const Color(0xFFC7D6CC)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(const Offset(0, 146), const Offset(250, 146), bridge);
-    final arches = Path()..moveTo(10, 146);
-    for (var x = 10.0; x < 210; x += 50) {
-      arches.quadraticBezierTo(x + 25, 124, x + 50, 146);
-    }
-    arches.quadraticBezierTo(230, 128, 250, 146);
-    canvas.drawPath(arches, bridge);
+    canvas.restore();
   }
 
-  void _paintRoad(Canvas canvas) {
-    const land = Rect.fromLTWH(0, 164, 390, 66);
-    canvas.drawPath(
-      Path()
-        ..moveTo(0, 182)
-        ..cubicTo(110, 172, 260, 176, 390, 164)
-        ..lineTo(390, 230)
-        ..lineTo(0, 230)
-        ..close(),
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFF2F5F2), Color(0xFFE9EEEA)],
-        ).createShader(land),
-    );
-    Paint stroke(Color c, double w) => Paint()
-      ..color = c
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w
-      ..strokeCap = StrokeCap.round;
-    canvas.drawPath(_road, stroke(const Color(0xFFDCE4DE), 26));
-    canvas.drawPath(_road, stroke(const Color(0xFFF7F8F6), 18));
-    canvas.drawPath(
-      _road,
-      stroke(AuthColors.deepGreen, 3)
-        ..shader = const LinearGradient(
-          colors: [AuthColors.deepGreen, Color(0xFF1A8759)],
-        ).createShader(const Rect.fromLTWH(0, 170, 390, 60)),
-    );
-  }
-
-  void _paintTrees(Canvas canvas) {
-    final post = Paint()
-      ..color = const Color(0xFF2F3A34)
-      ..strokeWidth = 2.2;
-    canvas.drawLine(const Offset(338, 176), const Offset(338, 120), post);
-    canvas.drawPath(
-      Path()
-        ..moveTo(332, 120)
-        ..lineTo(344, 120)
-        ..lineTo(342, 112)
-        ..lineTo(334, 112)
-        ..close(),
-      Paint()..color = const Color(0xFF2F3A34),
-    );
-    canvas.drawCircle(
-      const Offset(338, 123),
-      2.3,
-      Paint()..color = const Color(0xFFE8F4EC),
-    );
-
-    canvas.drawLine(
-      const Offset(370, 150),
-      const Offset(370, 176),
-      Paint()
-        ..color = const Color(0xFF7C9183)
-        ..strokeWidth = 3,
-    );
-    for (final (c, r, color) in const [
-      (Offset(366, 132), 24.0, Color(0xFFB2CBB9)),
-      (Offset(382, 116), 18.0, Color(0xFF9EBEA7)),
-      (Offset(352, 118), 14.0, Color(0xFFC6D8CB)),
-      (Offset(376, 140), 14.0, Color(0xFF8EAF98)),
-      (Offset(20, 184), 14.0, Color(0xFFBDD4C3)),
-      (Offset(38, 178), 11.0, Color(0xFFA7C5AE)),
-    ]) {
-      canvas.drawCircle(c, r, Paint()..color = color);
-    }
-  }
+  static const _yellow = Color(0xFFFFE27A);
 
   void _paintPerson(Canvas canvas, double time) {
     double phase(double start, double end) =>
@@ -340,9 +244,9 @@ class _ScenePainter extends CustomPainter {
     if (personOpacity > 0) {
       canvas.save();
       // Move from the waiting spot toward the car door, then get inside.
-      canvas.translate(-38 * boarding, 6 * boarding);
+      canvas.translate(-38 * boarding, _personDrop + 6 * boarding);
       final ink = Paint()
-        ..color = AuthColors.deepGreen.withValues(alpha: personOpacity)
+        ..color = AuthColors.ink.withValues(alpha: personOpacity)
         ..strokeWidth = 2.5
         ..strokeCap = StrokeCap.round
         ..style = PaintingStyle.stroke;
@@ -362,8 +266,7 @@ class _ScenePainter extends CustomPainter {
           const Rect.fromLTWH(279, 164, 10, 16),
           const Radius.circular(3),
         ),
-        Paint()
-          ..color = const Color(0xFF6D9E7C).withValues(alpha: personOpacity),
+        Paint()..color = RiderLook.blue.withValues(alpha: personOpacity),
       );
       canvas.restore();
     }
@@ -372,23 +275,17 @@ class _ScenePainter extends CustomPainter {
     // the very same spot (owner round 3: one continuous flight).
     if (time >= _balloonRelease) return;
     canvas.drawLine(
-      const Offset(297, 169),
+      const Offset(297, 169 + _personDrop),
       _balloon + const Offset(0, 11),
       Paint()
         ..color = AuthColors.ink
         ..strokeWidth = 1,
     );
-    canvas.drawCircle(
-      _balloon,
-      _balloonRadius,
-      Paint()..color = AuthColors.green,
-    );
-    canvas.drawCircle(
-      _balloon + const Offset(-3.5, -3.5),
-      3,
-      Paint()..color = Colors.white.withValues(alpha: 0.38),
-    );
+    paintMoveraBalloon(canvas, _balloon, _balloonRadius);
   }
+
+  /// The person stands on the edge of the road.
+  static const _personDrop = 15.0;
 
   /// Story time when the balloon leaves the hand (BalloonFlight.releaseAt).
   static const _balloonRelease = 0.44;
@@ -398,85 +295,68 @@ class _ScenePainter extends CustomPainter {
   static const _balloonRadius = 11.0;
 
   void _paintCar(Canvas canvas, double progress) {
-    // Arrive at the person, pause for boarding, then continue to the right.
-    final metric = _road.computeMetrics().first;
-    final distance =
-        metric.length *
-        (story == null ? 0.08 + 0.30 * progress : 0.02 + 0.96 * progress);
-    final tangent = metric.getTangentForOffset(distance);
-    if (tangent == null) return;
+    // In the story: arrive at the person, pause for boarding, then continue
+    // to the right. Without it the car stops where the approved picture has
+    // it, a little left of the middle.
+    final x = story == null ? 26 + 149.6 * progress : -48.8 + 443.6 * progress;
     canvas.save();
-    canvas.translate(
-      tangent.position.dx - (story == null ? 0 : 50 * (1 - progress)),
-      tangent.position.dy - 5,
-    );
-    canvas.rotate(-tangent.angle);
-    canvas.translate(-31, -24);
-    canvas.drawOval(
-      const Rect.fromLTWH(5, 27, 60, 5),
-      Paint()..color = const Color(0x1A000000),
-    );
+    canvas.translate(x, 221.3);
+    // car0.svg: its middle is 90, its lowest line 144.
+    canvas.scale(.4285);
+    canvas.translate(-90, -144);
     final body = Path()
-      ..moveTo(5, 20)
-      ..cubicTo(5, 16.8, 7.3, 14.6, 10.4, 14.1)
-      ..lineTo(19.4, 12.5)
-      ..lineTo(26.6, 5.9)
-      ..cubicTo(28.2, 4.5, 30.2, 3.7, 32.3, 3.7)
-      ..lineTo(42.3, 3.7)
-      ..cubicTo(44.8, 3.7, 47.2, 4.9, 48.7, 6.9)
-      ..lineTo(53.1, 12.8)
-      ..lineTo(58.5, 13.9)
-      ..cubicTo(61.3, 14.5, 62.9, 16.7, 62.9, 19.3)
-      ..lineTo(62.9, 23)
-      ..cubicTo(62.9, 24.2, 61.9, 25.2, 60.7, 25.2)
-      ..lineTo(7.2, 25.2)
-      ..cubicTo(6, 25.2, 5, 24.2, 5, 23)
+      ..moveTo(50, 66)
+      ..relativeLineTo(10, -26)
+      ..relativeCubicTo(2, -6, 7, -9, 13, -9)
+      ..relativeLineTo(34, 0)
+      ..relativeCubicTo(6, 0, 11, 3, 13, 9)
+      ..relativeLineTo(10, 26)
+      ..relativeCubicTo(10, 2, 16, 9, 16, 19)
+      ..relativeLineTo(0, 36)
+      ..lineTo(34, 121)
+      ..lineTo(34, 85)
+      ..relativeCubicTo(0, -10, 6, -17, 16, -19)
       ..close();
-    canvas.drawPath(
-      body,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF18513D), AuthColors.deepGreen],
-        ).createShader(const Rect.fromLTWH(5, 3, 58, 23)),
+    Path wheels(double y, double h) => Path()
+      ..addRect(Rect.fromLTWH(44, y, 20, h))
+      ..addRect(Rect.fromLTWH(116, y, 20, h));
+    Paint line(Color color, double width) => Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    void shape(Path path, Color fill, Color edge, double width) {
+      canvas.drawPath(path, Paint()..color = fill);
+      canvas.drawPath(path, line(edge, width));
+    }
+
+    shape(body, Colors.white, Colors.white, 22);
+    shape(wheels(118, 18), Colors.white, Colors.white, 22);
+    shape(wheels(116, 20), RiderLook.ink, RiderLook.ink, 7);
+    shape(body, RiderLook.blue, RiderLook.ink, 7);
+    shape(
+      Path()
+        ..moveTo(62, 65)
+        ..relativeLineTo(7, -19)
+        ..relativeCubicTo(1, -3, 3, -4, 6, -4)
+        ..relativeLineTo(30, 0)
+        ..relativeCubicTo(3, 0, 5, 1, 6, 4)
+        ..relativeLineTo(7, 19)
+        ..close(),
+      const Color(0xFFE4F3FF),
+      RiderLook.ink,
+      6,
     );
+    for (final lamp in const [Offset(56, 88), Offset(124, 88)]) {
+      canvas.drawCircle(lamp, 8, Paint()..color = _yellow);
+      canvas.drawCircle(lamp, 8, line(RiderLook.ink, 5));
+    }
     canvas.drawPath(
       Path()
-        ..moveTo(25, 12.6)
-        ..lineTo(31.6, 6.8)
-        ..cubicTo(32.7, 5.8, 34, 5.4, 35.4, 5.4)
-        ..lineTo(43.1, 5.4)
-        ..cubicTo(44.7, 5.4, 46.2, 6.2, 47.2, 7.5)
-        ..lineTo(50.6, 12.6)
-        ..close(),
-      Paint()..color = const Color(0xFFE2EEE6),
-    );
-    canvas.drawLine(
-      const Offset(38, 5.6),
-      const Offset(38, 12.6),
-      Paint()
-        ..color = AuthColors.deepGreen
-        ..strokeWidth = 1.6,
-    );
-    for (final x in const [19.0, 52.0]) {
-      canvas.drawCircle(
-        Offset(x, 25),
-        5,
-        Paint()..color = const Color(0xFF1B211E),
-      );
-      canvas.drawCircle(
-        Offset(x, 25),
-        2,
-        Paint()..color = const Color(0xFFD8E2DA),
-      );
-    }
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(58, 17, 4, 2.4),
-        const Radius.circular(1),
-      ),
-      Paint()..color = const Color(0xFFE8F4EC),
+        ..moveTo(76, 94)
+        ..relativeCubicTo(4, 10, 24, 10, 28, 0),
+      line(RiderLook.ink, 6),
     );
     canvas.restore();
   }
@@ -484,4 +364,55 @@ class _ScenePainter extends CustomPainter {
   @override
   bool shouldRepaint(_ScenePainter oldDelegate) =>
       oldDelegate.car != car || oldDelegate.story != story;
+}
+
+/// The blue balloon of [radius] at [centre]: round with a black outline, a
+/// small tail below it and a shine, all fading with [body] (1 full, 0 the
+/// plain dot of the wordmark), and a short string fading with [string].
+void paintMoveraBalloon(
+  Canvas canvas,
+  Offset centre,
+  double radius, {
+  double string = 0,
+  double body = 1,
+}) {
+  final width = radius / 6;
+  Paint outline(double w) => Paint()
+    ..color = RiderLook.ink.withValues(alpha: body)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = w
+    ..strokeJoin = StrokeJoin.round;
+  if (string > 0) {
+    canvas.drawLine(
+      centre + Offset(0, radius),
+      centre + Offset(radius * 0.25, radius * 2.6),
+      Paint()
+        ..color = AuthColors.ink.withValues(alpha: string)
+        ..strokeWidth = 1.1
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+  if (body > 0) {
+    final tail = radius * 0.32 * body;
+    final path = Path()
+      ..moveTo(centre.dx, centre.dy + radius * 0.98)
+      ..relativeLineTo(-tail, tail)
+      ..relativeLineTo(tail * 2, 0)
+      ..close();
+    canvas.drawPath(path, Paint()..color = RiderLook.blueText);
+    canvas.drawPath(path, outline(width * 0.75));
+  }
+  canvas.drawCircle(
+    centre,
+    radius,
+    Paint()..color = Color.lerp(MoveraPin.dotColor, RiderLook.blue, body)!,
+  );
+  if (body > 0) {
+    canvas.drawCircle(centre, radius - width / 2, outline(width));
+    canvas.drawCircle(
+      centre + Offset(-radius * 0.32, -radius * 0.36),
+      radius * 0.24,
+      Paint()..color = const Color(0xFFE4F3FF).withValues(alpha: body),
+    );
+  }
 }

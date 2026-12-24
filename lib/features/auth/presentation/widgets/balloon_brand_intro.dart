@@ -81,9 +81,9 @@ class BalloonBrandIntro extends StatelessWidget {
   }
 }
 
-/// One continuous flight: the green balloon leaves the person's hand in the
+/// One continuous flight: the blue balloon leaves the person's hand in the
 /// scene, rises in a single arc to the hero wordmark, shrinks over the last
-/// part of the way and settles inside the pin's hole as its small green dot.
+/// part of the way and settles inside the pin's hole as its small blue dot.
 ///
 /// Painted on a layer over the whole page, so there is no hand-over between
 /// two painters half-way. When it lands the layer stops and the wordmark's
@@ -212,7 +212,7 @@ class _FlightPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final centre = BalloonFlight.along(from, to, travel);
     final radius = startRadius + (endRadius - startRadius) * shrink;
-    paintBalloon(
+    paintMoveraBalloon(
       canvas,
       centre,
       radius,
@@ -220,48 +220,6 @@ class _FlightPainter extends CustomPainter {
       string: 1 - ((travel - 0.0) / 0.3).clamp(0.0, 1.0),
       body: 1 - shrink,
     );
-  }
-
-  /// A green balloon of [radius] at [centre]: a round body, a small tail
-  /// below it and a shine, both fading with [body] (1 full, 0 a plain dot),
-  /// and a short string fading with [string].
-  static void paintBalloon(
-    Canvas canvas,
-    Offset centre,
-    double radius, {
-    required double string,
-    required double body,
-  }) {
-    final green = Paint()..color = MoveraPin.dotColor;
-    if (string > 0) {
-      canvas.drawLine(
-        centre + Offset(0, radius),
-        centre + Offset(radius * 0.25, radius * 2.6),
-        Paint()
-          ..color = AuthColors.ink.withValues(alpha: string)
-          ..strokeWidth = 1.1
-          ..strokeCap = StrokeCap.round,
-      );
-    }
-    if (body > 0) {
-      final tail = radius * 0.28 * body;
-      canvas.drawPath(
-        Path()
-          ..moveTo(centre.dx - tail, centre.dy + radius * 0.92)
-          ..lineTo(centre.dx, centre.dy + radius + tail)
-          ..lineTo(centre.dx + tail, centre.dy + radius * 0.92)
-          ..close(),
-        green,
-      );
-    }
-    canvas.drawCircle(centre, radius, green);
-    if (body > 0) {
-      canvas.drawCircle(
-        centre + Offset(-radius * 0.32, -radius * 0.38),
-        radius * 0.3,
-        Paint()..color = Colors.white.withValues(alpha: 0.38 * body),
-      );
-    }
   }
 
   @override

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_style.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/profile/application/app_language_controller.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -48,22 +49,25 @@ class AuthLanguageButton extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const CustomPaint(
-                          size: Size(20, 20),
-                          painter: _GlobePainter(),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          controller.code.toUpperCase(),
-                          style: AuthText.body(
-                            size: 12,
-                            weight: FontWeight.w700,
-                          ).copyWith(height: 1),
-                        ),
-                      ],
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CustomPaint(
+                            size: Size(20, 20),
+                            painter: _GlobePainter(),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            controller.code.toUpperCase(),
+                            style: AuthText.body(
+                              size: 12,
+                              weight: FontWeight.w700,
+                            ).copyWith(height: 1),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 1),
                     const Icon(
@@ -127,7 +131,7 @@ Future<void> showAuthLanguageSheet(
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AuthColors.stepIdle,
+                  color: RiderLook.handle,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -183,7 +187,7 @@ class _LanguageRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: selected
               ? BoxDecoration(
-                  color: AuthColors.noteGround,
+                  color: AuthColors.chip,
                   borderRadius: BorderRadius.circular(14),
                 )
               : null,
@@ -220,7 +224,7 @@ class _LanguageRow extends StatelessWidget {
                 const Icon(
                   Icons.check_rounded,
                   size: 20,
-                  color: AuthColors.green,
+                  color: AuthColors.blueText,
                 ),
             ],
           ),
