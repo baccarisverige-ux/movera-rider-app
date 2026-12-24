@@ -8,6 +8,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 import '../../responsive/responsive_harness.dart';
 import '../../ride_selection/real_fonts.dart';
@@ -188,7 +189,7 @@ Future<void> _expectBlueTop(WidgetTester tester) async {
     );
     pixels = (await image.toByteData())!;
   });
-  const top = Color(0xFFD6E8FC);
+  const top = RiderLook.sky;
   for (final x in [0, view.size.width ~/ 2, view.size.width.toInt() - 1]) {
     final color = Color((pixels.getUint32(x * 4) >> 8) | 0xFF000000);
     expect((color.r - top.r).abs(), lessThan(.01), reason: 'x $x: $color');

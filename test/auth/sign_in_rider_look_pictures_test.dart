@@ -162,12 +162,12 @@ void main() {
   tearDownAll(() => WidgetsApp.debugAllowBannerOverride = true);
 
   for (final (page, top) in const [
-    ('phone_number', Color(0xFFD6E8FC)),
-    ('code', Color(0xFFD6E8FC)),
-    ('add_phone', Color(0xFFD6E8FC)),
-    ('name', Color(0xFFD6E8FC)),
-    ('face_id', Color(0xFFD6E8FC)),
-    ('unlock_changed', Color(0xFFD6E8FC)),
+    ('phone_number', Color(0xFFEAF3FE)),
+    ('code', Color(0xFFEAF3FE)),
+    ('add_phone', Color(0xFFEAF3FE)),
+    ('name', Color(0xFFEAF3FE)),
+    ('face_id', Color(0xFFEAF3FE)),
+    ('unlock_changed', Color(0xFFEAF3FE)),
     ('start_error', Color(0xFFFFFFFF)),
   ]) {
     testWidgets('$page: the top edge behind the status bar', (tester) async {
