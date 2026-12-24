@@ -1,0 +1,21 @@
+{
+  "cleaningFeeTitle": "Städavgift",
+  "cleaningFeeDaysLeft": "{days, plural, =1{1 dag kvar} other{{days} dagar kvar}}",
+  "cleaningFeeBodyToday": "Bilen behövde städas efter din resa i dag kl. {time} med {driver}.",
+  "cleaningFeeBodyOn": "Bilen behövde städas efter din resa den {date} kl. {time} med {driver}.",
+  "cleaningFeePhotos": "Foton från föraren",
+  "cleaningFeeChecked": "Kontrollerat av vår support",
+  "cleaningFeeYourAnswer": "Ditt svar",
+  "cleaningFeeUntil": "Senast {date}",
+  "cleaningFeePay": "Betala {amount}",
+  "cleaningFeeDisagree": "Jag håller inte med",
+  "cleaningFeeSendFailed": "Det gick inte att skicka. Försök igen.",
+  "cleaningFeeChargingOff": "Det går inte att betala i appen än.",
+  "cleaningFeeNoCard": "Lägg till ett kort för att betala.",
+  "cleaningFeeSettled": "Den här avgiften är redan klar.",
+  "cleaningFeeDeclined": "Ditt kort nekades.",
+  "cleaningFeeBankCheck": "Din bank behöver godkänna betalningen. Försök igen.",
+  "cleaningFeeStatePaid": "Betald",
+  "cleaningFeeStateNoFee": "Ingen avgift",
+  "cleaningFeeStateChecking": "Supporten kontrollerar"
+}

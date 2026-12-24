@@ -12,5 +12,6 @@
   "walletEntryPayout": "Utbetalt till ditt konto",
   "walletEntryFee": "Obetald avgift",
   "walletEntryDebtPaid": "Obetald avgift betald",
-  "walletEntryOther": "Ändring i plånboken"
+  "walletEntryOther": "Ändring i plånboken",
+  "walletDebtLeftRemains": "Obetalda avgifter kvarstår"
 }
