@@ -153,7 +153,7 @@ void main() {
     expect(stop, findsOneWidget);
     await tester.enterText(stop, text);
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.byIcon(Icons.location_on_outlined).first);
+    await tester.tap(find.byKey(const ValueKey('route-picker-row-0')));
     await _settle(tester);
   }
 
