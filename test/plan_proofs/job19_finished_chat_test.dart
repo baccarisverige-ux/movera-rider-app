@@ -91,8 +91,14 @@ void main() {
       server.say('tkt_1', 'Answer number $i');
     }
     await thread(tester);
-    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    // It opens at the newest message (SC-14): scrolled up a little, there is
+    // still text under the bar.
+    final chat = find.byType(SingleChildScrollView);
+    await tester.drag(chat, const Offset(0, 300));
     await tester.pumpAndSettle();
+    final scroll = tester.widget<SingleChildScrollView>(chat).controller!;
+    expect(scroll.position.extentBefore, greaterThan(0));
+    expect(scroll.position.extentAfter, greaterThan(0));
     final bar = tester.widget<Material>(
       find
           .descendant(of: find.byType(AppBar), matching: find.byType(Material))
