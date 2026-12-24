@@ -182,28 +182,29 @@ class _ChatState extends State<Chat> {
   Widget build(BuildContext context) {
     final closed = _chat.isClosed;
     final canSend = _chat.canSendMessages;
-    return Scaffold(
-      backgroundColor: Colors.white,
-      // The blue of the body goes on behind the bar and the clock.
-      extendBodyBehindAppBar: true,
-      appBar: PreferredSize(
-        preferredSize: Size.fromHeight(ResSize.h * 75),
-        child: ChatAppBar(
-          driverName: widget.driverName,
-          driver: widget.driver,
-          rideId: widget.rideId,
-          onCall: () => callTripPeer(
-            context,
+    // Outside the Scaffold: inside, its own bar counts as the phone's bar
+    // and the blue would come down too far.
+    return RiderBlueTop(
+      // The messages end under the bar, never at the clock.
+      coverStatusBar: false,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        extendBodyBehindAppBar: true,
+        appBar: PreferredSize(
+          preferredSize: Size.fromHeight(ResSize.h * 75),
+          child: ChatAppBar(
+            driverName: widget.driverName,
+            driver: widget.driver,
             rideId: widget.rideId,
-            transport: widget.callTransport ?? _defaultCallTransport(),
-            onSay: _showCallNotice,
+            onCall: () => callTripPeer(
+              context,
+              rideId: widget.rideId,
+              transport: widget.callTransport ?? _defaultCallTransport(),
+              onSay: _showCallNotice,
+            ),
           ),
         ),
-      ),
-      body: RiderBlueTop(
-        // The messages end under the bar, never at the clock.
-        coverStatusBar: false,
-        child: Builder(
+        body: Builder(
           builder: (context) => Padding(
             // As high as the bar: the messages begin where they did.
             padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
@@ -337,7 +338,7 @@ class _ChatState extends State<Chat> {
                                     key: const ValueKey('chat-field'),
                                     child: customTextfield(
                                       // Owner 2026-11-23 (chat v2): white, outlined.
-                                      borderColor: const Color(0xFFC9DDF3),
+                                      borderColor: RiderLook.fieldFrame,
                                       borderWidth: 1,
                                       textColor: AppColor.black,
                                       controller: _messageController,
@@ -376,7 +377,7 @@ class _ChatState extends State<Chat> {
                                     child: Material(
                                       color: canSend
                                           ? RiderLook.ink
-                                          : const Color(0xFFDCE6F2),
+                                          : RiderLook.softButton,
                                       shape: const CircleBorder(),
                                       child: InkWell(
                                         key: const ValueKey('chat-send'),
@@ -390,7 +391,7 @@ class _ChatState extends State<Chat> {
                                             size: 24,
                                             color: canSend
                                                 ? Colors.white
-                                                : const Color(0xFF8A9BB0),
+                                                : const Color(0xFF8A909B),
                                           ),
                                         ),
                                       ),

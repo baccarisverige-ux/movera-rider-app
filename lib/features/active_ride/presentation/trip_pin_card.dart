@@ -39,7 +39,7 @@ class TripPinCard extends StatelessWidget {
           vertical: compact ? 8 : 10,
         ),
         decoration: BoxDecoration(
-          color: compact ? RiderLook.blueFill : const Color(0xFFF1F3F5),
+          color: compact ? RiderLook.card : const Color(0xFFF1F3F5),
           borderRadius: BorderRadius.circular(compact ? 18 : 14),
         ),
         // M1 (large text, from 1.6): the sentence stands above the PIN;
@@ -57,7 +57,7 @@ class TripPinCard extends StatelessWidget {
               child: PinBadge(
                 pin: pin,
                 size: compact ? 17 : 20,
-                line: compact ? RiderLook.blue : const Color(0xFF111111),
+                line: compact ? RiderLook.fieldFrame : const Color(0xFF111111),
               ),
             ),
           ],
@@ -67,7 +67,7 @@ class TripPinCard extends StatelessWidget {
   }
 }
 
-/// White PIN badge, thin border (black, or blue on the arrived sheet), "PIN" + the spaced digits.
+/// White PIN badge, thin border (black, or grey on the arrived sheet), "PIN" + the spaced digits.
 class PinBadge extends StatelessWidget {
   const PinBadge({
     super.key,

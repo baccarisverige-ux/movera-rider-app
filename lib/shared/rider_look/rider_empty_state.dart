@@ -21,7 +21,7 @@ class RiderEmptyState extends StatelessWidget {
   final String title;
   final String message;
 
-  /// Inside a page or a card: a small drawing in a blue round.
+  /// Inside a page or a card: a small drawing in a grey round.
   final bool compact;
   final String? actionLabel;
   final VoidCallback? onAction;
@@ -50,7 +50,7 @@ class RiderEmptyState extends StatelessWidget {
                 height: 48,
                 alignment: Alignment.center,
                 decoration: const BoxDecoration(
-                  color: RiderLook.blueFill,
+                  color: RiderLook.card,
                   shape: BoxShape.circle,
                 ),
                 child: RiderStickerIcon(sticker, size: 37),

@@ -277,15 +277,15 @@ class SafetyPinCadre extends StatelessWidget {
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: RiderLook.cardLine),
+        border: Border.all(color: RiderLook.cardFrame),
       ),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 26),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: RiderLook.card,
           borderRadius: BorderRadius.circular(27),
-          border: Border.all(color: Colors.white),
+          border: Border.all(color: RiderLook.card),
         ),
         child: Column(
           children: [
@@ -344,7 +344,7 @@ class _PinDigit extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: RiderLook.blue),
+        border: Border.all(color: RiderLook.fieldFrame),
       ),
       alignment: Alignment.center,
       child: Text(

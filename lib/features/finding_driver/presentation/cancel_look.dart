@@ -101,7 +101,7 @@ abstract final class CancelSheetLook {
   /// Under the grey line: to the box, or to the reasons.
   static const underLine = 18.0;
 
-  static const box = RiderLook.blueFill;
+  static const box = RiderLook.card;
   static const boxHeight = 66.0;
   static const boxRadius = 20.0;
   static const boxLine = grey;
@@ -112,7 +112,7 @@ abstract final class CancelSheetLook {
   static const tileRadius = 16.0;
   static const tileGap = 9.0;
   static const tileFill = RiderLook.card;
-  static const tileFillChosen = Color(0xFFEAF5FF);
+  static const tileFillChosen = Colors.white;
   static const tileLine = BorderSide(color: tileFill);
   static const tileChosen = BorderSide(color: RiderLook.blue, width: 2);
   static const tileLeft = 11.5;

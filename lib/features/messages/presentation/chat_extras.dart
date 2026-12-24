@@ -73,7 +73,7 @@ class ChatQuickReplies extends StatelessWidget {
               onPressed: () => onTap(reply),
               // Owner 2026-11-23 (chat v2): white outlined pills.
               backgroundColor: Colors.white,
-              side: const BorderSide(color: Color(0xFFDCE6F2)),
+              side: const BorderSide(color: RiderLook.cardFrame),
               shape: const StadiumBorder(),
               labelStyle: const TextStyle(
                 color: RiderLook.ink,

@@ -80,16 +80,12 @@ void main() {
     tester,
   ) async {
     await pump(tester, const SupportMessages());
-    // The ticket is a white row (the Account style), no longer a grey card.
-    final ground = tester.widget<Material>(
+    final card = tester.widget<Material>(
       find
-          .ancestor(
-            of: find.byKey(const ValueKey('support-ticket-tkt_1')),
-            matching: find.byType(Material),
-          )
+          .descendant(of: find.byType(Card), matching: find.byType(Material))
           .first,
     );
-    expect(ground.color, Colors.white);
+    expect(card.color, const Color(0xFFF1F2F7));
 
     for (var i = 0; i < 20; i++) {
       server.say('tkt_1', 'Answer number $i');

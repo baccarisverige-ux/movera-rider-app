@@ -151,7 +151,7 @@ final helpActs = <String, Future<void> Function(WidgetTester)>{
     // The black button at the end of the page.
     await tester.drag(find.byType(ListView), const Offset(0, -2000));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(PointerInterceptor));
+    await tester.tap(find.byType(PointerInterceptor).last);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('delete-account-confirm')));
   },

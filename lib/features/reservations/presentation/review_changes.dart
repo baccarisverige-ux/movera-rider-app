@@ -166,7 +166,7 @@ class ReviewChangesPage extends StatelessWidget {
                     child: TextButton(
                       onPressed: () => Navigator.pop(context, false),
                       style: TextButton.styleFrom(
-                        backgroundColor: RiderLook.blueFill,
+                        backgroundColor: RiderLook.softButton,
                         foregroundColor: RiderLook.ink,
                         shape: const StadiumBorder(),
                       ),
@@ -221,7 +221,7 @@ class _CompareCard extends StatelessWidget {
             ? const [
                 BoxShadow(color: RiderLook.blue, spreadRadius: 1),
                 BoxShadow(
-                  color: Color(0x243C78BE),
+                  color: RiderLook.cardShadow,
                   offset: Offset(0, 5),
                   blurRadius: 16,
                 ),
@@ -236,7 +236,7 @@ class _CompareCard extends StatelessWidget {
             style: bookedText(
               11,
               weight: FontWeight.w600,
-              color: highlight ? RiderLook.blueText : kBookedMuted,
+              color: highlight ? RiderLook.ink : kBookedMuted,
               letterSpacing: 1.1,
             ),
           ),

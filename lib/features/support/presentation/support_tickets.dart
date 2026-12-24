@@ -13,7 +13,6 @@ import 'package:movera_rider/features/support/presentation/support_limits.dart';
 import 'package:movera_rider/features/support/presentation/support_rating.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_inside_page.dart';
 
 /// Contract v0.9.0 (owner, 2026-10-27): the rider's support tickets and
 /// Movera's answers, read from movera-server.
@@ -137,43 +136,53 @@ class _SupportTicketListState extends State<SupportTicketList>
       );
     }
     if (tickets.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-        child: Text(
-          l.supportTicketsEmpty,
-          key: const ValueKey('support-tickets-empty'),
-        ),
+      return Text(
+        l.supportTicketsEmpty,
+        key: const ValueKey('support-tickets-empty'),
       );
     }
     return Column(
       key: const ValueKey('support-tickets'),
       children: [
         for (final ticket in tickets)
-          RiderInsideRow(
-            key: ValueKey('support-ticket-${ticket.id}'),
-            title: ticket.subject,
-            subtitle: supportTicketStatus(l, ticket.status),
-            end: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (ticket.unread)
-                  Semantics(
-                    label: l.notificationUnread,
-                    child: Container(
-                      key: ValueKey('support-ticket-unread-${ticket.id}'),
-                      width: 10,
-                      height: 10,
-                      margin: const EdgeInsets.only(right: 4),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFE5484D),
-                        shape: BoxShape.circle,
+          Card(
+            elevation: 0,
+            color: RiderLook.card,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: ListTile(
+              key: ValueKey('support-ticket-${ticket.id}'),
+              title: Text(
+                ticket.subject,
+                style: moveraFont(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(supportTicketStatus(l, ticket.status)),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (ticket.unread)
+                    Semantics(
+                      label: l.notificationUnread,
+                      child: Container(
+                        key: ValueKey('support-ticket-unread-${ticket.id}'),
+                        width: 10,
+                        height: 10,
+                        margin: const EdgeInsets.only(right: 4),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFE5484D),
+                          shape: BoxShape.circle,
+                        ),
                       ),
                     ),
+                  const SizedBox.square(
+                    dimension: 24,
+                    child: Center(child: RiderChevron(size: 16)),
                   ),
-                const RiderChevron(),
-              ],
+                ],
+              ),
+              onTap: () => unawaited(_open(ticket)),
             ),
-            onTap: () => unawaited(_open(ticket)),
           ),
       ],
     );

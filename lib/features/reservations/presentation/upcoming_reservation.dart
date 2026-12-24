@@ -715,7 +715,7 @@ class ReservationDriverCard extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 26,
-                  backgroundColor: RiderLook.blueFill,
+                  backgroundColor: Colors.white,
                   backgroundImage: driver.photoAsset == null
                       ? null
                       : AssetImage(driver.photoAsset!),
@@ -887,7 +887,7 @@ class _KnowItem extends StatelessWidget {
               style: bookedText(
                 12,
                 weight: FontWeight.w600,
-                color: RiderLook.blueText,
+                color: RiderLook.ink,
                 letterSpacing: 0.4,
               ),
             ),

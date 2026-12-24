@@ -22,7 +22,6 @@ import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_inside_page.dart';
-part 'support_inside.dart';
 part 'support_widgets.dart';
 
 /// Loads the rides Support can be asked about.
@@ -426,29 +425,25 @@ class SelectIssue extends StatelessWidget {
       title: context.l10n.supportSelectIssue,
       trailing: _exit(context),
       children: [
-        RiderLeadCard(
-          picture: const RiderStickerIcon(RiderSticker.car, size: 50),
-          title: ride.title,
-          text: ride.longWhen,
-        ),
-        const SizedBox(height: 6),
+        _CompactTrip(ride: ride),
+        const SizedBox(height: 12),
         for (final issue in issues)
-          RiderInsideRow(
+          _LineItem(
             title: issue,
             onTap: () => guardedPush(
               context,
               RightToLeftTransition(SupportChat(ride: ride, issue: issue)),
             ),
           ),
-        RiderInsideRow(
+        _LineItem(
           title: context.l10n.supportSomethingElse,
-          color: RiderLook.blueText,
+          accent: true,
           onTap: () => guardedPush(
             context,
             RightToLeftTransition(SupportChat(ride: ride)),
           ),
         ),
-        SupportTopicLines(ride: ride, inside: true),
+        SupportTopicLines(ride: ride),
       ],
     );
   }
@@ -475,10 +470,11 @@ class HelpArticles extends StatelessWidget {
     return RiderInsidePage(
       title: context.l10n.helpArticles,
       trailing: _exit(context),
+      side: 8,
       room: 8,
       children: [
         for (final topic in topics)
-          RiderInsideRow(
+          _LineItem(
             title: topic.$1,
             onTap: () => guardedPush(
               context,
@@ -503,34 +499,28 @@ class HelpArticle extends StatelessWidget {
     return RiderInsidePage(
       title: title,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Text(body, style: RiderTextPart.bodyStyle),
-        ),
+        Text(body, style: SupportHome.text(15, height: 1.5)),
         const SizedBox(height: 24),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: ButtonMinHeight(
-            width: double.infinity,
-            height: 52,
-            child: FilledButton(
-              onPressed: () => guardedPush(
-                context,
-                RightToLeftTransition(const HowCanWeHelp()),
+        ButtonMinHeight(
+          width: double.infinity,
+          height: 52,
+          child: FilledButton(
+            onPressed: () => guardedPush(
+              context,
+              RightToLeftTransition(const HowCanWeHelp()),
+            ),
+            style: FilledButton.styleFrom(
+              backgroundColor: RiderLook.ink,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(26),
               ),
-              style: FilledButton.styleFrom(
-                backgroundColor: RiderLook.ink,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(26),
-                ),
-              ),
-              child: Text(
-                context.l10n.supportOptions,
-                style: SupportHome.text(
-                  15.5,
-                  weight: FontWeight.w600,
-                  color: Colors.white,
-                ),
+            ),
+            child: Text(
+              context.l10n.supportOptions,
+              style: SupportHome.text(
+                15.5,
+                weight: FontWeight.w600,
+                color: Colors.white,
               ),
             ),
           ),
@@ -549,25 +539,24 @@ class SupportMessages extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final served = SupportTicketRepository().available;
     return RiderInsidePage(
       title: context.l10n.supportMessagesTitle,
-      room: served ? 8 : 23,
       children: [
         // Contract v0.9.0: the rider's tickets and Movera's answers come
         // from movera-server. The demo transport has none (rider-u229: it
         // never says "No active cases" to a rider who just sent one).
-        if (served) ...[
+        if (SupportTicketRepository().available) ...[
           const SupportTicketList(),
           if (canWrite) ...[
             const SizedBox(height: 16),
-            const SupportTopicLines(all: true, inside: true),
+            const SupportTopicLines(all: true),
           ],
         ] else
-          RiderLeadCard(
-            picture: const RiderStickerIcon(RiderSticker.chat, size: 50),
+          _EmptyCard(
+            icon: Icons.forum_outlined,
+            sticker: RiderSticker.chat,
             title: context.l10n.supportCasesNotListed,
-            text: context.l10n.supportActiveBody,
+            subtitle: context.l10n.supportActiveBody,
           ),
       ],
     );
@@ -615,11 +604,7 @@ class SupportTopicLines extends StatefulWidget {
     this.load,
     this.otherWhenFailed = false,
     this.all = false,
-    this.inside = false,
   });
-
-  /// White rows from edge to edge, on a page in the Account style.
-  final bool inside;
 
   final SupportRide? ride;
 
@@ -660,7 +645,7 @@ class _SupportTopicLinesState extends State<SupportTopicLines> {
         key: const ValueKey('support-topic-lines'),
         children: [
           for (final code in topics)
-            (widget.inside ? _insideLine : _LineItem.new)(
+            _LineItem(
               key: ValueKey('support-topic-$code'),
               title: supportTopicLabel(context.l10n, code),
               onTap: () => guardedPush(
@@ -927,7 +912,7 @@ class _SupportChatState extends State<SupportChat> {
         padding: const EdgeInsets.only(right: 12),
         child: _PillButton(
           label: context.l10n.close,
-          color: Colors.white,
+          color: RiderLook.softButton,
           onTap: () => Navigator.pop(context),
         ),
       ),
@@ -939,20 +924,20 @@ class _SupportChatState extends State<SupportChat> {
               child: ListView(
                 padding: EdgeInsets.fromLTRB(
                   16,
-                  RiderFixedTopPage.over(context) + 23,
+                  RiderFixedTopPage.over(context) + 20,
                   16,
                   12,
                 ),
                 children: [
                   if (ride != null) ...[
-                    RiderLeadCard(
-                      inset: 8,
-                      picture: const RiderStickerIcon(
-                        RiderSticker.car,
-                        size: 50,
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: RiderLook.card,
+                        borderRadius: BorderRadius.circular(21),
+                        border: Border.all(color: RiderLook.card),
                       ),
-                      title: ride.title,
-                      text: '${ride.whenLabel}\n${ride.priceLabel}',
+                      child: _RideCard(ride: ride, compact: true),
                     ),
                     const SizedBox(height: 18),
                   ],
@@ -1024,11 +1009,6 @@ class _SupportChatState extends State<SupportChat> {
   }
 
   Widget _composer() {
-    // White with a thin line, as the field of the Chat.
-    final line = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(24),
-      borderSide: const BorderSide(color: Color(0xFFC9DDF3)),
-    );
     return TextField(
       keyboardAppearance: MoveraKeyboard.appearance,
       autocorrect: MoveraKeyboard.autocorrect,
@@ -1046,15 +1026,15 @@ class _SupportChatState extends State<SupportChat> {
             : context.l10n.supportAddDetails,
         hintStyle: SupportHome.text(14, color: SupportHome.muted),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: RiderLook.card,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 18,
           vertical: 14,
         ),
-        border: line,
-        enabledBorder: line,
-        disabledBorder: line,
-        focusedBorder: line,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(24),
+          borderSide: BorderSide.none,
+        ),
         suffixIcon: _sending
             ? const Padding(
                 padding: EdgeInsets.all(14),

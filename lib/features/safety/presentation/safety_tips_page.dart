@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/features/safety/presentation/safety_look.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_safety_picture.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_inside_page.dart';
 
 class SafetyTipsPage extends StatelessWidget {
   const SafetyTipsPage({super.key});
@@ -20,21 +19,65 @@ class SafetyTipsPage extends StatelessWidget {
     return SafetyLookScaffold(
       title: l10n.safetyTipsTitle,
       children: [
-        RiderLeadCard(
-          picture: const RiderSafetyArt(RiderSafetyPicture.lamp),
-          text: l10n.safetyTipsSubtitle,
+        const Center(child: RiderSafetyArt(RiderSafetyPicture.lamp)),
+        const SizedBox(height: 16),
+        Text(
+          l10n.safetyTipsSubtitle,
+          textAlign: TextAlign.center,
+          style: SafetyLook.text(15, color: SafetyLook.lead, height: 1.45),
         ),
-        const SizedBox(height: 6),
-        Column(
-          children: [
-            for (final (i, tip) in tips.indexed)
-              RiderTextPart(
-                number: '${i + 1}'.padLeft(2, '0'),
-                title: tip.$1,
-                body: tip.$2,
-                line: i != tips.length - 1,
-              ),
-          ],
+        const SizedBox(height: 18),
+        Container(
+          decoration: SafetyLook.card(),
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
+          child: Column(
+            children: [
+              for (var i = 0; i < tips.length; i++) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${i + 1}'.padLeft(2, '0'),
+                        style: SafetyLook.text(
+                          13,
+                          color: SafetyLook.ink,
+                          weight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              tips[i].$1,
+                              style: SafetyLook.text(
+                                15.5,
+                                weight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              tips[i].$2,
+                              style: SafetyLook.text(
+                                13.5,
+                                color: SafetyLook.muted,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (i != tips.length - 1)
+                  const Divider(height: 1, color: SafetyLook.line),
+              ],
+            ],
+          ),
         ),
       ],
     );

@@ -5,7 +5,6 @@ import 'package:movera_rider/features/safety/presentation/safety_look.dart';
 import 'package:movera_rider/features/safety/presentation/safety_ui.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_inside_page.dart';
 
 class PinVerificationPage extends StatefulWidget {
   const PinVerificationPage({super.key, required this.controller});
@@ -87,8 +86,11 @@ class _PinVerificationPageState extends State<PinVerificationPage> {
     return SafetyLookScaffold(
       title: context.l10n.safetyPinTitle,
       children: [
-        RiderLeadCard(text: context.l10n.pinIntro),
-        const SizedBox(height: 6),
+        Text(
+          context.l10n.pinIntro,
+          style: SafetyLook.text(15, color: SafetyLook.lead, height: 1.45),
+        ),
+        const SizedBox(height: 22),
         // R4 (owner 2026-11-20): on movera-server the PIN check before
         // Start is switched on per area by Movera (admin, per zone; owner
         // 2026-11-01), not by the rider. The switch here could only fail
@@ -102,93 +104,116 @@ class _PinVerificationPageState extends State<PinVerificationPage> {
         // The old "decided by area" note (pinDecidedByArea) is kept in the
         // texts (Rule 21) and no longer shown.
         if (!_ctl.serverKeepsSettings) ...[
-          RiderInsideRow(
+          Container(
             key: const ValueKey<String>('pin-always-card'),
-            title: context.l10n.pinAlwaysTitle,
-            subtitle: context.l10n.pinAlwaysHelp,
-            end: Switch.adaptive(
-              key: const ValueKey<String>('pin-always-switch'),
-              value: _ctl.pinAlways,
-              onChanged: (value) => runSafetyChange(
-                context,
-                _ctl,
-                () => _ctl.setPinAlways(value),
-              ),
+            decoration: SafetyLook.card(),
+            padding: const EdgeInsets.fromLTRB(18, 12, 12, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        context.l10n.pinAlwaysTitle,
+                        style: SafetyLook.text(15.5, weight: FontWeight.w500),
+                      ),
+                    ),
+                    Switch.adaptive(
+                      key: const ValueKey<String>('pin-always-switch'),
+                      value: _ctl.pinAlways,
+                      onChanged: (value) => runSafetyChange(
+                        context,
+                        _ctl,
+                        () => _ctl.setPinAlways(value),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Text(
+                    context.l10n.pinAlwaysHelp,
+                    style: SafetyLook.text(
+                      14,
+                      color: SafetyLook.muted,
+                      height: 1.45,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           if (_ctl.areaPinOn) ...[
-            Padding(
+            const SizedBox(height: 12),
+            Row(
               key: const ValueKey<String>('pin-area-always'),
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(
-                    Icons.info_outline_rounded,
-                    size: 18,
-                    color: RiderLook.ink,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.info_outline_rounded, size: 18),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    context.l10n.pinAreaAlways,
+                    style: SafetyLook.text(14, height: 1.45),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      context.l10n.pinAreaAlways,
-                      style: SafetyLook.text(14, height: 1.45),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ],
         ] else ...[
-          RiderInsideRow(
-            title: context.l10n.pinToggle,
-            end: Switch.adaptive(
-              value: _ctl.preferences.pinRequired,
-              onChanged: (value) => runSafetyChange(
-                context,
-                _ctl,
-                () => _ctl.setPinRequired(value),
-              ),
+          Container(
+            decoration: SafetyLook.card(),
+            padding: const EdgeInsets.fromLTRB(18, 10, 12, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    context.l10n.pinToggle,
+                    style: SafetyLook.text(15.5, weight: FontWeight.w500),
+                  ),
+                ),
+                Switch.adaptive(
+                  value: _ctl.preferences.pinRequired,
+                  onChanged: (value) => runSafetyChange(
+                    context,
+                    _ctl,
+                    () => _ctl.setPinRequired(value),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 22),
           if (_ctl.loading || !_ctl.hasLoaded)
             const Center(child: CircularProgressIndicator())
           else if (_ctl.pin.isAvailable)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: SafetyPinCadre(
-                pin: pin,
-                caption: _ctl.preferences.pinRequired
-                    ? context.l10n.pinShareHint
-                    : context.l10n.pinSavedHint,
-              ),
+            SafetyPinCadre(
+              pin: pin,
+              caption: _ctl.preferences.pinRequired
+                  ? context.l10n.pinShareHint
+                  : context.l10n.pinSavedHint,
             )
           else
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text(
-                context.l10n.pinUnavailable,
-                style: SafetyLook.text(14, color: SafetyLook.muted),
-              ),
+            Text(
+              context.l10n.pinUnavailable,
+              style: SafetyLook.text(14, color: SafetyLook.muted),
             ),
           const SizedBox(height: 18),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: ButtonMinHeight(
-              height: 52,
-              child: OutlinedButton(
-                onPressed: _confirmRotate,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: SafetyLook.ink,
-                  backgroundColor: RiderLook.blueFill,
-                  side: BorderSide.none,
-                  shape: const StadiumBorder(),
-                ),
-                child: Text(
-                  context.l10n.pinChange,
-                  style: SafetyLook.text(15.5, weight: FontWeight.w600),
-                ),
+          ButtonMinHeight(
+            height: 52,
+            child: OutlinedButton(
+              onPressed: _confirmRotate,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: SafetyLook.ink,
+                backgroundColor: RiderLook.softButton,
+                side: BorderSide.none,
+                shape: const StadiumBorder(),
+              ),
+              child: Text(
+                context.l10n.pinChange,
+                style: SafetyLook.text(15.5, weight: FontWeight.w600),
               ),
             ),
           ),

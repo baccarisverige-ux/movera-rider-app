@@ -8,6 +8,7 @@ import 'package:movera_rider/features/profile/application/account_deletion_contr
 import 'package:movera_rider/features/profile/presentation/account_widgets.dart';
 import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_inside_page.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
@@ -107,41 +108,37 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
       title: context.l10n.accountDelete,
       // maybePop: the page holds Back while it is busy.
       onBack: () => Navigator.maybePop(context),
+      side: 16,
       children: [
-        RiderLeadCard(text: context.l10n.deleteBody),
-        const SizedBox(height: 6),
-        Column(
-          children: [
-            RiderInsideRow(
-              leading: const RiderStickerIcon(
-                RiderSticker.person,
-                size: 92 / 3,
-              ),
-              title: context.l10n.deleteYourProfile,
-              subtitle: context.l10n.deleteYourProfileBody,
-            ),
-            RiderInsideRow(
-              leading: const RiderStickerIcon(RiderSticker.pin, size: 92 / 3),
-              title: context.l10n.deleteYourPlaces,
-              subtitle: context.l10n.deleteYourPlacesBody,
-            ),
-            RiderInsideRow(
-              leading: const RiderStickerIcon(
-                RiderSticker.wallet,
-                size: 92 / 3,
-              ),
-              title: context.l10n.payments,
-              subtitle: context.l10n.deletePaymentsBody,
-            ),
-            RiderInsideRow(
-              leading: const RiderStickerIcon(RiderSticker.clock, size: 92 / 3),
-              title: context.l10n.deleteTrips,
-              subtitle: context.l10n.deleteTripsBody,
-            ),
-          ],
-        ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 18),
+          child: _about(context.l10n.deleteBody),
+        ),
+        _group([
+          AccountTile(
+            mark: RiderIconSpot.sticker(RiderSticker.person, box: 26, size: 35),
+            title: context.l10n.deleteYourProfile,
+            body: context.l10n.deleteYourProfileBody,
+          ),
+          AccountTile(
+            mark: RiderIconSpot.sticker(RiderSticker.pin, box: 26, size: 35),
+            title: context.l10n.deleteYourPlaces,
+            body: context.l10n.deleteYourPlacesBody,
+          ),
+          AccountTile(
+            mark: RiderIconSpot.sticker(RiderSticker.wallet, box: 26, size: 35),
+            title: context.l10n.payments,
+            body: context.l10n.deletePaymentsBody,
+          ),
+          AccountTile(
+            mark: RiderIconSpot.sticker(RiderSticker.clock, box: 26, size: 35),
+            title: context.l10n.deleteTrips,
+            body: context.l10n.deleteTripsBody,
+            showDivider: false,
+          ),
+        ]),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
           child: Text(
             context.l10n.deleteLegalNote,
             style: accountText(13, color: const Color(0xFF5C656C), height: 1.4),
@@ -149,7 +146,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
         ),
         if (_error != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
             child: Text(
               _error!,
               style: accountText(13.5, color: const Color(0xFFB42318)),
@@ -172,6 +169,17 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
       ],
     );
   }
+
+  Widget _about(String text) =>
+      Text(text, style: accountText(15, color: kAccountMuted, height: 1.4));
+
+  // The look the owner approved on 2026-12-24, at the sizes of the account
+  // pages.
+  Widget _group(List<Widget> children) => RiderGreyCard(
+    margin: const EdgeInsets.symmetric(horizontal: 20),
+    radius: 22,
+    child: Column(children: children),
+  );
 
   Widget _button({required String label, required VoidCallback onTap}) =>
       PointerInterceptor(
@@ -209,19 +217,22 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
       child: RiderInsidePage(
         title: context.l10n.deleteSent,
         showBack: false,
+        side: 24,
         footer: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
           child: _button(label: context.l10n.done, onTap: _done),
         ),
         children: [
-          RiderLeadCard(
-            picture: const AppIconAsset(
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: AppIconAsset(
               AppAssets.solarCheckCircle,
               size: 44,
               color: RiderLook.blueText,
             ),
-            text: context.l10n.deleteSentBody,
           ),
+          const SizedBox(height: 18),
+          _about(context.l10n.deleteSentBody),
         ],
       ),
     );

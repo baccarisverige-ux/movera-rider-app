@@ -5,6 +5,7 @@ import 'package:movera_rider/features/reservations/domain/reservation_policy.dar
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/features/reservations/presentation/booked_look.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_inside_page.dart';
 
 class ScheduledRideTermsPage extends StatelessWidget {
@@ -48,26 +49,30 @@ class ScheduledRideTermsPage extends StatelessWidget {
     final cancelRule = ride == null
         ? ReservationFormat.cancelRule(reservations.rules)
         : ReservationFormat.cancelRuleOf(reservations.cancelTermsFor(ride));
-    Widget text(String words, {Key? key}) => Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-      child: Text(words, key: key, style: RiderTextPart.bodyStyle),
-    );
     return RiderInsidePage(
       title: context.l10n.resTermsTitle,
       close: true,
+      side: 22,
       children: [
-        text(
+        Text(
           context.l10n.resTermsOtherFees(cancelRule),
           key: const Key('scheduled-terms-cancel-rule'),
+          style: bookedText(14, color: kBookedMuted, height: 1.45),
         ),
-        text(terms.pricingDisclaimer),
-        text(terms.assignmentDisclaimer),
-        for (final (i, section) in terms.sections.indexed)
-          RiderTextPart(
-            title: section.title,
-            body: section.body,
-            line: i != terms.sections.length - 1,
+        const SizedBox(height: 22),
+        Text(terms.pricingDisclaimer, style: bookedText(14.5, height: 1.45)),
+        const SizedBox(height: 12),
+        Text(terms.assignmentDisclaimer, style: bookedText(14.5, height: 1.45)),
+        const SizedBox(height: 28),
+        for (final section in terms.sections) ...[
+          Text(section.title, style: bookedText(16, weight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          Text(
+            section.body,
+            style: bookedText(14, color: kBookedMuted, height: 1.45),
           ),
+          const SizedBox(height: 22),
+        ],
       ],
     );
   }

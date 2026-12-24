@@ -116,7 +116,7 @@ class ReservationCancelTermsNote extends StatelessWidget {
 
   static const _feeTone = Color(0xFFFFF4E5);
   static const _feeInk = Color(0xFF8A4B00);
-  static const _freeTone = RiderLook.blueFill;
+  static const _freeTone = RiderLook.card;
 
   @override
   Widget build(BuildContext context) {

@@ -1,6 +1,3 @@
-// _CompactTrip and the small _RideCard: Help before the Account style
-// (2026-12-24), nobody uses them now; they stay (owner's Rule 21).
-// ignore_for_file: unused_element, unused_element_parameter
 part of 'support.dart';
 
 class _Bubble extends StatelessWidget {
@@ -134,7 +131,7 @@ class _RideCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        // In the blue frame of a message the card has no line of its own.
+        // In the grey frame of a message the card has no line of its own.
         border: Border.all(color: compact ? Colors.white : SupportHome.line),
       ),
       child: Row(

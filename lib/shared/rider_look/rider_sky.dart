@@ -3,30 +3,53 @@ import 'package:flutter/services.dart';
 
 import 'rider_look_colors.dart';
 
-/// The blue that fades out over [height] points from the top of whatever box
-/// it fills, however tall that box is; below it is the last colour.
+/// The light blue at the top of a page. It is painted in full down to [full]
+/// points from the top of whatever box it fills, and is white at [height],
+/// however tall that box is.
+///
+/// Owner 2026-12-24, "THE BLUE, FINAL RULE": every page is white, the blue
+/// stands only behind the phone's own bar and a little below it. The colours
+/// stand in [RiderLook], the heights here, and nowhere else.
 @immutable
 class RiderSky extends LinearGradient {
-  /// A page or a sheet: blue to white.
-  const RiderSky(this.height, {this.above = 0})
+  /// Blue at the top edge, white at [height]. A page uses [RiderSky.top].
+  const RiderSky(this.height, {this.above = 0, this.full = 0})
     : super(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: const [RiderLook.sky, Colors.white],
       );
 
-  /// A fixed top that the page slides under.
+  /// THE rule for every page: [inset] is the height of the phone's own bar
+  /// (59 on an iPhone with the island: full to 50, white at 115).
+  const RiderSky.top(double inset)
+    : this(inset + _below, full: inset > _short ? inset - _short : 0);
+
+  /// A fixed top that the page slides under: the same blue, white at its
+  /// lower edge ([height]).
   const RiderSky.fixed(this.height)
     : above = 0,
+      full = height > _fixedFade ? height - _fixedFade : 0,
       super(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: const [RiderLook.sky, RiderLook.fixedSkyEnd],
       );
 
+  /// A sheet over the map: white all over.
+  const RiderSky.white(this.height)
+    : above = 0,
+      full = 0,
+      super(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: const [RiderLook.sheetGround, RiderLook.sheetGround],
+      );
+
   /// The menu page: its blue is there already at 70 % of the height.
   const RiderSky.menu(this.height)
     : above = 0,
+      full = 0,
       super(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
@@ -34,33 +57,51 @@ class RiderSky extends LinearGradient {
         stops: const [0, .7],
       );
 
+  /// White this far under the phone's bar; full to this far above its end.
+  static const _below = 56.0;
+  static const _short = 9.0;
+
+  /// A fixed top is 60 points higher than the phone's bar.
+  static const _fixedFade = 60 + _short;
+
   final double height;
+
+  /// How far down the blue is painted in full, before it fades.
+  final double full;
 
   /// How much of the blue lies above the box this fills (a sheet whose first
   /// strip is another box).
   final double above;
 
-  /// The heights of the approved pictures.
-  static const page = RiderSky(500 / 3);
-  static const sheet = RiderSky(153);
+  /// A page on a phone with a bar of 59. [RiderBlueTop] takes the phone's
+  /// own height in its place.
+  static const page = RiderSky.top(59);
+  static const sheet = RiderSky.white(153);
   static const menuPage = RiderSky.menu(850 / 3);
 
+  bool get isMenu => colors.first == RiderLook.menuSky;
+
   @override
-  Shader createShader(Rect rect, {TextDirection? textDirection}) =>
-      super.createShader(
-        Rect.fromLTWH(rect.left, rect.top - above, rect.width, height),
-        textDirection: textDirection,
-      );
+  Shader createShader(Rect rect, {TextDirection? textDirection}) {
+    final box = Rect.fromLTWH(
+      rect.left,
+      rect.top - above + full,
+      rect.width,
+      height - full,
+    );
+    return super.createShader(box, textDirection: textDirection);
+  }
 
   @override
   bool operator ==(Object other) =>
       other is RiderSky &&
       other.height == height &&
+      other.full == full &&
       other.above == above &&
       super == other;
 
   @override
-  int get hashCode => Object.hash(super.hashCode, height, above);
+  int get hashCode => Object.hash(super.hashCode, height, full, above);
 }
 
 /// The blue top of a page, behind the clock and the battery up to the very
@@ -73,6 +114,9 @@ class RiderSky extends LinearGradient {
 /// The blue stands still. [child] scrolls and bounces over it, so no white
 /// ever shows above; and what is scrolled up goes away under the same blue
 /// at the status bar, so the clock stays readable.
+///
+/// How high the blue is follows from the phone's bar alone ([RiderSky.top]);
+/// of [sky] only the menu page's own blue is kept.
 class RiderBlueTop extends StatelessWidget {
   const RiderBlueTop({
     super.key,
@@ -90,6 +134,7 @@ class RiderBlueTop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final inset = MediaQuery.paddingOf(context).top;
+    final sky = this.sky.isMenu ? this.sky : RiderSky.top(inset);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // Dark clock and icons; Android draws no bar of its own on it.
       value: SystemUiOverlayStyle.dark.copyWith(
@@ -121,7 +166,7 @@ class RiderBlueTop extends StatelessWidget {
   }
 }
 
-/// The ground of a sheet: round top corners and the blue fading to white.
+/// The ground of a sheet: round top corners, white.
 BoxDecoration riderSheetGround({
   RiderSky sky = RiderSky.sheet,
   double radius = RiderLook.sheetRadius,

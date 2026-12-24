@@ -301,7 +301,7 @@ class _AddPlaceState extends State<AddPlace> {
                                 cursorColor: RiderLook.ink,
                                 decoration: _field(
                                   SpStyle.underline(),
-                                  RiderLook.blue,
+                                  RiderLook.fieldFrame,
                                 ),
                               ),
                               20.height,
@@ -332,7 +332,7 @@ class _AddPlaceState extends State<AddPlace> {
                                           ),
                                         ),
                                       ),
-                                      const Color(0xFFC9D3E0),
+                                      RiderLook.fieldFrame,
                                     ),
                                   ),
                                 ),
@@ -448,11 +448,11 @@ class _AddPlaceState extends State<AddPlace> {
       selected: on,
       button: true,
       child: Material(
-        color: on ? RiderLook.blueFill : Colors.white,
+        color: Colors.white,
         shape: StadiumBorder(
           side: on
               ? const BorderSide(color: RiderLook.blue, width: 2)
-              : const BorderSide(color: Color(0xFFDCE6F2)),
+              : const BorderSide(color: RiderLook.fieldFrame),
         ),
         child: InkWell(
           key: ValueKey('place-type-$type'),

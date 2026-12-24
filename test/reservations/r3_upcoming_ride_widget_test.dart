@@ -7,6 +7,7 @@ import 'package:movera_rider/features/reservations/data/local_reservation_reposi
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/reservations/domain/scheduled_ride_rules.dart';
+import 'package:movera_rider/features/reservations/presentation/scheduled_ride_terms.dart';
 import 'package:movera_rider/features/reservations/presentation/upcoming_reservation.dart';
 
 /// Round 3 on the Upcoming ride screen: the driver shows as soon as one
@@ -309,7 +310,44 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.textContaining('currently published'), findsNothing);
+
+      // The whole page, read from top to bottom.
+      final read = <String>[];
+      final page = find.byType(ScheduledRideTermsPage);
+      final list = tester.state<ScrollableState>(
+        find.descendant(of: page, matching: find.byType(Scrollable)).first,
+      );
+      while (true) {
+        final texts = find.descendant(of: page, matching: find.byType(Text));
+        for (final text in tester.widgetList<Text>(texts)) {
+          final words = text.data ?? '';
+          if (!read.contains(words)) read.add(words);
+        }
+        final at = list.position;
+        if (at.pixels >= at.maxScrollExtent) break;
+        at.jumpTo((at.pixels + 200).clamp(0, at.maxScrollExtent));
+        await tester.pump();
+      }
+      // Nothing about cancelling (the rule, both titles and the text under
+      // them) says that the terms are not published yet.
+      const unpublished = 'currently published';
+      final cancelling = [
+        read.singleWhere((t) => t.startsWith('Cancelling is free until 1 h')),
+        for (final title in ['Cancellation terms', 'Cancellation fees']) ...[
+          title,
+          read[read.indexOf(title) + 1],
+        ],
+      ];
+      for (final title in ['Cancellation terms', 'Cancellation fees']) {
+        expect(read, contains(title));
+      }
+      expect(cancelling.where((t) => t.contains(unpublished)), isEmpty);
+      // Only the included waiting time says so, and nothing else on the page.
+      final said = [
+        for (final (i, t) in read.indexed)
+          if (t.contains(unpublished)) read[i - 1],
+      ];
+      expect(said, ['Included waiting time']);
     });
   });
 }

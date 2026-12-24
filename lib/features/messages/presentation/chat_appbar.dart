@@ -70,7 +70,7 @@ class ChatAppBar extends StatelessWidget {
       surfaceTintColor: Colors.transparent,
       leadingWidth: MediaQuery.of(context).size.width * 0.7,
       elevation: 0,
-      shape: const Border(bottom: BorderSide(color: Color(0xFFDCE6F2))),
+      shape: const Border(bottom: BorderSide(color: RiderLook.cardFrame)),
       leading: Row(
         children: [
           8.width,
@@ -135,7 +135,7 @@ class ChatAppBar extends StatelessWidget {
             child: Material(
               color: Colors.white,
               shape: const CircleBorder(
-                side: BorderSide(color: Color(0xFFDCE6F2)),
+                side: BorderSide(color: RiderLook.cardFrame),
               ),
               child: InkWell(
                 key: const ValueKey('chat-call'),

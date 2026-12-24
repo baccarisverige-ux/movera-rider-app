@@ -4,11 +4,16 @@ import 'package:flutter/material.dart';
 /// (Rules repo, plan/pictures/rider-account/APPROVED.md). Measures in the
 /// kit are the pictures' pixels divided by 3.
 abstract final class RiderLook {
-  /// The blue at the very top of a page or sheet; it fades to white.
-  static const sky = Color(0xFFEAF3FE);
+  /// The light blue at the very top of a page, and only there (owner
+  /// 2026-12-24, "THE BLUE, FINAL RULE"): every page is white below it.
+  /// How far it goes stands in [RiderSky.top].
+  static const sky = Color(0xFFF4F9FF);
 
   /// What the blue of a fixed top (the page slides under it) fades to.
-  static const fixedSkyEnd = Color(0xFFFAFCFF);
+  static const fixedSkyEnd = Colors.white;
+
+  /// The ground of a sheet over the map: white, no blue.
+  static const sheetGround = Colors.white;
 
   /// The menu page's own blue, and what it fades to at 70 %.
   static const menuSky = Color(0xFFE6F1FE);
@@ -20,17 +25,37 @@ abstract final class RiderLook {
   static const muted = Color(0xFF676C77);
   static const pageSubtitle = Color(0xFF4F5866);
 
-  /// Grey text on the blue of a sheet.
+  /// Grey text on a sheet.
   static const sheetSubtitle = Color(0xFF5B616D);
 
   /// A heading over a group of rows, and an unchosen segment.
   static const heading = Color(0xFF5B5F68);
 
   static const card = Color(0xFFF1F2F7);
-  static const cardLine = Color(0xFFDFE2E9);
-  static const line = Color(0xFFE1E3E8);
 
-  /// The chosen card's line, and the blue of the drawings.
+  /// The line between rows inside a grey card.
+  static const cardLine = Color(0xFFDFE2E9);
+
+  /// The line between rows on white.
+  static const line = Color(0xFFE6E8EC);
+
+  /// Clean on all screens (owner 2026-12-24): thin light grey frames, never
+  /// blue. Round a white card, and round a field.
+  static const cardFrame = Color(0xFFE6E8EC);
+  static const fieldFrame = Color(0xFFDDE1E8);
+
+  /// The empty part of a progress bar.
+  static const track = Color(0xFFE6E8EC);
+
+  /// A round or pill button on white (share, "+ Stop", "..."); white on
+  /// white would disappear.
+  static const softButton = card;
+
+  /// Neutral shadows: under a card or field, and round a sheet.
+  static const cardShadow = Color(0x24282C38);
+  static const sheetShadow = Color(0x24282C38);
+
+  /// The blue of the drawings, the progress bars and the switches.
   static const blue = Color(0xFF5AB2FF);
 
   /// Blue text, and the light blue behind it.
@@ -40,7 +65,8 @@ abstract final class RiderLook {
   /// The big card's blue button.
   static const blueButton = Color(0xFF058CFF);
 
-  static const handle = Color(0xFFA9C3E0);
+  /// The grabber of a sheet.
+  static const handle = Color(0xFFD5D8DF);
   static const slate = Color(0xFF465F78);
 
   static const cardRadius = 12.0;

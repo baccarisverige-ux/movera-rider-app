@@ -225,13 +225,12 @@ class ReservationStatusBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = positive ? RiderLook.blueFill : RiderLook.card;
     final dot = positive ? const Color(0xFF2FA45C) : kBookedMuted;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
       decoration: BoxDecoration(
-        color: tone,
+        color: RiderLook.card,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -282,7 +281,7 @@ class ReservationDriverBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: blue
-            ? RiderLook.blueFill
+            ? RiderLook.card
             : assigned
             ? const Color(0xFFEAF2F8)
             : const Color(0xFFEEF1F3),
@@ -294,7 +293,7 @@ class ReservationDriverBadge extends StatelessWidget {
           11.5,
           weight: FontWeight.w600,
           color: blue
-              ? RiderLook.blueText
+              ? RiderLook.ink
               : assigned
               ? kReservationAccent
               : kReservationMuted,
@@ -553,7 +552,7 @@ class ReservationGhostButton extends StatelessWidget {
           minHeight: 54,
         ),
         child: Material(
-          color: blue ? RiderLook.blueFill : kReservationSoft,
+          color: blue ? RiderLook.softButton : kReservationSoft,
           borderRadius: BorderRadius.circular(blue ? 27 : 18),
           child: InkWell(
             onTap: onTap,
@@ -607,7 +606,7 @@ class ReservationFact extends StatelessWidget {
     this.trailing,
   });
 
-  /// The drawing in the blue round.
+  /// The drawing in the grey round.
   final String drawing;
   final String label;
   final String value;
@@ -626,7 +625,7 @@ class ReservationFact extends StatelessWidget {
             alignment: Alignment.center,
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
-              color: RiderLook.blueFill,
+              color: RiderLook.card,
             ),
             child: RiderIconSpot(
               drawing,

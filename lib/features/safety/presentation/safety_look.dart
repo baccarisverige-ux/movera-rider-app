@@ -3,11 +3,16 @@ import 'package:movera_rider/features/safety/presentation/safety_ui.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_inside_page.dart';
 
-/// The words of the pages behind Safety in the approved look (owner,
-/// 2026-12-24).
+/// The approved look (owner, 2026-12-24) of the pages behind Safety: the
+/// fixed top, grey cards, blue switches. Only colours, shapes and drawings;
+/// every size is the one these pages had.
 abstract final class SafetyLook {
   static const ink = RiderLook.ink;
   static const muted = Color(0xFF5C656C);
+
+  /// The words under the drawing.
+  static const lead = RiderLook.sheetSubtitle;
+  static const line = RiderLook.cardLine;
 
   static TextStyle text(
     double size, {
@@ -21,6 +26,14 @@ abstract final class SafetyLook {
     color: color,
     height: height,
     letterSpacing: letterSpacing,
+  );
+
+  /// The grey card. Its edge has the card's own colour: it cannot be seen,
+  /// but keeps the inside as wide as it was with the old grey line.
+  static BoxDecoration card({double radius = 24}) => BoxDecoration(
+    color: RiderLook.card,
+    borderRadius: BorderRadius.circular(radius),
+    border: Border.all(color: RiderLook.card),
   );
 }
 
@@ -55,8 +68,8 @@ class _SwitchLook extends Adaptation<SwitchThemeData> {
       defaultValue;
 }
 
-/// The page behind a Safety row in the Account style, with the switches and
-/// the colours of these pages.
+/// The page behind a Safety row: the fixed top of the Account style, then
+/// [children] and [footer].
 class SafetyLookScaffold extends StatelessWidget {
   const SafetyLookScaffold({
     super.key,
@@ -88,8 +101,8 @@ class SafetyLookScaffold extends StatelessWidget {
   }
 }
 
-/// The ground of a sheet on these pages: blue at the top, fading to white,
-/// and the same switches. The sheet itself keeps its corners and its size.
+/// The ground of a sheet on these pages, as the kit has it, and the same
+/// switches. The sheet itself keeps its corners and its size.
 class SafetySheetLook extends StatelessWidget {
   const SafetySheetLook({
     super.key,
@@ -105,7 +118,7 @@ class SafetySheetLook extends StatelessWidget {
     data: safetySwitchLook(Theme.of(context)),
     child: DecoratedBox(
       decoration: const BoxDecoration(gradient: RiderSky.sheet),
-      // The rows' ink needs a Material above the blue.
+      // The rows' ink needs a Material above the ground.
       child: Material(
         type: MaterialType.transparency,
         child: Padding(padding: padding, child: child),

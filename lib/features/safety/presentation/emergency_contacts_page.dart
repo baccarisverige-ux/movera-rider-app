@@ -13,7 +13,6 @@ import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_empty_state.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look/rider_safety_picture.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_inside_page.dart';
 import 'package:movera_rider/shared/widgets/keyboard_anchor.dart';
 
 class EmergencyContactsPage extends StatefulWidget {
@@ -113,32 +112,40 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
         ),
       ),
       children: [
-        RiderLeadCard(
-          picture: const RiderSafetyArt(RiderSafetyPicture.people),
-          text: context.l10n.contactsIntro,
+        const Center(child: RiderSafetyArt(RiderSafetyPicture.people)),
+        const SizedBox(height: 16),
+        Text(
+          context.l10n.contactsIntro,
+          textAlign: TextAlign.center,
+          style: SafetyLook.text(15, color: SafetyLook.lead, height: 1.45),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 20),
         if (items.isEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-            child: RiderEmptyState(
-              compact: true,
-              sticker: RiderSticker.person,
-              title: context.l10n.contactsEmptyTitle,
-              message: context.l10n.contactsEmptyBody,
-            ),
+          RiderEmptyState(
+            compact: true,
+            sticker: RiderSticker.person,
+            title: context.l10n.contactsEmptyTitle,
+            message: context.l10n.contactsEmptyBody,
           )
         else
-          Column(
-            children: [
-              for (final contact in items)
-                _ContactTile(
-                  contact: contact,
-                  onEdit: () => _edit(contact),
-                  onDelete: () => _delete(contact),
-                  onPrimary: () => _makePrimary(contact),
-                ),
-            ],
+          Container(
+            decoration: SafetyLook.card(),
+            // The rows' ink needs a Material above the card's colour.
+            child: Material(
+              type: MaterialType.transparency,
+              child: Column(
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    _ContactTile(
+                      contact: items[i],
+                      showDivider: i != items.length - 1,
+                      onEdit: () => _edit(items[i]),
+                      onDelete: () => _delete(items[i]),
+                      onPrimary: () => _makePrimary(items[i]),
+                    ),
+                ],
+              ),
+            ),
           ),
       ],
     );
@@ -148,12 +155,14 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
 class _ContactTile extends StatelessWidget {
   const _ContactTile({
     required this.contact,
+    required this.showDivider,
     required this.onEdit,
     required this.onDelete,
     required this.onPrimary,
   });
 
   final EmergencyContact contact;
+  final bool showDivider;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final VoidCallback onPrimary;
@@ -163,10 +172,13 @@ class _ContactTile extends StatelessWidget {
     return Column(
       children: [
         ListTile(
-          contentPadding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
-          title: Text(contact.name, style: RiderInsideRow.titleStyle()),
+          contentPadding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
+          title: Text(
+            contact.name,
+            style: SafetyLook.text(16, weight: FontWeight.w500),
+          ),
           subtitle: Padding(
-            padding: const EdgeInsets.only(top: 1),
+            padding: const EdgeInsets.only(top: 4),
             child: Text(
               [
                 SwedishPhone.display(contact.phoneE164),
@@ -174,7 +186,7 @@ class _ContactTile extends StatelessWidget {
                 if (contact.isPrimary) context.l10n.contactPrimary,
                 if (contact.shareTrips) context.l10n.contactTripSharing,
               ].join(' · '),
-              style: RiderRow.subtitleStyle,
+              style: SafetyLook.text(12.5, color: SafetyLook.muted),
             ),
           ),
           onTap: onEdit,
@@ -196,7 +208,11 @@ class _ContactTile extends StatelessWidget {
             ],
           ),
         ),
-        const RiderInsideLine(),
+        if (showDivider)
+          const Padding(
+            padding: EdgeInsets.only(left: 18),
+            child: Divider(height: 1, color: SafetyLook.line),
+          ),
       ],
     );
   }

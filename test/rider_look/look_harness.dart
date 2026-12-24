@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
@@ -26,3 +30,45 @@ void phone(WidgetTester tester, {double width = 402, double height = 874}) {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 }
+
+/// The colour painted at a point of the last frame (1 pixel per point).
+Future<Color Function(double x, double y)> paintedPixels(
+  WidgetTester tester,
+) async {
+  final view = tester.binding.renderViews.first;
+  final layer = view.debugLayer! as OffsetLayer;
+  late ByteData data;
+  late int width;
+  await tester.runAsync(() async {
+    final image = await layer.toImage(Offset.zero & view.size);
+    width = image.width;
+    data = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+    image.dispose();
+  });
+  return (x, y) {
+    final at = (y.floor() * width + x.floor()) * 4;
+    return Color.fromARGB(
+      data.getUint8(at + 3),
+      data.getUint8(at),
+      data.getUint8(at + 1),
+      data.getUint8(at + 2),
+    );
+  };
+}
+
+/// The page's own blue at [y] on a phone with a bar of [inset] (owner
+/// 2026-12-24, "THE BLUE, FINAL RULE"): full to inset - 9, white at + 56.
+Color topBlueAt(double y, double inset) {
+  final full = inset > 9 ? inset - 9 : 0.0;
+  final t = ((y + .5 - full) / (inset + 56 - full)).clamp(0.0, 1.0);
+  return Color.lerp(const Color(0xFFF4F9FF), Colors.white, t)!;
+}
+
+/// The colour of a sky that is [height] points high, at [y].
+Color skyAt(double y, double height, {Color top = RiderLook.sky}) =>
+    Color.lerp(top, Colors.white, (y + .5) / height)!;
+
+Matcher isPaint(Color want, {double within = 1.5}) => predicate<Color>((got) {
+  bool near(double a, double b) => (a - b).abs() * 255 <= within;
+  return near(got.r, want.r) && near(got.g, want.g) && near(got.b, want.b);
+}, 'the colour $want');
