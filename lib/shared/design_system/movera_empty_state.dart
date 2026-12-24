@@ -1,5 +1,6 @@
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 class MoveraEmptyState extends StatelessWidget {
   const MoveraEmptyState({
@@ -11,6 +12,7 @@ class MoveraEmptyState extends StatelessWidget {
     this.onAction,
     this.compact = false,
     this.dense = false,
+    this.riderLook = false,
   });
 
   final IconData icon;
@@ -23,6 +25,9 @@ class MoveraEmptyState extends StatelessWidget {
   /// The Wallet tab (Payments type scale, picture 1a): a 40 pt circle and
   /// 14 / 12 pt text. Only with [compact].
   final bool dense;
+
+  /// The colours of the rider look, for a page that has it.
+  final bool riderLook;
 
   static const _ink = Color(0xFF1D252C);
   static const _muted = Color(0xFF5C656C);
@@ -53,13 +58,13 @@ class MoveraEmptyState extends StatelessWidget {
               Container(
                 width: dense ? 40 : (compact ? 48 : 64),
                 height: dense ? 40 : (compact ? 48 : 64),
-                decoration: const BoxDecoration(
-                  color: _soft,
+                decoration: BoxDecoration(
+                  color: riderLook ? RiderLook.blueFill : _soft,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   icon,
-                  color: _accent,
+                  color: riderLook ? RiderLook.blueText : _accent,
                   size: dense ? 20 : (compact ? 24 : 30),
                 ),
               ),
@@ -72,7 +77,7 @@ class MoveraEmptyState extends StatelessWidget {
                   style: moveraFont(
                     fontSize: dense ? 14 : (compact ? 15 : 19),
                     fontWeight: FontWeight.w700,
-                    color: _ink,
+                    color: riderLook ? RiderLook.ink : _ink,
                   ),
                 ),
               ),
@@ -84,7 +89,7 @@ class MoveraEmptyState extends StatelessWidget {
                   style: moveraFont(
                     fontSize: compact ? 12 : 13.5,
                     fontWeight: FontWeight.w500,
-                    color: _muted,
+                    color: riderLook ? RiderLook.muted : _muted,
                     height: 1.45,
                   ),
                 ),
@@ -94,7 +99,7 @@ class MoveraEmptyState extends StatelessWidget {
                 FilledButton(
                   onPressed: onAction,
                   style: FilledButton.styleFrom(
-                    backgroundColor: _ink,
+                    backgroundColor: riderLook ? RiderLook.ink : _ink,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 22,

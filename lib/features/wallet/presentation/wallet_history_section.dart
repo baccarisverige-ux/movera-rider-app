@@ -169,6 +169,7 @@ class _WalletHistorySectionState extends State<WalletHistorySection> {
       );
     } else if (_failed) {
       body = MoveraEmptyState(
+        riderLook: true,
         icon: Icons.error_outline_rounded,
         title: l10n.walletHistoryLoadFailed,
         message: l10n.walletHistoryLoadFailedBody,
@@ -178,6 +179,7 @@ class _WalletHistorySectionState extends State<WalletHistorySection> {
       );
     } else if (_items.isEmpty) {
       body = MoveraEmptyState(
+        riderLook: true,
         key: const ValueKey('wallet-history-empty'),
         icon: Icons.receipt_long_outlined,
         title: l10n.walletHistoryEmpty,

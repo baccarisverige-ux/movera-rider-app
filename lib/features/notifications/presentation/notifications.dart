@@ -85,6 +85,7 @@ class NotificationScreen extends StatelessWidget {
                 final items = notificationController.feed();
                 if (items.isEmpty) {
                   return MoveraEmptyState(
+                    riderLook: true,
                     icon: Icons.notifications_none_rounded,
                     title: context.l10n.allCaughtUp,
                     message: context.l10n.notificationsEmptyBody,
