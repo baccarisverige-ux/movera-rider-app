@@ -29,12 +29,30 @@ void main() {
     expect(identical(ran, caller), isTrue);
   });
 
-  test('web: an uncaught async error goes to onError', () async {
-    await runStartZone(() async {
-      Future<void>.delayed(Duration.zero, () => throw StateError('probe'));
-    }, web: true);
+  test('web: an uncaught async error goes to onError once and on to the '
+      'zone above once (the browser, in the app)', () async {
+    final above = <Object>[];
+    final done = Completer<void>();
+    runZonedGuarded(
+      () {
+        unawaited(
+          runStartZone(() async {
+            Future<void>.delayed(
+              Duration.zero,
+              () => throw StateError('probe'),
+            );
+          }, web: true),
+        );
+      },
+      (error, _) {
+        above.add(error);
+        done.complete();
+      },
+    );
+    await done.future.timeout(const Duration(seconds: 2));
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(seen, [isA<StateError>()]);
+    expect(above, [isA<StateError>()]);
   });
 
   test('web: the start and what it schedules share one zone', () async {

@@ -142,20 +142,25 @@ Future<void> bootstrap() => runStartZone(_bootstrap);
 /// crash reports never see it. On the web the whole start (the binding,
 /// the boot, runApp and all they schedule) therefore runs in one guarded
 /// zone that hands such errors to onError, which [_bootSteps] points at the
-/// crash reports. One zone for the binding and runApp: no "Zone mismatch"
+/// crash reports, and then to the browser as before (once each). One zone for the binding and runApp: no "Zone mismatch"
 /// (see [runFirstScreen]). On a phone onError already gets them: the start
 /// runs in the caller's zone, as before.
 @visibleForTesting
 Future<void> runStartZone(Future<void> Function() start, {bool web = kIsWeb}) {
   if (!web) return start();
-  return runZonedGuarded(start, _toPlatformOnError) ?? Future<void>.value();
-}
-
-void _toPlatformOnError(Object error, StackTrace stack) {
-  final onError = PlatformDispatcher.instance.onError;
-  if (onError != null && onError(error, stack)) return;
-  // Before the boot set onError (or it declined): the browser, as before.
-  Zone.root.handleUncaughtError(error, stack);
+  return runZoned(
+    start,
+    zoneSpecification: ZoneSpecification(
+      handleUncaughtError: (self, parent, zone, error, stack) {
+        // Once to the crash reports (onError, set by the boot) ...
+        PlatformDispatcher.instance.onError?.call(error, stack);
+        // ... and once on to the browser, as before: the release checks find
+        // these errors by the page's error event, and a release build prints
+        // nothing else.
+        parent.handleUncaughtError(zone, error, stack);
+      },
+    ),
+  );
 }
 
 Future<void> _bootstrap() async {
