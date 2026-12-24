@@ -1,6 +1,8 @@
+import 'dart:ui' as ui;
 import 'dart:math' as math;
 import 'dart:async';
 
+import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
@@ -555,6 +557,83 @@ void main() {
     expect(p['selectedInk'], 0xFF007AFF);
     expect(p['unselectedInk'], NativeGlassTabBar.unselectedInk.toARGB32());
     await t.pumpWidget(const SizedBox());
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('the drawn colour icons (owner 2026-12-24): Apple\'s bar gets '
+      'them in their own colours, chosen or not; blue and black words', (
+    t,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    NativeGlassTabBar.debugSupported = true;
+    // The view is never made: only what it would be given counts.
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform_views,
+      (call) => call.method == 'create'
+          ? Completer<Object?>().future
+          : Future<Object?>.value(),
+    );
+    await t.pumpWidget(
+      MaterialApp(
+        home: NativeGlassTabBar(
+          fallback: const SizedBox(),
+          selectedIndex: 0,
+          entries: [
+            for (final a in [
+              AppAssets.tabHome,
+              AppAssets.tabCard,
+              AppAssets.tabClock,
+              AppAssets.tabPerson,
+            ])
+              LiquidGlassNavEntry(
+                iconAsset: a,
+                selectedIconAsset: a,
+                selectedIconInColor: true,
+                tintIcon: false,
+                label: a,
+                onTap: () {},
+              ),
+          ],
+        ),
+      ),
+    );
+    for (var i = 0; i < 20 && find.byType(UiKitView).evaluate().isEmpty; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pump();
+    }
+    final p =
+        t.widget<UiKitView>(find.byType(UiKitView)).creationParams
+            as Map<String, Object?>;
+    // Not a template: AppDelegate.swift shows it .alwaysOriginal.
+    expect(p['template'], [false, false, false, false]);
+    expect(p['selectedTemplate'], [false, false, false, false]);
+    expect(p['icons'], p['selectedIcons']);
+    expect(p['selectedInk'], NativeGlassTabBar.tabBlue.toARGB32());
+    expect(p['unselectedInk'], NativeGlassTabBar.tabBlack.toARGB32());
+    // Really drawn in colour, and as big as before: 22 pt at 3x.
+    expect(p['iconScale'], 3);
+    for (final png in p['icons']! as List<Uint8List>) {
+      await t.runAsync(() async {
+        final codec = await ui.instantiateImageCodec(png);
+        final image = (await codec.getNextFrame()).image;
+        expect((image.width, image.height), (66, 66));
+        final data = (await image.toByteData())!.buffer.asUint8List();
+        var coloured = 0;
+        for (var i = 0; i < data.length; i += 4) {
+          final rgb = [data[i], data[i + 1], data[i + 2]]..sort();
+          if (data[i + 3] == 255 && rgb.last - rgb.first > 40) coloured++;
+        }
+        expect(coloured, greaterThan(200));
+      });
+    }
+    await t.pumpWidget(const SizedBox());
+    await t.pump(NativeGlassTabBar.hardTimeout);
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform_views,
+      null,
+    );
     debugDefaultTargetPlatformOverride = null;
   });
 }

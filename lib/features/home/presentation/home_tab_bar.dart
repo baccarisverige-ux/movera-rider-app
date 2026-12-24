@@ -44,18 +44,21 @@ extension _HomeTabBar on _HomeState {
     if (_tabBarCache != null && _tabBarCacheKey == key) return _tabBarCache!;
     _tabBarCacheKey = key;
     final entries = <LiquidGlassNavEntry>[
-      // TAB-BAR-ICONS (owner approved 2026-12-10, v8): thin black outlines;
-      // the selected tab filled #0A84FF with a blue label, on both bars.
+      // Owner 2026-12-24 (abar-states.png): the four drawn colour icons, in
+      // their own colours on every tab, chosen or not, on both bars (UIKit
+      // gets them as .alwaysOriginal). The chosen tab: blue label, bubble.
       LiquidGlassNavEntry(
-        iconAsset: AppAssets.navHomeOutline,
-        selectedIconAsset: AppAssets.navHomeFilled,
+        iconAsset: AppAssets.tabHome,
+        tintIcon: false,
+        selectedIconAsset: AppAssets.tabHome,
         selectedIconInColor: true,
         label: context.l10n.navHome,
         onTap: () => _selectTab(HomeTabs.home),
       ),
       LiquidGlassNavEntry(
-        iconAsset: AppAssets.navCardOutline,
-        selectedIconAsset: AppAssets.navCardFilled,
+        iconAsset: AppAssets.tabCard,
+        tintIcon: false,
+        selectedIconAsset: AppAssets.tabCard,
         selectedIconInColor: true,
         label: context.l10n.navPayment,
         onTap: () => _selectTab(HomeTabs.payment),
@@ -63,15 +66,17 @@ extension _HomeTabBar on _HomeState {
       // ACTIVITY-TAB (owner 2026-12-08): was Schedule; scheduling stays on
       // Home (Later, Schedule card).
       LiquidGlassNavEntry(
-        iconAsset: AppAssets.navActivityClock,
-        selectedIconAsset: AppAssets.navActivityClockFilled,
+        iconAsset: AppAssets.tabClock,
+        tintIcon: false,
+        selectedIconAsset: AppAssets.tabClock,
         selectedIconInColor: true,
         label: context.l10n.navActivityTab,
         onTap: () => _selectTab(HomeTabs.activity),
       ),
       LiquidGlassNavEntry(
-        iconAsset: AppAssets.navAccountOutline,
-        selectedIconAsset: AppAssets.navAccountFilled,
+        iconAsset: AppAssets.tabPerson,
+        tintIcon: false,
+        selectedIconAsset: AppAssets.tabPerson,
         selectedIconInColor: true,
         label: context.l10n.navAccount,
         onTap: () => _selectTab(HomeTabs.account),

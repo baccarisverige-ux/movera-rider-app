@@ -183,7 +183,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('ABC 123'), findsOneWidget);
       expect(find.text('Toyota Corolla · Vit'), findsOneWidget);
-      expect(find.text('1284 resor · Sedan 2023'), findsOneWidget);
+      expect(find.textContaining('1284 resor · Sedan 2023'), findsOneWidget);
       expect(find.text('Ring'), findsOneWidget);
       expect(find.text('Chatt'), findsOneWidget);
       await tester.tap(

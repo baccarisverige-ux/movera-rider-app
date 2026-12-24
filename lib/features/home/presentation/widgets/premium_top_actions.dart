@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/shared/accessibility/a11y.dart';
 import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// Home's top-right capsule (saved-places design step 1, owner 2026-11-18:
 /// B11 "clear glass" at 85 %, menu left, places button P3 = a blue round
 /// push-pin and a small down arrow in a grey chip; mock/B11-bluepin.png).
 /// Step 8: the profile button is gone; the profile is under "Konto".
+/// Owner 2026-12-24 (home-top-button.png): the same button, white, the places
+/// chip light blue with the drawn red pin.
 /// While the places pop-up is open ([placesOpen]) the chip turns black and
 /// the arrow points up (step 2, mock/step2-popup.png P2-3).
 class PremiumTopActions extends StatelessWidget {
@@ -43,9 +46,9 @@ class PremiumTopActions extends StatelessWidget {
             borderRadius: BorderRadius.circular(28),
             boxShadow: [
               BoxShadow(
-                color: ink.withValues(alpha: 0.16),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
+                color: const Color(0xFF282C38).withValues(alpha: 0.18),
+                blurRadius: 15,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
@@ -53,15 +56,15 @@ class PremiumTopActions extends StatelessWidget {
             borderRadius: BorderRadius.circular(28),
             // No BackdropFilter: the map under it is a platform view that a
             // blur cannot sample, and Home bans BackdropFilter over the map
-            // (audit_fix_home_sheet_wash_test); 85 % white stays.
+            // (audit_fix_home_sheet_wash_test).
             child: Container(
               key: const ValueKey('home-top-capsule'),
               height: 56,
               padding: const EdgeInsets.symmetric(horizontal: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.85),
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.8)),
+                border: Border.all(color: Colors.white),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -72,7 +75,11 @@ class PremiumTopActions extends StatelessWidget {
                     child: const SizedBox(
                       width: 48,
                       height: 48,
-                      child: Icon(Icons.menu_rounded, size: 24, color: ink),
+                      child: Icon(
+                        Icons.menu_rounded,
+                        size: 24,
+                        color: RiderLook.ink,
+                      ),
                     ),
                   ),
                   _Tap(
@@ -144,8 +151,8 @@ class _Tap extends StatelessWidget {
   }
 }
 
-/// P3: grey chip, blue push-pin, small arrow; black with the arrow up while
-/// the pop-up is open.
+/// Light blue chip, red pin, small arrow; black with the arrow up while the
+/// pop-up is open.
 class _PlacesChip extends StatelessWidget {
   const _PlacesChip({required this.open});
 
@@ -153,15 +160,16 @@ class _PlacesChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ink = PremiumTopActions.ink;
+    const ink = RiderLook.ink;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       height: 44,
-      padding: const EdgeInsets.fromLTRB(11, 0, 9, 0),
+      padding: const EdgeInsets.fromLTRB(10, 0, 3.5, 0),
       decoration: BoxDecoration(
-        color: open ? ink : ink.withValues(alpha: 0.13),
+        color: open ? ink : RiderLook.blueFill,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: ink.withValues(alpha: 0.14)),
+        // Layout only: the chip has no line, its size is as before.
+        border: Border.all(color: Colors.transparent),
         boxShadow: open
             ? [
                 BoxShadow(
@@ -175,13 +183,11 @@ class _PlacesChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CustomPaint(
-            size: const Size(16, 26),
-            painter: PushPinPainter(
-              needle: open ? const Color(0xFFE8EEF1) : const Color(0xFF5A6B75),
-            ),
+          const SizedBox(
+            width: 20,
+            child: RiderStickerInRoom(RiderSticker.pin, room: 20, size: 31),
           ),
-          const SizedBox(width: 1),
+          const SizedBox(width: 3.5),
           Icon(
             open
                 ? Icons.keyboard_arrow_up_rounded
