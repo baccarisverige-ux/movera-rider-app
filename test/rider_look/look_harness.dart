@@ -56,6 +56,14 @@ Future<Color Function(double x, double y)> paintedPixels(
   };
 }
 
+/// The page's own blue at [y] on a phone with a bar of [inset] (owner
+/// 2026-12-24, "THE BLUE, FINAL RULE"): full to inset - 9, white at + 56.
+Color topBlueAt(double y, double inset) {
+  final full = inset > 9 ? inset - 9 : 0.0;
+  final t = ((y + .5 - full) / (inset + 56 - full)).clamp(0.0, 1.0);
+  return Color.lerp(const Color(0xFFF4F9FF), Colors.white, t)!;
+}
+
 /// The colour of a sky that is [height] points high, at [y].
 Color skyAt(double y, double height, {Color top = RiderLook.sky}) =>
     Color.lerp(top, Colors.white, (y + .5) / height)!;
