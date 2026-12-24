@@ -72,11 +72,21 @@ jobs:
           s = open(p).read()
           a = '  bootstrap();\n'
           assert s.count(a) == 1
-          s = s.replace(a, "  bootstrap().catchError((Object e, StackTrace s) {\n"
+          # Measured build only: the whole start runs in one zone (binding and runApp together, no zone mismatch).
+          # An uncaught async error prints ZONE_ERROR with the stack where it was thrown, then goes on to the root
+          # zone as before (the browser's page error stays).
+          s = s.replace(a, "  runZonedGuarded(() {\n"
+                           "    bootstrap().catchError((Object e, StackTrace s) {\n"
+                           "      // ignore: avoid_print\n"
+                           "      print('BOOT_FAIL ${e.runtimeType}: $e\\n$s');\n"
+                           "      throw e;\n"
+                           "    });\n"
+                           "  }, (Object e, StackTrace s) {\n"
                            "    // ignore: avoid_print\n"
-                           "    print('BOOT_FAIL ${e.runtimeType}: $e\\n$s');\n"
-                           "    throw e;\n"
+                           "    print('ZONE_ERROR ${e.runtimeType}: $e\\n$s');\n"
+                           "    Zone.root.handleUncaughtError(e, s);\n"
                            "  });\n")
+          s = "import 'dart:async';\n" + s
           open(p, 'w').write(s)
           PY
           }
