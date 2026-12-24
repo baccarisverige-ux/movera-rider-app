@@ -58,6 +58,8 @@ jobs:
           sleep 2
       - name: Diagnosis on this runner (prints only)
         run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tool/start_watchdog/diag.cjs http://127.0.0.1:4300/ ${{ matrix.browser }}
+      - name: The drawn sign alone, 20 drawn starts
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tool/start_watchdog/sign.cjs http://127.0.0.1:4300/ ${{ matrix.browser }} 20
       - name: Run the cases
         run: |
           NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tool/start_watchdog/check.cjs http://127.0.0.1:4300/ ${{ matrix.browser }}
