@@ -10,6 +10,10 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
+import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
+import 'package:movera_rider/features/reservations/data/local_reservation_repository.dart';
+import 'package:movera_rider/features/reservations/domain/reservation.dart';
+import 'package:movera_rider/features/reservations/presentation/upcoming_reservation.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
@@ -23,7 +27,58 @@ import 'large_text_screens.dart';
 typedef _Screen =
     Future<void> Function(WidgetTester t, Phone p, double text, String l);
 
+/// A booked ride with its driver: name, rating, car and plate.
+Future<ReservationController> _booked() async {
+  final c = ReservationController(
+    store: LocalReservationRepository(
+      storage: MemoryReservationStorage(),
+      nextId: () => 'rsv_large',
+    ),
+  );
+  await c.create(
+    ReservationDraft(
+      scheduledPickupAt: DateTime.utc(2026, 12, 27, 7, 30),
+      pickup: const ReservationPlace(label: 'Sergels torg 1, 111 57 Stockholm'),
+      destination: const ReservationPlace(label: 'Arlanda Terminal 5'),
+      categoryId: 'economy',
+      categoryName: 'Movera',
+      categoryImage: 'assets/images/rides/movera.webp',
+      price: 522,
+      paymentMethod: 'Cash',
+    ),
+  );
+  await c.assignMockDriver(
+    'rsv_large',
+    driver: const ReservationDriver(
+      firstName: 'Amina',
+      rating: 4.9,
+      vehicle: 'Volvo EX40',
+      plate: 'ABC 123',
+    ),
+  );
+  return c;
+}
+
 final Map<String, _Screen> _screens = {
+  'booked-ride-with-driver': (t, p, text, l) async {
+    await pumpLargeTextScreen(
+      t,
+      UpcomingReservationPage(
+        reservationId: 'rsv_large',
+        controller: await _booked(),
+      ),
+      p,
+      text,
+      l,
+    );
+    // The driver row (name, rating, car, plate), further down at large
+    // text.
+    await t.scrollUntilVisible(
+      find.text('Amina'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+  },
   for (final (stops, keyboard) in const [
     (<String>[], false),
     (['Odenplan 2, 113 22 Stockholm'], false),
