@@ -140,6 +140,7 @@ extension _WaitingDetails on _WaitingForDriverState {
           PickupMoveController(
             api: AppScope.instance.api,
             session: AppScope.instance.ride,
+            airportAt: AppScope.instance.airports.at,
           );
       final maxMeters =
           _tracking.terms?.maxPickupMoveMeters ??
