@@ -1,3 +1,5 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
@@ -8,10 +10,10 @@ import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
 /// icons in ink (never green or blue), no grey tiles, underline fields,
 /// hairline dividers, a dark ink pill as the main button.
 abstract final class SpStyle {
-  static const Color ink = Color(0xFF12201C);
-  static const Color muted = Color(0xFF8A8A8A);
-  static const Color hairline = Color(0xFFF0F0F0);
-  static const Color chipBorder = Color(0xFFE6E6E6);
+  static const Color ink = RiderLook.ink;
+  static const Color muted = RiderLook.muted;
+  static const Color hairline = RiderLook.line;
+  static const Color chipBorder = RiderLook.line;
   static const double side = 24;
 
   static TextStyle text({
@@ -115,7 +117,7 @@ abstract final class SpStyle {
   /// A list row: icon, name over address, optional trailing.
   static Widget row({
     Key? key,
-    required IconData icon,
+    required RiderSticker sticker,
     required String name,
     String? address,
     Widget? trailing,
@@ -133,7 +135,7 @@ abstract final class SpStyle {
           : null,
       child: Row(
         children: [
-          Icon(icon, color: ink, size: 22, weight: 300),
+          RiderIconSpot.sticker(sticker, box: 22, size: 34),
           const SizedBox(width: 20),
           Expanded(
             child: Column(

@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/payments/domain/paid_in_car.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
@@ -307,12 +308,12 @@ class SetPickupPage extends StatefulWidget {
 
 class _SetPickupPageState extends State<SetPickupPage>
     with TickerProviderStateMixin {
-  static const _ink = Color(0xFF1D252C);
+  static const _ink = RiderLook.ink;
   static const _muted = Color(0xFF5C656C);
-  static const _line = Color(0xFFE7EBEE);
-  static const _accent = Color(0xFF2D5878);
-  static const _field = Color(0xFFF6F8FA);
-  static const _cta = Color(0xFF11181D);
+  static const _line = RiderLook.line;
+  static const _accent = RiderLook.blueText;
+  static const _field = RiderLook.card;
+  static const _cta = RiderLook.ink;
 
   /// How far a drag must travel to move the sheet from open to short.
   static const _dragRange = 340.0;
@@ -903,7 +904,13 @@ class _SetPickupPageState extends State<SetPickupPage>
                 onSubmitted: (value) => Navigator.pop(sheetContext, value),
                 decoration: InputDecoration(
                   hintText: context.l10n.searchAddress,
-                  prefixIcon: const Icon(Icons.search_rounded),
+                  prefixIcon: const Center(
+                    widthFactor: 1,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 12),
+                      child: RiderSearchMark(size: 21),
+                    ),
+                  ),
                   filled: true,
                   fillColor: Colors.white,
                   border: OutlineInputBorder(

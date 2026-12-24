@@ -10,7 +10,6 @@ import 'package:movera_rider/features/saved_places/application/current_address.d
 import 'package:movera_rider/features/saved_places/application/saved_places_controller.dart';
 import 'package:movera_rider/features/saved_places/domain/saved_place.dart';
 import 'package:movera_rider/features/saved_places/presentation/add_place.dart';
-import 'package:movera_rider/features/saved_places/presentation/place_save_sheet.dart';
 import 'package:movera_rider/features/saved_places/presentation/saved_places_style.dart';
 import 'package:movera_rider/shared/widgets/custom_text_widget.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
@@ -258,14 +257,14 @@ class _RiderSearchPickupLocationState extends State<RiderSearchPickupLocation> {
 
   /// Nothing typed: Home and Work (a saved one returns its address).
   Widget _savedShortcuts(List<PlaceShortcut> shortcuts) {
-    Widget slot(String kind, String name, IconData icon) {
+    Widget slot(String kind, String name, RiderSticker sticker) {
       final subtitle = _shortcutSubtitle(
         shortcuts,
         kind,
         fallback: context.l10n.spNotSavedYet,
       );
       return SpStyle.row(
-        icon: icon,
+        sticker: sticker,
         name: name,
         address: subtitle,
         onTap: _shortcutTap(subtitle),
@@ -275,13 +274,13 @@ class _RiderSearchPickupLocationState extends State<RiderSearchPickupLocation> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        slot('home', context.l10n.placeHome, placeTypeIcon('home')),
-        slot('office', context.l10n.placeWork, placeTypeIcon('office')),
+        slot('home', context.l10n.placeHome, RiderSticker.home),
+        slot('office', context.l10n.placeWork, RiderSticker.work),
         // rider-r4-46: Favorite only adds a place; a picker that cannot
         // (Add place's own) does not show a dead row.
         if (widget.allowCreateShortcut)
           SpStyle.row(
-            icon: Icons.star_outline,
+            sticker: RiderSticker.star,
             name: context.l10n.spFavorite,
             divider: false,
             onTap: () => _onShortcutTap(subtitle: context.l10n.spNotSavedYet),

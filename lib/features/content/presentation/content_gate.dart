@@ -15,9 +15,9 @@ import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
-const _ink = Color(0xFF1D252C);
+const _ink = RiderLook.ink;
 const _muted = Color(0xFF5C656C);
-const _cta = Color(0xFF11181D);
+const _cta = RiderLook.ink;
 const _sos = Color(0xFFC62828);
 
 TextStyle _text(double size, {FontWeight weight = FontWeight.w400, Color? c}) =>

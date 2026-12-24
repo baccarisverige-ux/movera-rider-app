@@ -48,7 +48,7 @@ class LiveFeedDegradedBanner extends StatelessWidget {
       child: DecoratedBox(
         key: const ValueKey('waiting-live-feed-degraded'),
         decoration: BoxDecoration(
-          color: const Color(0xF71D252C),
+          color: RiderLook.ink.withValues(alpha: .97),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Padding(

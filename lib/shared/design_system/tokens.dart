@@ -1,13 +1,14 @@
+import 'package:movera_rider/shared/rider_look/rider_look_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
 
-/// Frozen Movera tokens. Do not invent a second palette.
+/// Frozen Movera tokens, the colours of the rider look. Do not invent a second palette.
 abstract final class MoveraTokens {
-  static const Color ink = Color(0xFF1D252C);
-  static const Color accent = Color(0xFF2D5878);
-  static const Color cta = Color(0xFF11181D);
+  static const Color ink = RiderLook.ink;
+  static const Color accent = RiderLook.blueText;
+  static const Color cta = RiderLook.ink;
   static const Color bg = AppColor.bg;
-  static const Color line = Color(0xFFE7EBEE);
+  static const Color line = RiderLook.line;
 
   /// Body-text muted grey. 0xFF5C656C is ≥ 4.5:1 on white and on 0xFFF1F5F7.
   static const Color muted = Color(0xFF5C656C);

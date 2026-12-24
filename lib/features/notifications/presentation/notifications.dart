@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/app/di.dart';
@@ -86,8 +87,7 @@ class NotificationScreen extends StatelessWidget {
                   banner,
                   Expanded(
                     child: MoveraEmptyState(
-                      riderLook: true,
-                      icon: Icons.notifications_none_rounded,
+                      drawing: RiderSticker.bell.asset,
                       title: context.l10n.allCaughtUp,
                       message: context.l10n.notificationsEmptyBody,
                     ),

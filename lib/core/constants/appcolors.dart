@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look_colors.dart';
 import 'package:flutter/rendering.dart';
 
 class AppColor {
@@ -38,12 +39,12 @@ class AppColor {
   static const Color whiteText = Color(0xFFFFFFFF);
 
   // Titres
-  static const Color title = Color(0xFF061B44);
-  static const Color darkTitle = Color(0xFF061B44);
+  static const Color title = RiderLook.ink;
+  static const Color darkTitle = RiderLook.ink;
 
   // Textes secondaires
-  static const Color hintText = Color(0xFF526777);
-  static const Color subtitle = Color(0xFF526777);
+  static const Color hintText = RiderLook.muted;
+  static const Color subtitle = RiderLook.muted;
 
   // Bordures
   static const Color border = Color(0xFF879599);

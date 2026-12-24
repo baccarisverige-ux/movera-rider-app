@@ -1,3 +1,5 @@
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/finding_driver/presentation/pay_in_car_note.dart';
 import 'package:movera_rider/features/payments/domain/paid_in_car.dart';
@@ -313,8 +315,8 @@ class _SelectRideState extends State<SelectRide>
 
   /// Job 7 idea 2: the top bar's address field and "+" (mockup grey).
   static const Color _fieldGrey = Color(0xFFF1F1EF);
-  static const Color _accent = Color(0xFF2D5878);
-  static const Color _accentSoft = Color(0xFFEAF2F8);
+  static const Color _accent = RiderLook.blueText;
+  static const Color _accentSoft = RiderLook.blueFill;
 
   // CHOOSE-RIDE-REDESIGN 6: the Select button, pure black.
   static const Color _cta = RiderLook.ink;

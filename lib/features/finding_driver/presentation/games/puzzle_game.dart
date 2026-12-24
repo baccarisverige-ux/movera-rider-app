@@ -1,9 +1,9 @@
+import 'package:movera_rider/shared/rider_look/rider_look_colors.dart';
 import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/features/finding_driver/presentation/games/quiz_game.dart'
     show gameText;
 import 'package:movera_rider/features/finding_driver/presentation/games/search_games.dart'
@@ -263,7 +263,7 @@ class _PuzzleGameState extends State<PuzzleGame> {
                         style: gameText(
                           11,
                           weight: FontWeight.w700,
-                          color: AppColor.navy,
+                          color: RiderLook.ink,
                         ),
                       ),
                     ),
@@ -290,7 +290,7 @@ class _PuzzleGameState extends State<PuzzleGame> {
               style: gameText(
                 18,
                 weight: FontWeight.w700,
-                color: AppColor.navy,
+                color: RiderLook.ink,
               ),
             ),
             const SizedBox(height: 4),
@@ -352,7 +352,7 @@ class _PuzzleGameState extends State<PuzzleGame> {
               style: gameText(
                 28,
                 weight: FontWeight.w700,
-                color: AppColor.navy,
+                color: RiderLook.ink,
                 height: 1.1,
               ),
             ),
@@ -396,7 +396,7 @@ class _PuzzleGameState extends State<PuzzleGame> {
               style: gameText(
                 18,
                 weight: FontWeight.w700,
-                color: AppColor.navy,
+                color: RiderLook.ink,
               ),
             ),
             Text(

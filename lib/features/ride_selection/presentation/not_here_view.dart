@@ -16,7 +16,6 @@ class NotHereView extends StatelessWidget {
 
   static const Color _ink = RiderLook.ink;
   static const Color _muted = RiderLook.muted;
-  static const Color _accent = RiderLook.blueText;
 
   @override
   Widget build(BuildContext context) {
@@ -50,11 +49,8 @@ class NotHereView extends StatelessWidget {
                       color: RiderLook.blueFill,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
-                      Icons.wrong_location_outlined,
-                      size: 44,
-                      color: _accent,
-                    ),
+                    alignment: Alignment.center,
+                    child: const RiderStickerIcon(RiderSticker.pin, size: 64),
                   ),
                 ),
                 const SizedBox(height: 28),

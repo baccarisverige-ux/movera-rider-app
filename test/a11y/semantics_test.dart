@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -40,7 +41,7 @@ void main() {
         builder: (_, __) => MaterialApp(
           home: Scaffold(
             body: MoveraEmptyState(
-              icon: Icons.account_balance_wallet_outlined,
+              drawing: RiderSticker.info.asset,
               title: 'Nothing here yet',
               message: 'Saved methods will show up after you add one.',
               actionLabel: 'Retry',

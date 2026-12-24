@@ -62,7 +62,7 @@ class DriverProfilePage extends StatelessWidget {
               style: moveraFont(
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF1D252C),
+                color: RiderLook.ink,
               ),
             ),
             const SizedBox(height: 20),
@@ -146,7 +146,7 @@ class DriverProfilePage extends StatelessWidget {
           style: moveraFont(
             fontSize: 22,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF1D252C),
+            color: RiderLook.ink,
           ),
         ),
         Text(

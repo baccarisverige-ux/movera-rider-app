@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -950,8 +951,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     if (_active == 'pickup' && knownPickup != null) {
       rows.add(
         _row(
-          icon: Icons.near_me_outlined,
-          iconColor: _accent,
+          leading: RiderIconSpot(RiderDrawing.target.asset, box: 24, size: 34),
           title: Text(
             context.l10n.myLocation,
             style: _t(16, weight: FontWeight.w600, color: _accent),

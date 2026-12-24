@@ -65,12 +65,12 @@ class _LookPill extends StatelessWidget {
 }
 
 /// No rides yet, or a history that could not be read, in the grey card.
-Widget _lookNote(IconData icon, String title, String subtitle) => RiderRowCard(
+Widget _lookNote(String drawing, String title, String subtitle) => RiderRowCard(
   children: [
     RiderRow(
       leading: SizedBox(
         width: 92 / 3,
-        child: Icon(icon, color: RiderLook.slate, size: 24),
+        child: Center(child: RiderIconSpot(drawing, box: 24, size: 38)),
       ),
       title: title,
       subtitle: subtitle,

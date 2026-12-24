@@ -155,11 +155,7 @@ extension _RoutePickerRows on _RoutePickerPageState {
       color: RiderLook.softButton,
       shape: BoxShape.circle,
     ),
-    child: const Icon(
-      Icons.flight_rounded,
-      color: _RoutePickerPageState._ink,
-      size: 19,
-    ),
+    child: RiderIconSpot.sticker(RiderSticker.plane, box: 24, size: 30),
   );
 
   Widget _withAirportTag(Widget title) => Row(

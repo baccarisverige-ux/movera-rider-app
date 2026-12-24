@@ -198,7 +198,7 @@ String supportSenderLine(AppLocalizations l, SupportTicketMessage message) {
       : l.supportAgentLine(name);
 }
 
-const _dark = Color(0xFF0B2A3C);
+const _dark = RiderLook.ink;
 
 /// One ticket as a chat (owner QO-1): Movera's answers and the rider's
 /// messages, and a box to write again while the ticket is not closed.

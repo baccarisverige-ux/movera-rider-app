@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/ride_booking/application/share_location_memory.dart';
 import 'package:movera_rider/core/realtime/trip_calls_on.dart';
@@ -665,7 +666,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   MoveraEmptyState(
-                    icon: Icons.error_outline_rounded,
+                    drawing: RiderPlainDrawing.warning.asset,
                     title: context.l10n.cantTrackRide,
                     message: context.l10n.cantTrackRideBody,
                     actionLabel: context.l10n.retry,

@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
@@ -520,7 +521,11 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
                 const SizedBox(height: 8),
                 TextButton.icon(
                   onPressed: _useCurrentLocation,
-                  icon: const Icon(Icons.my_location_rounded, size: 18),
+                  icon: RiderIconSpot(
+                    RiderDrawing.target.asset,
+                    box: 18,
+                    size: 27,
+                  ),
                   label: Text(context.l10n.useCurrentLocation),
                 ),
                 if (_pickupError != null) ...[

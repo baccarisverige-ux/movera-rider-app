@@ -168,9 +168,7 @@ class _SelectRideRow extends StatelessWidget {
             CircleAvatar(
               radius: 22,
               backgroundColor: RiderLook.card,
-              child: ride.failed || ride.cancelled
-                  ? const Icon(Icons.no_crash_outlined, color: RiderLook.ink)
-                  : RiderPlainDrawing.car.picture(32),
+              child: RiderPlainDrawing.car.picture(32),
             ),
             const SizedBox(width: 12),
             Expanded(

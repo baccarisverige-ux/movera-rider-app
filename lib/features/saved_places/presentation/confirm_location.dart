@@ -48,7 +48,7 @@ class PickupLocationBottomSheet extends StatelessWidget {
                     vertical: ResSize.h * 14,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColor.liteBlue,
+                    color: RiderLook.card,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -91,7 +91,7 @@ class PickupLocationBottomSheet extends StatelessWidget {
                 ),
                 16.height,
                 MoveraEmptyState(
-                  icon: Icons.location_searching_outlined,
+                  drawing: RiderSticker.pin.asset,
                   title: context.l10n.spNoLocationSuggestions,
                   message: context.l10n.spSuggestionsNotConnected,
                   actionLabel: context.l10n.close,

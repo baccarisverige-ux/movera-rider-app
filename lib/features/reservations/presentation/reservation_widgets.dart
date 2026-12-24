@@ -13,13 +13,13 @@ import 'package:movera_rider/features/reservations/presentation/booked_look.dart
 import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
-const Color kReservationInk = Color(0xFF172127);
+const Color kReservationInk = RiderLook.ink;
 // UI-6: was 0xFF7B858B (3.77:1 on white); now ≥ 4.5:1 on kReservationSoft.
-const Color kReservationMuted = Color(0xFF6A7278);
-const Color kReservationLine = Color(0xFFE4E7E8);
-const Color kReservationCta = Color(0xFF11181D);
-const Color kReservationAccent = Color(0xFF356879);
-const Color kReservationSoft = Color(0xFFF5F6F6);
+const Color kReservationMuted = RiderLook.sheetSubtitle;
+const Color kReservationLine = RiderLook.line;
+const Color kReservationCta = RiderLook.ink;
+const Color kReservationAccent = RiderLook.ink;
+const Color kReservationSoft = RiderLook.card;
 
 TextStyle reservationText(
   double size, {
@@ -676,7 +676,7 @@ class ReservationPaymentMark extends StatelessWidget {
       background = const Color(0xFFE6F6EB);
       logo = RiderIconSpot.sticker(RiderSticker.cash, box: 22, size: 32);
     } else {
-      logo = Image.asset(AppAssets.wallet, fit: BoxFit.contain);
+      logo = RiderIconSpot.sticker(RiderSticker.wallet, box: 22, size: 32);
     }
     return Container(
       width: 42,

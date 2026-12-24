@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -59,9 +60,9 @@ void main() {
     ),
     'Completion': () => const RideCompleted(),
     'Notifications': () => const NotificationScreen(),
-    'Empty state': () => const Scaffold(
+    'Empty state': () => Scaffold(
       body: MoveraEmptyState(
-        icon: Icons.inbox_outlined,
+        drawing: RiderSticker.info.asset,
         title: 'Nothing here yet',
         message: 'Saved methods will show up after you add one.',
       ),

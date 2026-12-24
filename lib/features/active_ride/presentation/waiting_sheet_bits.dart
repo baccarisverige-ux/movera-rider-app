@@ -326,7 +326,7 @@ class _WaitingDriverCardState extends State<WaitingDriverCard> {
           borderRadius: BorderRadius.circular(20),
         ),
         child: MoveraEmptyState(
-          icon: Icons.person_search_outlined,
+          drawing: RiderSticker.person.asset,
           title: context.l10n.driverDetailsUnavailable,
           message: context.l10n.driverDetailsUnavailableBody,
           compact: true,

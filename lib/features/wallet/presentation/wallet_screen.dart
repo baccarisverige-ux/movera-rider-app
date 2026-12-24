@@ -1075,7 +1075,7 @@ extension _WalletTab on _WalletHomeState {
     final Widget body;
     if (_failed) {
       body = MoveraEmptyState(
-        icon: Icons.error_outline_rounded,
+        drawing: RiderPlainDrawing.warning.asset,
         title: l10n.walletLoadFailed,
         message: l10n.walletLoadFailedBody,
         actionLabel: l10n.retry,
@@ -1084,7 +1084,7 @@ extension _WalletTab on _WalletHomeState {
       );
     } else if (_loading) {
       body = MoveraEmptyState(
-        icon: Icons.hourglass_empty_rounded,
+        drawing: RiderSticker.clock.asset,
         title: l10n.loadingWallet,
         message: l10n.checkingBalance,
         compact: true,

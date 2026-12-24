@@ -1,3 +1,5 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -53,16 +55,12 @@ class SupportContactLines extends StatelessWidget {
             children: [
               if (contact.available)
                 _line(
-                  Icons.mail_outline_rounded,
+                  RiderSticker.mail,
                   contact.email.trim(),
                   () => unawaited(contact.openEmail()),
                 ),
               if (phone.isNotEmpty)
-                _line(
-                  Icons.phone_outlined,
-                  phone,
-                  () => unawaited(_call(phone)),
-                ),
+                _line(RiderSticker.phone, phone, () => unawaited(_call(phone))),
             ],
           ),
         );
@@ -70,14 +68,14 @@ class SupportContactLines extends StatelessWidget {
     );
   }
 
-  static Widget _line(IconData icon, String text, VoidCallback onTap) =>
+  static Widget _line(RiderSticker sticker, String text, VoidCallback onTap) =>
       TextButton.icon(
         onPressed: onTap,
         style: TextButton.styleFrom(
-          foregroundColor: const Color(0xFF111111),
+          foregroundColor: RiderLook.ink,
           minimumSize: const Size.fromHeight(44),
         ),
-        icon: Icon(icon, size: 18),
+        icon: RiderIconSpot.sticker(sticker, box: 20, size: 29),
         label: Text(text),
       );
 }
