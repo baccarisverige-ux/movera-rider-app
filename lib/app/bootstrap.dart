@@ -119,8 +119,18 @@ void wireTripWatch(ApiRiderConfigRepository config, RiderTripWatch watch) {
   watch.start();
 }
 
+/// Tests only: called with each boot step's name before the step, inside its
+/// guard; a test can record the order or make a step throw.
+@visibleForTesting
+Future<void> Function(String step)? debugBootStepGate;
+
+/// Tests only: the boot steps as the app runs them, without runApp.
+@visibleForTesting
+Future<void> runBootSteps() => _bootSteps();
+
 Future<void> bootStep(String name, Future<void> Function() step) async {
   try {
+    await debugBootStepGate?.call(name);
     await step();
   } catch (error, stackTrace) {
     AppLog.error(
