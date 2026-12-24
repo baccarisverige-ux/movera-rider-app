@@ -11,14 +11,36 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// search and the map load run while [boot] (the boot steps behind the
 /// intro) runs; [firstScreen] (runApp) comes after [boot] only. The intro
 /// is as long as before: nothing here waits for [early].
+///
+/// L-RIDER-SAFARI-START (CI run 51528153593, WebKit): [firstScreen] comes
+/// also when a boot step throws. Before, one such error left the page empty
+/// for good (no runApp). The error is not caught here: it still goes on to
+/// the crash reports and to the browser's page error check.
+///
+/// Owner 08:52: [early] is inside the net too: when it throws, the boot
+/// steps and the first screen still come, and its error goes on after them
+/// (the first error, once).
 Future<void> runAppStart({
   required void Function() early,
   required Future<void> Function() boot,
   required void Function() firstScreen,
 }) async {
-  early();
-  await boot();
-  firstScreen();
+  (Object, StackTrace)? failure;
+  try {
+    early();
+  } catch (error, stack) {
+    failure = (error, stack);
+  }
+  try {
+    await boot();
+  } catch (error, stack) {
+    failure ??= (error, stack);
+  } finally {
+    firstScreen();
+  }
+  if (failure case (final error, final stack)) {
+    Error.throwWithStackTrace(error, stack);
+  }
 }
 
 /// What starts with the intro: for a rider who will see Home (signed in,

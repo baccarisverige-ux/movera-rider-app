@@ -15,6 +15,14 @@ extension _WaitingLocation on _WaitingForDriverState {
 
   Widget _locationTools(MatchedDriver? driver) {
     if (!_driverComing) return const SizedBox.shrink();
+    // LOC-6b: a ride booked for a guest (guestName). The phone in hand is
+    // the booker's: no "you are X m from your pickup" (it would move the
+    // guest's pickup to the booker) and no "Share my location" (the driver
+    // would drive to the booker). The name can arrive later (read back
+    // from the server): _onGuestNames builds again.
+    if (GuestNames.instance.of(_rideId) != null) {
+      return const SizedBox.shrink();
+    }
     return RideLocationTools(
       tripId: _rideId,
       phase: AdjustPickupPhase.driverComing,
