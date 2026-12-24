@@ -159,35 +159,57 @@ Future<void> bootstrap() async {
 Future<void> _bootSteps() async {
   // UI-15: google_fonts families bundled, when present, mean no font download
   // at start. The app text (Inter) is a pubspec font and never downloads.
-  await configureBundledFonts();
+  //
+  // L-RIDER-SAFARI-START: every step is its own guarded boot step, so one
+  // that throws is logged and the later ones (the stored-session guard, SOS,
+  // emergency numbers, crash catcher) still run before the first screen.
+  await bootStep('fonts', configureBundledFonts);
   // Before anything can call the API: a 401 during start-up still has a
   // Sign in screen to show.
-  registerSessionExpiredNavigation();
+  await bootStep(
+    'session_expired_navigation',
+    () async => registerSessionExpiredNavigation(),
+  );
   // Before the first map builds: an iOS build without a Maps key must show
   // the no-map fallback instead of crashing inside the Maps SDK.
-  await NativeMapsConfig.load();
+  await bootStep('maps_config', NativeMapsConfig.load);
   // APPLEBAR: know "iOS 26 system bar?" before Home first lays out its
   // sheet, so the sheet ends above Apple's bar from the first frame.
-  await NativeGlassTabBar.warmUp();
-  await SystemChrome.setPreferredOrientations(const [
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
-  installWebRidePagehide(RideRestoreCoordinator.instance.onPageHide);
+  await bootStep('glass_tab_bar', NativeGlassTabBar.warmUp);
+  await bootStep(
+    'orientations',
+    () => SystemChrome.setPreferredOrientations(const [
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]),
+  );
+  await bootStep(
+    'ride_pagehide',
+    () async =>
+        installWebRidePagehide(RideRestoreCoordinator.instance.onPageHide),
+  );
   // Public web gets one navigation-only bridge for Safety. It exposes no
   // ride seeding, matching controls, or Safety mutations.
-  installSafetyNavigationBridge(
-    () => pushPageOnce(() => const SafetyHub(), AppRoutes.safety),
+  await bootStep(
+    'safety_bridge',
+    () async => installSafetyNavigationBridge(
+      () => pushPageOnce(() => const SafetyHub(), AppRoutes.safety),
+    ),
   );
 
   // Debug / MOVERA_QA keeps the broader mutation-capable QA hooks gated off
   // from public release builds.
-  if (moveraQaHooksEnabled) {
-    registerWebQaHooks();
-    installRideCheckQaHook();
-    installFrameTimingQaHook();
-  }
-  AppScope.instance.maps.onOwnerDebug = reportMapOwner;
+  await bootStep('qa_hooks', () async {
+    if (moveraQaHooksEnabled) {
+      registerWebQaHooks();
+      installRideCheckQaHook();
+      installFrameTimingQaHook();
+    }
+  });
+  await bootStep(
+    'map_owner_debug',
+    () async => AppScope.instance.maps.onOwnerDebug = reportMapOwner,
+  );
   // Ride check (RC1): the trip screen checks live positions against the
   // admin's triggers. On in the app; widget tests turn it on themselves.
   RideCheckController.tripMonitoring = true;
@@ -217,17 +239,19 @@ Future<void> _bootSteps() async {
 
   // Owner 2026-11-07 ("5. Mouchard redémarrage"): proof of a page that iOS
   // restarts from zero (live web builds only: the sink is release-only).
-  final reports = AppScope.instance.observabilitySink;
-  if (reports != null) {
-    RestartWatch.instance = startRestartWatch(
-      report: (message) => reports.record(
-        message,
-        StackTrace.empty,
-        extra: const {'kind': CrashReport.kindError},
-      ),
-    );
-  }
-  AppScope.instance.lifecycle.attach();
+  await bootStep('restart_watch', () async {
+    final reports = AppScope.instance.observabilitySink;
+    if (reports != null) {
+      RestartWatch.instance = startRestartWatch(
+        report: (message) => reports.record(
+          message,
+          StackTrace.empty,
+          extra: const {'kind': CrashReport.kindError},
+        ),
+      );
+    }
+  });
+  await bootStep('lifecycle', () async => AppScope.instance.lifecycle.attach());
   // rider-u17: before anything writes a preference or reads the session,
   // drop a Keychain session a previous install of the app left behind.
   if (!kIsWeb) {
@@ -266,13 +290,18 @@ Future<void> _bootSteps() async {
   // same press time `at`); one given up on tells the rider "SOS not sent,
   // call 112", also after a restart.
   SosSender.onGivenUp = () => unawaited(SosNotSentNotice.instance.raise());
-  SosNotSentNotice.instance.attach(
-    () => moveraNavigatorKey.currentContext,
-    flag: const PrefsSosNotSentFlag(),
+  await bootStep(
+    'sos.not_sent_notice',
+    () async => SosNotSentNotice.instance.attach(
+      () => moveraNavigatorKey.currentContext,
+      flag: const PrefsSosNotSentFlag(),
+    ),
   );
-  if (AppScope.instance.api.contractWire) {
-    unawaited(SosSender(AppScope.instance.api).retryPending());
-  }
+  await bootStep('sos.retry', () async {
+    if (AppScope.instance.api.contractWire) {
+      unawaited(SosSender(AppScope.instance.api).retryPending());
+    }
+  });
   // Q48 / v0.18.2 auth.firstLanguage: the saved language, else the phone's
   // language (sv, fr, en), else the start country's default; a later good
   // fix in another zone moves that default with it.
@@ -283,7 +312,10 @@ Future<void> _bootSteps() async {
       zone: await currentRiderZone(),
     ),
   );
-  AppScope.instance.language.followDevice();
+  await bootStep(
+    'language.follow_device',
+    () async => AppScope.instance.language.followDevice(),
+  );
   HomeLocationController.onGoodFix = (point) {
     final zone = RiderZones.at(point.latitude, point.longitude);
     unawaited(
@@ -300,17 +332,19 @@ Future<void> _bootSteps() async {
       unawaited(AppScope.instance.content.start(zone.id));
     }
   };
-  final config = AppScope.instance.riderConfig;
-  if (config is ApiRiderConfigRepository) {
-    final zone = await currentRiderZone();
-    config.homeZoneId = zone.id;
-    config.addListener(() => unawaited(AppScope.instance.catalog.load()));
-    // v0.10.0: content is read on start and on config_published (doc
-    // content) from the same stream.
-    config.eventTaps.add(AppScope.instance.content.onConfigEvent);
-    config.eventTaps.add(AppScope.instance.zones.onConfigEvent);
-    wireTripWatch(config, RiderTripWatch.instance);
-  }
+  await bootStep('rider_config', () async {
+    final config = AppScope.instance.riderConfig;
+    if (config is ApiRiderConfigRepository) {
+      final zone = await currentRiderZone();
+      config.homeZoneId = zone.id;
+      config.addListener(() => unawaited(AppScope.instance.catalog.load()));
+      // v0.10.0: content is read on start and on config_published (doc
+      // content) from the same stream.
+      config.eventTaps.add(AppScope.instance.content.onConfigEvent);
+      config.eventTaps.add(AppScope.instance.zones.onConfigEvent);
+      wireTripWatch(config, RiderTripWatch.instance);
+    }
+  });
   // v0.18.2 auth.beforeSignIn: the reads that need a session start now
   // only when one is stored; otherwise right after sign-in
   // (enterMoveraApp). Until then the built-in defaults stand in.
@@ -320,7 +354,10 @@ Future<void> _bootSteps() async {
   // v0.18.5 legal (G1-B2): read on start, with or without a session
   // (GET /legal/{country} needs no token); this answer is the one a
   // re-accept is asked for.
-  unawaited(AppScope.instance.legal.load(start: true));
+  await bootStep(
+    'legal.load',
+    () async => unawaited(AppScope.instance.legal.load(start: true)),
+  );
   AppLog.info('app.start', extra: {'platform': kIsWeb ? 'web' : 'native'});
 }
 
