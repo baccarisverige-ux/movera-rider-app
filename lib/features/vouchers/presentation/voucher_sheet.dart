@@ -39,13 +39,16 @@ class VoucherSheet extends StatefulWidget {
     var credited = false;
     await MoveraSheet.show<void>(
       context: context,
-      builder: (_) => MoveraSheet(
-        child: _OwnedController(
-          create: controller,
-          builder: (c) {
-            c.addListener(() => credited = c.stage == VoucherStage.added);
-            return VoucherSheet(controller: c);
-          },
+      builder: (_) => RiderSheetBody(
+        child: MoveraSheet(
+          color: Colors.transparent,
+          child: _OwnedController(
+            create: controller,
+            builder: (c) {
+              c.addListener(() => credited = c.stage == VoucherStage.added);
+              return VoucherSheet(controller: c);
+            },
+          ),
         ),
       ),
     );

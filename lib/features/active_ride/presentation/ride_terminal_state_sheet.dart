@@ -153,149 +153,154 @@ class RideTerminalStateSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(20, 18, 20, 20 + bottomInset),
-        child: Column(
-          key: ValueKey<String>('ride-terminal-state-${status.name}'),
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: const BoxDecoration(
-                    color: RiderLook.card,
-                    shape: BoxShape.circle,
-                  ),
-                  child: RiderDrawingSpot(
-                    spec.drawing,
-                    box: const Size.square(48),
-                    size: 36,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          spec.eyebrow,
-                          style: RiderTripLook.text(
-                            12,
-                            weight: FontWeight.w600,
-                            color: RiderTripLook.muted,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          spec.title,
-                          style: RiderTripLook.text(
-                            21,
-                            height: 1.2,
-                            weight: FontWeight.w700,
-                            color: RiderLook.ink,
-                          ),
-                        ),
-                      ],
+    return RiderSheetBody(
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, 18, 20, 20 + bottomInset),
+          child: Column(
+            key: ValueKey<String>('ride-terminal-state-${status.name}'),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: const BoxDecoration(
+                      color: RiderLook.card,
+                      shape: BoxShape.circle,
+                    ),
+                    child: RiderDrawingSpot(
+                      spec.drawing,
+                      box: const Size.square(48),
+                      size: 36,
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Text(
-              spec.message,
-              style: RiderTripLook.text(
-                14,
-                height: 1.55,
-                weight: FontWeight.w400,
-                color: RiderTripLook.muted,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-              decoration: BoxDecoration(
-                color: RiderLook.card,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Row(
-                children: [
-                  RiderDrawingSpot(
-                    RiderSticker.shield.asset,
-                    box: const Size.square(18),
-                    size: 28,
-                  ),
-                  const SizedBox(width: 9),
+                  const SizedBox(width: 14),
                   Expanded(
-                    child: Text(
-                      spec.reassurance,
-                      style: RiderTripLook.text(
-                        12.5,
-                        height: 1.4,
-                        weight: FontWeight.w500,
-                        color: RiderTripLook.cardWords,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            spec.eyebrow,
+                            style: RiderTripLook.text(
+                              12,
+                              weight: FontWeight.w600,
+                              color: RiderTripLook.muted,
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            spec.title,
+                            style: RiderTripLook.text(
+                              21,
+                              height: 1.2,
+                              weight: FontWeight.w700,
+                              color: RiderLook.ink,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                key: const ValueKey<String>('ride-terminal-acknowledge'),
-                onPressed: onAcknowledge,
-                style: FilledButton.styleFrom(
-                  elevation: 0,
-                  backgroundColor: RiderLook.ink,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size.fromHeight(54),
-                  shape: const StadiumBorder(),
-                ),
-                child: Text(
-                  spec.primaryLabel,
-                  style: RiderTripLook.text(
-                    15,
-                    weight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
+              const SizedBox(height: 14),
+              Text(
+                spec.message,
+                style: RiderTripLook.text(
+                  14,
+                  height: 1.55,
+                  weight: FontWeight.w400,
+                  color: RiderTripLook.muted,
                 ),
               ),
-            ),
-            if (secondaryLabel != null && onSecondary != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 15,
+                  vertical: 13,
+                ),
+                decoration: BoxDecoration(
+                  color: RiderLook.card,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Row(
+                  children: [
+                    RiderDrawingSpot(
+                      RiderSticker.shield.asset,
+                      box: const Size.square(18),
+                      size: 28,
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        spec.reassurance,
+                        style: RiderTripLook.text(
+                          12.5,
+                          height: 1.4,
+                          weight: FontWeight.w500,
+                          color: RiderTripLook.cardWords,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
-                child: TextButton(
-                  key: const ValueKey<String>('ride-terminal-secondary'),
-                  onPressed: onSecondary,
-                  style: TextButton.styleFrom(
-                    foregroundColor: RiderLook.blueText,
-                    minimumSize: const Size.fromHeight(48),
+                child: FilledButton(
+                  key: const ValueKey<String>('ride-terminal-acknowledge'),
+                  onPressed: onAcknowledge,
+                  style: FilledButton.styleFrom(
+                    elevation: 0,
+                    backgroundColor: RiderLook.ink,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(54),
+                    shape: const StadiumBorder(),
                   ),
                   child: Text(
-                    secondaryLabel!,
+                    spec.primaryLabel,
                     style: RiderTripLook.text(
                       15,
                       weight: FontWeight.w600,
-                      color: RiderLook.blueText,
+                      color: Colors.white,
                     ),
                   ),
                 ),
               ),
+              if (secondaryLabel != null && onSecondary != null) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    key: const ValueKey<String>('ride-terminal-secondary'),
+                    onPressed: onSecondary,
+                    style: TextButton.styleFrom(
+                      foregroundColor: RiderLook.blueText,
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    child: Text(
+                      secondaryLabel!,
+                      style: RiderTripLook.text(
+                        15,
+                        weight: FontWeight.w600,
+                        color: RiderLook.blueText,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

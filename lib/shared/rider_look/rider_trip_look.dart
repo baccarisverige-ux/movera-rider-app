@@ -4,6 +4,7 @@ import 'package:movera_rider/app/theme/app_font.dart';
 
 import 'rider_look_colors.dart';
 import 'rider_marks.dart';
+import 'rider_sky.dart';
 import 'rider_sticker.dart';
 
 /// The look of the pages about one trip (approved picture ov-trip.png):
@@ -91,6 +92,23 @@ class RiderDrawingSpot extends StatelessWidget {
         excludeFromSemantics: true,
       ),
     ),
+  );
+}
+
+/// The inside of a sheet from the bottom, on the kit's ground
+/// ([riderSheetGround]) with the round corners of the app's own sheets.
+class RiderSheetBody extends StatelessWidget {
+  const RiderSheetBody({super.key, required this.child});
+
+  static const radius = 28.0;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: riderSheetGround(radius: radius),
+    // Its own Material: a tap's ink shows on the ground, not under it.
+    child: Material(type: MaterialType.transparency, child: child),
   );
 }
 

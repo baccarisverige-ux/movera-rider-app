@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/features/auth/domain/phone_country.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_style.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -28,7 +29,7 @@ Future<PhoneCountry?> showPhoneCountryPicker(
       );
       return SizedBox(
         height: math.max(height, 240),
-        child: PhoneCountrySheet(selected: selected),
+        child: RiderSheetBody(child: PhoneCountrySheet(selected: selected)),
       );
     },
   );
