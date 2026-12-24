@@ -322,18 +322,22 @@ void main() {
     // (503 payments_unavailable on a raise or a route change, contract
     // cardPayments.errorTexts): en 3221 -> 3227, fr and sv 2272 -> 2275;
     // joined with rider main 6d73aec95, hashes recomputed on the merged files.
+    // L-BOOKED-BLOCKED-RESTART (contract 0.18.246
+    // riderModeration.limitedSession.bookedRide.texts): + accountStatusBookedLine,
+    // accountStatusViewBooked: en 3227 -> 3231, fr and sv 2275 -> 2277;
+    // hashes recomputed.
     const before = {
       'en': (
-        'ffb73d55da4d2a52c9a744ffd2d0e92e7b29b7f01c88b34553e8f38460fc4ec4',
-        3227,
+        'c3a2e360f0536178f520ff92f77c0f380f83bbcb2d6902b5fdaf5cae9e02b111',
+        3231,
       ),
       'fr': (
-        '63bb74e6e457b9c431331f5a3198cfb230334e9f7002b12e82a1c58c963896c7',
-        2275,
+        'd53c493388cbbac5beda163b378285acb0a3ecf0dde4fc2be4acabac3ea655da',
+        2277,
       ),
       'sv': (
-        'cde2cec66ae9286c08abf70a7d7a8fc446ad19aa0a402a2d7855fee1c90af22e',
-        2275,
+        '08993fa0b849285f961c5e1ad5a861b3a6986441d40690392181c5d9c7696687',
+        2277,
       ),
     };
     for (final lang in _langs) {

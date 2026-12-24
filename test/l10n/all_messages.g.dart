@@ -219,6 +219,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'accountStatusBody': l.accountStatusBody,
   'accountStatusContactSupport': l.accountStatusContactSupport,
   'accountStatusSignOut': l.accountStatusSignOut,
+  'accountStatusBookedLine': l.accountStatusBookedLine('<date>', '<time>'),
+  'accountStatusViewBooked': l.accountStatusViewBooked,
   'receiptsTitle': l.receiptsTitle,
   'workEmailTitle': l.workEmailTitle,
   'workEmailAddHint': l.workEmailAddHint,
@@ -2346,6 +2348,7 @@ const messagePlaceholders = <String, List<String>>{
   'bioScanUnavailable': ['method'],
   'bioScanFailed': ['method'],
   'accountPausedUntil': ['date'],
+  'accountStatusBookedLine': ['date', 'time'],
   'workEmailResendIn': ['time'],
   'workEmailCodeSentTo': ['email'],
   'workEmailWaitIn': ['time'],
@@ -3086,6 +3089,10 @@ class _Exhaustive implements AppLocalizations {
   String get accountStatusContactSupport => '';
   @override
   String get accountStatusSignOut => '';
+  @override
+  String accountStatusBookedLine(String date, String time) => '';
+  @override
+  String get accountStatusViewBooked => '';
   @override
   String get receiptsTitle => '';
   @override

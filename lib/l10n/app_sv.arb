@@ -213,6 +213,8 @@
   "accountStatusBody": "Du kan inte boka resor just nu. Kontakta support om du har frågor.",
   "accountStatusContactSupport": "Kontakta support",
   "accountStatusSignOut": "Logga ut",
+  "accountStatusBookedLine": "Du har en bokad resa {date} kl. {time}.",
+  "accountStatusViewBooked": "Visa bokad resa",
   "receiptsTitle": "Kvitton",
   "workEmailTitle": "Jobbmejl",
   "workEmailAddHint": "Lägg till jobbmejl för att få kvitton",

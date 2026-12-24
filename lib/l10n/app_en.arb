@@ -618,6 +618,22 @@
   "@accountStatusSignOut": {
     "description": "v0.18.43 §64: contract.json#riderModeration.riderText.signOut"
   },
+  "accountStatusBookedLine": "You have a booked ride on {date} at {time}.",
+  "@accountStatusBookedLine": {
+    "description": "v0.18.246 L-BOOKED-BLOCKED-RESTART: contract.json#riderModeration.limitedSession.bookedRide.texts.line (Fable 3 point 3)",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "accountStatusViewBooked": "View booked ride",
+  "@accountStatusViewBooked": {
+    "description": "v0.18.246 L-BOOKED-BLOCKED-RESTART: contract.json#riderModeration.limitedSession.bookedRide.texts.button"
+  },
   "receiptsTitle": "Receipts",
   "@receiptsTitle": {
     "description": "Payment screens D-5 (owner pictures 9a–9g): the title of the Receipts section at the bottom of the Payments tab and the Payment sheet (Business)."
