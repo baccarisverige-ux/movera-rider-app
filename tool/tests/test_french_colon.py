@@ -18,8 +18,6 @@ PLAIN = {
     'termsBookedCancelAfterArrived',
     'cancelledNoShowFee',
     'g7StopPrice',
-    'phoneCountryCode',
-    'tipCustomAmountLabel',
 }
 
 
