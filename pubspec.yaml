@@ -131,6 +131,8 @@ flutter:
     - assets/images/menu/
     - assets/images/notes/
     - assets/images/searching/
+    # The new rider look (approved 2026-12-24): stickers and pictures.
+    - assets/images/rider_look/
     # UI-15: Poppins for offline use; see assets/google_fonts/README.md.
     - assets/google_fonts/
     # Chat message sound and incoming-call ring (own generated tones).
