@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:movera_rider/features/safety/presentation/safety_marks.dart';
-import 'package:movera_rider/features/safety/presentation/safety_ui.dart';
+import 'package:movera_rider/features/safety/presentation/safety_look.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_safety_picture.dart';
 
 class HowMoveraProtectsPage extends StatelessWidget {
   const HowMoveraProtectsPage({super.key});
@@ -16,21 +16,21 @@ class HowMoveraProtectsPage extends StatelessWidget {
       (l10n.rideCheckTitle, l10n.protectRideCheckBody),
       (l10n.protectMaskedTitle, l10n.protectMaskedBody),
     ];
-    return SafetyScaffold(
+    return SafetyLookScaffold(
       title: l10n.safetyProtectsTitle,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
-          const Center(child: SafetyMark(SafetyMarks.protect, size: 96)),
+          const Center(child: RiderSafetyArt(RiderSafetyPicture.book)),
           const SizedBox(height: 16),
           Text(
             l10n.safetyProtectsSubtitle,
             textAlign: TextAlign.center,
-            style: SafetyUi.text(15, color: SafetyUi.muted, height: 1.45),
+            style: SafetyLook.text(15, color: SafetyLook.lead, height: 1.45),
           ),
           const SizedBox(height: 18),
           Container(
-            decoration: SafetyUi.cardDecoration(),
+            decoration: SafetyLook.card(),
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
             child: Column(
               children: [
@@ -42,14 +42,14 @@ class HowMoveraProtectsPage extends StatelessWidget {
                       children: [
                         Text(
                           items[i].$1,
-                          style: SafetyUi.text(16, weight: FontWeight.w600),
+                          style: SafetyLook.text(16, weight: FontWeight.w600),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           items[i].$2,
-                          style: SafetyUi.text(
+                          style: SafetyLook.text(
                             13.5,
-                            color: SafetyUi.muted,
+                            color: SafetyLook.muted,
                             height: 1.45,
                           ),
                         ),
@@ -57,7 +57,7 @@ class HowMoveraProtectsPage extends StatelessWidget {
                     ),
                   ),
                   if (i != items.length - 1)
-                    const Divider(height: 1, color: SafetyUi.line),
+                    const Divider(height: 1, color: SafetyLook.line),
                 ],
               ],
             ),
