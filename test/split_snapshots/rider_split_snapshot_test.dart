@@ -32,11 +32,13 @@ import 'package:movera_rider/features/ride_selection/application/ride_catalog_co
 import 'package:movera_rider/features/ride_selection/application/ride_selection_controller.dart';
 import 'package:movera_rider/features/ride_selection/data/ride_catalog_cache.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'tree_snapshot.dart';
 import 'package:movera_rider/core/location/location_repository.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
+import '../harness/iphone_interceptor.dart';
 
 // Base job 2 (2026-11-04): the three rider screens split with no behaviour
 // change. Each snapshot was written before the split and must match after it.
@@ -112,6 +114,10 @@ void main() {
   // HOME-RECENT: the Home snapshot pins today's Home (the journey sections
   // below Plan ahead), so this file runs with the Recent flag off.
   final recentWas = HomeRecentPlaces.enabled;
+  // The outline is of the app's own widgets, without the test's wrapper.
+  setUp(
+    () => PointerInterceptorPlatform.instance = AndroidPointerInterceptor(),
+  );
   setUp(() => HomeRecentPlaces.enabled = false);
   tearDown(() => HomeRecentPlaces.enabled = recentWas);
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
