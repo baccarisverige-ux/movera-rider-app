@@ -1,19 +1,33 @@
 // L-RIDER-LARGE-TEXT-20 (row 999): the ride screens and Set pickup at text
 // size 2.0 and 3.12 on the smallest phones. Nothing may run over its edge:
 // no "overflowed" from Flutter on any screen, in any language.
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
+import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
+import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/features/pickup/presentation/confirm_pickup_spot.dart';
 import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
 
+import '../fixtures/fake_maps_platform.dart';
 import 'large_text_screens.dart';
 
 typedef _Screen =
     Future<void> Function(WidgetTester t, Phone p, double text, String l);
 
 final Map<String, _Screen> _screens = {
+  'choose-ride-when-sheet': (t, p, text, l) async {
+    await largeTextScreens['1-choose-ride']!(t, p, text, l);
+    final square = find.byKey(const ValueKey('select-ride-book-later'));
+    await t.ensureVisible(square);
+    await t.pump();
+    await t.tap(square, warnIfMissed: false);
+  },
   'book-later-time': (t, p, text, l) => pumpLargeTextScreen(
     t,
     ScheduleDateTimeSelector(
@@ -61,12 +75,25 @@ Future<List<String>> _overflows(
     await largeTextFrames(t);
   } finally {
     FlutterError.onError = old;
+    // The Choose a ride harness sets it.
+    debugDefaultTargetPlatformOverride = null;
   }
   return seen;
 }
 
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUp(() {
+    GoogleMapsFlutterPlatform.instance = FakeMapsPlatform();
+    CustomGoogleMap.debugWaitForMaps = false;
+    SharedPreferences.setMockInitialValues({});
+    FindingDriverController.active = null;
+    AppScope.instance.ride
+      ..rideId = null
+      ..suppressRestore = false
+      ..restoreFromBackend(RideStatus.idle);
+  });
+  tearDown(() => CustomGoogleMap.debugWaitForMaps = true);
   for (final entry in _screens.entries) {
     for (final phone in phones.take(2)) {
       for (final text in const [2.0, 3.12]) {
