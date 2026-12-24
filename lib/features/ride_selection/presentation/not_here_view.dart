@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
@@ -13,9 +14,9 @@ class NotHereView extends StatelessWidget {
   /// Back to change the pickup; the route is popped without one.
   final VoidCallback? onChangePickup;
 
-  static const Color _ink = Color(0xFF1D252C);
-  static const Color _muted = Color(0xFF5C656C);
-  static const Color _accent = Color(0xFF2D5878);
+  static const Color _ink = RiderLook.ink;
+  static const Color _muted = RiderLook.muted;
+  static const Color _accent = RiderLook.blueText;
 
   @override
   Widget build(BuildContext context) {
@@ -23,90 +24,91 @@ class NotHereView extends StatelessWidget {
     final names = RiderZones.cityNames(L10n.code);
     return Scaffold(
       key: const ValueKey('not-here'),
-      backgroundColor: const Color(0xFFF6F5F1),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: IconButton(
-                  tooltip: l10n.back,
-                  onPressed: () => _back(context),
-                  icon: const Icon(Icons.arrow_back, color: _ink),
-                ),
-              ),
-              const Spacer(),
-              Center(
-                child: Container(
-                  width: 88,
-                  height: 88,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFE6EEF3),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.wrong_location_outlined,
-                    size: 44,
-                    color: _accent,
+      backgroundColor: Colors.white,
+      body: RiderBlueTop(
+        coverStatusBar: false,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: IconButton(
+                    tooltip: l10n.back,
+                    onPressed: () => _back(context),
+                    icon: const Icon(Icons.arrow_back, color: _ink),
                   ),
                 ),
-              ),
-              const SizedBox(height: 28),
-              Text(
-                l10n.notHereTitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  color: _ink,
-                  letterSpacing: -0.4,
+                const Spacer(),
+                Center(
+                  child: Container(
+                    width: 88,
+                    height: 88,
+                    decoration: const BoxDecoration(
+                      color: RiderLook.blueFill,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.wrong_location_outlined,
+                      size: 44,
+                      color: _accent,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                l10n.notHereBody,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 16, color: _muted),
-              ),
-              if (names.isNotEmpty) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: 28),
                 Text(
-                  l10n.notHereZones(names.join(', ')),
-                  key: const ValueKey('not-here-zones'),
+                  l10n.notHereTitle,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: 24,
                     fontWeight: FontWeight.w600,
                     color: _ink,
+                    letterSpacing: -0.4,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  l10n.notHereBody,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 16, color: _muted),
+                ),
+                if (names.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    l10n.notHereZones(names.join(', ')),
+                    key: const ValueKey('not-here-zones'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: _ink,
+                    ),
+                  ),
+                ],
+                const Spacer(),
+                ButtonMinHeight(
+                  width: double.infinity,
+                  height: 54,
+                  child: FilledButton(
+                    key: const ValueKey('not-here-change-pickup'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _ink,
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed: () => _back(context),
+                    child: Text(
+                      l10n.notHereChangePickup,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
               ],
-              const Spacer(),
-              ButtonMinHeight(
-                width: double.infinity,
-                height: 54,
-                child: FilledButton(
-                  key: const ValueKey('not-here-change-pickup'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: _ink,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  onPressed: () => _back(context),
-                  child: Text(
-                    l10n.notHereChangePickup,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

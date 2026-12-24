@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/later_calendar_icon.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/ride_booking/data/catalog_quote_repository.dart';
@@ -357,7 +358,7 @@ void main() {
       // 2 pt border inside; x 1.12 (78 -> 87.4, rounded 87) adds 9 pt to
       // its paddings, 4.5 each.
       // Exact-v2 mockup (owner after TestFlight 92): 15 above and 17 under
-      // the texts, the 2.6 pt (transparent) frame inside (was 16.5 each,
+      // the texts, the 2 pt (transparent) frame inside (was 16.5 each,
       // 3 pt frame); rows with a description about 101 apart.
       final plain = ids[1];
       final card = find
@@ -368,8 +369,8 @@ void main() {
           .first;
       final padding =
           tester.widget<AnimatedContainer>(card).padding! as EdgeInsets;
-      expect(padding.top + 2.6, closeTo(15, 0.01));
-      expect(padding.bottom + 2.6, closeTo(17, 0.01));
+      expect(padding.top + 2, closeTo(15, 0.01));
+      expect(padding.bottom + 2, closeTo(17, 0.01));
       // Two plain rows in the same group, top to top.
       final next = find
           .descendant(
@@ -434,8 +435,9 @@ void main() {
             matching: find.byKey(ValueKey('select-ride-meta-seats-$id')),
           )
           .first;
-      expect(tester.widget<Text>(seats).style!.color, const Color(0xFF000000));
-      final icon = tester.widget<Icon>(
+      expect(tester.widget<Text>(seats).style!.color, RiderLook.ink);
+      // Rider look: the blue person with a black line, drawn.
+      final icon = tester.widget<CustomPaint>(
         find
             .descendant(
               of: find.byKey(const ValueKey('select-ride-list')),
@@ -443,7 +445,7 @@ void main() {
             )
             .first,
       );
-      expect(icon.color, const Color(0xFF1A4FD6));
+      expect(icon.painter, isNotNull);
       // Line 1: the seats sit beside the name, not on the time line.
       final title = tester.getRect(
         find
@@ -479,7 +481,7 @@ void main() {
         // Owner final-set-v2.png: Inter 19 Medium (was 18.3).
         // Owner 2026-12-10 (size options): 16 pt (was 19).
         expect(roll.style.fontWeight, FontWeight.w600);
-        expect(roll.style.color, const Color(0xFF000000));
+        expect(roll.style.color, RiderLook.ink);
         expect(roll.style.fontSize, 16);
         // The tile height is fixed: the line box stays 26 pt.
         expect(roll.style.fontSize! * roll.style.height!, closeTo(26, 0.01));
@@ -493,7 +495,7 @@ void main() {
         );
         expect(name.style!.fontSize, 16);
         expect(name.style!.fontWeight, FontWeight.w600);
-        expect(name.style!.color, const Color(0xFF000000));
+        expect(name.style!.color, RiderLook.ink);
         expect(name.style!.fontSize! * name.style!.height!, closeTo(26, 0.01));
         // Owner 2026-12-21: the whole app is Inter (was Roboto, 2026-12-10).
         expect(roll.style.fontFamily, contains('Inter'));
@@ -519,15 +521,16 @@ void main() {
       await v38Close(tester);
     });
 
-    testWidgets('selected_frame_black_3pt_test', (tester) async {
+    testWidgets('selected_frame_blue_2pt_test', (tester) async {
       final selection = await pumpV38(tester);
       final ids = _tiles(tester);
       final chosen = selection.selectedRideId;
       final border = _cardDecoration(tester, chosen).border! as Border;
-      expect(border.top.color, const Color(0xFF000000));
+      // Rider look (owner 2026-12-24): blue, 2 pt (was black, 2.6).
+      expect(border.top.color, RiderLook.blue);
       // Exact-v2 mockup (owner after TestFlight 92): 2.6 pt (was 3), radius
       // 13 (was 12).
-      expect(border.top.width, 2.6);
+      expect(border.top.width, 2);
       expect(
         _cardDecoration(tester, chosen).borderRadius,
         BorderRadius.circular(13),
@@ -727,7 +730,7 @@ void main() {
             )
             .first,
       );
-      expect(book.color, const Color(0xFF000000));
+      expect(book.color, RiderLook.ink);
       await v38Close(tester);
     });
 
@@ -878,7 +881,7 @@ void main() {
                   )
                   .decoration
               as BoxDecoration;
-      expect(body.color, const Color(0xFFE8E8EA));
+      expect(body.color, RiderLook.blueFill);
       expect(body.border, isNull, reason: 'no outline');
       expect(body.borderRadius, BorderRadius.circular(4));
       final card = tester.getRect(inList('select-ride-card-economy').first);

@@ -158,8 +158,8 @@ extension _SelectRideFooter on _SelectRideState {
     final label = selected == null
         ? context.l10n.noRidesAvailable
         : _selection.bookingMode.ctaLabel(rideNameFor(selected.name));
-    // Exact-v2 mockup: 19 pt Medium.
-    final style = _v38RowText(19, weight: FontWeight.w500, color: Colors.white);
+    // Rider look: 18 SemiBold (was 19 Medium).
+    final style = _v38RowText(18, weight: FontWeight.w600, color: Colors.white);
     // Large text (job C1): from text 1.6 (the app's large text) the label
     // is held at 2.0 inside the button and may take two lines; the button
     // grows to keep it whole. Below, the one-line 55 pt button as before
@@ -212,7 +212,6 @@ extension _SelectRideFooter on _SelectRideState {
                   // the light haptic (kept behind [pressScale], Rule 21).
                   enabled: animated && SelectRideEntryUnfold.pressScale,
                   child: Material(
-                    // CHOOSE-RIDE-REDESIGN 6: pure black.
                     color: _SelectRideState._cta,
                     borderRadius: shape,
                     clipBehavior: Clip.antiAlias,

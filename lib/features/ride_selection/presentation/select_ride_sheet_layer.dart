@@ -61,13 +61,23 @@ extension _SelectRideSheetLayer on _SelectRideState {
                         color: Colors.white,
                         borderRadius: BorderRadius.vertical(
                           top: Radius.circular(
-                            _promoBandPercent == null ? 28 : 0,
+                            _promoBandPercent == null
+                                ? RiderLook.sheetRadius
+                                : 0,
                           ),
                         ),
                         clipBehavior: Clip.antiAlias,
                         child: NotificationListener<ScrollNotification>(
                           onNotification: (n) => _onSheetScroll(n, media),
-                          child: _sheetBody(media, scroll),
+                          // The blue stands still; the list scrolls over it.
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: _promoBandPercent == null
+                                  ? _rideSky
+                                  : _rideSkyUnderPromo,
+                            ),
+                            child: _sheetBody(media, scroll),
+                          ),
                         ),
                       ),
                     ),
@@ -140,7 +150,11 @@ extension _SelectRideSheetLayer on _SelectRideState {
               shadowColor: const Color(0xFF162C36).withValues(alpha: 0.16),
               color: Colors.white,
               borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(28),
+                top: Radius.circular(RiderLook.sheetRadius),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: const DecoratedBox(
+                decoration: BoxDecoration(gradient: _rideSky),
               ),
             ),
           ),
@@ -195,7 +209,7 @@ extension _SelectRideSheetLayer on _SelectRideState {
                           const Icon(
                             Icons.info_outline_rounded,
                             size: 18,
-                            color: Color(0xFF6B6B6B),
+                            color: RiderLook.muted,
                           ),
                         ],
                       ),
@@ -409,6 +423,14 @@ extension _SelectRideSheetLayer on _SelectRideState {
     return null;
   }
 }
+
+/// The blue at the top of the sheet (rider look), and the same blue going on
+/// in the sheet under the promotion row.
+const RiderSky _rideSky = RiderSky(140);
+const RiderSky _rideSkyUnderPromo = RiderSky(
+  140,
+  above: _SelectRideState._promoRowHeight,
+);
 
 /// CHOOSE-RIDE-REDESIGN R-5: how far the promo band shows above the sheet
 /// (32 pt: v38's 28 + 4), and the white sheet's corner radius over it.

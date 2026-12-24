@@ -319,10 +319,10 @@ void main() {
     final chip = find.byKey(const ValueKey('ride-profile-chip-business'));
     expect(chip, findsOneWidget);
     final material = tester.widget<Material>(chip);
-    expect(material.color, const Color(0xFFEAF2FF));
+    expect(material.color, RiderLook.blueFill);
     expect(
       (material.shape! as RoundedRectangleBorder).side.color,
-      const Color(0xFF1D4ED8),
+      RiderLook.blueText,
     );
     expect(find.text('Business'), findsOneWidget);
     await _close(tester);

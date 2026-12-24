@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
@@ -103,7 +104,7 @@ void main() {
   });
   tearDown(v38UnpinClock);
 
-  testWidgets('one sheet: 40 pt row, one round top of 28, a thin line, no '
+  testWidgets('one sheet: 40 pt row, one round top of 21, a thin line, no '
       'grab line, at every stop; just under the clock at FULL', (t) async {
     debugDisableShadows = false;
     await pumpV38(t, promotion: true, quotes: _Quotes());
@@ -117,7 +118,9 @@ void main() {
       expect(material.color, Colors.white);
       expect(
         material.borderRadius,
-        const BorderRadius.vertical(top: Radius.circular(28)),
+        const BorderRadius.vertical(
+          top: Radius.circular(RiderLook.sheetRadius),
+        ),
       );
       final sheet = t.widget<Material>(
         find

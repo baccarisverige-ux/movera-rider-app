@@ -7,15 +7,16 @@ part of 'select_ride.dart';
 /// tag still uses it).
 const Color _v38Green = Color(0xFF3B8F5F);
 
-/// CHOOSE-RIDE-REDESIGN 4b: the chosen card's frame, pure black.
-const Color _v38Frame = Color(0xFF000000);
+/// The chosen card's line (APPROVED-choose-a-ride-sheet, owner 2026-12-24;
+/// it was pure black).
+const Color _v38Frame = RiderLook.blue;
 
 /// The grey of the meta line, the sub-line and the old price (about 5.1:1
 /// on white).
-const Color _v38Grey = Color(0xFF6C6C70);
+const Color _v38Grey = RiderLook.muted;
 
 /// The 1 px line between the other rows, from the text column.
-const Color _v38Divider = Color(0xFFECECEC);
+const Color _v38Divider = RiderLook.line;
 
 /// The "•" between the minutes and the seats.
 // Kept (Rule 21): CHOOSE-RIDE-REDESIGN 2 moved the seats to line 1.
@@ -26,10 +27,10 @@ const Color _v38Dot = Color(0xFF8E8E93);
 const Color _v38Blue = Color(0xFF1A4FD6);
 
 /// The seats number (CHOOSE-RIDE-REDESIGN 2: black).
-const Color _v38Number = Color(0xFF000000);
+const Color _v38Number = RiderLook.ink;
 
 /// CHOOSE-RIDE-REDESIGN 2: the price, pure black.
-const Color _v38Price = Color(0xFF000000);
+const Color _v38Price = RiderLook.ink;
 
 /// The tag pill (Recommended, Extra room).
 const Color _v38PillFill = Color(0xFFF3F4F5);
@@ -43,8 +44,8 @@ const double _v38Radius = 13;
 
 /// CHOOSE-RIDE-REDESIGN 4b: the frame is 3 pt (was 2); the paddings
 /// subtract it, so the content does not move.
-// Exact-v2 mockup: 2.6 pt.
-const double _v38Border = 2.6;
+// Exact-v2 mockup: 2.6 pt. Rider look (owner 2026-12-24): 2 pt.
+const double _v38Border = 2;
 
 /// CHOOSE-RIDE-REDESIGN 2: rows are today x 1.12 (78 -> 87.4, rounded to
 /// [_SelectRideState._rowHeight] 87); the extra 9 pt goes to the vertical
@@ -141,8 +142,11 @@ const double _v38RowPitch = 101;
 // Exact-v2 mockup: #F2F2F2.
 const Color _v38ScheduleFill = Color(0xFFF2F2F2);
 
+/// Rider look: the time line under a ride's name.
+const Color _v38Time = Color(0xFF3C404A);
+
 /// Exact-v2 mockup: the pay row's light blue card.
-const Color _v38PayTint = Color(0xFFEEF2FC);
+const Color _v38PayTint = RiderLook.blueFill;
 
 /// Owner (pay row C): Personal's card, very light grey (no blue).
 // Kept (Rule 21): option A (no card) replaced it.
@@ -193,4 +197,4 @@ TextStyle _v38RideText(
 const double _v38NameSize = 16;
 
 /// Owner 2026-12-10 (competitor image 2): the sheet's light grey handle.
-const Color _v38Grabber = Color(0xFFD9D9DC);
+const Color _v38Grabber = RiderLook.handle;

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/features/top_rated/presentation/top_rated_drivers_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -12,8 +13,8 @@ class TopRatedRow extends StatelessWidget {
 
   final double bleed;
 
-  static const _line = Color(0xFFE0E0E2);
-  static const _grey = Color(0xFF6B6B6B);
+  static const _line = RiderLook.line;
+  static const _grey = RiderLook.muted;
   static const _arrow = Color(0xFF96969A);
 
   @override
@@ -49,7 +50,7 @@ class TopRatedRow extends StatelessWidget {
                               fontWeight: FontWeight.w500,
                               letterSpacing: 0,
                               height: 22 / 16.5,
-                              color: Colors.black,
+                              color: RiderLook.ink,
                             ),
                           ),
                           const SizedBox(height: 2),

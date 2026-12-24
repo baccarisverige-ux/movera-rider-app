@@ -471,7 +471,7 @@ extension _SelectRideTileLines on _SelectRideState {
     // Exact-v2 mockup: line 2 is 16 pt Regular BLACK on a 22 pt line.
     final style = _v38RideText(
       16,
-      color: _v38Price,
+      color: _v38Time,
       weight: FontWeight.w400,
       height: _v38LineBox / 16,
     );

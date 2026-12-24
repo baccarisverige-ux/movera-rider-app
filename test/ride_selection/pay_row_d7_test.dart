@@ -216,15 +216,14 @@ void main() {
   // chip is drawn at picture 6a's size (dense, about 25 pt, thin outline)
   // and its tap target stays at least 44 pt. 6f's whole line is checked in
   // pay_row_d7_goldens_test.dart (real fonts).
-  testWidgets('D-7: the chip at the picture size (about 25 pt, 1 pt '
-      'outline) with a tap target of at least 44 pt', (tester) async {
+  testWidgets('D-7: the chip at the picture size (about 25 pt, a '
+      'pill) with a tap target of at least 44 pt', (tester) async {
     await pumpPayRow(tester, PayRowState.payInCar);
     final chip = find.byKey(const ValueKey('ride-profile-chip-personal'));
     final rect = tester.getRect(chip);
     expect(rect.height, inInclusiveRange(24, 27));
-    final shape =
-        tester.widget<Material>(chip).shape! as RoundedRectangleBorder;
-    expect(shape.side.width, 1.0);
+    // Rider look (owner 2026-12-24): a grey pill without a line.
+    expect(tester.widget<Material>(chip).shape, const StadiumBorder());
     final area = find.byKey(const ValueKey('ride-profile-chip-tap-area'));
     expect(area, findsOneWidget);
     expect(tester.getSize(area).height, greaterThanOrEqualTo(44));

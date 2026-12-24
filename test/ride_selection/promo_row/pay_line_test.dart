@@ -24,8 +24,8 @@ const _icon = ValueKey('select-ride-pay-logo');
 /// colour from the left edge to the right one, and how dark the row over the
 /// first of them is.
 ///
-/// [card]: the chosen car's card; how light the lightest pixel of the middle
-/// of its lower black edge is (0: whole and black).
+/// [card]: the chosen car's card; how far the worst pixel of the middle
+/// of its lower blue edge is off the blue (0: whole and blue).
 Future<({List<int> rows, int over, int frame})> _lines(
   WidgetTester t,
   String shot,
@@ -61,15 +61,16 @@ Future<({List<int> rows, int over, int frame})> _lines(
       for (var y = 0; y < image.height; y++)
         if (isLine(y)) y,
     ];
-    // The frame is 2.6 pt: the row in its middle, without the round corners.
-    final edge = ((frame.bottom - 1.3) * px).round();
+    // The frame is 2 pt: the row in its middle, without the round corners.
+    final edge = ((frame.bottom - 1) * px).floor();
     var lightest = 0;
     for (
       var x = ((frame.left + 24) * px).round();
       x < (frame.right - 24) * px;
       x++
     ) {
-      final v = bytes[(edge * w + x) * 4];
+      // Rider look (owner 2026-12-24): the frame is #5AB2FF, it was black.
+      final v = (bytes[(edge * w + x) * 4] - 0x5A).abs();
       if (v > lightest) lightest = v;
     }
     return (
@@ -80,7 +81,9 @@ Future<({List<int> rows, int over, int frame})> _lines(
   }))!;
 }
 
-int _at(Uint8List bytes, int w, int y) => bytes[(y * w + 4) * 4];
+/// The blue part of the colour: the sheet's sky (rider look, 2026-12-24) is
+/// white there but for 3 of 255, so only the shadow makes it darker.
+int _at(Uint8List bytes, int w, int y) => bytes[(y * w + 4) * 4 + 2];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -143,7 +146,7 @@ void main() {
             lessThanOrEqualTo(t.getRect(find.byKey(_icon)).top - 6),
             reason: '$where: over the payment part',
           );
-          // The chosen car over the line: its black frame is whole, nothing
+          // The chosen car over the line: its blue frame is whole, nothing
           // white lies over it (at the low stop always).
           if (where == 'low' || card.bottom < line - 1) {
             expect(seen.frame, lessThan(12), reason: '$where: frame whole');

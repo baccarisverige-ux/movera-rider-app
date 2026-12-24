@@ -32,11 +32,15 @@ extension _SelectRideLoadingFrame on _SelectRideState {
                 shadowColor: const Color(0xFF162C36).withValues(alpha: 0.16),
                 color: Colors.white,
                 borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(28),
+                  top: Radius.circular(RiderLook.sheetRadius),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 40, 24, 24),
-                  child: Column(children: [?below]),
+                clipBehavior: Clip.antiAlias,
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(gradient: _rideSky),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 40, 24, 24),
+                    child: Column(children: [?below]),
+                  ),
                 ),
               ),
             ),
@@ -51,10 +55,7 @@ extension _SelectRideLoadingFrame on _SelectRideState {
     key: ValueKey('select-ride-inline-loader'),
     width: 28,
     height: 28,
-    child: CircularProgressIndicator(
-      strokeWidth: 2.4,
-      color: Color(0xFF2D5878),
-    ),
+    child: CircularProgressIndicator(strokeWidth: 2.4, color: RiderLook.ink),
   );
 
   /// Item 7: the zones are read (first time, or again for this pickup).
@@ -73,7 +74,7 @@ extension _SelectRideLoadingFrame on _SelectRideState {
               const Icon(
                 Icons.cloud_off_outlined,
                 size: 32,
-                color: Color(0xFF2D5878),
+                color: RiderLook.ink,
               )
             else
               _sheetLoader,
@@ -87,7 +88,7 @@ extension _SelectRideLoadingFrame on _SelectRideState {
               style: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w500,
-                color: Color(0xFF5C656C),
+                color: RiderLook.muted,
               ),
             ),
             if (failed) ...[
@@ -95,7 +96,8 @@ extension _SelectRideLoadingFrame on _SelectRideState {
               FilledButton(
                 key: const ValueKey('checking-area-retry'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF2D5878),
+                  backgroundColor: RiderLook.ink,
+                  shape: const StadiumBorder(),
                 ),
                 onPressed: _zones.retry,
                 child: Text(l10n.checkingYourAreaRetry),

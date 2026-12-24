@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/finding_driver/presentation/pay_in_car_note.dart';
 import 'package:movera_rider/features/payments/domain/paid_in_car.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
@@ -149,6 +150,7 @@ part 'select_ride_preferred.dart';
 part 'select_ride_push.dart';
 part 'select_ride_quotes.dart';
 part 'select_ride_reveal.dart';
+part 'select_ride_row_look.dart';
 part 'select_ride_sheet_control.dart';
 part 'select_ride_sheet_layer.dart';
 part 'select_ride_stops.dart';
@@ -305,9 +307,9 @@ class SelectRide extends StatefulWidget {
 
 class _SelectRideState extends State<SelectRide>
     with TickerProviderStateMixin, WidgetsBindingObserver {
-  static const Color _ink = Color(0xFF1D252C);
-  static const Color _muted = Color(0xFF5C656C);
-  static const Color _line = Color(0xFFE7EBEE);
+  static const Color _ink = RiderLook.ink;
+  static const Color _muted = RiderLook.muted;
+  static const Color _line = RiderLook.line;
 
   /// Job 7 idea 2: the top bar's address field and "+" (mockup grey).
   static const Color _fieldGrey = Color(0xFFF1F1EF);
@@ -315,7 +317,7 @@ class _SelectRideState extends State<SelectRide>
   static const Color _accentSoft = Color(0xFFEAF2F8);
 
   // CHOOSE-RIDE-REDESIGN 6: the Select button, pure black.
-  static const Color _cta = Color(0xFF000000);
+  static const Color _cta = RiderLook.ink;
 
   /// Owner round 2: the chosen ride's strong outline.
   // Kept (Rule 21): v38 draws the chosen outline in _v38Green.

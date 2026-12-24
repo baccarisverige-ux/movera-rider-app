@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/wallet/application/ride_profile_choice.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -40,10 +41,10 @@ class RideProfileChip extends StatefulWidget {
   /// The smallest tap target of the dense chip.
   static const double denseTapHeight = 44;
 
-  /// Business light blue (owner 2026-12-15).
-  static const Color businessFill = Color(0xFFEAF2FF);
-  static const Color businessInk = Color(0xFF1D4ED8);
-  static const Color personalInk = Color(0xFF111111);
+  /// Personal grey, Business light blue, no line (rider look, 2026-12-24).
+  static const Color businessFill = RiderLook.blueFill;
+  static const Color businessInk = RiderLook.blueText;
+  static const Color personalInk = RiderLook.ink;
 
   /// Whether the chip shows at all (the flag; tests switch it).
   static bool Function() enabled = _flagOn;
@@ -106,18 +107,14 @@ class _RideProfileChipState extends State<RideProfileChip> {
         ? l10n.rideProfileBusiness
         : l10n.rideProfilePersonal;
     final dense = widget.dense;
-    final radius = dense ? 8.0 : 10.0;
     final chip = Material(
       key: ValueKey(
         business ? 'ride-profile-chip-business' : 'ride-profile-chip-personal',
       ),
-      color: business ? RideProfileChip.businessFill : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(radius),
-        side: BorderSide(color: ink, width: dense ? 1.0 : 1.5),
-      ),
+      color: business ? RideProfileChip.businessFill : RiderLook.card,
+      shape: const StadiumBorder(),
       child: InkWell(
-        borderRadius: BorderRadius.circular(radius),
+        customBorder: const StadiumBorder(),
         onTap: widget.onTap,
         child: ConstrainedBox(
           // The whole pay row around it is the larger tap target.
@@ -129,13 +126,22 @@ class _RideProfileChipState extends State<RideProfileChip> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  business
-                      ? Icons.business_center_rounded
-                      : Icons.person_rounded,
-                  size: dense ? 15 : 17,
-                  color: ink,
-                ),
+                if (business)
+                  Icon(
+                    Icons.business_center_rounded,
+                    size: dense ? 15 : 17,
+                    color: ink,
+                  )
+                else
+                  // The sticker keeps the old icon's room and is drawn larger.
+                  SizedBox.square(
+                    dimension: dense ? 15 : 17,
+                    child: const OverflowBox(
+                      maxWidth: 21,
+                      maxHeight: 21,
+                      child: RiderStickerIcon(RiderSticker.person, size: 21),
+                    ),
+                  ),
                 if (!widget.compact) ...[
                   SizedBox(width: dense ? 5 : 6),
                   Flexible(

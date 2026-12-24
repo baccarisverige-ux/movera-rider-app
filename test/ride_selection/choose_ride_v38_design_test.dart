@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
@@ -117,7 +118,7 @@ void main() {
   // 2 px #3b8f5f) and the seats moved from the meta line to line 1.
   // Exact-v2 mockup (owner after TestFlight 92): inset 17 (was 16), radius
   // 13 (was 12), frame 2.6 pt (was 3).
-  testWidgets('chosen card: inset 17, radius 13, 2.6 pt black, no shadow; '
+  testWidgets('chosen card: inset 17, radius 13, 2 pt blue, soft blue shadow; '
       'texts and seats on line 1', (tester) async {
     await pumpV38(tester);
     final card = find.byKey(const ValueKey('select-ride-card-economy')).first;
@@ -127,9 +128,10 @@ void main() {
     final box =
         tester.widget<AnimatedContainer>(card).decoration! as BoxDecoration;
     expect(box.borderRadius, BorderRadius.circular(13));
-    expect((box.border! as Border).top.color, const Color(0xFF000000));
-    expect((box.border! as Border).top.width, 2.6);
-    expect(box.boxShadow, isNull);
+    // Rider look (owner 2026-12-24): blue, 2 pt, a soft blue shadow.
+    expect((box.border! as Border).top.color, RiderLook.blue);
+    expect((box.border! as Border).top.width, 2);
+    expect(box.boxShadow, riderChoiceGround(chosen: true).boxShadow);
     final title = tester.widget<Text>(
       find.byKey(const ValueKey('select-ride-title-economy')).first,
     );
@@ -145,7 +147,7 @@ void main() {
       find.byKey(const ValueKey('select-ride-note-economy')).first,
     );
     expect(note.style!.fontSize, 14);
-    expect(note.style!.color, const Color(0xFF6C6C70));
+    expect(note.style!.color, RiderLook.muted);
     // Line 1: name, blue person, seats, in this order.
     final meta = find.byKey(const ValueKey('select-ride-tile-comfort')).first;
     double x(String k) => tester
@@ -155,14 +157,14 @@ void main() {
       x('select-ride-meta-person-comfort'),
       lessThan(x('select-ride-meta-seats-comfort')),
     );
-    final person = tester.widget<Icon>(
+    final person = tester.widget<CustomPaint>(
       find.byKey(const ValueKey('select-ride-meta-person-comfort')),
     );
-    expect(person.color, const Color(0xFF1A4FD6));
+    expect(person.painter, isNotNull);
     // Exact-v2 mockup (owner after TestFlight 92): was 15.
     // Owner 2026-12-10: the icon's ink as tall as the 16 pt name's
     // x-height (Roboto 1082/2048; the person's ink is 342/512 of the size).
-    expect(person.size, closeTo(16 * (1082 / 2048) / (342 / 512), 0.01));
+    expect(person.size.width, closeTo(16 * (1082 / 2048) / (342 / 512), 0.01));
     final seatsText = tester.widget<Text>(
       find.descendant(
         of: meta,
@@ -212,9 +214,11 @@ void main() {
     await v38Close(tester);
   });
 
-  test('grey #6c6c70 on white is >= 4.5:1', () {
-    final ratio = (1.05) / (_lum(const Color(0xFF6C6C70)) + 0.05);
-    expect(ratio, greaterThanOrEqualTo(4.5));
+  test('the grey on white and on the grey card is >= 4.5:1', () {
+    for (final ground in [Colors.white, RiderLook.card]) {
+      final ratio = (_lum(ground) + 0.05) / (_lum(RiderLook.muted) + 0.05);
+      expect(ratio, greaterThanOrEqualTo(4.5));
+    }
   });
 
   test('pictures: by id, then image key, else the neutral car', () {

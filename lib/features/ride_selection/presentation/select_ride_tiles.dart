@@ -330,7 +330,7 @@ extension _SelectRideTiles on _SelectRideState {
             // One physical pixel (owner 2026-12-22).
             height: 1 / media.devicePixelRatio,
             child: const IgnorePointer(
-              child: ColoredBox(color: Color(0xFFE0E0E2)),
+              child: ColoredBox(color: RiderLook.cardLine),
             ),
           ),
         // The handle's touch area, transparent, over the handle row and the
@@ -403,7 +403,13 @@ extension _SelectRideTiles on _SelectRideState {
           duration: reduceMotion
               ? Duration.zero
               : const Duration(milliseconds: 260),
-          child: row!,
+          // The grey card of the ride, under its words.
+          child: _r5.swapItems.elementAtOrNull(item) == null
+              ? row!
+              : CustomPaint(
+                  painter: _RowGround(item: item, moves: _r5.swaps),
+                  child: row,
+                ),
         ),
         // Its own layer: a slide only moves it, it is not painted again.
         child: _PushPress(
@@ -514,10 +520,10 @@ extension _SelectRideTiles on _SelectRideState {
                 ? const EdgeInsets.symmetric(horizontal: 14, vertical: 4)
                 : const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
-              color: selected ? Colors.white : _v38ScheduleFill,
-              borderRadius: BorderRadius.circular(10),
+              color: selected ? Colors.white : RiderLook.card,
+              borderRadius: BorderRadius.circular(RiderLook.chosenRadius),
               border: Border.all(
-                color: selected ? Colors.black : _v38ScheduleFill,
+                color: selected ? RiderLook.blue : RiderLook.card,
                 width: 2,
               ),
             ),
@@ -531,7 +537,7 @@ extension _SelectRideTiles on _SelectRideState {
                       width: 16,
                       height: 16,
                       colorFilter: const ColorFilter.mode(
-                        Colors.black,
+                        RiderLook.ink,
                         BlendMode.srcIn,
                       ),
                     ),
@@ -544,7 +550,7 @@ extension _SelectRideTiles on _SelectRideState {
                   style: _v38RideText(
                     14,
                     weight: FontWeight.w500,
-                    color: Colors.black,
+                    color: RiderLook.ink,
                   ),
                 ),
               ],
@@ -811,6 +817,9 @@ extension _SelectRideTiles on _SelectRideState {
                     color: selected ? _v38Frame : Colors.transparent,
                     width: _v38Border,
                   ),
+                  boxShadow: selected
+                      ? riderChoiceGround(chosen: true).boxShadow
+                      : null,
                 ),
                 child: Row(
                   // CHOOSE-RIDE-REDESIGN 3: the car centred in the row.
@@ -1229,11 +1238,10 @@ extension _SelectRideTiles on _SelectRideState {
                 0,
                 icon * _seatIconInkFoot - _seatIconLift * scale,
               ),
-              child: Icon(
-                Icons.person_rounded,
+              child: CustomPaint(
                 key: ValueKey('select-ride-meta-person-${ride.id}'),
-                size: icon,
-                color: _v38Blue,
+                size: Size.square(icon),
+                painter: const _SeatPerson(),
               ),
             ),
             const SizedBox(width: 1),
@@ -1337,7 +1345,7 @@ extension _SelectRideTiles on _SelectRideState {
                 key: ValueKey('select-ride-no-time-spinner-${ride.id}'),
                 strokeWidth: 1.8,
                 color: _v38Grey,
-                backgroundColor: const Color(0xFFC7C7CC),
+                backgroundColor: RiderLook.cardLine,
               ),
             ),
           ),
@@ -1391,46 +1399,6 @@ extension _SelectRideTiles on _SelectRideState {
   }
 }
 
-/// CHOOSE-RIDE-REDESIGN 4: the pill and a 6 pt gap after it; the gap
-/// closes with the pill (never wider than what is left of it), so the
-/// description slides all the way into the pill's place.
-class _BadgeGap extends SingleChildRenderObjectWidget {
-  const _BadgeGap({required super.child});
-
-  static const double gap = 6;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderBadgeGap();
-}
-
-class _RenderBadgeGap extends RenderProxyBox {
-  @override
-  void performLayout() {
-    final child = this.child;
-    if (child == null) {
-      size = constraints.smallest;
-      return;
-    }
-    child.layout(constraints.loosen(), parentUsesSize: true);
-    final width = child.size.width;
-    size = constraints.constrain(
-      Size(width + math.min(_BadgeGap.gap, width), child.size.height),
-    );
-  }
-
-  @override
-  double computeMinIntrinsicWidth(double height) {
-    final w = child?.getMinIntrinsicWidth(height) ?? 0;
-    return w + math.min(_BadgeGap.gap, w);
-  }
-
-  @override
-  double computeMaxIntrinsicWidth(double height) {
-    final w = child?.getMaxIntrinsicWidth(height) ?? 0;
-    return w + math.min(_BadgeGap.gap, w);
-  }
-}
-
 /// The ride text's (Roboto) x-height and cap height (units per em 2048:
 /// 1082 and 1456).
 const double _rideXHeight = 1082 / 2048, _rideCapHeight = 1456 / 2048;
@@ -1472,14 +1440,14 @@ const double _seatsIconRoom = 7 + _v38SeatIconSize;
 /// blue person (x 1.2), #1C1C1E, 6 pt after "6 min".
 const double _featureSize = 1.2;
 const double _featureGap = 6;
-const Color _featureInk = Color(0xFF1C1C1E);
+const Color _featureInk = RiderLook.ink;
 
 /// Exact-v2 mockup: the name, price and time lines' box.
 const double _v38LineBox = 26;
 
 /// Exact-v2 mockup: the built-in RECOMMENDED / FASTER badge's fill.
 // Owner (Uber "Item delivery" tag): light grey with dark text (was black).
-const Color _v38BuiltInBadge = Color(0xFFE8E8EA);
+const Color _v38BuiltInBadge = RiderLook.blueFill;
 
 /// Owner 2026-12-10: the HIGH chips (in their order).
 enum _RideSort { recommended, delivery, fastest }
