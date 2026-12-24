@@ -522,7 +522,7 @@ class _TeamAvatars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const colors = [Color(0xFF2D5878), Color(0xFF4A7A96), Color(0xFF1D252C)];
+    const colors = [RiderLook.slate, Color(0xFF2F7FD6), RiderLook.ink];
     return SizedBox(
       width: 86,
       height: 40,

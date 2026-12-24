@@ -23,8 +23,14 @@ TextStyle rideCardText(
 bool rideCardLarge(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(1) >= 1.6;
 
-/// The ride's car. Its picture has a white ground, so it takes the colour
-/// of the grey card.
+/// The white card with its thin line.
+const rideCardLine = Color(0xFFE6E8EC);
+final rideCardShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.circular(RiderLook.cardRadius),
+  side: const BorderSide(color: rideCardLine),
+);
+
+/// The ride's car, on white.
 class RideCardCar extends StatelessWidget {
   const RideCardCar({super.key, required this.asset, this.pictureKey});
 
@@ -39,8 +45,6 @@ class RideCardCar extends StatelessWidget {
       asset,
       key: pictureKey,
       fit: BoxFit.contain,
-      color: RiderLook.card,
-      colorBlendMode: BlendMode.multiply,
       errorBuilder: (_, _, _) => const Icon(
         Icons.directions_car_filled_rounded,
         color: RiderLook.muted,
@@ -59,7 +63,7 @@ class RideStatusPill extends StatelessWidget {
   static const _green = (Color(0xFFDDF3E4), Color(0xFF256B41));
   static const _red = (Color(0xFFFCE4E1), Color(0xFFA32A1E));
   static const _blue = (RiderLook.blueFill, Color(0xFF1B65C5));
-  static const _plain = (Colors.white, RiderLook.heading);
+  static const _plain = (RiderLook.card, RiderLook.heading);
 
   @override
   Widget build(BuildContext context) {

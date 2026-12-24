@@ -14,6 +14,8 @@ import 'package:movera_rider/features/profile/presentation/account_widgets.dart'
 import 'package:movera_rider/features/profile/presentation/language_picker.dart';
 import 'package:movera_rider/features/profile/presentation/personal_info.dart';
 import 'package:movera_rider/features/profile/presentation/privacy.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 
 import 'page_look.dart';
 
@@ -61,7 +63,12 @@ LookPage _sheet(String name, void Function(BuildContext) open) => LookPage(
 );
 
 void main() => lookTests([
-  LookPage('account', _account, before: _rider),
+  LookPage(
+    'account',
+    _account,
+    before: _rider,
+    sky: const RiderSky.fixed(59 + RiderFixedTopPage.height),
+  ),
   LookPage(
     'personal_info',
     () => PersonalInfoPage(controller: _profile, securityController: _security),

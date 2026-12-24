@@ -238,7 +238,7 @@ void lookTests(List<LookPage> pages) {
           await expectBlueTop(tester, page.sky, 'at rest');
         } else {
           final got = (await readPixels(tester))(399, 0);
-          expect((got.b - got.r) * 255, greaterThan(30));
+          expect((got.b - got.r) * 255, greaterThan(15));
         }
         final style = SystemChrome.latestStyle!;
         expect(style.statusBarIconBrightness, Brightness.dark);

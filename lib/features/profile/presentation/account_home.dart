@@ -23,7 +23,9 @@ import 'package:movera_rider/features/safety/presentation/safety_hub.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/features/profile/presentation/account_look.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -115,26 +117,31 @@ class _AccountHomePageState extends State<AccountHomePage> {
         security?.checkupComplete == true ||
         (security != null && !security.offersCheckup);
 
-    return RiderPageFrame(
+    return RiderFixedTopPage(
+      title: context.l10n.navAccount,
       backLabel: context.l10n.back,
       // maybePop: a page can hold Back while it is busy.
       onBack: () => Navigator.maybePop(context),
       child: ListView(
-        padding: EdgeInsets.only(bottom: RiderPageFrame.end(context)),
+        padding: EdgeInsets.only(
+          top: RiderFixedTopPage.over(context) + 14,
+          bottom: RiderPageFrame.end(context),
+        ),
         children: [
-          RiderPageHead(
-            title: context.l10n.navAccount,
-            subtitle: context.l10n.accountHeadlineBody,
-            sticker: RiderSticker.person,
-            smallSubtitle: true,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(
+              context.l10n.accountHeadlineBody,
+              style: RiderPageHead.subtitleStyle.copyWith(fontSize: 40 / 3),
+            ),
           ),
-          const SizedBox(height: 10),
-          _who(name, email, hasPhoto ? ride.photoAsset : null, ride.name),
-          const SizedBox(height: _gap),
-          RiderRowCard(
+          const SizedBox(height: 26 / 3),
+          _who(name, email, hasPhoto ? ride.photoAsset : null),
+          const SizedBox(height: 56 / 3),
+          Column(
             children: [
-              AccountLookRow(
-                sticker: RiderSticker.person,
+              RiderLineRow(
+                icon: RiderLineIcon.user,
                 title: context.l10n.accountPersonalInfo,
                 heard: context.l10n.accountPersonalInfoBody,
                 onTap: () => _open(
@@ -145,23 +152,23 @@ class _AccountHomePageState extends State<AccountHomePage> {
                 ),
               ),
               if (_security.built)
-                AccountLookRow(
-                  sticker: RiderSticker.shield,
+                RiderLineRow(
+                  icon: RiderLineIcon.shieldCheck,
                   title: context.l10n.accountSecurity,
                   heard: context.l10n.accountSecurityBody,
                   onTap: () =>
                       _open(SecurityPage(securityController: _security)),
                 ),
-              AccountLookRow(
-                sticker: RiderSticker.lock,
+              RiderLineRow(
+                icon: RiderLineIcon.lock,
                 title: context.l10n.accountPrivacy,
                 heard: context.l10n.accountPrivacyBody,
                 onTap: () => _open(PrivacyPage(controller: _profile)),
               ),
               // Q48: the choice wins over the zone default.
-              AccountLookRow(
+              RiderLineRow(
                 key: const ValueKey('account-language'),
-                sticker: RiderSticker.globe,
+                icon: RiderLineIcon.globe,
                 title: context.l10n.language,
                 value: _language.language.name,
                 heard: _language.language.label,
@@ -179,105 +186,96 @@ class _AccountHomePageState extends State<AccountHomePage> {
             valueListenable: RiderOutstanding.current,
             builder: (context, owed, _) {
               if (!owed.owesAnything) return const SizedBox.shrink();
-              return Padding(
-                padding: const EdgeInsets.only(top: _gap),
-                child: RiderRowCard(
-                  key: const ValueKey('account-outstanding'),
-                  children: [
-                    for (final money in owed.byCurrency)
-                      RiderRow(
-                        sticker: RiderSticker.document,
-                        title: context.l10n.accountOutstandingFees,
-                        subtitle: context.l10n.outstandingInCurrency(
-                          formatMoney(money),
-                          money.currency,
-                        ),
+              return Column(
+                key: const ValueKey('account-outstanding'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final money in owed.byCurrency)
+                    RiderLineRow(
+                      icon: RiderLineIcon.document,
+                      title: context.l10n.accountOutstandingFees,
+                      subtitle: context.l10n.outstandingInCurrency(
+                        formatMoney(money),
+                        money.currency,
                       ),
-                    // v0.18.136 stripeFees (DRAFT): pay an owed fee by card
-                    // or Apple Pay, for the server's amount only.
-                    ValueListenableBuilder<FeesPayableByCard>(
-                      valueListenable: FeesPayableByCard.current,
-                      builder: (context, payable, _) => payable.items.isEmpty
-                          ? const SizedBox.shrink()
-                          : Padding(
-                              key: const ValueKey('account-fees-payable'),
-                              padding: const EdgeInsets.all(12),
-                              child: Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [
-                                  for (final fee in payable.items)
-                                    PayFeeButton(fee: fee),
-                                ],
-                              ),
-                            ),
                     ),
-                  ],
-                ),
+                  // v0.18.136 stripeFees (DRAFT): pay an owed fee by card
+                  // or Apple Pay, for the server's amount only.
+                  ValueListenableBuilder<FeesPayableByCard>(
+                    valueListenable: FeesPayableByCard.current,
+                    builder: (context, payable, _) => payable.items.isEmpty
+                        ? const SizedBox.shrink()
+                        : Padding(
+                            key: const ValueKey('account-fees-payable'),
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final fee in payable.items)
+                                  PayFeeButton(fee: fee),
+                              ],
+                            ),
+                          ),
+                  ),
+                ],
               );
             },
           ),
-          if (!checkupComplete) ...[
-            const SizedBox(height: _gap),
-            RiderRowCard(
-              children: [
-                RiderRow(
-                  sticker: RiderSticker.shield,
-                  title: context.l10n.accountFinish,
-                  subtitle: security == null
-                      ? context.l10n.securityStatusUnavailableDot
-                      : context.l10n.accountFinishBody,
-                  onTap: () => _open(
-                    AccountCheckupPage(
-                      controller: _profile,
-                      securityController: _security,
-                    ),
-                  ),
+          if (!checkupComplete)
+            RiderLineRow(
+              icon: RiderLineIcon.shieldCheck,
+              title: context.l10n.accountFinish,
+              subtitle: security == null
+                  ? context.l10n.securityStatusUnavailableDot
+                  : context.l10n.accountFinishBody,
+              onTap: () => _open(
+                AccountCheckupPage(
+                  controller: _profile,
+                  securityController: _security,
                 ),
-              ],
+              ),
             ),
-          ],
-          const SizedBox(height: _gap),
-          RiderRowCard(
+          Column(
             children: [
-              AccountLookRow(
-                sticker: RiderSticker.shield,
+              RiderLineRow(
+                icon: RiderLineIcon.shieldCheck,
                 title: context.l10n.accountSafety,
                 heard: context.l10n.accountSafetyBody,
                 onTap: () => _open(const SafetyHub(), name: AppRoutes.safety),
               ),
-              AccountLookRow(
-                sticker: RiderSticker.carHeadset,
+              RiderLineRow(
+                icon: RiderLineIcon.chat,
                 title: context.l10n.menuSupport,
                 heard: context.l10n.accountSupportBody,
                 onTap: () => _open(const SupportHome()),
               ),
-              AccountLookRow(
-                sticker: RiderSticker.document,
+              RiderLineRow(
+                icon: RiderLineIcon.document,
                 title: context.l10n.accountTerms,
                 heard: context.l10n.accountTermsBody,
                 onTap: () => _open(const AccountLegalPage(kind: 'terms')),
               ),
-              AccountLookRow(
-                sticker: RiderSticker.info,
+              RiderLineRow(
+                icon: RiderLineIcon.info,
                 title: context.l10n.accountPrivacyNotice,
                 heard: context.l10n.accountPrivacyNoticeBody,
                 onTap: () => _open(const AccountLegalPage(kind: 'privacy')),
               ),
             ],
           ),
-          const SizedBox(height: _gap),
-          RiderRowCard(
+          Column(
             children: [
-              AccountLookRow(
-                sticker: RiderSticker.signOut,
+              RiderLineRow(
+                icon: RiderLineIcon.signOut,
                 title: context.l10n.accountSignOut,
                 heard: context.l10n.accountSignOutBody,
                 onTap: () => unawaited(confirmAndSignOut(context)),
               ),
-              AccountLookRow(
-                sticker: RiderSticker.bin,
+              RiderLineRow(
+                icon: RiderLineIcon.bin,
                 title: context.l10n.accountDelete,
+                last: true,
                 heard: context.l10n.accountDeleteBody,
                 onTap: () => _open(const DeleteAccountPage()),
               ),
@@ -290,28 +288,57 @@ class _AccountHomePageState extends State<AccountHomePage> {
     );
   }
 
-  /// The room between two cards.
-  static const _gap = 32 / 3;
-
-  /// Who is signed in: photo or initials, name, the e-mail as the server
-  /// says it.
-  Widget _who(String name, String? email, String? photo, String fullName) =>
-      RiderGreyCard(
-        padding: const EdgeInsets.fromLTRB(10, 10, 40 / 3, 10),
-        child: Row(
-          children: [
-            AccountInitials(name: fullName, photoAsset: photo),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(name, style: RiderRow.titleStyle),
-                  if (email != null) Text(email, style: RiderRow.subtitleStyle),
-                ],
+  /// Who is signed in: the rider's photo or the drawing, the name, the
+  /// e-mail as the server says it.
+  Widget _who(String name, String? email, String? photo) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 24),
+    child: RiderGreyCard(
+      margin: EdgeInsets.zero,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 80),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 44 / 3, vertical: 10),
+          child: Row(
+            children: [
+              if (photo == null)
+                const RiderStickerIcon(RiderSticker.person, size: 52)
+              else
+                AccountInitials(name: name, photoAsset: photo, size: 52),
+              const SizedBox(width: 52 / 3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: moveraFont(
+                        fontSize: 15,
+                        height: 62 / 45,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: -.5 / 3,
+                        color: RiderLook.ink,
+                      ),
+                    ),
+                    if (email != null)
+                      RiderWholeWords(
+                        email,
+                        style: moveraFont(
+                          fontSize: 43 / 3,
+                          height: 62 / 43,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 0,
+                          // A little darker than the kit's blue: 4.5 to 1
+                          // on the grey card.
+                          color: const Color(0xFF1B65C5),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      );
+      ),
+    ),
+  );
 }

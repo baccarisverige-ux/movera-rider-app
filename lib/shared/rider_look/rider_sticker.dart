@@ -8,14 +8,17 @@ enum RiderSticker {
   bin,
   book,
   bulb,
+  call,
   carHeadset('car'),
   car('car0'),
   card('card2'),
   cash,
   chat,
+  check,
   clock('clk'),
   document('doc'),
   info('eye'),
+  flag,
   gender('gen'),
   globe,
   home('homei'),
@@ -36,6 +39,7 @@ enum RiderSticker {
   share,
   shield,
   star,
+  starOff('star_off'),
   wallet,
   work;
 
@@ -81,5 +85,30 @@ class RiderStickerIcon extends StatelessWidget {
     width: size,
     height: size,
     excludeFromSemantics: true,
+  );
+}
+
+/// A sticker in the place of a smaller old icon: it takes [room] points and
+/// is painted [size] big over the free space around it, so nothing moves.
+class RiderStickerInRoom extends StatelessWidget {
+  const RiderStickerInRoom(
+    this.sticker, {
+    super.key,
+    required this.room,
+    required this.size,
+  });
+
+  final RiderSticker sticker;
+  final double room;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: room,
+    child: OverflowBox(
+      maxWidth: size,
+      maxHeight: size,
+      child: RiderStickerIcon(sticker, size: size),
+    ),
   );
 }

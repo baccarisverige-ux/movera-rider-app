@@ -15,6 +15,7 @@ import 'package:movera_rider/features/support/domain/support.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 
 import 'page_look.dart';
 
@@ -115,10 +116,15 @@ Widget _feed({bool empty = false}) {
 }
 
 void main() => lookTests([
-  LookPage('help', () => SupportHome(loadRides: () async => _rides)),
+  LookPage(
+    'help',
+    () => SupportHome(loadRides: () async => _rides),
+    sky: const RiderSky.fixed(59 + RiderFixedTopPage.height),
+  ),
   LookPage(
     'help_failed',
     () => SupportHome(loadRides: () async => throw StateError('offline')),
+    sky: const RiderSky.fixed(59 + RiderFixedTopPage.height),
   ),
   LookPage(
     'safety',

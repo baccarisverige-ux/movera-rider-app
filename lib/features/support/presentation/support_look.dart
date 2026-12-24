@@ -1,6 +1,7 @@
 part of 'support.dart';
 
-/// "Messages" (white) and the help topics (blue): a pill in a 44 pt area.
+/// "Messages" (white) and the help topics (grey, with their arrow): a pill
+/// in a 44 pt area.
 class _LookPill extends StatelessWidget {
   const _LookPill({
     required this.label,
@@ -27,7 +28,7 @@ class _LookPill extends StatelessWidget {
           ),
           child: DecoratedBox(
             decoration: ShapeDecoration(
-              color: white ? Colors.white : RiderLook.blueFill,
+              color: white ? Colors.white : RiderLook.card,
               shape: const StadiumBorder(),
             ),
             child: Padding(
@@ -35,15 +36,25 @@ class _LookPill extends StatelessWidget {
                 horizontal: white ? 34 / 3 : 44 / 3,
                 vertical: white ? 7 : 8,
               ),
-              child: Text(
-                label,
-                style: moveraFont(
-                  fontSize: white ? 40 / 3 : 43 / 3,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0,
-                  // A little darker than the kit's blue: 4.5 to 1 on the pill.
-                  color: white ? RiderLook.ink : const Color(0xFF1B65C5),
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: moveraFont(
+                        fontSize: white ? 40 / 3 : 43 / 3,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 0,
+                        color: RiderLook.ink,
+                      ),
+                    ),
+                  ),
+                  if (!white) ...[
+                    const SizedBox(width: 6),
+                    const RiderChevron(size: 13, color: RiderLook.muted),
+                  ],
+                ],
               ),
             ),
           ),
@@ -67,7 +78,68 @@ Widget _lookNote(IconData icon, String title, String subtitle) => RiderRowCard(
   ],
 );
 
-/// The admin topics as one grey card.
+/// One ride to ask about: the Movera car, where, when and the price.
+class _LookRideCard extends StatelessWidget {
+  const _LookRideCard({required this.ride, required this.onTap});
+
+  final SupportRide ride;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      button: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Material(
+          color: RiderLook.card,
+          borderRadius: BorderRadius.circular(RiderLook.cardRadius),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 84),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(17, 10, 14, 10),
+                child: Row(
+                  children: [
+                    const RiderStickerIcon(RiderSticker.carHeadset, size: 58),
+                    const SizedBox(width: 21),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          RiderWholeWords(
+                            ride.title,
+                            style: RiderRow.titleStyle.copyWith(fontSize: 15),
+                          ),
+                          Text(ride.whenLabel, style: RiderRow.subtitleStyle),
+                          Text(ride.priceLabel, style: RiderRow.subtitleStyle),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+RiderLineIcon _topicIcon(String code) => switch (code) {
+  'ride_dispute' => RiderLineIcon.helpRide,
+  'help' => RiderLineIcon.helpApp,
+  'lost_item' => RiderLineIcon.helpBag,
+  'payment' => RiderLineIcon.helpCard,
+  'account' => RiderLineIcon.helpPaper,
+  'safety' => RiderLineIcon.helpShield,
+  _ => RiderLineIcon.helpChat,
+};
+
+/// The admin topics as white rows.
 class _LookTopics extends StatelessWidget {
   const _LookTopics({
     super.key,
@@ -83,17 +155,14 @@ class _LookTopics extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      if (topics.isNotEmpty)
-        RiderRowCard(
-          lineStart: 34 / 3,
-          children: [
-            for (final code in topics)
-              RiderRow(
-                key: ValueKey('support-topic-$code'),
-                title: supportTopicLabel(context.l10n, code),
-                onTap: () => open(code),
-              ),
-          ],
+      for (final code in topics)
+        RiderLineRow(
+          key: ValueKey('support-topic-$code'),
+          icon: _topicIcon(code),
+          side: 20,
+          weight: FontWeight.w500,
+          title: supportTopicLabel(context.l10n, code),
+          onTap: () => open(code),
         ),
       if (onRetry != null)
         RiderTextLink(

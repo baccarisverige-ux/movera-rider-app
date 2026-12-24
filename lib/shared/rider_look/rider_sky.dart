@@ -8,16 +8,26 @@ import 'rider_look_colors.dart';
 @immutable
 class RiderSky extends LinearGradient {
   /// A page or a sheet: blue to white.
-  const RiderSky(this.height)
+  const RiderSky(this.height, {this.above = 0})
     : super(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: const [RiderLook.sky, Colors.white],
       );
 
+  /// A fixed top that the page slides under.
+  const RiderSky.fixed(this.height)
+    : above = 0,
+      super(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: const [RiderLook.sky, RiderLook.fixedSkyEnd],
+      );
+
   /// The menu page: its blue is there already at 70 % of the height.
   const RiderSky.menu(this.height)
-    : super(
+    : above = 0,
+      super(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: const [RiderLook.menuSky, RiderLook.menuSkyEnd],
@@ -25,6 +35,10 @@ class RiderSky extends LinearGradient {
       );
 
   final double height;
+
+  /// How much of the blue lies above the box this fills (a sheet whose first
+  /// strip is another box).
+  final double above;
 
   /// The heights of the approved pictures.
   static const page = RiderSky(500 / 3);
@@ -34,16 +48,19 @@ class RiderSky extends LinearGradient {
   @override
   Shader createShader(Rect rect, {TextDirection? textDirection}) =>
       super.createShader(
-        Rect.fromLTWH(rect.left, rect.top, rect.width, height),
+        Rect.fromLTWH(rect.left, rect.top - above, rect.width, height),
         textDirection: textDirection,
       );
 
   @override
   bool operator ==(Object other) =>
-      other is RiderSky && other.height == height && super == other;
+      other is RiderSky &&
+      other.height == height &&
+      other.above == above &&
+      super == other;
 
   @override
-  int get hashCode => Object.hash(super.hashCode, height);
+  int get hashCode => Object.hash(super.hashCode, height, above);
 }
 
 /// The blue top of a page, behind the clock and the battery up to the very

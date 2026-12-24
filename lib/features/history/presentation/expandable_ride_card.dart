@@ -135,13 +135,13 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: RiderLook.card,
-        borderRadius: BorderRadius.circular(RiderLook.cardRadius),
+        color: Colors.white,
+        shape: rideCardShape,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: ValueKey('ride-card-tap-${ride.reservationId}'),
           onTap: widget.onToggle,
-          // As wide inside as when the card had a line around it.
+          // The line's own room.
           child: Padding(
             padding: const EdgeInsets.all(1),
             child: Column(
@@ -416,7 +416,7 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
                 key: ValueKey('ride-card-help-${widget.ride.reservationId}'),
                 onPressed: widget.onGetHelp,
                 style: TextButton.styleFrom(
-                  backgroundColor: Colors.white,
+                  backgroundColor: RiderLook.card,
                   foregroundColor: RiderLook.ink,
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   shape: shape,

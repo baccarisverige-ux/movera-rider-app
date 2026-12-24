@@ -19,6 +19,7 @@ import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/height_share.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 part 'support_look.dart';
 part 'support_widgets.dart';
@@ -68,29 +69,41 @@ class SupportHome extends StatelessWidget {
     final l = context.l10n;
     final help = AppScope.instance.content.help;
     void open(Widget page) => guardedPush(context, RightToLeftTransition(page));
-    return RiderPageFrame(
+    return RiderFixedTopPage(
+      title: l.supportHelp,
       close: true,
       backLabel: l.close,
       onBack: () => Navigator.pop(context),
       // 3B job 5: the pill has the whole free width, on the right.
-      topTrailing: _LookPill(
+      trailing: _LookPill(
         label: l.supportMessages,
         white: true,
         onTap: () => open(const SupportMessages()),
       ),
       child: ListView(
-        padding: EdgeInsets.only(bottom: RiderPageFrame.end(context)),
+        padding: EdgeInsets.only(
+          top: RiderFixedTopPage.over(context) + 12,
+          bottom: RiderPageFrame.end(context),
+        ),
         children: [
-          RiderPageHead(
-            title: l.supportHelp,
-            subtitle: l.supportWhatHelp,
-            sticker: RiderSticker.carHeadset,
-            below: 6,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 16, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.supportWhatHelp,
+                    style: RiderPageHead.subtitleStyle,
+                  ),
+                ),
+                const _TeamAvatars(),
+              ],
+            ),
           ),
           // v0.10.0: the Help text published from Content.
           if (help != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -140,23 +153,22 @@ class SupportHome extends StatelessWidget {
                   l.supportRidesAppearHere,
                 );
               }
-              return RiderRowCard(
-                lineStart: RiderRoomyRow.lineStart,
+              return Column(
                 children: [
-                  for (final ride in recent)
-                    RiderRoomyRow(
-                      sticker: RiderSticker.car,
-                      title: ride.title,
-                      subtitle: '${ride.whenLabel} · ${ride.priceLabel}',
+                  for (final (i, ride) in recent.indexed) ...[
+                    if (i > 0) const SizedBox(height: 10),
+                    _LookRideCard(
+                      ride: ride,
                       onTap: () => open(SelectIssue(ride: ride)),
                     ),
+                  ],
                 ],
               );
             },
           ),
-          RiderGroupHeading(l.supportBrowseTopics),
+          RiderGroupHeading(l.supportBrowseTopics, strong: true),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: RiderLook.side),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Wrap(
               spacing: 20 / 3,
               children: [
@@ -189,23 +201,28 @@ class SupportHome extends StatelessWidget {
           // screen, below the chips; nothing removed, no second "Other".
           const SizedBox(height: 6),
           const SupportTopicLines(otherWhenFailed: true, cards: true),
-          RiderGroupHeading(l.supportSomethingElse),
-          RiderRowCard(
-            lineStart: RiderRoomyRow.lineStart,
+          RiderGroupHeading(l.supportSomethingElse, strong: true, top: 24),
+          Column(
             children: [
-              RiderRoomyRow(
-                sticker: RiderSticker.carHeadset,
+              RiderLineRow(
+                icon: RiderLineIcon.helpChat,
+                side: 20,
+                weight: FontWeight.w500,
                 title: l.supportMessaging,
                 onTap: () => open(const HowCanWeHelp()),
               ),
-              RiderRoomyRow(
-                sticker: RiderSticker.book,
+              RiderLineRow(
+                icon: RiderLineIcon.helpBook,
+                side: 20,
+                weight: FontWeight.w500,
                 title: l.supportBrowseArticles,
                 onTap: () => open(const HelpArticles()),
               ),
               if (support.available)
-                RiderRoomyRow(
-                  sticker: RiderSticker.mail,
+                RiderLineRow(
+                  icon: RiderLineIcon.helpMail,
+                  side: 20,
+                  weight: FontWeight.w500,
                   title: l.supportEmail,
                   onTap: () async {
                     final opened = await support.openEmail(
@@ -219,8 +236,10 @@ class SupportHome extends StatelessWidget {
                     }
                   },
                 ),
-              RiderRoomyRow(
-                sticker: RiderSticker.chat,
+              RiderLineRow(
+                icon: RiderLineIcon.helpChat,
+                side: 20,
+                weight: FontWeight.w500,
                 title: l.supportCases,
                 onTap: () => open(const SupportMessages()),
               ),
