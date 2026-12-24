@@ -55,16 +55,13 @@ Future<void> pumpLook(
   double width = 402,
   double text = 1,
   double inset = 59,
-  double ratio = 1,
 }) async {
   SharedPreferences.setMockInitialValues({});
   await page.before?.call();
   phone(tester, width: width);
   tester.view
-    ..devicePixelRatio = ratio
-    ..physicalSize = Size(width, 874) * ratio
-    ..padding = FakeViewPadding(top: inset * ratio, bottom: 34 * ratio)
-    ..viewPadding = FakeViewPadding(top: inset * ratio, bottom: 34 * ratio);
+    ..padding = FakeViewPadding(top: inset, bottom: 34)
+    ..viewPadding = FakeViewPadding(top: inset, bottom: 34);
   L10n.use(language);
   addTearDown(() => L10n.use('en'));
   await tester.pumpWidget(
@@ -249,9 +246,7 @@ void lookTests(List<LookPage> pages) {
 
     testWidgets('${page.name}: touch areas and contrast', (tester) async {
       final handle = tester.ensureSemantics();
-      // The phone's own pixels: at one pixel a point thin letters are
-      // drawn paler than a rider sees them.
-      await pumpLook(tester, page, ratio: 3);
+      await pumpLook(tester, page);
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(textContrastGuideline));

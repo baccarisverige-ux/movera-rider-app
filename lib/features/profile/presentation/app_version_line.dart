@@ -42,7 +42,11 @@ class AppVersionLine extends StatelessWidget {
       text(raw, context.l10n),
       key: const ValueKey<String>('account-app-version'),
       textAlign: TextAlign.center,
-      style: moveraFont(color: RiderLook.muted, fontSize: 12),
+      style: moveraFont(
+        color: RiderLook.pageSubtitle,
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+      ),
     ),
   );
 }

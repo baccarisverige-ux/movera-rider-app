@@ -95,7 +95,15 @@ class _SignOutSheetState extends State<_SignOutSheet> {
             color: Colors.white,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
             clipBehavior: Clip.antiAlias,
-            child: SafeArea(child: _words(context)),
+            child: ConstrainedBox(
+              // With large text it scrolls and stays under the clock.
+              constraints: BoxConstraints(
+                maxHeight:
+                    MediaQuery.sizeOf(context).height -
+                    MediaQuery.paddingOf(context).top,
+              ),
+              child: SafeArea(top: false, child: _words(context)),
+            ),
           ),
         ),
       ),
