@@ -52,8 +52,19 @@ jobs:
         run: |
           flutter pub get
           flutter build web --release -t lib/main_demo.dart --dart-define=MOVERA_FLAVOR=demo
-      - name: Run the cases
+      - name: Serve the page
         run: |
           (cd build/web && python3 -m http.server 4300 --bind 127.0.0.1 >/dev/null 2>&1 &)
           sleep 2
+      - name: Diagnosis on this runner (prints only)
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tool/start_watchdog/diag.cjs http://127.0.0.1:4300/ ${{ matrix.browser }}
+      - name: Run the cases
+        run: |
           NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tool/start_watchdog/check.cjs http://127.0.0.1:4300/ ${{ matrix.browser }}
+      - name: Hand over the diagnosis pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: start-watchdog-diag-${{ matrix.browser }}
+          path: diag-*.png
+          retention-days: 14
