@@ -597,7 +597,7 @@ class RiderChoiceRow extends StatelessWidget {
         excludeSemantics: short != null,
         onTap: short == null ? null : onTap,
         child: Material(
-          color: chosen ? RiderLook.blueFill : RiderLook.card,
+          color: chosen ? Colors.white : RiderLook.card,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(RiderLook.cardRadius),
             side: chosen
@@ -620,8 +620,9 @@ class RiderChoiceRow extends StatelessWidget {
                       Container(
                         width: 88 / 3,
                         height: 88 / 3,
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
+                        decoration: BoxDecoration(
+                          // Grey on the chosen row, which is white.
+                          color: chosen ? RiderLook.card : Colors.white,
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,

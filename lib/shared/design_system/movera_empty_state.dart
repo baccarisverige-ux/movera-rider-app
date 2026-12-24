@@ -66,7 +66,7 @@ class MoveraEmptyState extends StatelessWidget {
                   width: dense ? 40 : (compact ? 48 : 64),
                   height: dense ? 40 : (compact ? 48 : 64),
                   decoration: BoxDecoration(
-                    color: riderLook ? RiderLook.blueFill : _soft,
+                    color: riderLook ? RiderLook.card : _soft,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(

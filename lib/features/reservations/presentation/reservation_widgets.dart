@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
+import 'package:movera_rider/features/history/presentation/expandable_ride_card.dart';
 import 'package:movera_rider/features/history/presentation/ride_card_look.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
@@ -351,7 +352,8 @@ class ReservationHistoryCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 RideCardHead(
-                  car: RideCardCar(asset: ride.categoryImage),
+                  // The same car as on the cards of the Activity tab.
+                  car: RideCardCar(asset: ExpandableRideCard.carAsset(ride)),
                   name: rideNameFor(ride.categoryName),
                   price: ReservationFormat.price(ride),
                 ),
