@@ -30,11 +30,18 @@ Future<bool> rideLocationAllowed([
 
 /// The phone's fix, only when location is already allowed (this widget
 /// never asks for the permission itself). Null: no fix now.
+///
+/// RIDER-PLACE-ACCURACY: with Precise off (iOS "Precise: Off", Android
+/// "Approximate") there is no fix either: such a place can be hundreds of
+/// metres off whatever accuracy it claims, so it is neither sent to the
+/// driver nor offered as the pickup (rider-u114). Sharing then waits as it
+/// does indoors.
 Future<RideFix?> currentRideFix([
   LocationRepository repo = const LocationRepository(),
 ]) async {
   try {
     if (!await rideLocationAllowed(repo)) return null;
+    if (await repo.isApproximateOnly()) return null;
     final at = await repo.getCurrentPosition(
       locationSettings: const LocationSettings(
         accuracy: LocationAccuracy.high,
@@ -399,6 +406,8 @@ class RideLocationToolsState extends State<RideLocationTools>
         tripId: id,
         every: _every,
         position: () async => freshPoint,
+        // Read with the point (no await between): the same fix.
+        accuracyMeters: () => _fix?.accuracyMeters,
         onStopped: (why) {
           if (!mounted) return;
           _forget();
