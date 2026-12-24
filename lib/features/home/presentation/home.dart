@@ -1238,7 +1238,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                         width: ResSize.w * 42,
                                         height: ResSize.h * 4,
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFCED4D8),
+                                          color: HomeSheetEdge.handle,
                                           borderRadius: BorderRadius.circular(
                                             11,
                                           ),
@@ -1423,10 +1423,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                     ],
                   ),
                 ),
-                // APPLEBAR 1.4 (owner 2026-12-08): solid white from the bar's
-                // visible top line down to the screen bottom, full width, in
-                // the sheet's own white, behind the bar (the 12 pt gap above
-                // it is the sheet's own white too). Only on Home while the
+                // APPLEBAR 1.4 (owner 2026-12-08), from the bar's visible top
+                // line down to the screen bottom, full width. Since the rider
+                // look it paints nothing: the sheet's own ground (blue to
+                // white) goes on behind the bar. Only on Home while the
                 // sheet is there: the tab pages cover it on Payment and
                 // Account, and it is not built there or during a route flow
                 // (a bare map). It takes every touch, so the hidden part of
@@ -1461,7 +1461,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               child: SizedBox(
                                 width: double.infinity,
                                 height: HomeSheetScroll.barTopFromBottom(inset),
-                                child: const ColoredBox(color: Colors.white),
                               ),
                             );
                           },

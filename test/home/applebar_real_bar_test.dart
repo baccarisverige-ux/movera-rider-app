@@ -279,8 +279,8 @@ void lateMeasureTests() {
 /// Fable (TestFlight 48037822004): at the short stop on 375x667 the fade
 /// must not wash out the bottom edge of the Home/Work/Add pills.
 void fadeTests() {
-  testWidgets('short stop 375x667: the pill bottom border is as opaque as '
-      'its top border (no fade over the pills)', (t) async {
+  testWidgets('short stop 375x667: the pill is as opaque at its bottom as '
+      'at its top (no fade over the pills)', (t) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     const size = Size(375, 667);
     t.view.physicalSize = size;
@@ -322,8 +322,9 @@ void fadeTests() {
         return data.getUint8(o) + data.getUint8(o + 1) + data.getUint8(o + 2);
       }
 
-      // Darkest pixel on the pill's left border column, near the top and
-      // near the bottom edge of the row.
+      // Owner 2026-12-24: the pill has no line any more, it is one flat
+      // grey. Darkest pixel left of its words, in its middle and near its
+      // bottom edge: a fade over it would make the bottom paler.
       int darkest(int y0, int y1) {
         var best = 255 * 3;
         for (var y = y0; y <= y1; y++) {
@@ -335,11 +336,15 @@ void fadeTests() {
         return best;
       }
 
-      final top = darkest(row.top.round(), row.top.round() + 3);
+      final top = darkest(
+        row.center.dy.round() + 14,
+        row.center.dy.round() + 16,
+      );
       final bottom = darkest(row.bottom.round() - 4, row.bottom.round() - 1);
       // ignore: avoid_print
-      print('FADE pill border luma top $top bottom $bottom');
-      expect(bottom, lessThanOrEqualTo(top + 6));
+      print('FADE pill luma top $top bottom $bottom');
+      expect(top, 0xF1 + 0xF2 + 0xF7);
+      expect(bottom, lessThanOrEqualTo(top + 2));
       img.dispose();
     } finally {
       await t.pumpWidget(const SizedBox.shrink());

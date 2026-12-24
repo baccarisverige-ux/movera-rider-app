@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/core/constants/appfontweight.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_layout.dart';
@@ -11,18 +12,13 @@ import 'package:movera_rider/l10n/l10n.dart';
 class AdvanceBookingCard extends StatelessWidget {
   const AdvanceBookingCard({super.key, required this.onOpenSchedule});
 
-  static const Color _premiumInk = Color(0xFF1D252C);
-  static const Color _premiumMuted = Color(0xFF5C656C);
-  static const Color _premiumLine = Color(0xFFE7EBEE);
-  static const Color _premiumAccent = Color(0xFF2D5878);
-
   final VoidCallback onOpenSchedule;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onOpenSchedule,
-      borderRadius: BorderRadius.circular(HomeSheetLayout.cardRadius),
+      borderRadius: BorderRadius.circular(RiderLook.cardRadius),
       child: Container(
         width: double.infinity,
         padding: EdgeInsets.fromLTRB(
@@ -32,21 +28,15 @@ class AdvanceBookingCard extends StatelessWidget {
           ResSize.h * 12,
         ),
         decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFA),
-          borderRadius: BorderRadius.circular(HomeSheetLayout.cardRadius),
-          border: Border.all(color: _premiumLine, width: 0.8),
-          boxShadow: [
-            BoxShadow(
-              color: _premiumAccent.withValues(alpha: 0.06),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          color: RiderLook.card,
+          borderRadius: BorderRadius.circular(RiderLook.cardRadius),
+          // Layout only (transparent): the card has no line.
+          border: Border.all(color: Colors.transparent, width: 0.8),
         ),
         child: Column(
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(RiderLook.cardRadius),
               child: SizedBox(
                 width: double.infinity,
                 // v3e step 4: fitted to the full page (66 down to 58).
@@ -64,7 +54,7 @@ class AdvanceBookingCard extends StatelessWidget {
             8.height,
             TextWidget(
               text: context.l10n.advancePlanAhead,
-              color: _premiumInk,
+              color: RiderLook.ink,
               fontSize: 15.5,
               fontWeight: fwBold,
             ),
@@ -73,7 +63,7 @@ class AdvanceBookingCard extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: ResSize.w * 8),
               child: TextWidget(
                 text: context.l10n.advanceBody,
-                color: _premiumMuted,
+                color: RiderLook.muted,
                 fontSize: 11,
                 fontWeight: fwNormal,
                 textAlign: TextAlign.center,
@@ -84,8 +74,8 @@ class AdvanceBookingCard extends StatelessWidget {
               height: ResSize.h * 38,
               width: double.infinity,
               decoration: BoxDecoration(
-                color: _premiumAccent,
-                borderRadius: BorderRadius.circular(16),
+                color: RiderLook.ink,
+                borderRadius: BorderRadius.circular(999),
               ),
               alignment: Alignment.center,
               child: TextWidget(

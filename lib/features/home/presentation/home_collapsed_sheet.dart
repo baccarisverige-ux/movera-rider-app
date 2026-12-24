@@ -16,10 +16,6 @@ extension _HomeCollapsedSheet on _HomeState {
     // The tab bar floats on Home's root Stack (Fable step 4, see
     // home_tab_bar.dart); the content still ends above it.
     final inset = MediaQuery.paddingOf(context).bottom;
-    // The sheet's content ends just above the pill's visible top (the bar is
-    // drawn at 84% from its bottom edge), after a soft fade.
-    final contentEnd =
-        sheetHeight - HomeSheetScroll.contentEndFromBottom(inset);
     final placesReveal = Curves.easeOutCubic.transform(
       ((sheetProgress - 0.25) / 0.75).clamp(0.0, 1.0),
     );
@@ -37,6 +33,13 @@ extension _HomeCollapsedSheet on _HomeState {
     final tuckRoom = low == null ? 0.0 : _sheetMinPixels - low;
     final tuck = (_sheetMinPixels - sheetHeight).clamp(0.0, tuckRoom);
     final tucked = tuckRoom > 0 && tuck >= tuckRoom - 0.5;
+    // The sheet's content ends just above the pill's visible top (the bar is
+    // drawn at 84% from its bottom edge), after a soft fade. At LOW only
+    // "Where to?" is there, and its soft shadow may fall down to the pill.
+    final contentEnd =
+        sheetHeight -
+        HomeSheetScroll.contentEndFromBottom(inset) +
+        (tucked ? 24 : 0);
     // UI-4: the toggle handle's target is 12 px taller than the 32 px it
     // used to be; half comes out of the padding above, half out of the gap.
     //   (handleLift = math.min(6.0, ResSize.h * 11), used below.)
@@ -638,7 +641,10 @@ class _Tuck extends StatelessWidget {
       ignoring: hidden,
       child: ExcludeSemantics(
         excluding: hidden,
-        child: Transform.translate(offset: Offset(0, -tuck), child: child),
+        child: Opacity(
+          opacity: hidden ? 0 : 1,
+          child: Transform.translate(offset: Offset(0, -tuck), child: child),
+        ),
       ),
     ),
   );

@@ -9,13 +9,13 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/later_calendar_icon.dart';
 
 import '../ride_selection/real_fonts.dart';
 
-/// Owner 2026-12-22 (decision 97): the "Where to?" bar has the flat grey of
-/// the selected Home button and round ends. Decisions 103 to 108: exactly
-/// #EAEAEB as the Home button, a thin white outline as the tab bar, a light
-/// grey line just inside it and a very soft shadow.
+/// Owner 2026-12-24 (APPROVED-home-sheet; before it the bar was the flat grey
+/// #EAEAEB with two thin lines): the "Where to?" bar is white with round ends,
+/// no line and a soft shadow; "Later" stands on the light grey #F1F2F7.
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -30,7 +30,7 @@ void main() {
     ('fr', 320.0, 2.0),
     ('sv', 390.0, 3.12),
   ]) {
-    testWidgets('grey, outline, round ends: $lang $width text $scale', (
+    testWidgets('white, no line, round ends: $lang $width text $scale', (
       t,
     ) async {
       // Tests draw shadows as hard blocks: here the real one is measured.
@@ -115,18 +115,20 @@ void main() {
       int fine(double x, double y) =>
           bigData.getUint8(((y * 3).floor() * big.width + (x * 3).floor()) * 4);
       int red(double x, double y) => (at(x, y).r * 255).round();
-      // The exact grey of the Home button, flat up to the lines.
-      for (final dy in const [4.0, 6.0, 9.0]) {
-        expect(at(box.center.dx, box.top + dy), const Color(0xFFEAEAEB));
-      }
-      // Outside a white line, inside it a light grey line (they can fall
-      // between two pixels: read from the big picture of 3 per point).
+      // White, flat up to the edge.
       final cx = box.center.dx;
+      for (final dy in const [4.0, 6.0, 9.0]) {
+        expect(at(cx, box.top + dy), const Color(0xFFFFFFFF));
+      }
+      // No line at the edge (read from the big picture of 3 per point).
       expect(fine(cx, box.top + 0.5), 0xFF);
-      expect(fine(cx, box.top + 1.5), inInclusiveRange(0xE1, 0xE6));
-      // A very soft shadow, and round ends.
-      expect(red(cx, box.bottom + 3), inInclusiveRange(0xF0, 0xFE));
-      expect(red(box.left + 2, box.top + 2), greaterThanOrEqualTo(0xF0));
+      expect(fine(cx, box.top + 1.5), 0xFF);
+      // A soft shadow, and round ends.
+      expect(red(cx, box.bottom + 3), inInclusiveRange(0xD8, 0xF4));
+      expect(red(box.left + 2, box.top + 2), inInclusiveRange(0xE0, 0xFE));
+      // "Later" on its own light grey, just left of the calendar.
+      final icon = t.getRect(find.byType(LaterCalendarIcon));
+      expect(at(icon.left - 3, icon.center.dy), const Color(0xFFF1F2F7));
 
       // Decision 98: one line at normal text, also on a small phone.
       if (scale == 1) {

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
-import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/core/constants/appfontweight.dart';
 import 'package:movera_rider/features/home/application/home_places_controller.dart';
 import 'package:movera_rider/features/home/presentation/widgets/short_address.dart';
@@ -13,6 +12,24 @@ import 'package:movera_rider/l10n/l10n.dart';
 /// Owner 2026-11-02: every card in the row is the Home card's size.
 const double _cardIconSize = 12.3;
 const double _cardIconGap = 8;
+
+/// The card's drawing. It is bigger than the room the old small icon had and
+/// is painted over the free space around it, so the words stay in place.
+class _PlaceSticker extends StatelessWidget {
+  const _PlaceSticker(this.sticker);
+
+  final RiderSticker sticker;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: ResSize.w * _cardIconSize,
+    child: OverflowBox(
+      maxWidth: 24,
+      maxHeight: 24,
+      child: RiderStickerIcon(sticker, size: 24),
+    ),
+  );
+}
 
 /// The horizontally-scrolling Home / Work / Add / custom-place row.
 class SavedPlacesRow extends StatelessWidget {
@@ -65,7 +82,7 @@ class SavedPlacesRow extends StatelessWidget {
       SizedBox(
         width: ResSize.w * 108,
         child: _QuickPlaceCard(
-          iconAsset: AppAssets.solarHome,
+          sticker: RiderSticker.home,
           title: context.l10n.placeHome,
           subtitle: homeAddress == null
               ? context.l10n.placeSetHome
@@ -80,7 +97,7 @@ class SavedPlacesRow extends StatelessWidget {
       SizedBox(
         width: ResSize.w * 108,
         child: _QuickPlaceCard(
-          iconAsset: AppAssets.solarCase,
+          sticker: RiderSticker.work,
           title: context.l10n.placeWork,
           subtitle: workAddress == null
               ? context.l10n.placeSetWork
@@ -95,7 +112,7 @@ class SavedPlacesRow extends StatelessWidget {
       SizedBox(
         width: ResSize.w * 108,
         child: _QuickPlaceCard(
-          iconAsset: AppAssets.solarAdd,
+          sticker: RiderSticker.plus,
           title: context.l10n.placeAdd,
           subtitle: context.l10n.placeNew,
           onTap: onAddPlace,
@@ -189,25 +206,6 @@ String placeLabelFor(String type) {
   }
 }
 
-IconData _placeIcon(String type) {
-  switch (type) {
-    case 'gym':
-      return Icons.fitness_center_rounded;
-    case 'mall':
-      return Icons.local_mall_outlined;
-    case 'school':
-      return Icons.school_outlined;
-    case 'airport':
-      return Icons.flight_takeoff_rounded;
-    case 'family':
-      return Icons.family_restroom_rounded;
-    case 'restaurant':
-      return Icons.restaurant_rounded;
-    default:
-      return Icons.place_outlined;
-  }
-}
-
 class _CustomPlaceCard extends StatelessWidget {
   const _CustomPlaceCard({
     required this.place,
@@ -215,9 +213,8 @@ class _CustomPlaceCard extends StatelessWidget {
     this.onLongPress,
   });
 
-  static const Color _premiumInk = Color(0xFF1D252C);
-  static const Color _premiumMuted = Color(0xFF5C656C);
-  static const Color _premiumAccent = Color(0xFF2D5878);
+  static const Color _premiumInk = RiderLook.ink;
+  static const Color _premiumMuted = RiderLook.muted;
 
   final SavedPlaceData place;
   final VoidCallback? onLongPress;
@@ -230,26 +227,19 @@ class _CustomPlaceCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(RiderLook.cardRadius),
         child: Container(
           constraints: BoxConstraints(minHeight: ResSize.h * 44),
           padding: EdgeInsets.symmetric(horizontal: ResSize.w * 9),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFFFFFFFF), Color(0xFFF5F9F9)],
-            ),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFDDE7E9), width: 0.8),
+            color: RiderLook.card,
+            borderRadius: BorderRadius.circular(RiderLook.cardRadius),
+            // Layout only (transparent): the card has no line.
+            border: Border.all(color: Colors.transparent, width: 0.8),
           ),
           child: Row(
             children: [
-              Icon(
-                _placeIcon(place.type),
-                size: ResSize.w * _cardIconSize,
-                color: _premiumAccent,
-              ),
+              const _PlaceSticker(RiderSticker.pin),
               _cardIconGap.width,
               Expanded(
                 child: Column(
@@ -287,17 +277,17 @@ class _CustomPlaceCard extends StatelessWidget {
 
 class _QuickPlaceCard extends StatelessWidget {
   const _QuickPlaceCard({
-    required this.iconAsset,
+    required this.sticker,
     required this.title,
     required this.subtitle,
     required this.onTap,
     this.onLongPress,
   });
 
-  static const Color _premiumInk = Color(0xFF1D252C);
-  static const Color _premiumMuted = Color(0xFF5C656C);
+  static const Color _premiumInk = RiderLook.ink;
+  static const Color _premiumMuted = RiderLook.muted;
 
-  final String iconAsset;
+  final RiderSticker sticker;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
@@ -310,39 +300,20 @@ class _QuickPlaceCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(RiderLook.cardRadius),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           constraints: BoxConstraints(minHeight: ResSize.h * 44),
           padding: EdgeInsets.symmetric(horizontal: ResSize.w * 9),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFFFFFFFF), Color(0xFFF5F9F9)],
-            ),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFDDE7E9), width: 0.8),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF174E55).withValues(alpha: 0.055),
-                blurRadius: 15,
-                offset: const Offset(0, 6),
-              ),
-              BoxShadow(
-                color: AppColor.white.withValues(alpha: 0.9),
-                blurRadius: 2,
-                offset: const Offset(0, -1),
-              ),
-            ],
+            color: RiderLook.card,
+            borderRadius: BorderRadius.circular(RiderLook.cardRadius),
+            // Layout only (transparent): the card has no line.
+            border: Border.all(color: Colors.transparent, width: 0.8),
           ),
           child: Row(
             children: [
-              AppIconAsset(
-                iconAsset,
-                size: ResSize.w * _cardIconSize,
-                color: const Color(0xFF1D252C),
-              ),
+              _PlaceSticker(sticker),
               _cardIconGap.width,
               Expanded(
                 child: Column(

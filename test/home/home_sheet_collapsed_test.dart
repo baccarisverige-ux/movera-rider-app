@@ -16,8 +16,11 @@ import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scrol
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_ticket.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_sheet_edge.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../rider_look/look_harness.dart' show isPaint, skyAt;
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
 /// Home sheet v3e, step 2 (owner-approved 2026-12-04): the collapsed look;
@@ -309,8 +312,13 @@ void main() {
 
         // Just inside the corner box but outside the 22 pt arc.
         final corner = px(r.topLeft + const Offset(2, 2));
-        final inside = px(Offset(r.center.dx, r.top + 4));
-        expect(inside, [255, 255, 255], reason: 'sheet is white');
+        final y = (r.top + 4).roundToDouble();
+        final inside = px(Offset(r.center.dx, y));
+        expect(
+          Color.fromARGB(255, inside[0], inside[1], inside[2]),
+          isPaint(skyAt(y - r.top, HomeSheetEdge.sky.height), within: 2),
+          reason: 'the sheet is blue at its top',
+        );
         expect(
           corner.every((v) => v >= 250),
           isFalse,
