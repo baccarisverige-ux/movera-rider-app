@@ -12,6 +12,7 @@ import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/features/support/presentation/support_limits.dart';
 import 'package:movera_rider/features/support/presentation/support_rating.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// Contract v0.9.0 (owner, 2026-10-27): the rider's support tickets and
 /// Movera's answers, read from movera-server.
@@ -146,7 +147,10 @@ class _SupportTicketListState extends State<SupportTicketList>
         for (final ticket in tickets)
           Card(
             elevation: 0,
-            color: const Color(0xFFF4F6F8),
+            color: RiderLook.card,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
             child: ListTile(
               key: ValueKey('support-ticket-${ticket.id}'),
               title: Text(
@@ -171,7 +175,10 @@ class _SupportTicketListState extends State<SupportTicketList>
                         ),
                       ),
                     ),
-                  const Icon(Icons.chevron_right_rounded),
+                  const SizedBox.square(
+                    dimension: 24,
+                    child: Center(child: RiderChevron(size: 16)),
+                  ),
                 ],
               ),
               onTap: () => unawaited(_open(ticket)),

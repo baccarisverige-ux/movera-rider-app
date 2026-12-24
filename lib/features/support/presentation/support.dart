@@ -18,6 +18,8 @@ import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/height_share.dart';
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 part 'support_widgets.dart';
 
 /// Loads the rides Support can be asked about.
@@ -427,7 +429,11 @@ class SelectIssue extends StatelessWidget {
           const SizedBox(height: 28),
           Text(
             context.l10n.supportSelectIssue,
-            style: SupportHome.text(22, weight: FontWeight.w700),
+            style: SupportHome.text(
+              22,
+              weight: FontWeight.w700,
+              color: RiderLook.ink,
+            ),
           ),
           const SizedBox(height: 8),
           for (final issue in issues)
@@ -519,7 +525,7 @@ class HelpArticle extends StatelessWidget {
                   RightToLeftTransition(const HowCanWeHelp()),
                 ),
                 style: FilledButton.styleFrom(
-                  backgroundColor: SupportHome.cta,
+                  backgroundColor: RiderLook.ink,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(26),
                   ),
@@ -567,6 +573,7 @@ class SupportMessages extends StatelessWidget {
           ] else
             _EmptyCard(
               icon: Icons.forum_outlined,
+              sticker: RiderSticker.chat,
               title: context.l10n.supportCasesNotListed,
               subtitle: context.l10n.supportActiveBody,
             ),
@@ -918,122 +925,131 @@ class _SupportChatState extends State<SupportChat> {
     );
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 12, 8),
-              // 3B job 3: one row as before; at the largest text, where
-              // the row does not fit, the Close pill goes under the title.
-              child: OverflowBar(
-                alignment: MainAxisAlignment.spaceBetween,
-                overflowAlignment: OverflowBarAlignment.start,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        onPressed: () => Navigator.pop(context),
-                        icon: const Icon(
-                          Icons.close_rounded,
-                          color: SupportHome.ink,
-                        ),
-                        tooltip: context.l10n.close,
-                      ),
-                      Flexible(
-                        child: Text(
-                          context.l10n.supportHelp,
-                          style: SupportHome.text(18, weight: FontWeight.w600),
-                        ),
-                      ),
-                    ],
-                  ),
-                  _PillButton(
-                    label: context.l10n.close,
-                    onTap: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(height: 1, color: SupportHome.line),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-                children: [
-                  if (ride != null) ...[
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: SupportHome.accentSoft,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: const Color(0xFFD5E3EC)),
-                      ),
-                      child: _RideCard(ride: ride, compact: true),
-                    ),
-                    const SizedBox(height: 18),
-                  ],
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const _MiraMark(),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              script.welcome,
-                              style: SupportHome.text(15, height: 1.45),
-                            ),
-                            if (issue != null) ...[
-                              const SizedBox(height: 14),
-                              _Bubble(text: issue),
-                            ],
-                            if (canSend &&
-                                !_sent &&
-                                script.issueAck.isNotEmpty) ...[
-                              const SizedBox(height: 12),
-                              Text(
-                                script.issueAck,
-                                style: SupportHome.text(15, height: 1.45),
-                              ),
-                            ],
-                            if (_sent) ...[
-                              if (_sentText != null) ...[
-                                const SizedBox(height: 12),
-                                _Bubble(text: _sentText!),
-                              ],
-                              const SizedBox(height: 12),
-                              Text(
-                                script.followUp,
-                                key: const ValueKey('support-message-sent'),
-                                style: SupportHome.text(15, height: 1.45),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            if (_error != null)
+      body: RiderBlueTop(
+        // The messages end under the title row, never at the clock.
+        coverStatusBar: false,
+        child: SafeArea(
+          child: Column(
+            children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-                child: Text(
-                  _error!,
-                  key: const ValueKey('support-message-error'),
-                  style: SupportHome.text(13, color: const Color(0xFFB42318)),
+                padding: const EdgeInsets.fromLTRB(8, 4, 12, 8),
+                // 3B job 3: one row as before; at the largest text, where
+                // the row does not fit, the Close pill goes under the title.
+                child: OverflowBar(
+                  alignment: MainAxisAlignment.spaceBetween,
+                  overflowAlignment: OverflowBarAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: SupportHome.ink,
+                          ),
+                          tooltip: context.l10n.close,
+                        ),
+                        Flexible(
+                          child: Text(
+                            context.l10n.supportHelp,
+                            style: SupportHome.text(
+                              18,
+                              weight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    _PillButton(
+                      label: context.l10n.close,
+                      color: Colors.white,
+                      onTap: () => Navigator.pop(context),
+                    ),
+                  ],
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: canSend
-                  ? (_sent ? _doneButton(context) : _composer())
-                  : _noRideActions(context, contact),
-            ),
-          ],
+              // No line on the blue; its point stays.
+              const SizedBox(height: 1),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+                  children: [
+                    if (ride != null) ...[
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: RiderLook.blueFill,
+                          borderRadius: BorderRadius.circular(21),
+                          border: Border.all(color: RiderLook.blueFill),
+                        ),
+                        child: _RideCard(ride: ride, compact: true),
+                      ),
+                      const SizedBox(height: 18),
+                    ],
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const _MiraMark(),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                script.welcome,
+                                style: SupportHome.text(15, height: 1.45),
+                              ),
+                              if (issue != null) ...[
+                                const SizedBox(height: 14),
+                                _Bubble(text: issue),
+                              ],
+                              if (canSend &&
+                                  !_sent &&
+                                  script.issueAck.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                Text(
+                                  script.issueAck,
+                                  style: SupportHome.text(15, height: 1.45),
+                                ),
+                              ],
+                              if (_sent) ...[
+                                if (_sentText != null) ...[
+                                  const SizedBox(height: 12),
+                                  _Bubble(text: _sentText!),
+                                ],
+                                const SizedBox(height: 12),
+                                Text(
+                                  script.followUp,
+                                  key: const ValueKey('support-message-sent'),
+                                  style: SupportHome.text(15, height: 1.45),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                  child: Text(
+                    _error!,
+                    key: const ValueKey('support-message-error'),
+                    style: SupportHome.text(13, color: const Color(0xFFB42318)),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: canSend
+                    ? (_sent ? _doneButton(context) : _composer())
+                    : _noRideActions(context, contact),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1057,7 +1073,7 @@ class _SupportChatState extends State<SupportChat> {
             : context.l10n.supportAddDetails,
         hintStyle: SupportHome.text(14, color: SupportHome.muted),
         filled: true,
-        fillColor: SupportHome.soft,
+        fillColor: RiderLook.card,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 18,
           vertical: 14,
@@ -1081,7 +1097,7 @@ class _SupportChatState extends State<SupportChat> {
                 onPressed: _canSubmit ? _submit : null,
                 icon: Icon(
                   Icons.send_rounded,
-                  color: _canSubmit ? SupportHome.ink : SupportHome.muted,
+                  color: _canSubmit ? RiderLook.ink : const Color(0xFF2F7FD6),
                 ),
               ),
       ),
@@ -1126,7 +1142,7 @@ class _SupportChatState extends State<SupportChat> {
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: SupportHome.cta,
+          backgroundColor: RiderLook.ink,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(26),
           ),
