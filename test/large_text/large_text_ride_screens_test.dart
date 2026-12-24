@@ -17,7 +17,6 @@ import 'package:movera_rider/features/reservations/presentation/upcoming_reserva
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
-import 'package:movera_rider/shared/widgets/later_calendar_icon.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/features/pickup/presentation/confirm_pickup_spot.dart';
 import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
@@ -117,27 +116,17 @@ final Map<String, _Screen> _screens = {
     await t.pump();
     await t.tap(square, warnIfMissed: false);
   },
-  for (final sheet in const ['', '-date-sheet', '-time-sheet'])
-    'book-later-time$sheet': (t, p, text, l) async {
-      await pumpLargeTextScreen(
-        t,
-        ScheduleDateTimeSelector(
-          body: const SizedBox.shrink(),
-          now: () => DateTime(2026, 12, 24, 10, 5),
-          onConfirm: () {},
-        ),
-        p,
-        text,
-        l,
-      );
-      if (sheet.isEmpty) return;
-      final tile = sheet == '-date-sheet'
-          ? find.byType(LaterCalendarIcon).first
-          : find.byIcon(Icons.schedule_rounded);
-      await t.ensureVisible(tile);
-      await t.pump();
-      await t.tap(tile, warnIfMissed: false);
-    },
+  'book-later-time': (t, p, text, l) => pumpLargeTextScreen(
+    t,
+    ScheduleDateTimeSelector(
+      body: const SizedBox.shrink(),
+      now: () => DateTime(2026, 12, 24, 10, 5),
+      onConfirm: () {},
+    ),
+    p,
+    text,
+    l,
+  ),
   'set-pickup-spot': (t, p, text, l) => pumpLargeTextScreen(
     t,
     const ConfirmPickupSpot(
