@@ -69,37 +69,41 @@ void main() {
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   }
 
-  testWidgets('the sheet is white from its top edge, the chosen spot has the '
-      'blue line, Confirm is black and full round', (tester) async {
-    L10n.use('en');
-    final stand = SpotStand(tester)..maps = drawn();
-    await stand.open(used: [usedAt(pickupHome)], still: true);
-    await stand.settle(12);
-    final sheet = tester.getRect(
-      find.byKey(const ValueKey('set-pickup-sheet')),
-    );
-    final card = tester.getRect(
-      find.byKey(const ValueKey('set-pickup-used-card')),
-    );
-    final confirm = tester.getRect(
-      find.byKey(const ValueKey('set-pickup-confirm')),
-    );
-    final at = await paintedPixels(tester);
-    for (final dy in [1.0, 40.0]) {
-      final y = (sheet.top + dy).ceilToDouble();
-      expect(
-        at(sheet.left + 40, y),
-        isPaint(Colors.white),
-        reason: '$dy below the edge',
+  testWidgets(
+    'the sheet is light blue at its top edge, the chosen spot has the '
+    'blue line, Confirm is black and full round',
+    (tester) async {
+      L10n.use('en');
+      final stand = SpotStand(tester)..maps = drawn();
+      await stand.open(used: [usedAt(pickupHome)], still: true);
+      await stand.settle(12);
+      final sheet = tester.getRect(
+        find.byKey(const ValueKey('set-pickup-sheet')),
       );
-    }
-    expect(at(card.left + 16 + 20, card.bottom - 1), isPaint(RiderLook.blue));
-    expect(at(card.left + 50, card.top + 8 + 5), isPaint(Colors.white));
-    expect(at(confirm.left + 40, confirm.center.dy), isPaint(RiderLook.ink));
-    expect(
-      at(confirm.left + 2, confirm.top + 2),
-      isPaint(Colors.white, within: 3),
-    );
-    await stand.close();
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+      final card = tester.getRect(
+        find.byKey(const ValueKey('set-pickup-used-card')),
+      );
+      final confirm = tester.getRect(
+        find.byKey(const ValueKey('set-pickup-confirm')),
+      );
+      final at = await paintedPixels(tester);
+      for (final dy in [1.0, 40.0]) {
+        final y = (sheet.top + dy).ceilToDouble();
+        expect(
+          at(sheet.left + 40, y),
+          isPaint(sheetTopBlueAt(y - sheet.top)),
+          reason: '$dy below the edge',
+        );
+      }
+      expect(at(card.left + 16 + 20, card.bottom - 1), isPaint(RiderLook.blue));
+      expect(at(card.left + 50, card.top + 8 + 5), isPaint(Colors.white));
+      expect(at(confirm.left + 40, confirm.center.dy), isPaint(RiderLook.ink));
+      expect(
+        at(confirm.left + 2, confirm.top + 2),
+        isPaint(Colors.white, within: 3),
+      );
+      await stand.close();
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
 }

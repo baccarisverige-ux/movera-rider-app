@@ -300,8 +300,8 @@ void main() {
         );
       }
       final sheet = t.getRect(find.byKey(const ValueKey('waiting-sheet-card')));
-      expect(at(40, sheet.top + 1), isPaint(Colors.white));
-      // Clean, on white: the share button and the empty track are grey.
+      expect(at(40, sheet.top + 1), isPaint(sheetTopBlueAt(1)));
+      // Clean: the share button and the empty track are grey.
       final share = t.getRect(find.byType(WaitingShareButton));
       expect(at(share.left + 6, share.center.dy), isPaint(RiderLook.card));
       final line = t.getRect(

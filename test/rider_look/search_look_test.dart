@@ -149,6 +149,14 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
     }
     await precacheDrawings(t);
+    // The shield of the Safety Kit button, also in the first picture.
+    await t.runAsync(
+      () => precacheImage(
+        const AssetImage('assets/images/safety_kit_shield.png'),
+        t.element(find.byKey(_shot)),
+      ),
+    );
+    await t.pump();
   }
 
   Future<void> close(WidgetTester t) async {
@@ -244,7 +252,7 @@ void main() {
     });
   }
 
-  testWidgets('white from the sheet top, also while its content scrolls', (
+  testWidgets('light blue from the sheet top, also while its content scrolls', (
     t,
   ) async {
     await open(t);
@@ -253,7 +261,7 @@ void main() {
       final at = await paintedPixels(t);
       for (final dy in [2.0, 11.0, 20.0]) {
         final y = (top + dy).ceilToDouble();
-        expect(at(60, y), isPaint(Colors.white), reason: when);
+        expect(at(60, y), isPaint(sheetTopBlueAt(y - top)), reason: when);
       }
     }
 

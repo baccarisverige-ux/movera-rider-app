@@ -41,10 +41,10 @@ class RideProfileChip extends StatefulWidget {
   /// The smallest tap target of the dense chip.
   static const double denseTapHeight = 44;
 
-  /// Personal grey, Business light blue, no line (rider look, 2026-12-24).
-  static const Color businessFill = RiderLook.blueFill;
-  static const Color businessInk = RiderLook.blueText;
-  static const Color personalInk = RiderLook.ink;
+  /// Personal and Business: the same light grey and black, no line; only
+  /// the drawing and the word differ (business-luxury.png, 2026-12-24).
+  static const Color fill = RiderLook.softButton;
+  static const Color ink = RiderLook.ink;
 
   /// Whether the chip shows at all (the flag; tests switch it).
   static bool Function() enabled = _flagOn;
@@ -100,9 +100,7 @@ class _RideProfileChipState extends State<RideProfileChip> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final business = _business;
-    final ink = business
-        ? RideProfileChip.businessInk
-        : RideProfileChip.personalInk;
+    const ink = RideProfileChip.ink;
     final label = business
         ? l10n.rideProfileBusiness
         : l10n.rideProfilePersonal;
@@ -111,7 +109,7 @@ class _RideProfileChipState extends State<RideProfileChip> {
       key: ValueKey(
         business ? 'ride-profile-chip-business' : 'ride-profile-chip-personal',
       ),
-      color: business ? RideProfileChip.businessFill : RiderLook.card,
+      color: RideProfileChip.fill,
       shape: const StadiumBorder(),
       child: InkWell(
         customBorder: const StadiumBorder(),
@@ -126,22 +124,12 @@ class _RideProfileChipState extends State<RideProfileChip> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (business)
-                  Icon(
-                    Icons.business_center_rounded,
-                    size: dense ? 15 : 17,
-                    color: ink,
-                  )
-                else
-                  // The sticker keeps the old icon's room and is drawn larger.
-                  SizedBox.square(
-                    dimension: dense ? 15 : 17,
-                    child: const OverflowBox(
-                      maxWidth: 21,
-                      maxHeight: 21,
-                      child: RiderStickerIcon(RiderSticker.person, size: 21),
-                    ),
-                  ),
+                // The sticker keeps the old icon's room and is drawn larger.
+                RiderStickerInRoom(
+                  business ? RiderSticker.business : RiderSticker.person,
+                  room: dense ? 15 : 17,
+                  size: 21,
+                ),
                 if (!widget.compact) ...[
                   SizedBox(width: dense ? 5 : 6),
                   Flexible(

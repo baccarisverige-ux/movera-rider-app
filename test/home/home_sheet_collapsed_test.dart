@@ -19,7 +19,7 @@ import 'package:movera_rider/features/promotions/presentation/promotion_ticket.d
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../rider_look/look_harness.dart' show isPaint;
+import '../rider_look/look_harness.dart' show isPaint, sheetTopBlueAt;
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
 /// Home sheet v3e, step 2 (owner-approved 2026-12-04): the collapsed look;
@@ -315,8 +315,8 @@ void main() {
         final inside = px(Offset(r.center.dx, y));
         expect(
           Color.fromARGB(255, inside[0], inside[1], inside[2]),
-          isPaint(Colors.white),
-          reason: 'the sheet is white at its top',
+          isPaint(sheetTopBlueAt(y - r.top)),
+          reason: 'the sheet is light blue at its top',
         );
         expect(
           corner.every((v) => v >= 250),

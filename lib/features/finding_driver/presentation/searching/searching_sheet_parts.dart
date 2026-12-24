@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
+import 'package:movera_rider/shared/design_system/tokens.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// Owner 2026-11-30 (approved sheet-v12.png, contract v0.18.192
@@ -576,48 +577,51 @@ Future<void> showPayInCarInfo(BuildContext context) {
   final l10n = context.l10n;
   return MoveraSheet.show<void>(
     context: context,
-    builder: (context) => SafeArea(
-      child: Padding(
-        key: const ValueKey('pay-in-car-info'),
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.payInCarInfoTitle,
-              style: searchText(
-                size: 20,
-                weight: FontWeight.w700,
-                color: RiderLook.ink,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.payInCarInfoBody,
-              style: searchText(
-                size: 14,
-                color: RiderLook.sheetSubtitle,
-                height: 1.45,
-              ),
-            ),
-            const SizedBox(height: 20),
-            ButtonMinHeight(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: RiderLook.ink,
-                  shape: const StadiumBorder(),
-                ),
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(
-                  l10n.payInCarInfoOk,
-                  style: searchText(size: 14, weight: FontWeight.w500),
+    builder: (context) => DecoratedBox(
+      decoration: riderSheetGround(radius: MoveraTokens.radiusSheet),
+      child: SafeArea(
+        child: Padding(
+          key: const ValueKey('pay-in-car-info'),
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.payInCarInfoTitle,
+                style: searchText(
+                  size: 20,
+                  weight: FontWeight.w700,
+                  color: RiderLook.ink,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 8),
+              Text(
+                l10n.payInCarInfoBody,
+                style: searchText(
+                  size: 14,
+                  color: RiderLook.sheetSubtitle,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 20),
+              ButtonMinHeight(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: RiderLook.ink,
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(
+                    l10n.payInCarInfoOk,
+                    style: searchText(size: 14, weight: FontWeight.w500),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),

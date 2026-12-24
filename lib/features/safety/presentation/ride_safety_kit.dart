@@ -339,12 +339,7 @@ class _RideSafetyKitSheetState extends State<RideSafetyKitSheet> {
     final showsAudio = SafetyAudioOption.enabled || recording;
     return PointerInterceptor(
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: RiderLook.sheetGround,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(MoveraTokens.radiusSheet),
-          ),
-        ),
+        decoration: riderSheetGround(radius: MoveraTokens.radiusSheet),
         // rider-u216: at large text the sheet scrolls instead of clipping
         // its last rows (Safety preferences).
         child: SingleChildScrollView(

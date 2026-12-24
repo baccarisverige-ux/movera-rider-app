@@ -313,18 +313,29 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('Business: the chip is light blue "Business"', (tester) async {
+  testWidgets('Business: the chip is as Personal, with the black briefcase', (
+    tester,
+  ) async {
     _business = true;
     await _pump(tester);
     final chip = find.byKey(const ValueKey('ride-profile-chip-business'));
     expect(chip, findsOneWidget);
     final material = tester.widget<Material>(chip);
-    expect(material.color, RiderLook.blueFill);
-    // Rider look (owner 2026-12-24): a pill without a line, blue words.
+    expect(material.color, RiderLook.softButton);
+    // Owner 2026-12-24 (business-luxury.png): a pill without a line, black
+    // words, its own drawing.
+    expect(
+      tester
+          .widget<RiderStickerIcon>(
+            find.descendant(of: chip, matching: find.byType(RiderStickerIcon)),
+          )
+          .sticker,
+      RiderSticker.business,
+    );
     expect(material.shape, const StadiumBorder());
     expect(
       tester.widget<Text>(find.text('Business')).style!.color,
-      RiderLook.blueText,
+      RiderLook.ink,
     );
     expect(find.text('Business'), findsOneWidget);
     await _close(tester);

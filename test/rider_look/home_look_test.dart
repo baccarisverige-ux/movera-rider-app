@@ -131,7 +131,7 @@ void main() {
   }
 
   for (final top in [59.0, 0.0]) {
-    testWidgets('full: the sheet is white to the very top edge, inset $top', (
+    testWidgets('full: the light blue is at the very top edge, inset $top', (
       t,
     ) async {
       await open(
@@ -145,7 +145,11 @@ void main() {
           final at = await paintedPixels(t);
           for (final x in [2.0, 100.0]) {
             for (final y in [0.0, 20.0, 58.0]) {
-              expect(at(x, y), isPaint(Colors.white), reason: 'x $x, y $y');
+              expect(
+                at(x, y),
+                isPaint(sheetTopBlueAt(y)),
+                reason: 'x $x, y $y',
+              );
             }
           }
         },
@@ -153,7 +157,9 @@ void main() {
     });
   }
 
-  testWidgets('low: the sheet is white from its own top edge', (t) async {
+  testWidgets('low: the light blue starts at the sheet\'s own top edge', (
+    t,
+  ) async {
     await open(
       t,
       lang: 'en',
@@ -166,7 +172,10 @@ void main() {
           find.byKey(const ValueKey('home-sheet-surface')),
         );
         final at = await paintedPixels(t);
-        expect(at(201, sheet.top.ceilToDouble() + 2), isPaint(Colors.white));
+        expect(
+          at(201, sheet.top.ceilToDouble() + 2),
+          isPaint(sheetTopBlueAt(2)),
+        );
       },
     );
   });
