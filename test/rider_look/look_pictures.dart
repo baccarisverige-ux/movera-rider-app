@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,10 +26,12 @@ final String? _dir = Platform.environment['SAFETY_LOOK_SHOTS'];
 /// An SVG is read outside the test's own clock.
 Future<void> _drawings(WidgetTester tester) async {
   await tester.runAsync(() async {
-    for (final file in Directory(
-      'assets/images/rider_look',
-    ).listSync().whereType<File>()) {
-      final loader = SvgAssetLoader(file.path);
+    final files = Directory('assets/images/rider_look').listSync();
+    for (final path in [
+      for (final file in files.whereType<File>()) file.path,
+      AppAssets.calendarOwner,
+    ]) {
+      final loader = SvgAssetLoader(path);
       await svg.cache.putIfAbsent(
         loader.cacheKey(null),
         () => loader.loadBytes(null),

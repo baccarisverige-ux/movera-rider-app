@@ -47,7 +47,7 @@ Future<CancelOutcome> showCancelRideSheet(
     // Decision 304: its grab line pulls it down, as "Keep ride".
     barrierDismissible: false,
     barrierColor: CancelSheetLook.shade,
-    radius: CancelSheetLook.sheetRadius,
+    radius: CancelSheetLook.roundRadius,
     lightPull: true,
     builder: (_) => CancelRideSheet(
       takingLonger: takingLonger,
@@ -111,7 +111,7 @@ Future<bool> showCancelSearchSheet(
     // Decision 304: its grab line pulls it down, as "Keep ride".
     barrierDismissible: false,
     barrierColor: CancelSheetLook.shade,
-    radius: CancelSheetLook.sheetRadius,
+    radius: CancelSheetLook.roundRadius,
     lightPull: true,
     builder: (_) => CancelRideSheet(
       takingLonger: takingLonger,
@@ -259,7 +259,7 @@ class _CancelRideSheetState extends State<CancelRideSheet> {
   Widget? _box(AppLocalizations l10n) {
     Widget change(String title, String key, VoidCallback run) => CancelSheetBox(
       key: ValueKey('$key-offer'),
-      icon: CancelReasonIcon(_reason!, detail: false),
+      icon: CancelReasonIcon(_reason!, inBox: true),
       title: title,
       line: l10n.cancelBoxKeep,
       action: l10n.change,

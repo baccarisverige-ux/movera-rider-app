@@ -601,16 +601,14 @@ class ReservationHeroArt extends StatelessWidget {
 class ReservationFact extends StatelessWidget {
   const ReservationFact({
     super.key,
-    this.asset,
-    this.drawing,
+    required this.drawing,
     required this.label,
     required this.value,
     this.trailing,
-  }) : assert(asset != null || drawing != null);
+  });
 
-  /// A picture as before, or a [drawing] of the new look.
-  final String? asset;
-  final String? drawing;
+  /// The drawing in the blue round.
+  final String drawing;
   final String label;
   final String value;
   final Widget? trailing;
@@ -630,15 +628,12 @@ class ReservationFact extends StatelessWidget {
               shape: BoxShape.circle,
               color: RiderLook.blueFill,
             ),
-            child: drawing != null
-                ? RiderIconSpot(drawing!, box: 30)
-                : Image.asset(
-                    asset!,
-                    height: 22,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.high,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                  ),
+            child: RiderIconSpot(
+              drawing,
+              box: 30,
+              // The app's own calendar has no air around it.
+              size: drawing == AppAssets.calendarOwner ? 23 : null,
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(

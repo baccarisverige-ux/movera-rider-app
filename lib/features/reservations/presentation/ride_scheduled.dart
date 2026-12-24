@@ -198,7 +198,7 @@ class _RideScheduledPageState extends State<RideScheduledPage> {
                         ),
                         const SizedBox(height: 8),
                         ReservationFact(
-                          asset: AppAssets.scheduleCalendar,
+                          drawing: AppAssets.calendarOwner,
                           label: context.l10n.pickup,
                           value:
                               '${ReservationFormat.longDate(ride.pickupWallTime)}  ·  ${ReservationFormat.time(ride.pickupWallTime)}',

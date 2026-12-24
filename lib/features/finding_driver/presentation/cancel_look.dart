@@ -3,6 +3,7 @@ import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_reason_icons.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// v0.18.186 (contract.json#cancelScreens; owner 2026-11-29 mockups
 /// searching-cancel/mockup-v1 "Everything now"): the one black-and-white
@@ -84,12 +85,15 @@ class CancelSheetHeader extends StatelessWidget {
 abstract final class CancelSheetLook {
   static const side = 22.0;
   static const sheetRadius = 16.0;
+
+  /// The top corners of these sheets in the look of 2026-12-24.
+  static const roundRadius = 26.0;
   static const shade = Color(0x800A0C10);
   static const ink = CancelReasonIcon.ink;
-  static const grey = Color(0xFF6A7080);
-  static const red = Color(0xFFC9211E);
+  static const grey = Color(0xFF5C656C);
+  static const red = Color(0xFFD93A2F);
 
-  static const grab = Color(0xFFDCDDE3);
+  static const grab = Color(0xFFD5D8DF);
   static const grabTop = 9.0;
   static const grabGap = 20.0;
   static const lineGap = 3.0;
@@ -97,18 +101,20 @@ abstract final class CancelSheetLook {
   /// Under the grey line: to the box, or to the reasons.
   static const underLine = 18.0;
 
-  static const box = Color(0xFFF6F7F9);
+  static const box = RiderLook.blueFill;
   static const boxHeight = 66.0;
-  static const boxRadius = 18.0;
-  static const boxLine = Color(0xFF5B6273);
+  static const boxRadius = 20.0;
+  static const boxLine = grey;
   static const boxGap = 12.0;
   static const boxButton = 36.0;
 
   static const tileHeight = 50.0;
   static const tileRadius = 16.0;
   static const tileGap = 9.0;
-  static const tileLine = BorderSide(color: Color(0xFFE8EAEE));
-  static const tileChosen = BorderSide(color: ink, width: 1.6);
+  static const tileFill = RiderLook.card;
+  static const tileFillChosen = Color(0xFFEAF5FF);
+  static const tileLine = BorderSide(color: tileFill);
+  static const tileChosen = BorderSide(color: RiderLook.blue, width: 2);
   static const tileLeft = 11.5;
   static const tileIconGap = 7.0;
   static const tileCheckGap = 4.4;
@@ -336,7 +342,7 @@ class CancelSheetBox extends StatelessWidget {
   }
 }
 
-/// White and round with a light shadow; 48 high to touch.
+/// White and round; 48 high to touch.
 class _RoundButton extends StatelessWidget {
   const _RoundButton({super.key, required this.label, required this.onTap});
 
@@ -361,14 +367,7 @@ class _RoundButton extends StatelessWidget {
             ),
             decoration: const ShapeDecoration(
               color: Colors.white,
-              shape: StadiumBorder(side: BorderSide(color: Color(0x0D0D111A))),
-              shadows: [
-                BoxShadow(
-                  color: Color(0x1A0D111A),
-                  offset: Offset(0, 1),
-                  blurRadius: 3,
-                ),
-              ],
+              shape: StadiumBorder(),
             ),
             child: Material(
               type: MaterialType.transparency,
@@ -484,7 +483,7 @@ class CancelReasonTiles extends StatelessWidget {
       button: true,
       selected: on,
       child: Material(
-        color: Colors.white,
+        color: on ? CancelSheetLook.tileFillChosen : CancelSheetLook.tileFill,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
           side: on ? CancelSheetLook.tileChosen : CancelSheetLook.tileLine,

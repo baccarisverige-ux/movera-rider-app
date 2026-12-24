@@ -498,7 +498,7 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                 ],
                 const SizedBox(height: 22),
                 ReservationFact(
-                  asset: AppAssets.scheduleCalendar,
+                  drawing: AppAssets.calendarOwner,
                   label: context.l10n.resScheduledFor,
                   value:
                       '${ReservationFormat.longDate(ride.pickupWallTime)}, ${ReservationFormat.time(ride.pickupWallTime)}',
