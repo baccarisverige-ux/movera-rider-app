@@ -320,8 +320,10 @@ void main() {
     expect(chip, findsOneWidget);
     final material = tester.widget<Material>(chip);
     expect(material.color, RiderLook.blueFill);
+    // Rider look (owner 2026-12-24): a pill without a line, blue words.
+    expect(material.shape, const StadiumBorder());
     expect(
-      (material.shape! as RoundedRectangleBorder).side.color,
+      tester.widget<Text>(find.text('Business')).style!.color,
       RiderLook.blueText,
     );
     expect(find.text('Business'), findsOneWidget);
