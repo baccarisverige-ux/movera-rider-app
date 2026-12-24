@@ -267,10 +267,10 @@ void main() {
       );
       final look =
           tester.widget<AnimatedContainer>(box).decoration! as BoxDecoration;
-      // Rider look (owner 2026-12-24): grey, it was white.
-      expect(look.color, RiderLook.card);
+      // Rider look, clean (owner 2026-12-24): white, a light grey line.
+      expect(look.color, Colors.white);
       expect(look.borderRadius, BorderRadius.circular(20));
-      expect((look.border! as Border).top.color, RiderLook.cardLine);
+      expect((look.border! as Border).top.color, RiderLook.cardFrame);
       final words = tester.widget<Text>(
         find.text('Add money for faster pickup'),
       );

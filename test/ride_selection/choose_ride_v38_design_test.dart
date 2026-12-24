@@ -118,7 +118,7 @@ void main() {
   // 2 px #3b8f5f) and the seats moved from the meta line to line 1.
   // Exact-v2 mockup (owner after TestFlight 92): inset 17 (was 16), radius
   // 13 (was 12), frame 2.6 pt (was 3).
-  testWidgets('chosen card: inset 17, radius 13, 2 pt blue, soft blue shadow; '
+  testWidgets('chosen card: inset 17, radius 13, 2 pt black, no shadow; '
       'texts and seats on line 1', (tester) async {
     await pumpV38(tester);
     final card = find.byKey(const ValueKey('select-ride-card-economy')).first;
@@ -128,10 +128,10 @@ void main() {
     final box =
         tester.widget<AnimatedContainer>(card).decoration! as BoxDecoration;
     expect(box.borderRadius, BorderRadius.circular(13));
-    // Rider look (owner 2026-12-24): blue, 2 pt, a soft blue shadow.
-    expect((box.border! as Border).top.color, RiderLook.blue);
+    // Rider look, clean (owner 2026-12-24): black, 2 pt, no shadow.
+    expect((box.border! as Border).top.color, RiderLook.ink);
     expect((box.border! as Border).top.width, 2);
-    expect(box.boxShadow, riderChoiceGround(chosen: true).boxShadow);
+    expect(box.boxShadow, isNull);
     final title = tester.widget<Text>(
       find.byKey(const ValueKey('select-ride-title-economy')).first,
     );

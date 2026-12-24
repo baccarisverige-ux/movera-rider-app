@@ -264,7 +264,7 @@ void main() {
     expect(payLine(tester), 'Payment: Visa •••• 4242');
   });
 
-  testWidgets('the "+ Stop" button, design A: light blue, no line, 26 high', (
+  testWidgets('the "+ Stop" button, design A: light grey, no line, 26 high', (
     tester,
   ) async {
     await open(tester, label: 'Apple Pay', brand: 'apple');
@@ -285,8 +285,8 @@ void main() {
       final d = (e.widget as DecoratedBox).decoration;
       if (d is ShapeDecoration) look = d;
     }
-    // Rider look (owner 2026-12-24): light blue, it was grey.
-    expect(look!.color, RiderLook.blueFill);
+    // Rider look, clean (owner 2026-12-24): light grey.
+    expect(look!.color, RiderLook.softButton);
     expect(look.shape, const StadiumBorder());
     expect(
       find.descendant(

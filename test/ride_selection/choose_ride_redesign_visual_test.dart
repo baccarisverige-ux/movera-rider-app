@@ -521,13 +521,13 @@ void main() {
       await v38Close(tester);
     });
 
-    testWidgets('selected_frame_blue_2pt_test', (tester) async {
+    testWidgets('selected_frame_black_2pt_test', (tester) async {
       final selection = await pumpV38(tester);
       final ids = _tiles(tester);
       final chosen = selection.selectedRideId;
       final border = _cardDecoration(tester, chosen).border! as Border;
-      // Rider look (owner 2026-12-24): blue, 2 pt (was black, 2.6).
-      expect(border.top.color, RiderLook.blue);
+      // Rider look, clean (owner 2026-12-24): black, 2 pt (was 2.6).
+      expect(border.top.color, RiderLook.ink);
       // Exact-v2 mockup (owner after TestFlight 92): 2.6 pt (was 3), radius
       // 13 (was 12).
       expect(border.top.width, 2);

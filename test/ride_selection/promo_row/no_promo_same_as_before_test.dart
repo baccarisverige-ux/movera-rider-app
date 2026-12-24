@@ -2,8 +2,9 @@
 // pixel what it was, but for the payment line with its light shadow (owner
 // 2026-12-23, always there; it took the place of the old wide shadow).
 // before/*.png were made with the code BEFORE the promotion row (rider main
-// dcf55d6a). Made once more on 2026-12-24, for the new colours of the whole
-// page only (rider look, owner 2026-12-24); never for anything else.
+// dcf55d6a). Made again on 2026-12-24 (twice), for the new colours of the
+// whole page only (rider look, then clean and white; owner); never for
+// anything else.
 import 'dart:io';
 import 'dart:ui' as ui;
 

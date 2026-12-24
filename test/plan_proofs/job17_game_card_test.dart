@@ -68,11 +68,11 @@ void main() {
         if (id != 'game') continue;
         final image = await drawing.picture.toImage(846, 406);
         final pixels = (await image.toByteData())!;
-        // Low in the middle: the road, dark grey.
+        // Low in the middle: the road, light grey (ov-find2.png, owner 2026-12-24).
         final at = (386 * 846 + 415) * 4;
         final rgb = [for (var i = 0; i < 3; i++) pixels.getUint8(at + i)];
         for (final part in rgb) {
-          expect(part, inInclusiveRange(40, 130), reason: '$rgb');
+          expect(part, inInclusiveRange(190, 220), reason: '$rgb');
         }
       }
     });

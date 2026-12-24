@@ -25,7 +25,7 @@ const _icon = ValueKey('select-ride-pay-logo');
 /// first of them is.
 ///
 /// [card]: the chosen car's card; how far the worst pixel of the middle
-/// of its lower blue edge is off the blue (0: whole and blue).
+/// of its lower black edge is off the black (0: whole and black).
 Future<({List<int> rows, int over, int frame})> _lines(
   WidgetTester t,
   String shot,
@@ -69,8 +69,8 @@ Future<({List<int> rows, int over, int frame})> _lines(
       x < (frame.right - 24) * px;
       x++
     ) {
-      // Rider look (owner 2026-12-24): the frame is #5AB2FF, it was black.
-      final v = (bytes[(edge * w + x) * 4] - 0x5A).abs();
+      // Rider look, clean (owner 2026-12-24): the frame is #1B1C20.
+      final v = (bytes[(edge * w + x) * 4] - 0x1B).abs();
       if (v > lightest) lightest = v;
     }
     return (
@@ -146,7 +146,7 @@ void main() {
             lessThanOrEqualTo(t.getRect(find.byKey(_icon)).top - 6),
             reason: '$where: over the payment part',
           );
-          // The chosen car over the line: its blue frame is whole, nothing
+          // The chosen car over the line: its black frame is whole, nothing
           // white lies over it (at the low stop always).
           if (where == 'low' || card.bottom < line - 1) {
             expect(seen.frame, lessThan(12), reason: '$where: frame whole');
