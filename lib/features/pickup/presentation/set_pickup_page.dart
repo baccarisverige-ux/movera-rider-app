@@ -709,7 +709,14 @@ class _SetPickupPageState extends State<SetPickupPage>
         _addressIsStale = false;
       }
       if (!_addressIsStale) _noteAddressAt(at);
-      if (_selectedSpot == null) _spotStreet = pickupSpotStreet(_address);
+      final spot = _selectedSpot;
+      if (spot == null) {
+        _spotStreet = pickupSpotStreet(_address);
+      } else if (_spotStreet.isEmpty && !_addressIsStale) {
+        // A spot chosen before its street was known: named now.
+        _spotStreet = pickupSpotStreet(_address);
+        _address = pickupSpotLabel(_spotStreet, spot);
+      }
     });
   }
 
@@ -790,7 +797,11 @@ class _SetPickupPageState extends State<SetPickupPage>
 
   Future<void> _useSpot(PickupSpot spot) async {
     if (_selectedSpot?.id == spot.id) return;
-    _spotBackInCircle(spot);
+    if (!_spotBackInCircle(spot)) {
+      // Its street is asked for the spot; the label follows the answer.
+      await _glideTo(spot.position, spot: spot);
+      return;
+    }
     final street = _spotStreet.isNotEmpty
         ? _spotStreet
         : pickupSpotStreet(_address);
