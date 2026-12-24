@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/features/support/presentation/support_limits.dart';
 import 'package:movera_rider/core/api/api_error.dart';
@@ -770,10 +772,40 @@ class _SupportChatState extends State<SupportChat> {
     );
   }
 
+  /// SC-9: where this chat's words are kept on the phone.
+  String get _draftChat => SupportDraft.newChat(
+    widget.topic ?? SelectIssue.codeFor(widget.issue),
+    _tripId,
+  );
+
+  /// SC-9: the words kept are put back only when nothing was typed yet.
+  bool _draftRead = false;
+
   @override
   void initState() {
     super.initState();
     _detail.addListener(_onDetailChanged);
+    unawaited(_readDraft());
+  }
+
+  Future<void> _readDraft() async {
+    final kept = _detail.text.isEmpty
+        ? await SupportDraft.read(_draftChat)
+        : '';
+    if (!mounted) return;
+    _draftRead = true;
+    if (kept.isNotEmpty && _detail.text.isEmpty) {
+      _detail.text = kept;
+    } else {
+      _keepDraft();
+    }
+  }
+
+  /// After sending the box is empty, so the kept words go too.
+  void _keepDraft() {
+    if (_draftRead && !_topicClosed) {
+      unawaited(SupportDraft.write(_draftChat, _detail.text));
+    }
   }
 
   @override
@@ -790,6 +822,9 @@ class _SupportChatState extends State<SupportChat> {
     _topicClosed = SupportDraft.isTopicClosed(error);
     if (_topicClosed) {
       SupportDraft.keep(_detail.text);
+      // SC-9: the words go with the rider to the next topic, so this closed
+      // chat keeps none on the phone.
+      unawaited(SupportDraft.write(_draftChat, ''));
       return widget.issue == null
           ? context.l10n.supportTopicClosed
           : context.l10n.supportTopicClosedNoChooser;
@@ -802,6 +837,7 @@ class _SupportChatState extends State<SupportChat> {
 
   void _onDetailChanged() {
     if (_topicClosed) SupportDraft.keep(_detail.text);
+    _keepDraft();
     if (mounted) setState(() {});
   }
 

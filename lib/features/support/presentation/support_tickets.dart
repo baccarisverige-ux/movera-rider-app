@@ -6,6 +6,7 @@ import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/status_words.g.dart';
+import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/application/support_updates.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
@@ -223,9 +224,45 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
   /// Why the last try failed; null: it did not.
   String? _failed;
 
+  /// SC-9: the reply box's words are kept on the phone for this ticket;
+  /// put back only when nothing was typed yet.
+  bool _draftRead = false;
+  String get _draftChat => SupportDraft.ticketChat(widget.ticketId);
+
+  @override
+  void initState() {
+    super.initState();
+    _reply.addListener(_keepDraft);
+    unawaited(_readDraft());
+  }
+
+  Future<void> _readDraft() async {
+    final kept = _reply.text.isEmpty ? await SupportDraft.read(_draftChat) : '';
+    if (!mounted) return;
+    _draftRead = true;
+    if (kept.isNotEmpty && _reply.text.isEmpty) {
+      _reply.text = kept;
+    } else {
+      _keepDraft();
+    }
+  }
+
+  /// After sending the box is empty, so the kept words go too.
+  void _keepDraft() {
+    if (_draftRead) unawaited(SupportDraft.write(_draftChat, _reply.text));
+  }
+
+  /// SC-13: the ticket did not load; read it again.
+  void _retry() {
+    setState(() => _failedToLoad = false);
+    unawaited(_read());
+  }
+
   @override
   void dispose() {
-    _reply.dispose();
+    _reply
+      ..removeListener(_keepDraft)
+      ..dispose();
     super.dispose();
   }
 
@@ -353,8 +390,16 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
           final ticket = _shown;
           if (ticket == null) {
             return Center(
+              // SC-13: Try again, as the ticket list has it.
               child: _failedToLoad
-                  ? Text(l.supportTicketsFailed)
+                  ? Column(
+                      key: const ValueKey('support-ticket-error'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(l.supportTicketsFailed),
+                        TextButton(onPressed: _retry, child: Text(l.retry)),
+                      ],
+                    )
                   : const CircularProgressIndicator(),
             );
           }
