@@ -57,51 +57,54 @@ class _StartErrorState extends State<StartError> {
     final grey = authGreyButtonStyle();
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Center(
-        // Job 19, F2: scrolls only when it does not fit.
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                context.l10n.startCouldNotLoad,
-                textAlign: TextAlign.center,
-                style: AuthText.cardTitle(),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                context.l10n.errOffline,
-                textAlign: TextAlign.center,
-                style: AuthText.cardSub(),
-              ),
-              const SizedBox(height: 20),
-              FilledButton(
-                key: const ValueKey('start-retry'),
-                onPressed: widget.onRetry,
-                style: FilledButton.styleFrom(
-                  backgroundColor: RiderLook.ink,
-                  foregroundColor: Colors.white,
+      body: RiderBlueTop(
+        coverStatusBar: false,
+        child: Center(
+          // Job 19, F2: scrolls only when it does not fit.
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  context.l10n.startCouldNotLoad,
+                  textAlign: TextAlign.center,
+                  style: AuthText.cardTitle(),
                 ),
-                child: Text(context.l10n.tryAgain),
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton(
-                key: const ValueKey('start-sign-out'),
-                onPressed: _signingOut ? null : _signOut,
-                style: grey,
-                child: Text(context.l10n.startSignOut),
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton(
-                key: const ValueKey('start-support'),
-                onPressed: _contact,
-                style: grey,
-                child: Text(context.l10n.startContactSupport),
-              ),
-              const SupportContactLines(),
-            ],
+                const SizedBox(height: 8),
+                Text(
+                  context.l10n.errOffline,
+                  textAlign: TextAlign.center,
+                  style: AuthText.cardSub(),
+                ),
+                const SizedBox(height: 20),
+                FilledButton(
+                  key: const ValueKey('start-retry'),
+                  onPressed: widget.onRetry,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: RiderLook.ink,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: Text(context.l10n.tryAgain),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton(
+                  key: const ValueKey('start-sign-out'),
+                  onPressed: _signingOut ? null : _signOut,
+                  style: grey,
+                  child: Text(context.l10n.startSignOut),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton(
+                  key: const ValueKey('start-support'),
+                  onPressed: _contact,
+                  style: grey,
+                  child: Text(context.l10n.startContactSupport),
+                ),
+                const SupportContactLines(),
+              ],
+            ),
           ),
         ),
       ),

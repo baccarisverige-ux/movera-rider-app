@@ -40,6 +40,9 @@ Future<void> bookRide() async {
   await _rides.create(_draft(522));
 }
 
+/// The booked ride itself: its places have no points.
+Reservation get bookedRide => _rides.byId(_id)!;
+
 Widget _upcoming() =>
     UpcomingReservationPage(reservationId: _id, controller: _rides);
 

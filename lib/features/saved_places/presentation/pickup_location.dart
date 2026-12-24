@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
@@ -150,100 +151,105 @@ class _RiderSearchPickupLocationState extends State<RiderSearchPickupLocation> {
     // suggestions with the typed part in bold.
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // rider-u224: a named 44 px target (Close leaves without an
-              // address, as before).
-              SpStyle.back(context, context.l10n.close, _leave),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: SpStyle.side),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    8.height,
-                    SpStyle.title(context.l10n.spSearchAddress),
-                    20.height,
-                    TextField(
-                      keyboardAppearance: MoveraKeyboard.appearance,
-                      autocorrect: MoveraKeyboard.autocorrect,
-                      enableSuggestions: MoveraKeyboard.enableSuggestions,
-                      controller: _query,
-                      autofocus: true,
-                      textInputAction: MoveraKeyboard.action,
-                      onSubmitted: (_) => unawaited(_submitQuery()),
-                      onChanged: (value) {
-                        setState(() => _searchError = null);
-                        _suggester.type(value);
-                      },
-                      style: SpStyle.text(),
-                      cursorColor: SpStyle.ink,
-                      decoration: SpStyle.underline(
-                        hint: context.l10n.spPickupLocation,
-                        prefix: const Icon(
-                          Icons.search,
-                          color: SpStyle.ink,
-                          size: 20,
-                        ),
-                        suffix: IconButton(
-                          key: const ValueKey('saved-place-search'),
-                          tooltip: context.l10n.spSearchAddress,
-                          onPressed: _searching || _locating
-                              ? null
-                              : () => unawaited(_submitQuery()),
-                          icon: _searching
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
+      body: RiderBlueTop(
+        coverStatusBar: false,
+        child: SafeArea(
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // rider-u224: a named 44 px target (Close leaves without an
+                // address, as before).
+                SpStyle.back(context, context.l10n.close, _leave),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: SpStyle.side),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      8.height,
+                      SpStyle.title(context.l10n.spSearchAddress),
+                      20.height,
+                      TextField(
+                        keyboardAppearance: MoveraKeyboard.appearance,
+                        autocorrect: MoveraKeyboard.autocorrect,
+                        enableSuggestions: MoveraKeyboard.enableSuggestions,
+                        controller: _query,
+                        autofocus: true,
+                        textInputAction: MoveraKeyboard.action,
+                        onSubmitted: (_) => unawaited(_submitQuery()),
+                        onChanged: (value) {
+                          setState(() => _searchError = null);
+                          _suggester.type(value);
+                        },
+                        style: SpStyle.text(),
+                        cursorColor: SpStyle.ink,
+                        decoration: SpStyle.underline(
+                          hint: context.l10n.spPickupLocation,
+                          prefix: const Icon(
+                            Icons.search,
+                            color: SpStyle.ink,
+                            size: 20,
+                          ),
+                          suffix: IconButton(
+                            key: const ValueKey('saved-place-search'),
+                            tooltip: context.l10n.spSearchAddress,
+                            onPressed: _searching || _locating
+                                ? null
+                                : () => unawaited(_submitQuery()),
+                            icon: _searching
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: SpStyle.ink,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.arrow_forward,
                                     color: SpStyle.ink,
+                                    size: 20,
                                   ),
-                                )
-                              : const Icon(
-                                  Icons.arrow_forward,
-                                  color: SpStyle.ink,
-                                  size: 20,
-                                ),
-                        ),
-                      ),
-                    ),
-                    8.height,
-                    if (_searchError != null) ...[
-                      Semantics(
-                        liveRegion: true,
-                        child: TextWidget(
-                          key: const ValueKey('saved-place-search-error'),
-                          text: _searchError!,
-                          color: const Color(0xFF9A3412),
-                          fontSize: 12.5,
+                          ),
                         ),
                       ),
                       8.height,
+                      if (_searchError != null) ...[
+                        Semantics(
+                          liveRegion: true,
+                          child: TextWidget(
+                            key: const ValueKey('saved-place-search-error'),
+                            text: _searchError!,
+                            color: const Color(0xFF9A3412),
+                            fontSize: 12.5,
+                          ),
+                        ),
+                        8.height,
+                      ],
+                      // The same suggestions "Where to?" shows while typing;
+                      // tapping one returns its address. Enter / search still
+                      // geocodes the typed text (D-023) as the fallback.
+                      AddressSuggestionList(
+                        key: const ValueKey('saved-place-suggestions'),
+                        suggester: _suggester,
+                        style: AddressSuggestionStyle.plain,
+                        currentLocationLabel: _locating
+                            ? context.l10n.findingYourAddress
+                            : context.l10n.useCurrentLocation,
+                        onUseCurrentLocation: _locating || _searching
+                            ? () {}
+                            : () => unawaited(_useCurrentLocation()),
+                        onPick: (s) => _finish(s.address),
+                        empty: typed
+                            ? _noResults()
+                            : _savedShortcuts(shortcuts),
+                      ),
+                      20.height,
                     ],
-                    // The same suggestions "Where to?" shows while typing;
-                    // tapping one returns its address. Enter / search still
-                    // geocodes the typed text (D-023) as the fallback.
-                    AddressSuggestionList(
-                      key: const ValueKey('saved-place-suggestions'),
-                      suggester: _suggester,
-                      style: AddressSuggestionStyle.plain,
-                      currentLocationLabel: _locating
-                          ? context.l10n.findingYourAddress
-                          : context.l10n.useCurrentLocation,
-                      onUseCurrentLocation: _locating || _searching
-                          ? () {}
-                          : () => unawaited(_useCurrentLocation()),
-                      onPick: (s) => _finish(s.address),
-                      empty: typed ? _noResults() : _savedShortcuts(shortcuts),
-                    ),
-                    20.height,
-                  ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
