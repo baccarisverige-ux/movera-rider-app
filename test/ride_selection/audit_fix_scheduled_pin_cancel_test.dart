@@ -22,6 +22,7 @@ import 'package:movera_rider/features/ride_selection/data/ride_catalog_cache.dar
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../book_later/hold_schedule_clock.dart';
 
 const _origin = LatLng(59.3293, 18.0686);
 
@@ -202,6 +203,8 @@ void main() {
 
   testWidgets('rider-r4-30: Set pickup after a long date picker shows a live '
       'quote, never the list price', (tester) async {
+    // 3B (ANSWERS 21:59): Continue on the date page, not on the real clock.
+    holdScheduleClock();
     final selection = await pumpScheduled(
       tester,
       _PinQuotes(originMinor: 24500),
