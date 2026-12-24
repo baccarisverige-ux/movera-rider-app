@@ -552,7 +552,10 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                   asset: AppAssets.payment,
                   label: context.l10n.paymentMethod,
                   value: paymentLabelFor(ride.paymentMethod),
-                  trailing: ReservationPaymentMark(method: ride.paymentMethod),
+                  trailing: ReservationPaymentMark(
+                    method: ride.paymentMethod,
+                    brand: ride.paymentBrand,
+                  ),
                 ),
                 if (ride.hasPreferences) ...[
                   const SizedBox(height: 12),
@@ -785,81 +788,46 @@ class ReservationDriverCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Above text 1.5 the rating may go under the name.
-                      if (plateBelow)
-                        Wrap(
-                          spacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              driver.displayFirstName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: reservationText(
-                                16,
-                                weight: FontWeight.w700,
-                              ),
-                            ),
-                            if (driver.rating != null)
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.star_rounded,
-                                    size: 16,
-                                    color: Color(0xFFE0A100),
-                                  ),
-                                  const SizedBox(width: 2),
-                                  Flexible(
-                                    child: Text(
-                                      driver.rating!.toStringAsFixed(2),
-                                      style: reservationText(
-                                        13.5,
-                                        weight: FontWeight.w600,
-                                      ),
+                      // 3B (ANSWERS 21:59, item 5): a long name wraps and
+                      // the rating follows it, or goes under it, instead of
+                      // "Ma…" at 320; a long car is shown whole.
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        children: [
+                          Text(
+                            driver.displayFirstName,
+                            style: reservationText(16, weight: FontWeight.w700),
+                          ),
+                          if (driver.rating != null)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.star_rounded,
+                                  size: 16,
+                                  color: Color(0xFFE0A100),
+                                ),
+                                const SizedBox(width: 2),
+                                // Merge with main 77e73f4e8: at 320 and
+                                // text 3.12 the rating may shrink (L-RIDER-
+                                // LARGE-TEXT-20), as on this branch.
+                                Flexible(
+                                  child: Text(
+                                    driver.rating!.toStringAsFixed(2),
+                                    style: reservationText(
+                                      13.5,
+                                      weight: FontWeight.w600,
                                     ),
                                   ),
-                                ],
-                              ),
-                          ],
-                        )
-                      else
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                driver.displayFirstName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: reservationText(
-                                  16,
-                                  weight: FontWeight.w700,
                                 ),
-                              ),
+                              ],
                             ),
-                            if (driver.rating != null) ...[
-                              const SizedBox(width: 8),
-                              const Icon(
-                                Icons.star_rounded,
-                                size: 16,
-                                color: Color(0xFFE0A100),
-                              ),
-                              const SizedBox(width: 2),
-                              Text(
-                                driver.rating!.toStringAsFixed(2),
-                                style: reservationText(
-                                  13.5,
-                                  weight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
+                        ],
+                      ),
                       if (car != null)
                         Text(
                           car,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
                           style: reservationText(
                             13,
                             color: kReservationMuted,

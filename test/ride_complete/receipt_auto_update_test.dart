@@ -134,6 +134,41 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('opened before the card charge is done (card paid 0, nothing '
+      'open): a payment event reads it again and names the card', (
+    tester,
+  ) async {
+    Map<String, dynamic> tnd(int minor) => {
+      'amountMinor': minor,
+      'currency': 'TND',
+    };
+    final early = {...receipt, 'paymentMethod': 'card', 'cardPaid': tnd(0)};
+    var reads = 0;
+    var charged = false;
+    ServerReceipt? last;
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pump(tester, (_) async {
+      reads++;
+      return last = ServerReceipt.tryParse(
+        charged ? {...early, 'cardPaid': tnd(12350)} : early,
+      );
+    });
+    await tester.pump();
+    expect(reads, 1);
+    expect(last!.cardPaidNothing, isTrue);
+    charged = true;
+    RidePaymentEvents.notify('trp_cash');
+    await tester.pump();
+    await tester.pump();
+    expect(reads, 2, reason: 'the card paid nothing yet: read again');
+    expect(last!.cardPaidNothing, isFalse);
+    // Now the card has paid: a later event reads nothing.
+    RidePaymentEvents.notify('trp_cash');
+    await tester.pump();
+    expect(reads, 2);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('the retry is bounded', (tester) async {
     var reads = 0;
     await pump(tester, (_) async {

@@ -115,6 +115,19 @@ abstract final class L10n {
   );
 
   /// True when [label] is "Cash" in any app language.
+  /// [label] is the Movera wallet's name in any of the app's languages
+  /// ("Movera Wallet", "Movera Plånbok", "Portefeuille Movera") or its id.
+  static bool isWalletLabel(String label) {
+    final value = label.trim().toLowerCase();
+    if (value.isEmpty) return false;
+    if (value == 'wallet' || value.contains('wallet')) return true;
+    return languages.any(
+      (l) =>
+          lookupAppLocalizations(Locale(l.code)).moveraWallet.toLowerCase() ==
+          value,
+    );
+  }
+
   static bool isCashLabel(String label) {
     final value = label.trim().toLowerCase();
     // v0.18.10: "Pay in car" replaced the older cash names on saved rides.

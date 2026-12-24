@@ -34,7 +34,7 @@ void main() {
 
   const expected = {
     'en': 'Tip: other amount',
-    'fr': 'Pourboire : autre montant',
+    'fr': 'Pourboire\u00a0: autre montant',
     'sv': 'Dricks: annat belopp',
   };
   for (final entry in expected.entries) {
