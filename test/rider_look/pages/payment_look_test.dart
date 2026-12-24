@@ -1,0 +1,100 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/app/config/demo_features.dart';
+import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
+import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
+import 'package:movera_rider/features/payments/presentation/add_card/add_payment_method_page.dart';
+import 'package:movera_rider/features/payments/presentation/add_card/card_setup_page.dart';
+import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
+import 'package:movera_rider/features/wallet/presentation/wallet.dart';
+
+import '../../payments/add_card/add_card_fakes.dart';
+import '../../payments/add_card/add_card_stand_in.dart';
+import '../../payments/payment_screen_fakes.dart';
+import 'page_look.dart';
+
+const _offer = {'cash': 'available', 'apple_pay': 'available'};
+
+Future<void> _live() async {
+  FlutterSecureStorage.setMockInitialValues({});
+  // As the real app: nothing invented for a demo.
+  DemoFeatures.debugOverride = false;
+  addTearDown(() => DemoFeatures.debugOverride = null);
+}
+
+Widget _payment({List<SavedCard> cards = const []}) => PaymentScreenPage(
+  controller: Harness(
+    offer: {..._offer, if (cards.isNotEmpty) 'card': 'available'},
+    cards: cards,
+    balance: const Money(0),
+  ).controller,
+  walletFirst: false,
+  onWalletFirstChanged: (_) {},
+  onAddPaymentMethod: () async => false,
+  onAddVoucher: () async => false,
+);
+
+Widget _method([List<SavedCard> saved = const []]) => AddPaymentMethodPage(
+  cards: SavedCardsController(store: MemorySavedCardsStore(saved)),
+  openAddCard: (_) async => false,
+  openLegal: (_, _) {},
+  clock: () => paymentNow,
+);
+
+Future<void> _tap(WidgetTester tester, String key) async {
+  final row = find.byKey(ValueKey(key));
+  if (row.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      row,
+      80,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
+  await tester.ensureVisible(row);
+  await tester.pump();
+  await tester.tap(row);
+}
+
+void main() {
+  lookTests([
+    LookPage(
+      'payments_tab',
+      () => const WalletAndPaymentsScreen(initialTab: 1),
+      before: _live,
+    ),
+    LookPage(
+      'wallet_tab',
+      () => const WalletAndPaymentsScreen(),
+      before: _live,
+    ),
+    LookPage('payment', _payment, before: _live),
+    LookPage(
+      'payment_cards',
+      () => _payment(cards: const [visa]),
+      before: _live,
+    ),
+    LookPage('add_payment_method', _method),
+    LookPage('add_payment_method_cards', () => _method(const [visa])),
+    LookPage(
+      'add_card_sheet',
+      _method,
+      overlay: true,
+      after: (tester) => _tap(tester, 'add-method-card'),
+    ),
+    LookPage(
+      'card_detail_sheet',
+      () => _method(const [visa]),
+      overlay: true,
+      after: (tester) => _tap(tester, 'your-card-pm_visa'),
+    ),
+    LookPage(
+      'add_card',
+      () => CardSetupPage(
+        controller: AddFlow().controller(),
+        cardInput: standInCardInput,
+      ),
+    ),
+  ]);
+}

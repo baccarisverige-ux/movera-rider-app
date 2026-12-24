@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// Job C9: a quiet grey block that keeps a part's room while it is not
 /// known yet (no words).
@@ -14,7 +15,7 @@ class PaymentQuietBlock extends StatelessWidget {
   final double width;
   final double radius;
 
-  static const color = Color(0xFFF1F1F1);
+  static const color = RiderLook.card;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -45,7 +46,7 @@ class PaymentQuietLayout extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     children: [
       if (business) ...[
-        const PaymentQuietBlock(height: 54, radius: 16),
+        const PaymentQuietBlock(height: 54),
         const SizedBox(height: 21),
       ],
       const PaymentQuietBlock(height: 20, width: 140, radius: 6),

@@ -173,10 +173,19 @@ class RiderPageHead extends StatelessWidget {
                 children: [
                   Semantics(
                     header: true,
-                    child: RiderWholeWords(
+                    // Its width is the screen's: no LayoutBuilder, so a page
+                    // that measures its height can hold it.
+                    child: Text(
                       title,
                       key: titleKey,
-                      style: RiderPageTitle.titleStyle,
+                      style: RiderWholeWords.fitting(
+                        context,
+                        title,
+                        RiderPageTitle.titleStyle,
+                        MediaQuery.sizeOf(context).width -
+                            36 -
+                            (mark == null ? 0 : _stickerSize + 12),
+                      ),
                     ),
                   ),
                   if (line != null && line.isNotEmpty) ...[
@@ -270,6 +279,13 @@ class RiderGroupHeading extends StatelessWidget {
   /// Black and a little heavier ("Select a ride").
   final bool strong;
 
+  static final style = moveraFont(
+    fontSize: 43 / 3,
+    fontWeight: FontWeight.w500,
+    letterSpacing: -.1,
+    color: RiderLook.heading,
+  );
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(20, top, 20, 8),
@@ -284,12 +300,13 @@ class RiderGroupHeading extends StatelessWidget {
         children: [
           Text(
             text,
-            style: moveraFont(
-              fontSize: strong ? 46 / 3 : 43 / 3,
-              fontWeight: strong ? FontWeight.w600 : FontWeight.w500,
-              letterSpacing: -.1,
-              color: strong ? RiderLook.ink : RiderLook.heading,
-            ),
+            style: strong
+                ? style.copyWith(
+                    fontSize: 46 / 3,
+                    fontWeight: FontWeight.w600,
+                    color: RiderLook.ink,
+                  )
+                : style,
           ),
           ?trailing,
         ],
@@ -474,8 +491,10 @@ class RiderFreeRow extends StatelessWidget {
     final row = ConstrainedBox(
       constraints: BoxConstraints(minHeight: minHeight),
       child: Padding(
+        // 34 / 3 and 34 / 3, in eighths: every row's words start on exactly
+        // the same point, whatever stands around the row.
         padding: EdgeInsetsDirectional.fromSTEB(
-          34 / 3,
+          11.375,
           20 / 3,
           tools ? 2 : 40 / 3,
           20 / 3,
@@ -485,7 +504,7 @@ class RiderFreeRow extends StatelessWidget {
               ? CrossAxisAlignment.start
               : CrossAxisAlignment.center,
           children: [
-            if (leading != null) ...[leading!, const SizedBox(width: 34 / 3)],
+            if (leading != null) ...[leading!, const SizedBox(width: 11.25)],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -709,6 +728,50 @@ class RiderRoomyRow extends StatelessWidget {
       trailing: trailing,
       onTap: onTap,
       chevron: chevron,
+    ),
+  );
+}
+
+/// A pop-up sheet in the look: the blue at its top, and the grab line when
+/// today's sheet has one.
+class RiderSheetSky extends StatelessWidget {
+  const RiderSheetSky({super.key, required this.child, this.handle = false});
+
+  final Widget child;
+  final bool handle;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [RiderLook.sky, Colors.white],
+      ),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(RiderLook.sheetRadius),
+      ),
+    ),
+    child: Material(
+      type: MaterialType.transparency,
+      child: handle
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: RiderLook.handle,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+                child,
+              ],
+            )
+          : child,
     ),
   );
 }

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/core/contracts/money.dart';
-import 'package:movera_rider/features/payments/presentation/movera_credit_tile.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
-import 'package:movera_rider/features/payments/presentation/payment_screen/payment_quiet_blocks.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 
@@ -32,7 +32,11 @@ class MoveraBalanceSection extends StatelessWidget {
     this.paidDebtRows = const [],
     this.walletTab = false,
     this.refunds = const [],
+    this.first,
   });
+
+  /// A row over the balance, in the same card (the profile that pays).
+  final Widget? first;
 
   /// Job 13 (owner 2026-12-22): the card refund rows, under the credit line
   /// and above "Add voucher code" (not on the Wallet tab).
@@ -66,9 +70,8 @@ class MoveraBalanceSection extends StatelessWidget {
   /// "0,00 kr" that is then changed). Not on the Wallet tab.
   final bool amountUnknown;
 
-  static const Color _ink = Color(0xFF111111);
-  static const Color _grey = Color(0xFF6E6E73);
-  static const Color _line = Color(0xFFE5E5EA);
+  static const Color _grey = RiderLook.muted;
+  static const _sticker = RiderStickerIcon(RiderSticker.credit, size: 30);
 
   @override
   Widget build(BuildContext context) {
@@ -93,106 +96,50 @@ class MoveraBalanceSection extends StatelessWidget {
             key: const ValueKey('movera-balance-switch'),
             value: on,
             onChanged: positive ? change : null,
-            activeTrackColor: _ink,
+            activeThumbColor: Colors.white,
+            activeTrackColor: RiderLook.blue,
           );
     if (walletTab) {
       return _walletTabBody(context, title, shown, switchWidget);
     }
-    return Column(
+    return RiderRowCard(
       key: const ValueKey('movera-balance-section'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (showHeading)
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.moveraBalance,
-                  style: paymentText(16, weight: FontWeight.w700),
-                ),
+        ?first,
+        RiderFreeRow(
+          leading: _sticker,
+          trailing: switchWidget,
+          children: [
+            if (showHeading)
+              Text(l10n.moveraBalance, style: RiderRow.titleStyle),
+            if (amountUnknown)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 1),
+                child: _QuietAmount(),
+              )
+            else
+              _creditLine(
+                context,
+                title,
+                shown,
+                RiderRow.subtitleStyle.copyWith(height: 1.25),
               ),
-              if (switchWidget != null)
-                // 36 x 22 pt switch (picture 4a).
-                SizedBox(
-                  width: 36,
-                  height: 22,
-                  child: FittedBox(child: switchWidget),
-                ),
-            ],
-          ),
-        ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 47),
-          child: Row(
-            children: [
-              const MoveraCreditTile(),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (amountUnknown)
-                      const PaymentQuietBlock(
-                        key: ValueKey('movera-balance-quiet'),
-                        height: 16,
-                        width: 150,
-                        radius: 6,
-                      )
-                    else
-                      _creditLine(context, title, shown, paymentText(13.5)),
-                    if (on && paidWith != null && change != null)
-                      Text(
-                        l10n.usedFirstRestPaidWith(paidWith!),
-                        key: const ValueKey('movera-used-first'),
-                        style: paymentText(
-                          12,
-                          weight: FontWeight.w500,
-                          color: _grey,
-                        ),
-                      ),
-                  ],
-                ),
+            if (on && paidWith != null && change != null)
+              Text(
+                l10n.usedFirstRestPaidWith(paidWith!),
+                key: const ValueKey('movera-used-first'),
+                style: RiderRow.subtitleStyle,
               ),
-            ],
-          ),
+          ],
         ),
-        for (final refund in refunds) ...[
-          const Padding(
-            padding: EdgeInsets.only(left: 46),
-            child: Divider(height: 1, thickness: 1, color: _line),
-          ),
-          refund,
-        ],
-        if (onAddVoucher != null) ...[
-          const Padding(
-            padding: EdgeInsets.only(left: 46),
-            child: Divider(height: 1, thickness: 1, color: _line),
-          ),
-          InkWell(
+        ...refunds,
+        if (onAddVoucher != null)
+          RiderRow(
             key: const ValueKey('movera-add-voucher'),
+            leading: const RiderStickerIcon(RiderSticker.plus, size: 30),
+            title: l10n.addVoucherCode,
             onTap: onAddVoucher,
-            child: Padding(
-              padding: EdgeInsets.zero,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 47),
-                child: Row(
-                  children: [
-                    const SizedBox(
-                      width: 30,
-                      child: Icon(Icons.add_rounded, size: 22, color: _ink),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Text(
-                        l10n.addVoucherCode,
-                        style: paymentText(13.5),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ),
-        ],
       ],
     );
   }
@@ -204,14 +151,15 @@ class MoveraBalanceSection extends StatelessWidget {
       padding: const EdgeInsets.only(top: 12, bottom: 4),
       child: Row(
         children: [
-          const SizedBox(
-            width: 30,
-            child: Icon(Icons.add_rounded, size: 22, color: _ink),
-          ),
-          const SizedBox(width: 16),
+          const RiderStickerIcon(RiderSticker.plus, size: 30),
+          const SizedBox(width: 34 / 3),
           Expanded(
-            child: Text(context.l10n.addVoucherCode, style: paymentText(15)),
+            child: Text(
+              context.l10n.addVoucherCode,
+              style: RiderRow.titleStyle,
+            ),
           ),
+          const RiderChevron(),
         ],
       ),
     ),
@@ -286,8 +234,8 @@ class MoveraBalanceSection extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const MoveraCreditTile(),
-            const SizedBox(width: 16),
+            _sticker,
+            const SizedBox(width: 34 / 3),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -300,15 +248,10 @@ class MoveraBalanceSection extends StatelessWidget {
                             context,
                             title,
                             shown,
-                            paymentText(15, weight: FontWeight.w600),
+                            RiderRow.titleStyle.copyWith(height: 1.25),
                           ),
                         ),
-                        if (switchWidget != null)
-                          SizedBox(
-                            width: 36,
-                            height: 22,
-                            child: FittedBox(child: switchWidget),
-                          ),
+                        if (switchWidget != null) switchWidget,
                       ],
                     ),
                     ...paidDebtRows,
@@ -358,11 +301,26 @@ class MoveraBalanceSection extends StatelessWidget {
         if (onAddVoucher != null) ...[
           const Padding(
             padding: EdgeInsets.only(top: 12),
-            child: Divider(height: 1, thickness: 1, color: _line),
+            child: Divider(height: 1, thickness: 1, color: RiderLook.cardLine),
           ),
           _voucherRow(context),
         ],
       ],
     );
   }
+}
+
+class _QuietAmount extends StatelessWidget {
+  const _QuietAmount();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('movera-balance-quiet'),
+    height: 16,
+    width: 150,
+    decoration: BoxDecoration(
+      color: RiderLook.cardLine,
+      borderRadius: BorderRadius.circular(6),
+    ),
+  );
 }

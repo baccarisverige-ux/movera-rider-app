@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
@@ -228,14 +230,17 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (changed) ?confirm.debtLine?.call(picked),
             if (hold != null)
-              CardHoldNotice(hold: hold, style: paymentText(13)),
+              CardHoldNotice(
+                hold: hold,
+                style: paymentText(13, color: RiderLook.muted),
+              ),
             confirm.button(
               enabled: changed,
               onConfirm: () => confirm.onConfirm(picked!),
@@ -269,62 +274,48 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _close();
       },
-      child: Scaffold(
+      child: RiderPageFrame(
         key: const ValueKey('payment-screen-page'),
-        backgroundColor: Colors.white,
-        bottomNavigationBar: confirm == null ? null : _confirmButton(confirm),
-        body: SafeArea(
-          child: ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 6, 0, 0),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: IconButton(
-                    key: const ValueKey('payment-screen-close'),
-                    tooltip: MaterialLocalizations.of(
-                      context,
-                    ).closeButtonTooltip,
-                    icon: const Icon(Icons.close_rounded, size: 20),
-                    onPressed: _close,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                child: Text(
-                  context.l10n.navPayment,
-                  style: paymentText(30, weight: FontWeight.w700),
-                ),
-              ),
-              PaymentMethodsBody(
-                controller: widget.controller,
-                walletFirst: _walletFirst,
-                onWalletFirstChanged: change == null
-                    ? null
-                    : (value) {
-                        setState(() => _walletFirst = value);
-                        change(value);
-                      },
-                onAddPaymentMethod: _reloading(widget.onAddPaymentMethod),
-                onAddVoucher: _reloading(widget.onAddVoucher),
-                receipts: widget.receipts,
-                picked: confirm == null ? null : _picked,
-                onPick: confirm == null
-                    ? null
-                    : (row) {
-                        if (!_busy) setState(() => _picked = row.value.brand);
-                      },
-                lockedBrands: confirm != null && _cashLocked
-                    ? const {'cash'}
-                    : const {},
-                lockedReason: confirm == null
-                    ? null
-                    : context.l10n.paymentSwitchLocked,
-              ),
-            ],
-          ),
+        close: true,
+        backKey: const ValueKey('payment-screen-close'),
+        backLabel: MaterialLocalizations.of(context).closeButtonTooltip,
+        onBack: _close,
+        footer: confirm == null ? null : _confirmButton(confirm),
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            RiderPageHead(
+              title: context.l10n.navPayment,
+              sticker: RiderSticker.wallet,
+            ),
+            PaymentMethodsBody(
+              controller: widget.controller,
+              walletFirst: _walletFirst,
+              onWalletFirstChanged: change == null
+                  ? null
+                  : (value) {
+                      setState(() => _walletFirst = value);
+                      change(value);
+                    },
+              onAddPaymentMethod: _reloading(widget.onAddPaymentMethod),
+              onAddVoucher: _reloading(widget.onAddVoucher),
+              receipts: widget.receipts,
+              picked: confirm == null ? null : _picked,
+              onPick: confirm == null
+                  ? null
+                  : (row) {
+                      if (!_busy) setState(() => _picked = row.value.brand);
+                    },
+              lockedBrands: confirm != null && _cashLocked
+                  ? const {'cash'}
+                  : const {},
+              lockedReason: confirm == null
+                  ? null
+                  : context.l10n.paymentSwitchLocked,
+            ),
+            if (confirm == null)
+              SizedBox(height: MediaQuery.paddingOf(context).bottom),
+          ],
         ),
       ),
     );

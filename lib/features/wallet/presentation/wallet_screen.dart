@@ -59,7 +59,7 @@ class _WalletScreenState extends State<WalletScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: widget.embedded ? Colors.transparent : Colors.white,
       body: SafeArea(
         child: Column(
           children: [
@@ -1118,33 +1118,30 @@ extension _WalletTab on _WalletHomeState {
         ),
       );
     }
-    return ColoredBox(
-      color: Colors.white,
-      child: SingleChildScrollView(
-        key: const ValueKey('wallet-tab-e'),
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            WalletTabHeader(
-              title: l10n.walletTabTitle,
-              subtitle: l10n.walletTabSubtitle,
+    return SingleChildScrollView(
+      key: const ValueKey('wallet-tab-e'),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          WalletTabHeader(
+            title: l10n.walletTabTitle,
+            subtitle: l10n.walletTabSubtitle,
+          ),
+          const SizedBox(height: 21),
+          WalletTabSectionLabel(l10n.moveraBalance),
+          const SizedBox(height: 10),
+          body,
+          const SizedBox(height: 16),
+          WalletProtectedLine(text: l10n.paymentPrefsProtected),
+          if (_wallet.available) ...[
+            const SizedBox(height: 18),
+            WalletHistorySection(
+              key: ValueKey('wallet-history-$_balance'),
+              source: widget.history ?? AppScope.instance.walletHistory,
             ),
-            const SizedBox(height: 21),
-            WalletTabSectionLabel(l10n.moveraBalance),
-            const SizedBox(height: 10),
-            body,
-            const SizedBox(height: 16),
-            WalletProtectedLine(text: l10n.paymentPrefsProtected),
-            if (_wallet.available) ...[
-              const SizedBox(height: 18),
-              WalletHistorySection(
-                key: ValueKey('wallet-history-$_balance'),
-                source: widget.history ?? AppScope.instance.walletHistory,
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_history.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 
@@ -22,9 +23,9 @@ class WalletHistorySection extends StatefulWidget {
 }
 
 class _WalletHistorySectionState extends State<WalletHistorySection> {
-  static const _ink = Color(0xFF11181D);
-  static const _muted = Color(0xFF5C656C);
-  static const _line = Color(0xFFE6E8E7);
+  static const _ink = RiderLook.ink;
+  static const _muted = RiderLook.muted;
+  static const _line = RiderLook.line;
 
   final List<WalletHistoryEntry> _items = [];
   String? _next;

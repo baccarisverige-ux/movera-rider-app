@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
 
 /// Wave 2 (e, pictures e-wallet-1..3 and e-payments-tab): the big heading
@@ -23,18 +25,19 @@ class WalletTabHeader extends StatelessWidget {
         child: Text(
           title,
           key: const ValueKey('wallet-tab-title'),
-          style: paymentText(20, weight: FontWeight.w700),
+          style: moveraFont(
+            fontSize: 19,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -.35,
+            color: RiderLook.ink,
+          ),
         ),
       ),
-      const SizedBox(height: 4),
+      const SizedBox(height: 1),
       Text(
         subtitle,
         key: const ValueKey('wallet-tab-subtitle'),
-        style: paymentText(
-          12.5,
-          weight: FontWeight.w500,
-          color: const Color(0xFF6E6E73),
-        ),
+        style: RiderRow.subtitleStyle,
       ),
     ],
   );
@@ -51,12 +54,12 @@ class WalletTabSectionLabel extends StatelessWidget {
     style: paymentText(
       11.5,
       weight: FontWeight.w600,
-      color: const Color(0xFF5C656C),
+      color: RiderLook.heading,
     ).copyWith(letterSpacing: 1.6),
   );
 }
 
-/// Wave 2 (e): the white rounded card with a thin grey border.
+/// Wave 2 (e): the Wallet tab's card, grey in the rider look.
 class WalletTabCard extends StatelessWidget {
   const WalletTabCard({super.key, required this.child});
   final Widget child;
@@ -66,9 +69,8 @@ class WalletTabCard extends StatelessWidget {
     key: const ValueKey('wallet-tab-card'),
     padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
     decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: const Color(0xFFE5E5EA)),
+      color: RiderLook.card,
+      borderRadius: BorderRadius.circular(RiderLook.cardRadius),
     ),
     child: child,
   );
@@ -83,7 +85,7 @@ class WalletProtectedLine extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Icon(Icons.lock_rounded, size: 15, color: Color(0xFFD32F2F)),
+      const Icon(Icons.lock_rounded, size: 15, color: RiderLook.slate),
       const SizedBox(width: 12),
       Expanded(
         child: Text(
@@ -91,7 +93,7 @@ class WalletProtectedLine extends StatelessWidget {
           style: paymentText(
             12,
             weight: FontWeight.w500,
-            color: const Color(0xFF6E6E73),
+            color: RiderLook.muted,
           ),
         ),
       ),

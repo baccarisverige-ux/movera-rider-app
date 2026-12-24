@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/contracts/money.dart';
-import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 
 /// Job 13 (owner 2026-12-22, picture job-13-approved-row.png): a refund that
 /// goes back to the card, one plain row in "Movera balance": a card with an
@@ -31,54 +32,35 @@ class CardRefundRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return MergeSemantics(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 54),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFE3E5E8)),
-                ),
-                child: const CustomPaint(painter: _CardBackPainter()),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      methodName == null
-                          ? l10n.cardRefundRowTitle(formatMoneyFull(amount))
-                          : l10n.cardRefundRowTitleMethod(
-                              formatMoneyFull(amount),
-                              methodName!,
-                            ),
-                      style: paymentText(13.5),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l10n.cardRefundRowDays,
-                      style: paymentText(12, color: const Color(0xFF6E6E73)),
-                    ),
-                    if (loweredDebt) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        l10n.cardRefundRowRest,
-                        style: paymentText(12, color: const Color(0xFF6E6E73)),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
+      child: RiderFreeRow(
+        minHeight: 54,
+        leading: Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: RiderLook.cardLine),
           ),
+          child: const CustomPaint(painter: _CardBackPainter()),
         ),
+        children: [
+          Text(
+            methodName == null
+                ? l10n.cardRefundRowTitle(formatMoneyFull(amount))
+                : l10n.cardRefundRowTitleMethod(
+                    formatMoneyFull(amount),
+                    methodName!,
+                  ),
+            style: RiderRow.titleStyle.copyWith(fontSize: 43 / 3),
+          ),
+          const SizedBox(height: 2),
+          Text(l10n.cardRefundRowDays, style: RiderRow.subtitleStyle),
+          if (loweredDebt) ...[
+            const SizedBox(height: 2),
+            Text(l10n.cardRefundRowRest, style: RiderRow.subtitleStyle),
+          ],
+        ],
       ),
     );
   }
@@ -95,7 +77,7 @@ class _CardBackPainter extends CustomPainter {
       ..translate((size.width - side) / 2, (size.height - side) / 2)
       ..scale(side / 24);
     final line = Paint()
-      ..color = const Color(0xFF111111)
+      ..color = RiderLook.ink
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.7
       ..strokeCap = StrokeCap.round

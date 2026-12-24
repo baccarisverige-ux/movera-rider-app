@@ -1,3 +1,5 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/features/home/presentation/widgets/rider_tab_scope.dart';
 import 'package:movera_rider/app/config/demo_features.dart';
@@ -163,22 +165,30 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
               minimumSize: const Size(0, 42),
               padding: const EdgeInsets.symmetric(horizontal: 8),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(21),
               ),
               backgroundColor: _tab == index
                   ? Colors.white
                   : Colors.transparent,
-              foregroundColor: const Color(0xFF111111),
+              foregroundColor: _tab == index
+                  ? RiderLook.ink
+                  : RiderLook.heading,
+              // The white pill stands inside the grey track.
               side: _tab == index
-                  ? const BorderSide(color: Color(0xFF111111), width: 1.5)
+                  ? const BorderSide(color: RiderLook.card, width: 1.5)
                   : BorderSide.none,
               // The app's button font (theme), 15 pt medium.
-              textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+              textStyle: moveraFont(
                 fontSize: 15,
                 fontWeight: FontWeight.w500,
+                letterSpacing: 0,
               ),
             ),
-            child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+            // Whole at 320 wide too: a long word gets a little smaller.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(title, maxLines: 1),
+            ),
           ),
         ),
       );
@@ -191,50 +201,33 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
           : button;
     }
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
+    return RiderPageFrame(
+      backLabel: context.l10n.back,
+      // On Home's tab layer the arrow goes Home; from the menu (no scope)
+      // it pops the page as before.
+      onBack: () {
+        final scope = RiderTabScope.maybeOf(context);
+        if (scope != null) {
+          scope.goHome();
+        } else {
+          Navigator.pop(context);
+        }
+      },
+      child: SafeArea(
+        top: false,
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-              child: Row(
-                children: [
-                  IconButton(
-                    // On Home's tab layer the arrow goes Home; from the
-                    // menu (no scope) it pops the page as before.
-                    onPressed: () {
-                      final scope = RiderTabScope.maybeOf(context);
-                      if (scope != null) {
-                        scope.goHome();
-                      } else {
-                        Navigator.pop(context);
-                      }
-                    },
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    tooltip: context.l10n.back,
-                  ),
-                  Expanded(
-                    child: Text(
-                      context.l10n.walletAndPayments,
-                      textAlign: TextAlign.center,
-                      // Session A (18:55): from 1.6 the title may take two
-                      // lines.
-                      maxLines: stacked ? 2 : 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 48),
-                ],
+            // It stands over the tabs, so its text is held at 2.0 as theirs.
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: _tabMaxTextScale,
+              child: RiderPageHead(
+                title: context.l10n.walletAndPayments,
+                sticker: RiderSticker.wallet,
+                below: 8,
               ),
             ),
-            // Payment screens D-tab (owner pictures 1a / 1l): the light grey
-            // track; the selected tab is white with a thin black outline and
-            // fills its half; the other one has no fill and no outline.
+            // Payment screens D-tab, in the rider look: the light grey round
+            // track; the selected tab is a white pill and fills its half; the other one has no fill and no outline.
             // The track and the outlines are 42 pt (the pictures); each tab
             // keeps its 48 pt tap target (Material's padding around it).
             Padding(
@@ -250,8 +243,8 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
                         child: DecoratedBox(
                           key: const ValueKey('wallet-tab-track'),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F1F1),
-                            borderRadius: BorderRadius.circular(12),
+                            color: RiderLook.card,
+                            borderRadius: BorderRadius.circular(21),
                           ),
                         ),
                       ),

@@ -1,5 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
@@ -132,53 +134,65 @@ class _AddPaymentMethodPageState extends State<AddPaymentMethodPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) Navigator.of(context).pop(_changed);
       },
-      child: Scaffold(
+      child: RiderPageFrame(
         key: const ValueKey('add-payment-method-page'),
-        backgroundColor: Colors.white,
-        body: SafeArea(
+        backKey: const ValueKey('add-method-back'),
+        backLabel: l10n.back,
+        onBack: () => Navigator.of(context).maybePop(),
+        child: SafeArea(
+          top: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AddPageHeader(
-                title: l10n.addPaymentMethodTitle,
-                backKey: 'add-method-back',
-              ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.only(top: 8),
+                  padding: EdgeInsets.zero,
                   children: [
+                    RiderPageHead(
+                      title: l10n.addPaymentMethodTitle,
+                      sticker: RiderSticker.card,
+                      below: 14,
+                    ),
                     if (cards.isNotEmpty) ...[
-                      _heading(l10n.yourCards),
-                      for (final card in cards)
-                        AddMethodRow(
-                          key: ValueKey('your-card-${card.id}'),
-                          leading: BrandMarkTile(card.brand),
-                          title: card.displayName,
-                          subtitle: card.expiredAt(now)
-                              ? l10n.cardExpiredUpdate
-                              : l10n.cardExpires(card.expiryLabel),
-                          subtitleColor: card.expiredAt(now) ? addRed : addGrey,
-                          divider: false,
-                          onTap: () => _openCard(card),
-                        ),
+                      RiderGroupHeading(l10n.yourCards, top: 0),
+                      RiderRowCard(
+                        children: [
+                          for (final card in cards)
+                            AddMethodRow(
+                              key: ValueKey('your-card-${card.id}'),
+                              leading: BrandMarkTile(card.brand),
+                              title: card.displayName,
+                              subtitle: card.expiredAt(now)
+                                  ? l10n.cardExpiredUpdate
+                                  : l10n.cardExpires(card.expiryLabel),
+                              subtitleColor: card.expiredAt(now)
+                                  ? addRed
+                                  : addGrey,
+                              onTap: () => _openCard(card),
+                            ),
+                        ],
+                      ),
                       if (_removeError case final String text)
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                           child: Text(
                             text,
                             key: const ValueKey('card-remove-error'),
                             style: paymentText(13.5, color: addRed),
                           ),
                         ),
-                      const SizedBox(height: 14),
-                      _heading(l10n.addNewHeading),
+                      RiderGroupHeading(l10n.addNewHeading),
                     ],
-                    AddMethodRow(
-                      key: const ValueKey('add-method-card'),
-                      leading: const CardIconTile(),
-                      title: l10n.creditOrDebitCard,
-                      subtitle: l10n.cardBrandsShort,
-                      onTap: _addCard,
+                    RiderRowCard(
+                      children: [
+                        AddMethodRow(
+                          key: const ValueKey('add-method-card'),
+                          leading: const CardIconTile(),
+                          title: l10n.creditOrDebitCard,
+                          subtitle: l10n.cardBrandsShort,
+                          onTap: _addCard,
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -191,16 +205,11 @@ class _AddPaymentMethodPageState extends State<AddPaymentMethodPage> {
     );
   }
 
-  Widget _heading(String text) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 19, 20, 4),
-    child: Text(text, style: paymentText(20, weight: FontWeight.w700)),
-  );
-
   Widget _bottom(BuildContext context) {
     final l10n = context.l10n;
-    final grey = paymentText(11.5, color: addGrey);
+    final grey = paymentText(12, color: addGrey);
     final link = paymentText(
-      11.5,
+      12,
       color: addInk,
     ).copyWith(decoration: TextDecoration.underline);
     return Padding(

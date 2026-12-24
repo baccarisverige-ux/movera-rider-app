@@ -7,6 +7,7 @@ import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/wallet/application/rider_refunds_repository.dart';
 import 'package:movera_rider/features/wallet/domain/rider_refund.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
@@ -322,12 +323,12 @@ class _RefundChoicePageState extends State<RefundChoicePage> {
       button: true,
       child: InkWell(
         key: ValueKey('refund-choice-${choice.wire}'),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(RiderLook.cardRadius),
         onTap: () => _pick(choice),
         child: Container(
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(RiderLook.cardRadius),
             border: Border.all(
               color: selected ? _accent : _line,
               width: selected ? 1.6 : 1,
@@ -587,11 +588,11 @@ class _RefundsWaitingCardState extends State<RefundsWaitingCard> {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Material(
-                color: const Color(0xFFEAF2F4),
-                borderRadius: BorderRadius.circular(18),
+                color: RiderLook.blueFill,
+                borderRadius: BorderRadius.circular(RiderLook.cardRadius),
                 child: InkWell(
                   key: ValueKey('refund-waiting-${refund.refundId}'),
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(RiderLook.cardRadius),
                   onTap: () => _open(refund),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
@@ -652,8 +653,8 @@ class _CardRefundRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: const Color(0xFFEAF2F4),
-          borderRadius: BorderRadius.circular(18),
+          color: RiderLook.blueFill,
+          borderRadius: BorderRadius.circular(RiderLook.cardRadius),
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),

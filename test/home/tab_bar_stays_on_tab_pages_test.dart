@@ -273,7 +273,7 @@ void main() {
         (
           'the wallet arrow',
           'Payment',
-          (t) => t.tap(find.byIcon(Icons.arrow_back_rounded).last),
+          (t) => t.tap(find.byType(RiderBackMark).last),
         ),
         (
           'the Account arrow',
