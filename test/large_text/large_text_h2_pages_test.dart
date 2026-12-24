@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
+import 'package:movera_rider/features/home/presentation/widgets/place_type_sheet.dart';
 import 'package:movera_rider/features/home/presentation/widgets/places_popup.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 
 import '../responsive/responsive_harness.dart';
 
@@ -50,6 +52,49 @@ final Map<String, (Widget Function(), _Open)> _pages = {
       ),
     ),
     _settle,
+  ),
+  // As Home opens it (home_route_flow.dart, _openAddPlacePicker): in a
+  // bottom sheet, every type, French labels being the longest.
+  'Add place, What place to save sheet': (
+    () => Scaffold(
+      body: Builder(
+        builder: (context) => Center(
+          child: TextButton(
+            onPressed: () => MoveraSheet.show<String>(
+              context: context,
+              backgroundColor: Colors.transparent,
+              builder: (sheet) => PlaceTypeSheet(
+                types: const [
+                  'gym',
+                  'mall',
+                  'school',
+                  'airport',
+                  'family',
+                  'restaurant',
+                  'other',
+                ],
+                label: (type) => switch (type) {
+                  'gym' => sheet.l10n.placeGym,
+                  'mall' => sheet.l10n.placeMall,
+                  'school' => sheet.l10n.placeSchool,
+                  'airport' => sheet.l10n.placeAirport,
+                  'family' => sheet.l10n.placeFamily,
+                  'restaurant' => sheet.l10n.placeRestaurant,
+                  _ => sheet.l10n.placeOther,
+                },
+                icon: (_) => Icons.place_outlined,
+                onPick: (type) => Navigator.pop(sheet, type),
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ),
+    (t) async {
+      await t.tap(find.text('open'));
+      await _settle(t);
+    },
   ),
 };
 
