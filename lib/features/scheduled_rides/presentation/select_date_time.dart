@@ -326,8 +326,7 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
               child: Container(
                 margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
+                decoration: riderSheetGround().copyWith(
                   borderRadius: BorderRadius.circular(28),
                 ),
                 child: Column(
@@ -452,8 +451,7 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
             height: 300,
             margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
-            decoration: BoxDecoration(
-              color: Colors.white,
+            decoration: riderSheetGround().copyWith(
               borderRadius: BorderRadius.circular(28),
             ),
             child: Column(
