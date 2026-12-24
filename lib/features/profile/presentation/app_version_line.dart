@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/core/constants/app_version.dart';
 import 'package:movera_rider/core/observability/crash_report.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/design_system/tokens.dart';
 
 /// Owner 2026-11-11 (set 2 "Yes, both apps"; contract v0.18.66 §87, app
 /// only, Rule 43(1)): the last line of the Account screen, the app version
@@ -41,7 +42,7 @@ class AppVersionLine extends StatelessWidget {
       text(raw, context.l10n),
       key: const ValueKey<String>('account-app-version'),
       textAlign: TextAlign.center,
-      style: const TextStyle(color: MoveraTokens.subtle, fontSize: 12),
+      style: moveraFont(color: RiderLook.muted, fontSize: 12),
     ),
   );
 }

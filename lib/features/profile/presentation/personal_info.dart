@@ -1,10 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:movera_rider/core/constants/appassets.dart';
-import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:movera_rider/app/di.dart';
-import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/features/profile/application/account_security_controller.dart';
 import 'package:movera_rider/features/profile/application/profile_controller.dart';
 import 'package:movera_rider/features/profile/domain/profile.dart';
@@ -12,7 +9,10 @@ import 'package:movera_rider/features/profile/presentation/account_widgets.dart'
 import 'package:movera_rider/features/profile/presentation/contact_change.dart';
 import 'package:movera_rider/features/profile/presentation/language_picker.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
+import 'package:movera_rider/features/profile/presentation/account_look.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 
 class PersonalInfoPage extends StatefulWidget {
   const PersonalInfoPage({
@@ -96,6 +96,41 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
         : context.l10n.valueNotVerified(value);
   }
 
+  /// The phone or the e-mail; "Verified" after it is green (the picture).
+  Widget _contactRow({
+    required RiderSticker sticker,
+    required String title,
+    required String? words,
+    required bool verified,
+    required VoidCallback onTap,
+  }) {
+    final at = words?.lastIndexOf(' · ') ?? -1;
+    return RiderFreeRow(
+      minHeight: RiderRoomyRow.minHeight,
+      leading: RiderStickerIcon(sticker, size: RiderRoomyRow.stickerSize),
+      trailing: const RiderChevron(),
+      onTap: onTap,
+      children: [
+        Text(title, style: RiderRow.titleStyle),
+        if (words != null && (!verified || at < 0))
+          Text(words, style: RiderRow.subtitleStyle)
+        else if (words != null)
+          Text.rich(
+            TextSpan(
+              text: words.substring(0, at + 3),
+              children: [
+                TextSpan(
+                  text: words.substring(at + 3),
+                  style: const TextStyle(color: Color(0xFF256B41)),
+                ),
+              ],
+            ),
+            style: RiderRow.subtitleStyle,
+          ),
+      ],
+    );
+  }
+
   /// Decision driver-g1: phone / e-mail changed by the rider (code to the
   /// new one), then the account read again. G30 (contract v0.18.76
   /// `emailVerified.apps.rider`): a Not verified e-mail opens the code check
@@ -133,36 +168,36 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
     final account = _security.state;
     final hasPhoto = ride.photoAsset.trim().isNotEmpty;
 
-    return AccountScaffold(
+    return RiderPageFrame(
+      backLabel: context.l10n.back,
+      onBack: () => Navigator.maybePop(context),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
+        padding: EdgeInsets.only(bottom: RiderPageFrame.end(context)),
         children: [
-          AccountHeadline(
-            context.l10n.accountPersonalInfo,
-            body: context.l10n.personalInfoBody,
+          RiderPageHead(
+            title: context.l10n.accountPersonalInfo,
+            subtitle: context.l10n.personalInfoBody,
+            sticker: RiderSticker.person,
           ),
-          const SizedBox(height: 20),
-          Center(
-            child: CircleAvatar(
-              radius: 44,
-              backgroundColor: AppColor.liteBlue,
-              backgroundImage: hasPhoto ? AssetImage(ride.photoAsset) : null,
-              child: hasPhoto
-                  ? null
-                  : const AppIconAsset(
-                      AppAssets.solarUserRounded,
-                      size: 40,
-                      color: Color(0xFF2D5878),
-                    ),
+          const SizedBox(height: 10),
+          // Her photo, when there is one (the pictures show none).
+          if (hasPhoto) ...[
+            Center(
+              child: AccountInitials(
+                name: ride.name,
+                photoAsset: ride.photoAsset,
+                size: 88,
+              ),
             ),
-          ),
-          const SizedBox(height: 22),
-          AccountGroup(
+            const SizedBox(height: 16),
+          ],
+          RiderRowCard(
+            lineStart: RiderRoomyRow.lineStart,
             children: [
-              AccountTile(
-                mark: const AccountIcon.asset(AppAssets.solarUserId),
+              RiderRoomyRow(
+                sticker: RiderSticker.nameTag,
                 title: context.l10n.name,
-                body: _valueOrNotAdded(ride.name),
+                subtitle: _valueOrNotAdded(ride.name),
                 onTap: () async {
                   final next = await showAccountTextEditor(
                     context,
@@ -180,16 +215,10 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                   }
                 },
               ),
-              AccountTile(
-                mark: AccountIcon.asset(
-                  ride.gender == 'Woman'
-                      ? AppAssets.solarWomen
-                      : ride.gender == 'Man'
-                      ? AppAssets.solarMen
-                      : AppAssets.solarUserRounded,
-                ),
+              RiderRoomyRow(
+                sticker: RiderSticker.gender,
                 title: context.l10n.gender,
-                body: _valueOrNotAdded(
+                subtitle: _valueOrNotAdded(
                   ride.gender == 'Woman'
                       ? context.l10n.genderWoman
                       : ride.gender == 'Man'
@@ -200,6 +229,7 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                   final next = await showAccountChoice(
                     context,
                     title: context.l10n.gender,
+                    sticker: RiderSticker.gender,
                     options: const ['Woman', 'Man'],
                     selected: ride.gender,
                     labelOf: (g) => g == 'Woman'
@@ -211,33 +241,34 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                   }
                 },
               ),
-              AccountTile(
-                mark: const AccountIcon.asset(AppAssets.solarPhone),
+              _contactRow(
+                sticker: RiderSticker.phone,
                 title: context.l10n.phone,
-                body: _serverContact(
+                words: _serverContact(
                   account?.phone ?? '',
                   verified: account?.phoneVerified == true,
                   known: account?.phoneVerificationKnown == true,
                   unavailableLabel: context.l10n.serverPhoneUnavailable,
                 ),
+                verified: account?.phoneVerified == true,
                 onTap: () => _changeContact(ContactKind.phone),
               ),
-              AccountTile(
-                mark: const AccountIcon.asset(AppAssets.solarLetter),
+              _contactRow(
+                sticker: RiderSticker.mail,
                 title: context.l10n.email,
-                body: _serverContact(
+                words: _serverContact(
                   account?.email ?? '',
                   verified: account?.emailVerified == true,
                   known: account?.emailVerificationKnown == true,
                   unavailableLabel: context.l10n.serverEmailStatusUnavailable,
                 ),
+                verified: account?.emailVerified == true,
                 onTap: () => _changeContact(ContactKind.email),
               ),
-              AccountTile(
-                mark: const AccountIcon.asset(AppAssets.solarGlobal),
+              RiderRoomyRow(
+                sticker: RiderSticker.globe,
                 title: context.l10n.language,
-                body: AppScope.instance.language.language.label,
-                showDivider: false,
+                subtitle: AppScope.instance.language.language.label,
                 onTap: () async {
                   await pickAppLanguage(context, profile: _profile);
                   _refresh();

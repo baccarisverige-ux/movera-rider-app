@@ -10,6 +10,8 @@ import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/legal/rider_legal.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 
 const Color kAccountInk = Color(0xFF1C2329);
 // UI-6: was 0xFF7A858E (3.77:1 on white); now ≥ 4.5:1 on kAccountSoft.
@@ -381,47 +383,40 @@ Future<String?> showAccountTextEditor(
   );
 }
 
+/// A sheet with a few choices (language, gender, sign out everywhere).
+/// [markOf]: the short letters in the round before the words ("EN").
 Future<String?> showAccountChoice(
   BuildContext context, {
   required String title,
   required List<String> options,
   required String selected,
   String Function(String option)? labelOf,
+  String Function(String option)? markOf,
+  RiderSticker? sticker,
 }) {
   return MoveraSheet.show<String>(
     context: context,
+    radius: 20,
     builder: (context) {
       return Padding(
         padding: EdgeInsets.fromLTRB(
-          12,
+          RiderLook.side,
           8,
-          12,
+          RiderLook.side,
           16 + MediaQuery.paddingOf(context).bottom,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-              child: Text(
-                title,
-                style: accountText(22, weight: FontWeight.w700),
-              ),
-            ),
+            RiderSheetHead(title: title, sticker: sticker),
             for (final option in options)
-              ListTile(
-                // rider-u151: the current option is selected for screen
-                // readers too, not only marked with the check.
-                selected: option == selected,
-                selectedColor: kAccountAccent,
-                title: Text(
-                  labelOf?.call(option) ?? option,
-                  style: accountText(15.5, weight: FontWeight.w600),
-                ),
-                trailing: option == selected
-                    ? const Icon(Icons.check_rounded, color: kAccountAccent)
-                    : null,
+              // rider-u151: the current option is selected for screen
+              // readers too, not only marked with the ring.
+              RiderChoiceRow(
+                label: labelOf?.call(option) ?? option,
+                mark: markOf?.call(option),
+                chosen: option == selected,
                 onTap: () => Navigator.pop(context, option),
               ),
           ],
@@ -506,8 +501,8 @@ class _AccountLegalPageState extends State<AccountLegalPage> {
         if (texts != null) return _server(context, texts);
         // The demo (no server) keeps its built-in sample texts.
         if (_legal.api == null) return _builtIn(context);
-        return AccountScaffold(
-          child: Center(
+        return _frame(
+          Center(
             child: _legal.failed
                 ? Padding(
                     padding: const EdgeInsets.all(24),
@@ -518,39 +513,49 @@ class _AccountLegalPageState extends State<AccountLegalPage> {
                           context.l10n.apiUnreachable,
                           key: const ValueKey('legal-failed'),
                           textAlign: TextAlign.center,
-                          style: accountText(15, color: kAccountMuted),
+                          style: RiderTextCard.bodyStyle,
                         ),
                         const SizedBox(height: 12),
                         TextButton(
                           onPressed: () => unawaited(_legal.load()),
+                          style: TextButton.styleFrom(
+                            foregroundColor: RiderLook.blueText,
+                          ),
                           child: Text(context.l10n.tryAgain),
                         ),
                       ],
                     ),
                   )
-                : const CircularProgressIndicator(),
+                : const CircularProgressIndicator(color: RiderLook.blue),
           ),
         );
       },
     );
   }
 
-  /// The server's texts: title, then the paragraphs (blank-line separated).
+  RiderSticker get _sticker =>
+      widget.kind == 'terms' ? RiderSticker.document : RiderSticker.info;
+
+  Widget _frame(Widget child) => RiderPageFrame(
+    backLabel: context.l10n.back,
+    onBack: () => Navigator.maybePop(context),
+    child: child,
+  );
+
+  /// The server's texts: title, then the paragraphs (blank-line separated),
+  /// a grey card each.
   Widget _server(BuildContext context, LegalTexts texts) {
     final doc = texts.of(widget.kind);
     final code = L10n.code;
-    return AccountScaffold(
-      child: ListView(
+    return _frame(
+      ListView(
         key: const ValueKey('legal-server-text'),
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        padding: EdgeInsets.only(bottom: RiderPageFrame.end(context, 32)),
         children: [
-          AccountHeadline(doc.titleIn(code)),
+          RiderPageHead(title: doc.titleIn(code), sticker: _sticker),
           for (final paragraph in doc.paragraphsIn(code)) ...[
-            const SizedBox(height: 14),
-            Text(
-              paragraph,
-              style: accountText(15, color: kAccountMuted, height: 1.5),
-            ),
+            const SizedBox(height: 32 / 3),
+            RiderTextCard(paragraph),
           ],
         ],
       ),
@@ -561,45 +566,34 @@ class _AccountLegalPageState extends State<AccountLegalPage> {
     final kind = widget.kind;
     final terms = kind == 'terms';
     final l = context.l10n;
-    return AccountScaffold(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+    return _frame(
+      ListView(
+        padding: EdgeInsets.only(bottom: RiderPageFrame.end(context, 32)),
         children: [
-          AccountHeadline(
-            terms ? l.accountTerms : l.accountPrivacyNotice,
-            body: terms ? l.legalTermsBody : l.legalPrivacyBody,
+          RiderPageHead(
+            title: terms ? l.accountTerms : l.accountPrivacyNotice,
+            subtitle: terms ? l.legalTermsBody : l.legalPrivacyBody,
+            sticker: _sticker,
           ),
-          const SizedBox(height: 8),
-          Text(
-            l.legalUpdatedOn,
-            style: accountText(
-              12.5,
-              color: kAccountMuted,
-              weight: FontWeight.w600,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+            child: Text(
+              l.legalUpdatedOn,
+              style: moveraFont(
+                fontSize: 37 / 3,
+                fontWeight: FontWeight.w500,
+                color: RiderLook.muted,
+              ),
             ),
           ),
-          const SizedBox(height: 16),
-          Text(
-            terms ? l.legalTermsIntro : l.legalPrivacyIntro,
-            style: accountText(15, color: kAccountMuted, height: 1.5),
-          ),
+          const SizedBox(height: 32 / 3),
+          RiderTextCard(terms ? l.legalTermsIntro : l.legalPrivacyIntro),
           for (final (i, section) in AccountLegalPage.sections(
             l,
             terms: terms,
           ).indexed) ...[
-            const SizedBox(height: 22),
-            Semantics(
-              header: true,
-              child: Text(
-                '${i + 1}. ${section.title}',
-                style: accountText(16, weight: FontWeight.w700),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              section.body,
-              style: accountText(15, color: kAccountMuted, height: 1.5),
-            ),
+            const SizedBox(height: 32 / 3),
+            RiderTextCard(section.body, title: '${i + 1}. ${section.title}'),
           ],
         ],
       ),

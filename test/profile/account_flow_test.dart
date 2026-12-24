@@ -184,7 +184,12 @@ void main() {
     );
     expect(find.text('Add your name'), findsOneWidget);
     expect(find.text('rider@example.test · Verified'), findsOneWidget);
-    expect(find.text('Name, phone, email, language'), findsOneWidget);
+    // The rider look (approved 2026-12-24) does not draw this line any more;
+    // a screen reader still says it with the row.
+    expect(
+      find.bySemanticsLabel('Personal info\nName, phone, email, language'),
+      findsOneWidget,
+    );
     expect(find.text('Ben Gleason'), findsNothing);
     expect(find.textContaining('Uber'), findsNothing);
   });
