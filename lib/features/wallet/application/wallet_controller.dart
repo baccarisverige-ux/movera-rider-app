@@ -1,3 +1,4 @@
+import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/analytics/analytics.dart';
 import 'package:movera_rider/core/api/idempotency.dart';
@@ -315,9 +316,11 @@ class WalletController {
   static final Set<String> _chargesInFlight = {};
 
   /// True when the ride's payment method is the Movera Wallet. Snapshots carry
-  /// either the brand id ('wallet') or its display name ('Movera Wallet').
+  /// either the brand id ('wallet') or its display name, in the language of
+  /// the day it was saved ('Movera Wallet', 'Movera Plånbok', 'Portefeuille
+  /// Movera'): never only the English one.
   static bool isWalletPayment(String paymentMethod) =>
-      paymentMethod.trim().toLowerCase().contains('wallet');
+      L10n.isWalletLabel(paymentMethod);
 
   /// Resolves the completed ride for [rideId] (the completion screen's
   /// remembered snapshot, else the persisted one) and charges it if it was
