@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
@@ -96,7 +97,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(WhereToCard),
-        matching: find.byIcon(Icons.search_rounded),
+        matching: find.byType(RiderSearchMark),
       ),
     );
     await _frames(tester, 20);

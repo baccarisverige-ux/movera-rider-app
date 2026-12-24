@@ -109,6 +109,7 @@ import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_sheet_physics.dart';
 import 'package:movera_rider/shared/design_system/movera_icon_button.dart';
 import 'package:movera_rider/shared/formatters/place_format.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:movera_rider/shared/widgets/movera_map_markers.dart';
@@ -1313,12 +1314,8 @@ class _FindingDriversState extends State<FindingDrivers>
                                 active: _sheetAway,
                                 child: DecoratedBox(
                                   key: const ValueKey('finding-sheet-card'),
-                                  decoration: const BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.vertical(
-                                      top: Radius.circular(12),
-                                    ),
-                                    boxShadow: [
+                                  decoration: riderSheetGround(
+                                    shadow: const [
                                       BoxShadow(
                                         color: Color(0x1F162C36),
                                         blurRadius: 24,
@@ -1329,7 +1326,9 @@ class _FindingDriversState extends State<FindingDrivers>
                                   child: Material(
                                     type: MaterialType.transparency,
                                     borderRadius: const BorderRadius.vertical(
-                                      top: Radius.circular(12),
+                                      top: Radius.circular(
+                                        RiderLook.sheetRadius,
+                                      ),
                                     ),
                                     clipBehavior: Clip.antiAlias,
                                     child: SearchTextScope(
@@ -1341,7 +1340,7 @@ class _FindingDriversState extends State<FindingDrivers>
                                             child: Center(
                                               child: DecoratedBox(
                                                 decoration: BoxDecoration(
-                                                  color: Color(0xFFE7EBEE),
+                                                  color: RiderLook.handle,
                                                   borderRadius:
                                                       BorderRadius.all(
                                                         Radius.circular(99),
@@ -1431,9 +1430,7 @@ class _FindingDriversState extends State<FindingDrivers>
                     key: ValueKey('finding-rebooking'),
                     color: Color(0x33FFFFFF),
                     child: Center(
-                      child: CircularProgressIndicator(
-                        color: Color(0xFF2D5878),
-                      ),
+                      child: CircularProgressIndicator(color: RiderLook.blue),
                     ),
                   ),
                 ),

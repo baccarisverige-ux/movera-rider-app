@@ -12,6 +12,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/core/api/api_client.dart';
@@ -852,7 +853,7 @@ void main() {
   });
 
   testWidgets('Owner reference 2026-12-04: SEARCH stops 34.0/60.2/86.8 % of '
-      'the screen, 12 pt top corners, full width; the route re-fits into the '
+      'the screen, 21 pt top corners, full width; the route re-fits into the '
       'map above the sheet ~150 ms after each settle, never during a drag', (
     t,
   ) async {
@@ -866,7 +867,7 @@ void main() {
     final deco = card.decoration as BoxDecoration;
     expect(
       (deco.borderRadius! as BorderRadius).topLeft,
-      const Radius.circular(12),
+      const Radius.circular(RiderLook.sheetRadius),
     );
     expect(t.getRect(find.byKey(sk)).width, 390, reason: 'full width');
     // A slow drag up to mid: no fit while the finger is down (even paused).

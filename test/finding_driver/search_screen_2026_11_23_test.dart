@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart'
     show GoogleMapsFlutterPlatform, CameraMoveEvent, CameraIdleEvent;
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/in_process_mock_client.dart';
@@ -181,8 +182,9 @@ void main() {
     final box = tester.widget<DecoratedBox>(sheet).decoration as BoxDecoration;
     expect(
       box.borderRadius,
-      // Owner 2026-12-04 (reference): straight top, small 12 pt curve.
-      const BorderRadius.vertical(top: Radius.circular(12)),
+      // Owner 2026-12-04 (reference): straight top.
+      // Rider look (owner 2026-12-24): a 21 pt curve, it was 12.
+      const BorderRadius.vertical(top: Radius.circular(RiderLook.sheetRadius)),
     );
     expect(box.boxShadow!.single.offset.dy, lessThan(0));
   });

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/config/searching_sheet_settings.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
@@ -124,12 +125,13 @@ void main() {
     expect((stop, menu), (1, 1));
   });
 
-  testWidgets('progress line is green', (tester) async {
+  testWidgets('progress line is light blue', (tester) async {
     await tester.pumpWidget(_app(const SearchProgressLine(value: 0.5)));
     final bar = tester.widget<LinearProgressIndicator>(
       find.byType(LinearProgressIndicator),
     );
-    expect(bar.color, const Color(0xFF2F4FE0));
+    // Rider look (owner 2026-12-24).
+    expect(bar.color, RiderLook.blue);
   });
 
   testWidgets(

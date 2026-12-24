@@ -6,8 +6,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/core/config/searching_sheet_settings.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// The searching cards (contract v0.18.192 `contract.json#searchingSheet`):
 /// ONE card in place, the next one slightly behind (14 px lower, 94 %,
@@ -48,19 +50,11 @@ class SearchingCardStack extends StatefulWidget {
   final int autoAdvanceSeconds;
   final double cardHeight;
 
-  /// The band colour of each card (the approved mockup).
-  static const bandColors = <String, Color>{
-    'safety': Color(0xFF10264F),
-    'payment': Color(0xFF3A2406),
-    'places': Color(0xFF2A1758),
-    'game': Color(0xFF0F2A22),
-  };
-
-  static const builtInImages = <String, String>{
-    'safety': 'assets/images/searching/card_safety.jpg',
-    'payment': 'assets/images/searching/card_payment.jpg',
-    'places': 'assets/images/searching/card_places.jpg',
-    'game': 'assets/images/searching/card_game_race.jpg',
+  static final builtInImages = <String, String>{
+    'safety': RiderPicture.yourSafety.asset,
+    'payment': RiderPicture.payInTheCar.asset,
+    'places': RiderPicture.saveYourPlaces.asset,
+    'game': RiderPicture.moveraRace.asset,
   };
 
   @override
@@ -396,9 +390,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
             width: i == active ? 16 : 6,
             height: 6,
             decoration: BoxDecoration(
-              color: i == active
-                  ? const Color(0xFF111111)
-                  : const Color(0xFFCFD5DB),
+              color: i == active ? RiderLook.slate : const Color(0xFFC9CDD5),
               borderRadius: BorderRadius.circular(3),
             ),
           ),
@@ -407,13 +399,11 @@ class SearchingCardStackState extends State<SearchingCardStack>
   }
 
   Widget _card(SearchingCardSettings card, double h, {required double shadow}) {
-    final band =
-        SearchingCardStack.bandColors[card.id] ?? const Color(0xFF10264F);
     final imageH = h * 178 / 360;
     // A fixed-size card (Smart Stack): large text is capped so the band
     // never overflows; the texts are short (title 1 line, text 2 lines).
     // The card body repaints alone (the moving layers only re-composite it).
-    final body = RepaintBoundary(child: _body(card, h, band, imageH));
+    final body = RepaintBoundary(child: _body(card, imageH));
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.1,
       child: Container(
@@ -421,13 +411,13 @@ class SearchingCardStackState extends State<SearchingCardStack>
         height: h,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(26),
-          color: band,
+          color: RiderLook.card,
           boxShadow: shadow > 0
               ? [
                   BoxShadow(
                     color: const Color(
-                      0x38000000,
-                    ).withValues(alpha: 0x38 / 255 * shadow),
+                      0xFF3C78BE,
+                    ).withValues(alpha: .16 * shadow),
                     blurRadius: 36,
                     offset: const Offset(0, 18),
                   ),
@@ -440,12 +430,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
     );
   }
 
-  Widget _body(
-    SearchingCardSettings card,
-    double h,
-    Color band,
-    double imageH,
-  ) {
+  Widget _body(SearchingCardSettings card, double imageH) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -467,9 +452,9 @@ class SearchingCardStackState extends State<SearchingCardStack>
                     maxLines: 1,
                     style: moveraFont(
                       fontSize: 21.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -.65,
-                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -.5,
+                      color: RiderLook.ink,
                     ),
                   ),
                 ),
@@ -482,7 +467,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
                     fontSize: 14.5,
                     letterSpacing: -.15,
                     height: 1.4,
-                    color: Colors.white.withValues(alpha: 0.88),
+                    color: RiderLook.sheetSubtitle,
                   ),
                 ),
                 const Spacer(),
@@ -501,7 +486,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
                       widthFactor: 1,
                       child: DecoratedBox(
                         decoration: const ShapeDecoration(
-                          color: Colors.white,
+                          color: RiderLook.ink,
                           shape: StadiumBorder(),
                         ),
                         child: Padding(
@@ -515,7 +500,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
                               fontSize: 14.5,
                               fontWeight: FontWeight.w600,
                               letterSpacing: -.2,
-                              color: band,
+                              color: Colors.white,
                             ),
                           ),
                         ),
@@ -540,11 +525,11 @@ class SearchingCardStackState extends State<SearchingCardStack>
         child: Image.asset(own, fit: BoxFit.contain),
       );
     }
-    final builtIn = Image.asset(
+    final builtIn = SvgPicture.asset(
       SearchingCardStack.builtInImages[card.id] ??
           SearchingCardStack.builtInImages['safety']!,
       fit: BoxFit.cover,
-      gaplessPlayback: true,
+      excludeFromSemantics: true,
     );
     return searchingImage(card.image, builtIn);
   }

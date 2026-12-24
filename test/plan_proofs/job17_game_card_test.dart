@@ -1,7 +1,5 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/core/config/searching_sheet_settings.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
@@ -56,22 +54,26 @@ void main() {
     });
   }
 
+  // Rider look (owner 2026-12-24): a drawing in place of the photo.
   testWidgets('the new picture: a grey road, the size of the others', (
     tester,
   ) async {
     await tester.runAsync(() async {
-      final data = await rootBundle.load(
-        SearchingCardStack.builtInImages['game']!,
-      );
-      final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
-      final image = (await codec.getNextFrame()).image;
-      expect((image.width, image.height), (1020, 570));
-      final pixels = (await image.toByteData())!;
-      // Low in the middle: the road of the phone, dark grey.
-      final at = (470 * 1020 + 500) * 4;
-      final rgb = [for (var i = 0; i < 3; i++) pixels.getUint8(at + i)];
-      for (final part in rgb) {
-        expect(part, inInclusiveRange(40, 100), reason: '$rgb');
+      for (final id in ['game', 'safety', 'payment', 'places']) {
+        final drawing = await vg.loadPicture(
+          SvgAssetLoader(SearchingCardStack.builtInImages[id]!),
+          null,
+        );
+        expect(drawing.size, const Size(846, 406), reason: id);
+        if (id != 'game') continue;
+        final image = await drawing.picture.toImage(846, 406);
+        final pixels = (await image.toByteData())!;
+        // Low in the middle: the road, dark grey.
+        final at = (386 * 846 + 415) * 4;
+        final rgb = [for (var i = 0; i < 3; i++) pixels.getUint8(at + i)];
+        for (final part in rgb) {
+          expect(part, inInclusiveRange(40, 130), reason: '$rgb');
+        }
       }
     });
   });

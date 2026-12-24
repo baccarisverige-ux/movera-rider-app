@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/design_system/tokens.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// Contract v0.18.144 (`contract.json#liveLocation.adjustPickup`; approved
 /// mockup screen 6): "You're 120 m from your pickup — Move the pickup to
@@ -30,18 +30,16 @@ class AdjustPickupBanner extends StatelessWidget {
         key: const Key('adjust-pickup-banner'),
         padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
         decoration: BoxDecoration(
-          color: const Color(0xFFEAF2F8),
+          color: RiderLook.blueFill,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: MoveraTokens.accent.withValues(alpha: 0.35),
-          ),
+          border: Border.all(color: RiderLook.blue.withValues(alpha: 0.6)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Padding(
               padding: EdgeInsets.only(top: 2),
-              child: Icon(Icons.place_rounded, color: MoveraTokens.accent),
+              child: Icon(Icons.place_rounded, color: RiderLook.blueText),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -52,13 +50,13 @@ class AdjustPickupBanner extends StatelessWidget {
                     l10n.liveAdjustPickupTitle('$meters'),
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: MoveraTokens.ink,
+                      color: RiderLook.ink,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     l10n.liveAdjustPickupBody,
-                    style: const TextStyle(color: MoveraTokens.muted),
+                    style: const TextStyle(color: RiderLook.sheetSubtitle),
                   ),
                   const SizedBox(height: 8),
                   FilledButton(
@@ -73,7 +71,10 @@ class AdjustPickupBanner extends StatelessWidget {
               key: const Key('adjust-pickup-close'),
               tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
               onPressed: onClose,
-              icon: const Icon(Icons.close_rounded, color: MoveraTokens.muted),
+              icon: const Icon(
+                Icons.close_rounded,
+                color: RiderLook.sheetSubtitle,
+              ),
             ),
           ],
         ),

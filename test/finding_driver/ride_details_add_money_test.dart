@@ -10,6 +10,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart'
     show GoogleMapsFlutterPlatform;
 import 'package:http/http.dart' as http;
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/app.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
@@ -256,7 +257,7 @@ void main() {
   );
 
   group('the add money box (owner 2026-12-22, add-money-box-en.png)', () {
-    testWidgets('under the address card from the start of the search; white, '
+    testWidgets('under the address card from the start of the search; grey, '
         'radius 20, its line; the price only in the card', (tester) async {
       await search(tester);
       expect(match.elapsedSeconds, lessThan(10), reason: 'setup');
@@ -266,15 +267,16 @@ void main() {
       );
       final look =
           tester.widget<AnimatedContainer>(box).decoration! as BoxDecoration;
-      expect(look.color, Colors.white);
+      // Rider look (owner 2026-12-24): grey, it was white.
+      expect(look.color, RiderLook.card);
       expect(look.borderRadius, BorderRadius.circular(20));
-      expect((look.border! as Border).top.color, const Color(0xFFE7EBEE));
+      expect((look.border! as Border).top.color, RiderLook.cardLine);
       final words = tester.widget<Text>(
         find.text('Add money for faster pickup'),
       );
       expect(words.style!.fontSize, 14);
       expect(words.style!.fontWeight, FontWeight.w600);
-      expect(words.style!.color, const Color(0xFF1F2A30));
+      expect(words.style!.color, RiderLook.ink);
       expect(
         find.descendant(
           of: box,
@@ -287,7 +289,7 @@ void main() {
         find.descendant(of: card, matching: find.textContaining('200,00')),
         findsNothing,
       );
-      // The pencil on white: nothing coloured between it and the box.
+      // The pencil on the box: nothing coloured between it and the box.
       expect(
         find.ancestor(
           of: find.byIcon(Icons.border_color_rounded),

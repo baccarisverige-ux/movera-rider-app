@@ -5,11 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// Owner 2026-11-30 (approved sheet-v12.png, contract v0.18.192
 /// `contract.json#searchingSheet.sheet`): the search progress line.
-/// Owner 2026-12-21 (pickup-card-font-approved.png): Movera blue.
-const searchGreen = Color(0xFF2F4FE0);
+/// Rider look (owner 2026-12-24): the light blue on a white track.
+const searchGreen = RiderLook.blue;
 
 /// The search screen's text style (owner 2026-12-23, decision 298): no wide
 /// letters. A text without its own spacing took .1 to .5 from the Material
@@ -54,7 +55,7 @@ class SearchProgressLine extends StatelessWidget {
     child: LinearProgressIndicator(
       value: value,
       minHeight: 4,
-      backgroundColor: const Color(0xFFEEF1F4),
+      backgroundColor: Colors.white,
       color: searchGreen,
     ),
   );
@@ -164,9 +165,9 @@ class RaiseBidRowState extends State<RaiseBidRow> {
       curve: Curves.easeOutCubic,
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: RiderLook.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE7EBEE)),
+        border: Border.all(color: RiderLook.cardLine),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -189,7 +190,7 @@ class RaiseBidRowState extends State<RaiseBidRow> {
                     style: searchText(
                       size: 14,
                       weight: FontWeight.w600,
-                      color: const Color(0xFF1F2A30),
+                      color: RiderLook.ink,
                     ),
                   ),
                 ),
@@ -198,7 +199,7 @@ class RaiseBidRowState extends State<RaiseBidRow> {
                   duration: const Duration(milliseconds: 280),
                   child: const Icon(
                     Icons.keyboard_arrow_down_rounded,
-                    color: Color(0xFF999999),
+                    color: RiderLook.muted,
                   ),
                 ),
               ],
@@ -265,7 +266,7 @@ class RaiseBidRowState extends State<RaiseBidRow> {
     child: FilledButton(
       key: const ValueKey('raise-bid-confirm'),
       style: FilledButton.styleFrom(
-        backgroundColor: const Color(0xFF111111),
+        backgroundColor: RiderLook.ink,
         disabledBackgroundColor: const Color(0xFFBDBDBD),
         shape: const StadiumBorder(),
         padding: EdgeInsets.zero,
@@ -315,11 +316,8 @@ class _Chip extends StatelessWidget {
   final bool enabled;
   final VoidCallback onTap;
 
-  static TextStyle _style() => searchText(
-    size: 13,
-    weight: FontWeight.w600,
-    color: const Color(0xFF111111),
-  );
+  static TextStyle _style() =>
+      searchText(size: 13, weight: FontWeight.w600, color: RiderLook.ink);
 
   /// 36, taller with large text.
   static double heightOf(BuildContext context) =>
@@ -339,9 +337,10 @@ class _Chip extends StatelessWidget {
         height: heightOf(context),
         alignment: Alignment.center,
         decoration: ShapeDecoration(
+          color: Colors.white,
           shape: StadiumBorder(
             side: BorderSide(
-              color: picked ? const Color(0xFF111111) : const Color(0xFFDDDDDD),
+              color: picked ? RiderLook.blue : RiderLook.cardLine,
               width: picked ? 2 : 1.5,
             ),
           ),
@@ -422,11 +421,13 @@ class SearchAddressCard extends StatelessWidget {
     final l10n = context.l10n;
     return Container(
       key: const ValueKey('search-address-card'),
-      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      // One point less all round than before: the line is 2 wide, not 1.
+      padding: const EdgeInsets.fromLTRB(13, 11, 11, 11),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE6E6E6)),
+        borderRadius: BorderRadius.circular(RiderLook.chosenRadius),
+        border: Border.all(color: RiderLook.blue, width: 2),
+        boxShadow: riderChoiceGround(chosen: true).boxShadow,
       ),
       child: Row(
         children: [
@@ -444,7 +445,7 @@ class SearchAddressCard extends StatelessWidget {
                       style: searchText(
                         size: 13,
                         weight: FontWeight.w500,
-                        color: const Color(0xFF111111),
+                        color: RiderLook.sheetSubtitle,
                       ),
                     ),
                     if (onAddStop != null) ...[
@@ -472,7 +473,7 @@ class SearchAddressCard extends StatelessWidget {
                     size: 16,
                     weight: FontWeight.w700,
                     spacing: -.45,
-                    color: const Color(0xFF111111),
+                    color: RiderLook.ink,
                   ),
                 ),
                 Text(
@@ -480,7 +481,7 @@ class SearchAddressCard extends StatelessWidget {
                   style: searchText(
                     size: 13,
                     weight: FontWeight.w500,
-                    color: const Color(0xFF2F4FE0),
+                    color: RiderLook.sheetSubtitle,
                   ),
                 ),
               ],
@@ -505,7 +506,11 @@ class SearchAddressCard extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: const Icon(Icons.more_horiz_rounded, size: 22),
+                child: const Icon(
+                  Icons.more_horiz_rounded,
+                  size: 22,
+                  color: RiderLook.ink,
+                ),
               ),
             ),
           ),
@@ -515,11 +520,10 @@ class SearchAddressCard extends StatelessWidget {
   }
 }
 
-/// Owner 2026-12-22 (job 2, "Let's go with A"): the one soft grey of the
-/// "+ Stop" and ••• buttons.
-const Color searchButtonGrey = Color(0xFFF1F2F4);
+/// The soft grey of the ••• button.
+const Color searchButtonGrey = RiderLook.card;
 
-/// The "+ Stop" button, design A: soft grey, no line, 26 pt high, fully
+/// The "+ Stop" button, design A in the rider look: light blue, no line, 26 pt high, fully
 /// round, a drawn 9 pt plus, medium weight.
 class _AddStopChip extends StatelessWidget {
   const _AddStopChip();
@@ -529,7 +533,7 @@ class _AddStopChip extends StatelessWidget {
     constraints: const BoxConstraints(minHeight: 26),
     padding: const EdgeInsets.only(left: 9, right: 11),
     decoration: const ShapeDecoration(
-      color: searchButtonGrey,
+      color: RiderLook.blueFill,
       shape: StadiumBorder(),
     ),
     child: Row(
@@ -542,7 +546,7 @@ class _AddStopChip extends StatelessWidget {
           style: searchText(
             size: 12.8,
             weight: FontWeight.w600,
-            color: const Color(0xFF111111),
+            color: RiderLook.blueText,
           ),
         ),
       ],
@@ -556,7 +560,7 @@ class _PlusPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFF111111)
+      ..color = RiderLook.blueText
       ..strokeWidth = size.width * 0.15
       ..strokeCap = StrokeCap.round;
     final (mid, a, b) = (size.width / 2, size.width * .1, size.width * .9);
@@ -584,14 +588,18 @@ Future<void> showPayInCarInfo(BuildContext context) {
           children: [
             Text(
               l10n.payInCarInfoTitle,
-              style: searchText(size: 20, weight: FontWeight.w700),
+              style: searchText(
+                size: 20,
+                weight: FontWeight.w700,
+                color: RiderLook.ink,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
               l10n.payInCarInfoBody,
               style: searchText(
                 size: 14,
-                color: const Color(0xFF444444),
+                color: RiderLook.sheetSubtitle,
                 height: 1.45,
               ),
             ),
@@ -601,7 +609,7 @@ Future<void> showPayInCarInfo(BuildContext context) {
               height: 48,
               child: FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF111111),
+                  backgroundColor: RiderLook.ink,
                   shape: const StadiumBorder(),
                 ),
                 onPressed: () => Navigator.of(context).pop(),

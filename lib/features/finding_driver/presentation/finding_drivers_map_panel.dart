@@ -334,9 +334,9 @@ extension _FindingDriversMapPanel on _FindingDriversState {
       key: ValueKey('search-step-${step.id}'),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: RiderLook.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE7EBEE)),
+        border: Border.all(color: RiderLook.cardLine),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -347,7 +347,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
             style: searchText(
               size: 14,
               weight: FontWeight.w600,
-              color: const Color(0xFF1F2A30),
+              color: RiderLook.ink,
             ),
           ),
           if (step.asksKeepWaiting) ...[
@@ -478,7 +478,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
                     size: 21.5,
                     weight: FontWeight.w700,
                     spacing: -.65,
-                    color: const Color(0xFF111111),
+                    color: RiderLook.ink,
                   ),
                 ),
               ),
@@ -491,7 +491,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
                 style: searchText(
                   size: 14,
                   spacing: -.12,
-                  color: const Color(0xFF666666),
+                  color: RiderLook.sheetSubtitle,
                 ),
               ),
             ),
@@ -503,7 +503,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
               style: searchText(
                 size: 13,
                 weight: FontWeight.w600,
-                color: const Color(0xFF2D5878),
+                color: RiderLook.blueText,
               ),
             ),
           ],

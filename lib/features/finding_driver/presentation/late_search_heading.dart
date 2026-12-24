@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// Decision 96 (owner 2026-12-22, picture 1 "Text only"): the searching
 /// sheet's heading when the search runs late. "Still looking" with two
@@ -40,20 +41,20 @@ class LateSearchHeading extends StatelessWidget {
     fontSize: 21.5,
     fontWeight: FontWeight.w700,
     letterSpacing: -.65,
-    color: const Color(0xFF111111),
+    color: RiderLook.ink,
   );
 
   static TextStyle get _lineStyle => moveraFont(
     fontSize: 14,
     letterSpacing: -.12,
-    color: const Color(0xFF666666),
+    color: RiderLook.sheetSubtitle,
   );
 
   static TextStyle _wordStyle(bool keep) => moveraFont(
     fontSize: 15,
     fontWeight: FontWeight.w600,
     letterSpacing: -.25,
-    color: keep ? const Color(0xFF111111) : const Color(0xFF8A9196),
+    color: keep ? RiderLook.ink : RiderLook.muted,
   );
 
   @override

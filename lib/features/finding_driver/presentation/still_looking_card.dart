@@ -1,7 +1,7 @@
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:movera_rider/shared/design_system/tokens.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// ARCH-3: shown when a search has gone on for a while without a driver.
 /// The request is still active on the server; the rider chooses to keep
@@ -23,9 +23,9 @@ class StillLookingCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF5F7F8),
+        color: RiderLook.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE6EAEC)),
+        border: Border.all(color: RiderLook.cardLine),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -35,7 +35,7 @@ class StillLookingCard extends StatelessWidget {
             style: moveraFont(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: MoveraTokens.ink,
+              color: RiderLook.ink,
               height: 1.25,
             ),
           ),
@@ -45,7 +45,7 @@ class StillLookingCard extends StatelessWidget {
             style: moveraFont(
               fontSize: 13,
               height: 1.35,
-              color: const Color(0xFF5C656C),
+              color: RiderLook.sheetSubtitle,
             ),
           ),
           const SizedBox(height: 14),
@@ -56,8 +56,8 @@ class StillLookingCard extends StatelessWidget {
                   onPressed: onCancel,
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(48),
-                    foregroundColor: const Color(0xFF1D252C),
-                    side: const BorderSide(color: Color(0xFFD5DCE0)),
+                    foregroundColor: RiderLook.ink,
+                    side: const BorderSide(color: RiderLook.cardLine),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -78,7 +78,7 @@ class StillLookingCard extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     elevation: 0,
                     minimumSize: const Size.fromHeight(48),
-                    backgroundColor: const Color(0xFF2D5878),
+                    backgroundColor: RiderLook.ink,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),

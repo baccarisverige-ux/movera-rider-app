@@ -6,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/core/api/api_client.dart';
@@ -263,7 +264,7 @@ void main() {
     expect(payLine(tester), 'Payment: Visa •••• 4242');
   });
 
-  testWidgets('the "+ Stop" button, design A: soft grey, no line, 26 high', (
+  testWidgets('the "+ Stop" button, design A: light blue, no line, 26 high', (
     tester,
   ) async {
     await open(tester, label: 'Apple Pay', brand: 'apple');
@@ -284,7 +285,8 @@ void main() {
       final d = (e.widget as DecoratedBox).decoration;
       if (d is ShapeDecoration) look = d;
     }
-    expect(look!.color, const Color(0xFFF1F2F4));
+    // Rider look (owner 2026-12-24): light blue, it was grey.
+    expect(look!.color, RiderLook.blueFill);
     expect(look.shape, const StadiumBorder());
     expect(
       find.descendant(
@@ -301,7 +303,7 @@ void main() {
       skipOffstage: false,
     );
     expect(tester.getSize(plus), const Size.square(9));
-    const ink = Color(0xFF111111);
+    const ink = RiderLook.blueText;
     expect(
       tester.renderObject(plus),
       paints
