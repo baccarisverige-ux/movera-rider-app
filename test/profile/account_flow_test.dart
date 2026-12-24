@@ -2,8 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/profile/presentation/account_widgets.dart';
-import 'package:movera_rider/core/constants/appassets.dart';
-import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/config/env.dart';
@@ -178,7 +177,7 @@ void main() {
     expect(find.text('Privacy'), findsOneWidget);
     expect(
       find.byWidgetPredicate(
-        (w) => w is AppIconAsset && w.asset == AppAssets.solarUserRounded,
+        (w) => w is RiderStickerIcon && w.sticker == RiderSticker.person,
       ),
       findsWidgets,
     );
