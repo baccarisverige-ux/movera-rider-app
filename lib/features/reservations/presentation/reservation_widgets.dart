@@ -2,6 +2,7 @@ import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
+import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
@@ -681,32 +682,49 @@ class ReservationPaymentMark extends StatelessWidget {
   const ReservationPaymentMark({
     super.key,
     required this.method,
+    this.brand,
     this.size = 36,
   });
 
+  /// The method's name as the rider reads it.
   final String method;
+
+  /// The method itself (`cash`, `card:<id>`, `apple`, ...), when the ride
+  /// has it: the mark is chosen from it, never from a name in one language
+  /// (L-PAID-IN-CAR-BY-NAME).
+  final String? brand;
   final double size;
 
   @override
   Widget build(BuildContext context) {
     final lower = method.toLowerCase();
+    final id = brand?.trim() ?? '';
+    // The same marks as by name before: cards and Apple Pay the card icon,
+    // Google Pay and the other wallets the wallet picture.
+    final byCard = id.isNotEmpty
+        ? TripDiscount.byCard(id) && !id.startsWith('google')
+        : lower.contains('apple') ||
+              lower.contains('visa') ||
+              lower.contains('master') ||
+              lower.contains('card');
+    final inCar = id.isNotEmpty
+        ? id == 'cash'
+        : L10n.isCashLabel(method) ||
+              lower.contains('cash') ||
+              lower.contains('pay in car') ||
+              // Swish was removed (owner Q7); an old booking reads as Cash.
+              lower.contains('swish');
     Widget logo;
     Color background = Colors.white;
     // Owner rules (G8): no other company's logo; Apple Pay and cards get a
     // plain card icon and their name as text.
-    if (lower.contains('apple') ||
-        lower.contains('visa') ||
-        lower.contains('master') ||
-        lower.contains('card')) {
+    if (byCard) {
       logo = const Icon(
         Icons.credit_card_rounded,
         color: Color(0xFF11181D),
         size: 20,
       );
-    } else if (lower.contains('cash') ||
-        lower.contains('pay in car') ||
-        // Swish was removed (owner Q7); an old booking reads as Cash.
-        lower.contains('swish')) {
+    } else if (inCar) {
       background = const Color(0xFFEEF6F0);
       logo = const Icon(
         Icons.payments_outlined,
