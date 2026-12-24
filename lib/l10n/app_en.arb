@@ -1113,6 +1113,116 @@
   },
   "cardDebtMaxTries": "We will not try again by ourselves. Pay now, or it is taken with your next ride paid by card.",
   "@cardDebtMaxTries": {"description": "Contract 0.18.245 contract.json#debtWallet.texts.maxTries: the reason line when the daily tries are used up"},
+  "cleaningFeeTitle": "Cleaning fee",
+  "@cleaningFeeTitle": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): the label above the amount"
+  },
+  "cleaningFeeDaysLeft": "{days, plural, =1{1 day left} other{{days} days left}}",
+  "@cleaningFeeDaysLeft": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): the chip: days left to answer",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "cleaningFeeBodyToday": "The car had to be cleaned after your ride today at {time} with {driver}.",
+  "@cleaningFeeBodyToday": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): the ride ended today",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "driver": {
+        "type": "String"
+      }
+    }
+  },
+  "cleaningFeeBodyOn": "The car had to be cleaned after your ride on {date} at {time} with {driver}.",
+  "@cleaningFeeBodyOn": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): DRAFT (not in the picture): the ride ended on another day",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "driver": {
+        "type": "String"
+      }
+    }
+  },
+  "cleaningFeePhotos": "Photos from the driver",
+  "@cleaningFeePhotos": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): first step, done"
+  },
+  "cleaningFeeChecked": "Checked by our support",
+  "@cleaningFeeChecked": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): second step, done"
+  },
+  "cleaningFeeYourAnswer": "Your answer",
+  "@cleaningFeeYourAnswer": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): third step, open"
+  },
+  "cleaningFeeUntil": "Until {date}",
+  "@cleaningFeeUntil": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): the last day to answer",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cleaningFeePay": "Pay {amount}",
+  "@cleaningFeePay": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): the button: pay the fee now",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cleaningFeeDisagree": "I don't agree",
+  "@cleaningFeeDisagree": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): the button: say no; support looks at it again, nothing is charged"
+  },
+  "cleaningFeeSendFailed": "Couldn't send. Try again.",
+  "@cleaningFeeSendFailed": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): DRAFT (not in the picture): Pay or I don't agree failed"
+  },
+  "cleaningFeeChargingOff": "Paying in the app isn't open yet.",
+  "@cleaningFeeChargingOff": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): DRAFT: 409 cleaning_charging_off"
+  },
+  "cleaningFeeNoCard": "Add a card to pay.",
+  "@cleaningFeeNoCard": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): DRAFT: 409 cleaning_no_card"
+  },
+  "cleaningFeeSettled": "This fee is already settled.",
+  "@cleaningFeeSettled": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): DRAFT: 409 cleaning_claim_settled"
+  },
+  "cleaningFeeDeclined": "Your card was declined.",
+  "@cleaningFeeDeclined": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): DRAFT: 402 payment_declined"
+  },
+  "cleaningFeeBankCheck": "Your bank needs to confirm this payment. Try again.",
+  "@cleaningFeeBankCheck": {
+    "description": "J23b, customer cleaning fee page (owner decisions 185-188, plan/pictures/cleaning-fee-2-2026-12-23.png): DRAFT: 402 payment_action_required (the bank check itself comes with 0.18.258)"
+  },
+  "cleaningFeeStatePaid": "Paid",
+  "@cleaningFeeStatePaid": {
+    "description": "J23b, Wallet cleaning fee rows (leading 2026-12-23 18:34, Q87 3): DRAFT, the owner names it: an ended claim the rider paid"
+  },
+  "cleaningFeeStateNoFee": "No fee",
+  "@cleaningFeeStateNoFee": {
+    "description": "J23b, Wallet cleaning fee rows (leading 2026-12-23 18:34, Q87 3): DRAFT, the owner names it: an ended claim support refused: nothing to pay"
+  },
+  "cleaningFeeStateChecking": "Support is checking",
+  "@cleaningFeeStateChecking": {
+    "description": "J23b, Wallet cleaning fee rows (leading 2026-12-23 18:34, Q87 3): DRAFT, the owner names it: a claim she disagreed with or did not answer: back with support"
+  },
   "driveGameFilbyteHint": "Swipe left/right · avoid cars · take coins",
   "@driveGameFilbyteHint": {
     "description": "Hint bar at the bottom of game 1."
@@ -6131,6 +6241,10 @@
   "walletEntryOther": "Wallet change",
   "@walletEntryOther": {
     "description": "BQ-V41: a WalletEntry kind this app version does not know yet."
+  },
+  "walletDebtLeftRemains": "Unpaid fees remain",
+  "@walletDebtLeftRemains": {
+    "description": "Q81 (contract 0.18.263 debtModel.debtLeft; L's words, leading 2026-12-23): RED DRAFT, the owner names it: under a debt_paid / card_debt_paid wallet row whose own debtLeft is above 0 (unpaid fees are still open after it)."
   },
   "walletTabTitle": "Your wallet",
   "@walletTabTitle": {

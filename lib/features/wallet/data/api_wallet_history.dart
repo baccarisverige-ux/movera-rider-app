@@ -56,6 +56,7 @@ class ApiWalletHistory implements WalletHistorySource, ServerBackedRepository {
       amount: amount,
       at: at,
       tripId: trip is String ? trip : null,
+      debtLeft: Money.fromWire(raw['debtLeft']),
     );
   }
 }
