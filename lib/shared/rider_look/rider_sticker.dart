@@ -8,6 +8,9 @@ enum RiderSticker {
   bin,
   book,
   bulb,
+
+  /// Paying as Business (black leather); a saved place Work is [work].
+  business,
   call,
   carHeadset('car'),
   car('car0'),

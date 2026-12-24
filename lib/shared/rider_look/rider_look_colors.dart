@@ -12,6 +12,10 @@ abstract final class RiderLook {
   /// What the blue of a fixed top (the page slides under it) fades to.
   static const fixedSkyEnd = Colors.white;
 
+  /// The edge of a sheet with the very light blue at its top
+  /// ([RiderSky.sheetTop]).
+  static const sheetTopSky = Color(0xFFF1F7FF);
+
   /// The ground of a sheet over the map: white, no blue.
   static const sheetGround = Colors.white;
 

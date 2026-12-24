@@ -48,7 +48,7 @@ BoxDecoration riderChoiceGround({required bool chosen}) => BoxDecoration(
   boxShadow: chosen
       ? const [
           BoxShadow(
-            color: Color(0x2E3C78C8),
+            color: RiderLook.cardShadow,
             blurRadius: 10,
             offset: Offset(0, 3),
           ),
