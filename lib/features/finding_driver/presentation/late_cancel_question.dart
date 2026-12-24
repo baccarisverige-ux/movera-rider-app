@@ -10,6 +10,7 @@ import 'package:movera_rider/features/ride_booking/application/sheet_coordinator
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 
 /// Decisions 243 and 244 (owner 2026-12-23,
@@ -39,13 +40,16 @@ Future<bool> showLateCancelQuestion(
     context: context,
     barrierColor: const Color(0x6B000000),
     radius: CancelSheetLook.sheetRadius,
-    builder: (_) => LateCancelQuestion(
-      note: note,
-      commit: commit,
-      driverMatched: driverMatched,
-      offer: offer,
-      categoryName: categoryName,
-      onSwitch: onSwitch,
+    builder: (_) => RiderSheetGround(
+      radius: 0,
+      child: LateCancelQuestion(
+        note: note,
+        commit: commit,
+        driverMatched: driverMatched,
+        offer: offer,
+        categoryName: categoryName,
+        onSwitch: onSwitch,
+      ),
     ),
   );
   SheetCoordinator.instance.close(RideSheet.cancel);

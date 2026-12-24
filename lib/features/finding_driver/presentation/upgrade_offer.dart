@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
 
@@ -516,13 +517,16 @@ Future<bool> showUpgradeConfirmSheet(
 }) async {
   final ok = await MoveraSheet.show<bool>(
     context: context,
-    builder: (_) => UpgradeConfirmSheet(
-      quote: quote,
-      fromName: fromName,
-      toName: toName,
-      currentFare: currentFare,
-      paymentName: paymentName,
-      paymentNames: paymentNames,
+    builder: (_) => RiderSheetGround(
+      radius: 0,
+      child: UpgradeConfirmSheet(
+        quote: quote,
+        fromName: fromName,
+        toName: toName,
+        currentFare: currentFare,
+        paymentName: paymentName,
+        paymentNames: paymentNames,
+      ),
     ),
   );
   return ok == true;

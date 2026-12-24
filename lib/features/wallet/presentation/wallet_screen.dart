@@ -322,8 +322,7 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
           child: Container(
             margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
             padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-            decoration: BoxDecoration(
-              color: Colors.white,
+            decoration: riderSheetGround().copyWith(
               borderRadius: BorderRadius.circular(28),
             ),
             child: Column(

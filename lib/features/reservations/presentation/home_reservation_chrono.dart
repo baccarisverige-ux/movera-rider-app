@@ -17,6 +17,7 @@ import 'package:movera_rider/features/reservations/presentation/upcoming_reserva
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -183,8 +184,12 @@ class _HomeReservationChronoState extends State<HomeReservationChrono>
     try {
       final choice = await MoveraSheet.show<_NoDriverChoice>(
         context: context,
-        builder: (sheetContext) => MoveraSheet(
-          child: _NoDriverFoundSheet(canRebook: widget.onRebook != null),
+        builder: (sheetContext) => RiderSheetGround(
+          radius: 0,
+          child: MoveraSheet(
+            color: Colors.transparent,
+            child: _NoDriverFoundSheet(canRebook: widget.onRebook != null),
+          ),
         ),
       );
       if (!mounted || choice == null) return;

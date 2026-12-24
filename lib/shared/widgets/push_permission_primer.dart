@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
@@ -116,90 +117,99 @@ class _PushPrimerSheetState extends State<PushPrimerSheet> {
     // On the web the browser's site settings are the way back, so the main
     // action is Try again and there is no Open settings.
     final settings = _blocked && !widget.isWeb;
-    return MoveraSheet(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
-        child: Column(
-          key: const ValueKey('push-primer'),
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Icon(
-              Icons.notifications_active_outlined,
-              color: _ink,
-              size: 28,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: moveraFont(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
+    return RiderSheetGround(
+      radius: 0,
+      child: MoveraSheet(
+        color: Colors.transparent,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
+          child: Column(
+            key: const ValueKey('push-primer'),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.notifications_active_outlined,
                 color: _ink,
+                size: 28,
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              body,
-              style: moveraFont(fontSize: 13.5, height: 1.4, color: _muted),
-            ),
-            if (_failed) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Text(
-                context.l10n.pushFailed,
+                title,
                 style: moveraFont(
-                  fontSize: 12.5,
-                  color: const Color(0xFF9A3412),
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: _ink,
                 ),
               ),
-            ],
-            const SizedBox(height: 20),
-            ButtonMinHeight(
-              width: double.infinity,
-              height: 52,
-              child: FilledButton(
-                key: const ValueKey('push-primer-primary'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: _cta,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                onPressed: _busy ? null : (settings ? _openSettings : _turnOn),
-                child: Text(
-                  settings
-                      ? context.l10n.openSettings
-                      : _blocked
-                      ? context.l10n.tryAgain
-                      : context.l10n.pushTurnOn,
-                  style: moveraFont(fontSize: 15, fontWeight: FontWeight.w600),
-                ),
+              const SizedBox(height: 6),
+              Text(
+                body,
+                style: moveraFont(fontSize: 13.5, height: 1.4, color: _muted),
               ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                if (settings)
-                  Expanded(
-                    child: TextButton(
-                      key: const ValueKey('push-primer-retry'),
-                      onPressed: _busy ? null : _turnOn,
-                      style: TextButton.styleFrom(foregroundColor: _ink),
-                      child: Text(context.l10n.tryAgain),
-                    ),
-                  ),
-                Expanded(
-                  child: TextButton(
-                    key: const ValueKey('push-primer-not-now'),
-                    onPressed: _busy ? null : _notNow,
-                    style: TextButton.styleFrom(foregroundColor: _muted),
-                    child: Text(context.l10n.notNow),
+              if (_failed) ...[
+                const SizedBox(height: 8),
+                Text(
+                  context.l10n.pushFailed,
+                  style: moveraFont(
+                    fontSize: 12.5,
+                    color: const Color(0xFF9A3412),
                   ),
                 ),
               ],
-            ),
-          ],
+              const SizedBox(height: 20),
+              ButtonMinHeight(
+                width: double.infinity,
+                height: 52,
+                child: FilledButton(
+                  key: const ValueKey('push-primer-primary'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _cta,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  onPressed: _busy
+                      ? null
+                      : (settings ? _openSettings : _turnOn),
+                  child: Text(
+                    settings
+                        ? context.l10n.openSettings
+                        : _blocked
+                        ? context.l10n.tryAgain
+                        : context.l10n.pushTurnOn,
+                    style: moveraFont(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  if (settings)
+                    Expanded(
+                      child: TextButton(
+                        key: const ValueKey('push-primer-retry'),
+                        onPressed: _busy ? null : _turnOn,
+                        style: TextButton.styleFrom(foregroundColor: _ink),
+                        child: Text(context.l10n.tryAgain),
+                      ),
+                    ),
+                  Expanded(
+                    child: TextButton(
+                      key: const ValueKey('push-primer-not-now'),
+                      onPressed: _busy ? null : _notNow,
+                      style: TextButton.styleFrom(foregroundColor: _muted),
+                      child: Text(context.l10n.notNow),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

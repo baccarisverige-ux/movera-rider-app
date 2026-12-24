@@ -341,7 +341,7 @@ class RiderMenuPage extends StatelessWidget {
         MenuHalf(
           title: context.l10n.menuBusiness,
           body: context.l10n.menuBusinessBody,
-          sticker: RiderSticker.work,
+          sticker: RiderSticker.business,
           onTap: () => _pushPage(
             context,
             HelpArticle(

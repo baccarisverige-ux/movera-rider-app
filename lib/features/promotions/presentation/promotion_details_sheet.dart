@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
@@ -113,12 +114,15 @@ class PromotionDetailsSheet extends StatelessWidget {
     return MoveraSheet.show<void>(
       context: context,
       barrierColor: const Color(0x66000000),
-      builder: (_) => PromotionDetailsSheet(
-        promotion: promotion,
-        categories: list,
-        prices: prices,
-        currency: code,
-        cap: cap,
+      builder: (_) => RiderSheetGround(
+        radius: 0,
+        child: PromotionDetailsSheet(
+          promotion: promotion,
+          categories: list,
+          prices: prices,
+          currency: code,
+          cap: cap,
+        ),
       ),
     );
   }
