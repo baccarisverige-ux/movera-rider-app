@@ -37,20 +37,29 @@ async function drawnColours(page) {
 
 async function run(browserType, base, c) {
   const browser = await browserType.launch({ headless: true });
-  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true });
+  // locale as the Phase 85 job (batch7-phase85-final-certification.yml): without it the runner's own locale stops the app
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, locale: 'en-US' });
   await context.addInitScript(() => localStorage.setItem('flutter.movera_app_language', '"en"'));
-  await context.addInitScript(({ c, at }) => {
-    const reload = (performance.getEntriesByType('navigation')[0] || {}).type === 'reload';
+  await context.addInitScript(({ c }) => {
     if (c.noStorage) {
       Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('refused', 'SecurityError'); } });
     }
-    const errorNow = c.errorEveryLoad || !reload;
-    if (errorNow) {
-      setTimeout(() => { throw new WebAssembly.RuntimeError('Out of bounds memory access'); }, c.errorAt || at);
-    }
-  }, { c, at: ENGINE_ERROR_AT_MS });
+  }, { c });
   const page = await context.newPage();
-  let documents = 0, bootstraps = 0;
+  let documents = 0, bootstraps = 0, pages = 0;
+  // The engine error is thrown by a script of the page itself (same origin), as the real one comes out of
+  // main.dart.js: WebKit hands a throw from an injected script to listeners only as a muted 'Script error.'.
+  await page.route(u => u.pathname === '/' || u.pathname.endsWith('/index.html'), async route => {
+    pages++;
+    const errorNow = c.errorEveryLoad || pages === 1;
+    const response = await route.fetch();
+    let body = await response.text();
+    if (errorNow) {
+      const at = c.errorAt || ENGINE_ERROR_AT_MS;
+      body = body.replace('</head>', `<script>setTimeout(function () { throw new WebAssembly.RuntimeError('Out of bounds memory access'); }, ${at});</script>\n</head>`);
+    }
+    return route.fulfill({ response, body, headers: Object.assign({}, response.headers(), { 'content-type': 'text/html' }) });
+  });
   page.on('request', r => { if (r.resourceType() === 'document') documents++; });
   // Nothing drawn: on the loads named, Flutter's loader is answered with an empty script, so no engine starts.
   await page.route('**/flutter_bootstrap.js', route => {

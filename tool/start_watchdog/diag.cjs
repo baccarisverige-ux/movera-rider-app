@@ -13,7 +13,7 @@ const { chromium, webkit } = require('playwright');
   const [base, family] = process.argv.slice(2);
   const browser = await (family === 'webkit' ? webkit : chromium).launch({ headless: true });
   console.log('browser', family, browser.version());
-  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true });
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, locale: 'en-US' });
   await context.addInitScript(() => localStorage.setItem('flutter.movera_app_language', '"en"'));
   await context.addInitScript(() => {
     window.__diag = { errors: [] };
@@ -24,9 +24,15 @@ const { chromium, webkit } = require('playwright');
         name: x && x.name, isWasm: typeof WebAssembly !== 'undefined' && x instanceof WebAssembly.RuntimeError,
         matches: /RuntimeError|Out of bounds memory access|Unreachable code|call_indirect/.test(String((x && x.dartException) || x || e.message || '')) });
     }, true);
-    setTimeout(() => { throw new WebAssembly.RuntimeError('Out of bounds memory access'); }, 25000);
   });
   const page = await context.newPage();
+  // The forced error from a script of the page itself (same origin; an injected throw is muted in WebKit).
+  await page.route(u => u.pathname === '/' || u.pathname.endsWith('/index.html'), async route => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace('</head>',
+      "<script>setTimeout(function () { throw new WebAssembly.RuntimeError('Out of bounds memory access'); }, 25000);</script>\n</head>");
+    return route.fulfill({ response, body });
+  });
   page.on('console', m => { if (m.type() === 'error') console.log('console error:', m.text().slice(0, 200)); });
   page.on('pageerror', e => console.log('pageerror:', String(e).slice(0, 200)));
   const t0 = Date.now();
