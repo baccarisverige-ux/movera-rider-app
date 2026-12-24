@@ -328,92 +328,84 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(28),
                 ),
-                // Large text: the date sheet scrolls when it is taller than
-                // the phone (L-RIDER-LARGE-TEXT-20).
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 38,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: _line,
-                          borderRadius: BorderRadius.circular(8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: _line,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    const SizedBox(height: 13),
+                    Row(
+                      children: [
+                        Text(
+                          context.l10n.selectDate,
+                          style: _style(16, weight: FontWeight.w600),
                         ),
-                      ),
-                      const SizedBox(height: 13),
-                      // Large text: the two words go under each other when they do
-                      // not fit side by side (L-RIDER-LARGE-TEXT-20).
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            context.l10n.selectDate,
-                            style: _style(16, weight: FontWeight.w600),
-                          ),
-                          Text(
-                            L10n.formatDate(draftDate, 'd MMM yyyy'),
-                            style: _style(
-                              11,
-                              weight: FontWeight.w500,
-                              color: _muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 5),
-                      SizedBox(
-                        height: 305,
-                        child: Theme(
-                          data: Theme.of(context).copyWith(
-                            colorScheme: const ColorScheme.light(
-                              primary: _ink,
-                              onPrimary: Colors.white,
-                              surface: Colors.white,
-                              onSurface: _ink,
-                            ),
-                            datePickerTheme: const DatePickerThemeData(
-                              backgroundColor: Colors.white,
-                              headerBackgroundColor: Colors.white,
-                              headerForegroundColor: _ink,
-                              surfaceTintColor: Colors.transparent,
-                            ),
-                          ),
-                          child: CalendarDatePicker(
-                            initialDate: draftDate,
-                            firstDate: first,
-                            lastDate: last,
-                            onDateChanged: (date) {
-                              setSheetState(() => draftDate = date);
-                            },
+                        const Spacer(),
+                        Text(
+                          L10n.formatDate(draftDate, 'd MMM yyyy'),
+                          style: _style(
+                            11,
+                            weight: FontWeight.w500,
+                            color: _muted,
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _sheetAction(
-                              label: context.l10n.cancel,
-                              filled: false,
-                              onTap: () => Navigator.pop(sheetContext),
-                            ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    SizedBox(
+                      height: 305,
+                      child: Theme(
+                        data: Theme.of(context).copyWith(
+                          colorScheme: const ColorScheme.light(
+                            primary: _ink,
+                            onPrimary: Colors.white,
+                            surface: Colors.white,
+                            onSurface: _ink,
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _sheetAction(
-                              label: context.l10n.done,
-                              filled: true,
-                              onTap: () =>
-                                  Navigator.pop(sheetContext, draftDate),
-                            ),
+                          datePickerTheme: const DatePickerThemeData(
+                            backgroundColor: Colors.white,
+                            headerBackgroundColor: Colors.white,
+                            headerForegroundColor: _ink,
+                            surfaceTintColor: Colors.transparent,
                           ),
-                        ],
+                        ),
+                        child: CalendarDatePicker(
+                          initialDate: draftDate,
+                          firstDate: first,
+                          lastDate: last,
+                          onDateChanged: (date) {
+                            setSheetState(() => draftDate = date);
+                          },
+                        ),
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _sheetAction(
+                            label: context.l10n.cancel,
+                            filled: false,
+                            onTap: () => Navigator.pop(sheetContext),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _sheetAction(
+                            label: context.l10n.done,
+                            filled: true,
+                            onTap: () => Navigator.pop(sheetContext, draftDate),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             );
@@ -432,9 +424,6 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
       ),
     );
   }
-
-  /// The hour and minute wheels' height in the large text time sheet.
-  static const double _timeWheelsHeight = 172;
 
   Future<void> _chooseTime() async {
     final min = _schedule.timePickerMinFor(
@@ -455,144 +444,126 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.28),
       builder: (sheetContext) {
-        // Large text (L-RIDER-LARGE-TEXT-20): from text 1.5 the sheet takes
-        // the height of what it holds (the wheels keep 172 pt) and scrolls;
-        // below that it is the 300 pt sheet it was.
-        final large = MediaQuery.textScalerOf(sheetContext).scale(10) > 15;
-        Widget wheels(Widget child) => large
-            ? SizedBox(height: _timeWheelsHeight, child: child)
-            : Expanded(child: child);
-        Widget scrolls(Widget child) =>
-            large ? SingleChildScrollView(child: child) : child;
         return SafeArea(
           top: false,
           child: Container(
-            height: large ? null : 300,
+            height: 300,
             margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(28),
             ),
-            child: scrolls(
-              Column(
-                mainAxisSize: large ? MainAxisSize.min : MainAxisSize.max,
-                children: [
-                  Container(
-                    width: 38,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: _line,
-                      borderRadius: BorderRadius.circular(8),
+            child: Column(
+              children: [
+                Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: _line,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                const SizedBox(height: 13),
+                Row(
+                  children: [
+                    Text(
+                      context.l10n.selectTime,
+                      style: _style(16, weight: FontWeight.w600),
                     ),
-                  ),
-                  const SizedBox(height: 13),
-                  // Large text: the two words go under each other when they do
-                  // not fit side by side (L-RIDER-LARGE-TEXT-20).
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+                    const Spacer(),
+                    Text(
+                      context.l10n.time24Hour,
+                      style: _style(
+                        10.5,
+                        weight: FontWeight.w500,
+                        color: _muted,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 9),
+                Expanded(
+                  child: Stack(
+                    alignment: Alignment.center,
                     children: [
-                      Text(
-                        context.l10n.selectTime,
-                        style: _style(16, weight: FontWeight.w600),
-                      ),
-                      Text(
-                        context.l10n.time24Hour,
-                        style: _style(
-                          10.5,
-                          weight: FontWeight.w500,
-                          color: _muted,
+                      Container(
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: _surface,
+                          borderRadius: BorderRadius.circular(13),
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 9),
-                  wheels(
-                    Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Container(
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: _surface,
-                            borderRadius: BorderRadius.circular(13),
-                          ),
-                        ),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: CupertinoPicker.builder(
-                                scrollController: hourController,
-                                itemExtent: 40,
-                                useMagnifier: true,
-                                magnification: 1.04,
-                                selectionOverlay: const SizedBox.shrink(),
-                                childCount: 24,
-                                onSelectedItemChanged: (value) {
-                                  draftHour = value;
-                                },
-                                itemBuilder: (_, index) => Center(
-                                  child: Text(
-                                    index.toString().padLeft(2, '0'),
-                                    style: _style(20, weight: FontWeight.w600),
-                                  ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: CupertinoPicker.builder(
+                              scrollController: hourController,
+                              itemExtent: 40,
+                              useMagnifier: true,
+                              magnification: 1.04,
+                              selectionOverlay: const SizedBox.shrink(),
+                              childCount: 24,
+                              onSelectedItemChanged: (value) {
+                                draftHour = value;
+                              },
+                              itemBuilder: (_, index) => Center(
+                                child: Text(
+                                  index.toString().padLeft(2, '0'),
+                                  style: _style(20, weight: FontWeight.w600),
                                 ),
                               ),
                             ),
-                            Text(
-                              ':',
-                              style: _style(20, weight: FontWeight.w700),
-                            ),
-                            Expanded(
-                              child: CupertinoPicker.builder(
-                                scrollController: minuteController,
-                                itemExtent: 40,
-                                useMagnifier: true,
-                                magnification: 1.04,
-                                selectionOverlay: const SizedBox.shrink(),
-                                childCount: 12,
-                                onSelectedItemChanged: (value) {
-                                  draftMinute = value * 5;
-                                },
-                                itemBuilder: (_, index) => Center(
-                                  child: Text(
-                                    (index * 5).toString().padLeft(2, '0'),
-                                    style: _style(20, weight: FontWeight.w600),
-                                  ),
+                          ),
+                          Text(':', style: _style(20, weight: FontWeight.w700)),
+                          Expanded(
+                            child: CupertinoPicker.builder(
+                              scrollController: minuteController,
+                              itemExtent: 40,
+                              useMagnifier: true,
+                              magnification: 1.04,
+                              selectionOverlay: const SizedBox.shrink(),
+                              childCount: 12,
+                              onSelectedItemChanged: (value) {
+                                draftMinute = value * 5;
+                              },
+                              itemBuilder: (_, index) => Center(
+                                child: Text(
+                                  (index * 5).toString().padLeft(2, '0'),
+                                  style: _style(20, weight: FontWeight.w600),
                                 ),
                               ),
                             ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 9),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _sheetAction(
-                          label: context.l10n.cancel,
-                          filled: false,
-                          onTap: () => Navigator.pop(sheetContext),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _sheetAction(
-                          label: context.l10n.done,
-                          filled: true,
-                          onTap: () => Navigator.pop(
-                            sheetContext,
-                            TimeOfDay(hour: draftHour, minute: draftMinute),
                           ),
-                        ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 9),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _sheetAction(
+                        label: context.l10n.cancel,
+                        filled: false,
+                        onTap: () => Navigator.pop(sheetContext),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _sheetAction(
+                        label: context.l10n.done,
+                        filled: true,
+                        onTap: () => Navigator.pop(
+                          sheetContext,
+                          TimeOfDay(hour: draftHour, minute: draftMinute),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         );
