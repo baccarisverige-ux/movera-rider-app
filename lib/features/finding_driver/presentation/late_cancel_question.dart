@@ -105,11 +105,16 @@ class _LateCancelQuestionState extends State<LateCancelQuestion> {
 
   /// False: a swipe or a tap beside it is closing it already.
   bool _close(bool result) {
-    if (_closed || !mounted || ModalRoute.of(context)?.isCurrent == false) {
-      return false;
-    }
+    if (_closed || !mounted) return false;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isActive) return false;
     _closed = true;
-    Navigator.pop(context, result);
+    // L-RIDER-CANCEL-POP: only this question, never a page on top of it.
+    if (route == null || route.isCurrent) {
+      Navigator.pop(context, result);
+    } else {
+      Navigator.removeRoute<Object?>(context, route, result);
+    }
     return true;
   }
 

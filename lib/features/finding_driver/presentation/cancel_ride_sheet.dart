@@ -213,16 +213,15 @@ class _CancelRideSheetState extends State<CancelRideSheet> {
   }
 
   void _close(bool result) {
+    if (_closed || !mounted) return;
+    final route = ModalRoute.of(context);
     // Pulled down or back: it is closing already.
-    if (_closed || !mounted || ModalRoute.of(context)?.isCurrent == false) {
-      return;
-    }
+    if (route != null && !route.isActive) return;
     _closed = true;
     // L-RIDER-CANCEL-POP: close this sheet only. When another page already
     // stands on top of it (a driver found while "Plan your ride" opened),
     // Navigator.pop would close that page instead; then the sheet's own
     // route is taken out from under it, with the same result.
-    final route = ModalRoute.of(context);
     if (route == null || route.isCurrent) {
       Navigator.pop(context, result);
     } else {
