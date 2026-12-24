@@ -1,4 +1,3 @@
-import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
@@ -8,6 +7,8 @@ import 'package:movera_rider/features/wallet/application/card_debt_pay_now.dart'
 import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
 /// P3 (owner W4a; contract v0.18.228 debtWallet.texts.walletRow / payNow,
 /// errorTexts.card_debt_disputed): under the Wallet tab's "You owe X", one row
@@ -172,7 +173,7 @@ class _CardDebtRowsState extends State<CardDebtRows> {
                         style: TextButton.styleFrom(
                           // d-1: the 32 px pill (light on the dark tab).
                           backgroundColor: Colors.white,
-                          foregroundColor: const Color(0xFF111827),
+                          foregroundColor: RiderLook.ink,
                           disabledBackgroundColor: Colors.white.withValues(
                             alpha: 0.5,
                           ),
@@ -225,7 +226,7 @@ Future<SavedCard?> chooseCardForDebt(
   if (cards.length == 1) return cards.single;
   return MoveraSheet.show<SavedCard>(
     context: context,
-    builder: (sheet) => RiderSheetSky(
+    builder: (sheet) => RiderSheetGround(
       child: SafeArea(
         child: Column(
           key: const ValueKey('card-debt-method-chooser'),
@@ -236,16 +237,28 @@ Future<SavedCard?> chooseCardForDebt(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
               child: Text(
                 l10n.paymentMethod,
-                style: moveraFont(fontSize: 16, fontWeight: FontWeight.w600),
+                style: moveraFont(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: RiderLook.ink,
+                ),
               ),
             ),
             for (final card in cards)
               ListTile(
                 key: ValueKey('card-debt-method-${card.id}'),
-                leading: const Icon(Icons.credit_card_rounded),
+                leading: RiderSmallDrawing(
+                  RiderSticker.card.asset,
+                  size: 34,
+                  room: 24,
+                ),
                 title: Text(
                   '${card.brand.toUpperCase()} •••• ${card.last4}',
-                  style: moveraFont(fontSize: 13, fontWeight: FontWeight.w600),
+                  style: moveraFont(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: RiderLook.ink,
+                  ),
                 ),
                 onTap: () => Navigator.of(sheet).pop(card),
               ),

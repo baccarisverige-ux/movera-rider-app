@@ -12,6 +12,8 @@ import 'package:movera_rider/features/wallet/presentation/card_debt_rows.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
 /// Wave 2 (d) Pay now, pictures d-1 / d-5 / d-6: one card debt as a row
 /// INSIDE the "Movera balance" card (the card itself is builder E's).
@@ -76,13 +78,13 @@ class _CardDebtBalanceRowState extends State<CardDebtBalanceRow> {
   bool _choosing = false;
   bool _paid = false;
 
-  static const Color _red = Color(0xFFD92D20);
-  static const Color _green = Color(0xFF16803C);
-  static const Color _grey = Color(0xFF6B7280);
+  static const Color _red = RiderPlain.red;
+  static const Color _green = Color(0xFF2F8F55);
+  static const Color _grey = RiderPlain.words;
 
   static TextStyle _text(
     double size, {
-    Color color = const Color(0xFF111111),
+    Color color = RiderLook.ink,
     FontWeight weight = FontWeight.w400,
   }) => moveraFont(fontSize: size, fontWeight: weight, color: color);
 
@@ -215,7 +217,7 @@ class _CardDebtBalanceRowState extends State<CardDebtBalanceRow> {
           l10n.cardDebtUnpaidAmount(formatMoney(debt.amount)),
           style: _text(
             15,
-            color: debt.payable ? _red : const Color(0xFF111111),
+            color: debt.payable ? _red : RiderLook.ink,
             weight: FontWeight.w500,
           ),
         ),
@@ -292,7 +294,7 @@ class _PayNowPillState extends State<_PayNowPill> {
                 ? const EdgeInsets.symmetric(horizontal: 16, vertical: 6)
                 : const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
-              color: Colors.black,
+              color: RiderLook.ink,
               borderRadius: BorderRadius.circular(16),
             ),
             // Hug the label (d-1): a Row of its own width, centred upright.

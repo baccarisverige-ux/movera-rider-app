@@ -7,6 +7,7 @@ import 'package:movera_rider/features/history/presentation/trip_details_page.dar
 import 'package:movera_rider/features/history/presentation/past_ride_route_map.dart';
 import 'package:movera_rider/features/support/presentation/ride_help_screen.dart';
 import 'package:movera_rider/features/history/presentation/ride_history_result.dart';
+import 'package:movera_rider/features/history/presentation/rides_empty_look.dart';
 import 'package:movera_rider/features/history/presentation/rides_tabs.dart';
 import 'package:movera_rider/features/ride_complete/presentation/server_receipt_lines.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
@@ -32,7 +33,6 @@ import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
 import 'package:movera_rider/shared/design_system/movera_loader.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
-import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
 import 'package:movera_rider/features/support/application/support_controller.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -112,7 +112,6 @@ class _RideHistoryState extends State<RideHistory> {
   static const Color _muted = RiderLook.muted;
   static const Color _line = RiderLook.line;
   static const Color _accent = Color(0xFF1B65C5);
-  static const Color _cta = RiderLook.ink;
   static const OnDemandHistoryController _onDemandController =
       OnDemandHistoryController();
   late final ReservationController _reservations;
@@ -431,86 +430,8 @@ class _RideHistoryState extends State<RideHistory> {
     );
   }
 
-  Widget _emptyUpcoming() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-      child: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              child: Padding(
-                padding: const EdgeInsets.only(top: 20, bottom: 20),
-                child: Column(
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      height: 140,
-                      // Owner 2026-12-11: the owner's own picture (was
-                      // schedule_timeline_exact_v3.png, kept: Book for later
-                      // still shows it).
-                      child: Image.asset(
-                        'assets/images/rides_upcoming_empty.webp',
-                        key: const ValueKey('rides-upcoming-empty-picture'),
-                        fit: BoxFit.contain,
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                    Text(
-                      context.l10n.noUpcomingRides,
-                      style: _text(22, weight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      context.l10n.noUpcomingBody,
-                      textAlign: TextAlign.center,
-                      style: _text(14.5, color: _muted, height: 1.45),
-                    ),
-                    const SizedBox(height: 16),
-                    MoveraHitArea(
-                      label: context.l10n.learnHow,
-                      onTap: _showHowItWorks,
-                      child: ExcludeSemantics(
-                        child: Text(
-                          context.l10n.learnHow,
-                          style: _text(
-                            15,
-                            weight: FontWeight.w600,
-                            color: _accent,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          ButtonMinHeight(
-            width: double.infinity,
-            height: 56,
-            child: FilledButton(
-              onPressed: _openSchedule,
-              style: FilledButton.styleFrom(
-                backgroundColor: _cta,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(28),
-                ),
-              ),
-              child: Text(
-                context.l10n.scheduleARide,
-                style: _text(
-                  16.5,
-                  weight: FontWeight.w600,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _emptyUpcoming() =>
+      RidesUpcomingEmpty(onHow: _showHowItWorks, onSchedule: _openSchedule);
 
   Widget _completedList() =>
       _combinedHistory(_reservations.completed(), completed: true);
@@ -557,17 +478,9 @@ class _RideHistoryState extends State<RideHistory> {
     }
     if (reservations.isEmpty && _nextCursor == null) {
       return _tabFitted(
-        MoveraEmptyState(
-          riderLook: true,
-          icon: completed ? Icons.route_outlined : Icons.event_busy_outlined,
-          title: completed
-              ? context.l10n.noCompletedRides
-              : context.l10n.noCancelledRides,
-          message: completed
-              ? context.l10n.noCompletedBody
-              : context.l10n.noCancelledBody,
-          actionLabel: context.l10n.bookARide,
-          onAction:
+        RidesPastEmpty(
+          completed: completed,
+          onBook:
               widget.onStartBooking ??
               () => Navigator.maybePop(context, RideHistory.startBookingResult),
         ),

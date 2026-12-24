@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/core/contracts/trip_long_ride.dart';
 import 'package:movera_rider/features/active_ride/application/long_ride_controller.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
 /// "Your ride is taking longer than expected" (picture Da10) and "End the
 /// ride here?" (picture Db5) in one sheet. It only shows [controller] and
@@ -23,9 +26,10 @@ class LongRideSheet extends StatefulWidget {
 }
 
 class _LongRideSheetState extends State<LongRideSheet> {
-  static const _ink = Color(0xFF111111);
-  static const _grey = Color(0xFF6B6B6B);
-  static const _soft = Color(0xFFF1F1F1);
+  static const _ink = RiderLook.ink;
+  static const _grey = RiderPlain.words;
+  static const _soft = RiderLook.card;
+  static const _red = Color(0xFFD93A2F);
 
   bool _ending = false;
 
@@ -35,32 +39,34 @@ class _LongRideSheetState extends State<LongRideSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => MoveraSheet(
-    color: Colors.transparent,
-    child: ListenableBuilder(
-      listenable: widget.controller,
-      builder: (context, _) {
-        final question = widget.controller.question;
-        if (question == null) return const SizedBox.shrink();
-        return ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.86,
-          ),
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              6,
-              16,
-              20 + MediaQuery.paddingOf(context).bottom,
+  Widget build(BuildContext context) => RiderSheetGround(
+    child: MoveraSheet(
+      color: Colors.transparent,
+      child: ListenableBuilder(
+        listenable: widget.controller,
+        builder: (context, _) {
+          final question = widget.controller.question;
+          if (question == null) return const SizedBox.shrink();
+          return ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.86,
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: _ending ? _end(question) : _ask(question),
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                6,
+                16,
+                20 + MediaQuery.paddingOf(context).bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: _ending ? _end(question) : _ask(question),
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     ),
   );
 
@@ -79,7 +85,16 @@ class _LongRideSheetState extends State<LongRideSheet> {
     return [
       ExcludeSemantics(
         child: Center(
-          child: Image.asset('assets/images/long_ride.webp', width: 230),
+          // The scene, in the room of the picture before it.
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: SvgPicture.asset(
+              RiderPlainDrawing.longRide.asset,
+              width: 230,
+              height: 230 * 262 / 690,
+              fit: BoxFit.cover,
+            ),
+          ),
         ),
       ),
       const SizedBox(height: 6),
@@ -89,8 +104,8 @@ class _LongRideSheetState extends State<LongRideSheet> {
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: const Color(0xFFF6F6F6),
-          borderRadius: BorderRadius.circular(14),
+          color: RiderLook.card,
+          borderRadius: BorderRadius.circular(18),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -107,11 +122,7 @@ class _LongRideSheetState extends State<LongRideSheet> {
             ),
             const SizedBox(width: 16),
             const ExcludeSemantics(
-              child: Icon(
-                Icons.arrow_right_alt,
-                size: 18,
-                color: Color(0xFF9A9A9A),
-              ),
+              child: Icon(Icons.arrow_right_alt, size: 18, color: _grey),
             ),
             const SizedBox(width: 16),
             Flexible(
@@ -152,7 +163,7 @@ class _LongRideSheetState extends State<LongRideSheet> {
                 key: 'long-ride-end',
                 label: l10n.longRideEnd,
                 color: _soft,
-                ink: const Color(0xFFC62828),
+                ink: _red,
                 onTap: () => _show(ending: true),
               ),
             ),
@@ -183,7 +194,7 @@ class _LongRideSheetState extends State<LongRideSheet> {
       _button(
         key: 'long-ride-end-confirm',
         label: l10n.longRideEnd,
-        color: const Color(0xFFD32F2F),
+        color: _red,
         ink: Colors.white,
         tall: true,
         busy: LongRideChoice.end,
@@ -265,7 +276,7 @@ class _LongRideSheetState extends State<LongRideSheet> {
         style: old
             ? const TextStyle(
                 fontSize: 15,
-                color: Color(0xFF9A9A9A),
+                color: _grey,
                 decoration: TextDecoration.lineThrough,
               )
             : const TextStyle(
@@ -289,7 +300,7 @@ class _LongRideSheetState extends State<LongRideSheet> {
             : context.l10n.routeCouldNotReach,
         key: const ValueKey('long-ride-trouble'),
         textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 12, color: Color(0xFFC62828)),
+        style: const TextStyle(fontSize: 12, color: _red),
       ),
     );
   }
@@ -306,7 +317,7 @@ class _LongRideSheetState extends State<LongRideSheet> {
   }) {
     final sent = widget.controller.busy;
     final mine = sent != null && sent == busy;
-    final radius = BorderRadius.circular(chip ? 14 : 12);
+    final radius = BorderRadius.circular(40);
     final button = Opacity(
       opacity: sent == null || mine ? 1 : 0.5,
       child: Material(
@@ -360,23 +371,16 @@ class _LongRideSheetState extends State<LongRideSheet> {
   }
 }
 
-/// The orange "!" of the pictures.
+/// The yellow "!" of the picture.
 class _InfoMark extends StatelessWidget {
   const _InfoMark({required this.size});
 
   final double size;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        color: Color(0xFFF57C1F),
-        shape: BoxShape.circle,
-      ),
-      child: Icon(Icons.priority_high, size: size * 0.7, color: Colors.white),
-    ),
+  Widget build(BuildContext context) => RiderSmallDrawing(
+    RiderPlainDrawing.warning.asset,
+    size: size + 5,
+    room: size,
   );
 }

@@ -17,6 +17,7 @@ import 'package:movera_rider/features/guest_booking/application/contact_name_pic
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 Finder _key(String k) => find.byKey(ValueKey(k));
 const _black = Color(0xFF000000);
@@ -271,7 +272,8 @@ void main() {
       final deco =
           t.widget<TextField>(_key('guest-first')).decoration!.focusedBorder!
               as OutlineInputBorder;
-      expect(deco.borderSide.color, _black);
+      expect(deco.borderSide.color, RiderLook.ink);
+      expect(deco.borderSide.width, 2);
     });
 
     testWidgets('contacts card fills the name (mocked channel)', (t) async {

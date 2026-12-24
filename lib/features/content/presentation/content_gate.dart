@@ -13,11 +13,11 @@ import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
 const _ink = Color(0xFF1D252C);
 const _muted = Color(0xFF5C656C);
 const _cta = Color(0xFF11181D);
-const _soft = Color(0xFFF4F6F8);
 const _sos = Color(0xFFC62828);
 
 TextStyle _text(double size, {FontWeight weight = FontWeight.w400, Color? c}) =>
@@ -272,33 +272,41 @@ class UpdateRequiredScreen extends StatelessWidget {
               Container(
                 width: 88,
                 height: 88,
+                alignment: Alignment.center,
                 decoration: const BoxDecoration(
-                  color: _soft,
+                  color: RiderLook.card,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.system_update_rounded,
-                  size: 44,
-                  color: _ink,
-                ),
+                child: RiderPlainDrawing.update.picture(62),
               ),
               const SizedBox(height: 24),
               Text(
                 title ?? context.l10n.contentUpdateTitle,
                 textAlign: TextAlign.center,
-                style: _text(26, weight: FontWeight.w700),
+                style: _text(26, weight: FontWeight.w700, c: RiderLook.ink),
               ),
               const SizedBox(height: 10),
               Text(
                 body ?? context.l10n.contentUpdateBody,
                 textAlign: TextAlign.center,
-                style: _text(15, c: _muted),
+                style: _text(15, c: RiderPlain.words),
               ),
               const Spacer(),
-              _PrimaryButton(
+              ButtonMinHeight(
                 key: buttonKey ?? const Key('content-open-store'),
-                label: buttonLabel ?? context.l10n.contentUpdateStore,
-                onTap: onOpenStore,
+                width: double.infinity,
+                height: 52,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: RiderLook.ink,
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: onOpenStore,
+                  child: Text(
+                    buttonLabel ?? context.l10n.contentUpdateStore,
+                    style: _text(16, weight: FontWeight.w600, c: Colors.white),
+                  ),
+                ),
               ),
             ],
           ),

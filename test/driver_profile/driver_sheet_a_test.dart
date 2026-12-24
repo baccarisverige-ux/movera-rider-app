@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -90,8 +91,9 @@ void main() {
     expect(tester.getRect(stats).top, greaterThan(tester.getRect(pin).bottom));
     final card = tester.widget<Container>(stats);
     final deco = card.decoration! as BoxDecoration;
-    expect(deco.border, isNotNull);
-    expect(deco.borderRadius, BorderRadius.circular(16));
+    // The approved look of 2026-12-24: a grey card, no line around it.
+    expect(deco.color, RiderLook.card);
+    expect(deco.borderRadius, BorderRadius.circular(22));
     // The Solar compliment pill: black disc, white icon, count.
     final chip = find.byKey(const ValueKey('dp-compliment-good_music'));
     expect(

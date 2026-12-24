@@ -53,20 +53,20 @@ class SameRideBookedDialog extends StatelessWidget {
       color: color,
       height: 1.35,
     );
-    final buttonShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-    );
+    const buttonShape = StadiumBorder();
     return Dialog(
       key: const ValueKey('later-same-booked'),
       backgroundColor: card,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(PriceUpdatedDialog.radius),
+      ),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: card,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(PriceUpdatedDialog.radius),
           boxShadow: const [
             BoxShadow(
               color: Color(0x1F000000),
@@ -112,7 +112,7 @@ class SameRideBookedDialog extends StatelessWidget {
                         l10n.laterSameBookedView,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: text(15.5, FontWeight.w500, card),
+                        style: text(15.5, FontWeight.w600, card),
                       ),
                     ),
                   ),
