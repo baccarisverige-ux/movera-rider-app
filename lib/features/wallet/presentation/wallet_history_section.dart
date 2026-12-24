@@ -132,6 +132,14 @@ class _WalletHistorySectionState extends State<WalletHistorySection> {
                   _when(entry.at.toLocal()),
                   style: _style(12, color: _muted),
                 ),
+                if (entry.debtRemains) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.walletDebtLeftRemains,
+                    key: ValueKey('wallet-history-debt-left-${entry.id}'),
+                    style: _style(12, color: _muted),
+                  ),
+                ],
               ],
             ),
           ),

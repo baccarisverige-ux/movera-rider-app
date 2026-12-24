@@ -229,6 +229,7 @@ Future<RideSnapshot?> _smallPickupMove(
       PickupMoveFailure.fixedAfterArrival => RouteChangeFailure.pickupLocked,
       PickupMoveFailure.stale => RouteChangeFailure.stale,
       PickupMoveFailure.rideFinished => RouteChangeFailure.rideFinished,
+      PickupMoveFailure.airportPoint => RouteChangeFailure.airportPoint,
       PickupMoveFailure.network => RouteChangeFailure.network,
     };
     if (failure == null) return null;
