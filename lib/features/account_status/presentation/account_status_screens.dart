@@ -339,10 +339,18 @@ class _LevelPageState extends State<_LevelPage> {
     await signOutAndShowSignIn(navigator: moveraNavigatorKey.currentState);
   }
 
-  /// Booked and not started (the server answers no other ride to him).
+  /// Booked and not started: booked, a driver searched for, or accepted.
+  /// A ride whose driver is on the way or there is going, not booked
+  /// (server limitedSession.ts RIDE_GOING; 3B's read of ecccafad4).
+  static const _notStarted = {
+    ReservationStatus.scheduled,
+    ReservationStatus.driverAssignmentPending,
+    ReservationStatus.driverAssigned,
+  };
+
   static List<Reservation> _booked() => [
     for (final ride in AppScope.instance.reservations.upcoming())
-      if (ride.status != ReservationStatus.inProgress) ride,
+      if (_notStarted.contains(ride.status)) ride,
   ];
 
   @override
