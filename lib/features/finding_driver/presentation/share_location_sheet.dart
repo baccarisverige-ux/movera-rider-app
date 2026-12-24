@@ -8,21 +8,36 @@ import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
 /// Owner 2026-11-23 (L3, window version B): the compact "Dela din plats"
 /// sheet opened from the grey rider marker. Resolves true on "Dela plats".
-Future<bool> showShareLocationSheet(BuildContext context) async {
-  final share = await MoveraSheet.show<bool>(
-    context: context,
-    builder: (sheet) => const RiderSheetGround(
+Future<bool> showShareLocationSheet(BuildContext context) async =>
+    await askShareLocation(context) ?? false;
+
+/// The same sheet with the rider's own answer: true or false from a button,
+/// null when it was closed without one. [always]: the once-only question of
+/// the owner (2026-12-24), whose words say it is for every ride. [onRoute]
+/// gets the sheet's route, so the ride page can close exactly this sheet.
+Future<bool?> askShareLocation(
+  BuildContext context, {
+  bool always = false,
+  ValueChanged<Route<Object?>>? onRoute,
+}) => MoveraSheet.show<bool>(
+  context: context,
+  builder: (sheet) {
+    final route = ModalRoute.of(sheet);
+    if (route != null) onRoute?.call(route);
+    return RiderSheetGround(
       child: MoveraSheet(
         color: Colors.transparent,
-        child: ShareLocationSheet(),
+        child: ShareLocationSheet(always: always),
       ),
-    ),
-  );
-  return share ?? false;
-}
+    );
+  },
+);
 
 class ShareLocationSheet extends StatelessWidget {
-  const ShareLocationSheet({super.key});
+  const ShareLocationSheet({super.key, this.always = false});
+
+  /// The words for every ride.
+  final bool always;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +63,7 @@ class ShareLocationSheet extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              l10n.fdShareBody,
+              always ? l10n.liveShareAskBody : l10n.fdShareBody,
               textAlign: TextAlign.center,
               style: moveraFont(fontSize: 14, color: RiderPlain.words),
             ),

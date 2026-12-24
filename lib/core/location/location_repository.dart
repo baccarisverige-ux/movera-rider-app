@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb, visibleForTesting;
 import 'package:geolocator/geolocator.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
+import 'package:movera_rider/core/location/ride_position_stream.dart';
 import 'package:movera_rider/core/location/start_warmup.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -217,8 +218,29 @@ class LocationRepository {
   }
 
   Stream<Position> getPositionStream({LocationSettings? locationSettings}) {
-    return Geolocator.getPositionStream(locationSettings: locationSettings);
+    // While the rider's place goes to the driver there is one stream for all.
+    if (RidePositionStream.running case final ride?) return ride;
+    return RidePositionStream.front = Geolocator.getPositionStream(
+      locationSettings: locationSettings,
+    );
   }
+
+  /// The place while the driver comes, also with the app away
+  /// ([RidePositionStream]). Start it only while the app is in front.
+  static Stream<Position> ridePositionStream({
+    required String noticeTitle,
+    required String noticeText,
+  }) => RidePositionStream.open(
+    RidePositionStream.settingsFor(
+      platform: defaultTargetPlatform,
+      noticeTitle: noticeTitle,
+      noticeText: noticeText,
+    ),
+  );
+
+  static void reopenRidePositionStream() => RidePositionStream.reopen();
+
+  static void closeRidePositionStream() => RidePositionStream.close();
 
   double distanceBetween(
     double startLatitude,

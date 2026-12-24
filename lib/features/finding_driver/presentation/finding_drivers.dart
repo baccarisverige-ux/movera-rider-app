@@ -35,6 +35,8 @@ import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
+import 'package:movera_rider/features/ride_booking/application/share_location_memory.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/features/finding_driver/presentation/ride_cancelled_sheet.dart';

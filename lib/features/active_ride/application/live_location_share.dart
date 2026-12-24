@@ -31,7 +31,7 @@ enum LiveShareStop {
 }
 
 /// Sends this phone's point while the rider's "Share my location" switch is
-/// on: `PUT /trips/{tripId}/live-location` every [every] (5–10 s, the
+/// on (on the phone also with the app away, owner 2026-12-24): `PUT /trips/{tripId}/live-location` every [every] (5–10 s, the
 /// zone's `liveLocation.sendEverySeconds`), only while the ride screen is
 /// open (the screen calls [start] / [stop]). Server CPU is the launch
 /// bottleneck, so never faster; a 429 just waits for the next tick.
@@ -114,6 +114,9 @@ class LiveLocationSender {
         // Job 19: a blocked rider; the ride's own calls are closed.
         'live_location_not_active' ||
         'account_suspended' => LiveShareStop.rideOver,
+        // The refresh was refused too: the session is over, no try again
+        // every few seconds. (No network is not a 401.)
+        _ when error.isUnauthorized => LiveShareStop.rideOver,
         _ => null,
       };
       if (stop != null) {

@@ -5,5 +5,8 @@
   "liveAdjustPickupDone": "Upphämtningen flyttad till din plats",
   "liveShareSwitch": "Dela min plats",
   "liveRiderShareBody": "{driver} ser exakt var du är. Slutar vid upphämtningen.",
-  "livePrivacyNote": "Din plats skickas bara till din förare fram till upphämtningen och sparas inte."
+  "livePrivacyNote": "Din plats skickas bara till din förare fram till upphämtningen och sparas inte.",
+  "liveShareAskBody": "På varje resa ser föraren var du är, från att resan accepteras till upphämtningen, även när telefonen är låst. Du kan stänga av det på resans sida.",
+  "liveShareNoticeTitle": "Din förare ser var du är",
+  "liveShareNoticeBody": "Slutar vid upphämtningen."
 }

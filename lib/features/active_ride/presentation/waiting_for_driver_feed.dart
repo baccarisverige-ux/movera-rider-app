@@ -76,6 +76,13 @@ extension _WaitingFeed on _WaitingForDriverState {
       closeRouteByReference(route);
     }
 
+    // The once-only "Share your location" makes room in the same way, also for
+    // "Your driver has arrived"; it was not answered, so it comes again.
+    if (!_driverComing ||
+        (status == RideStatus.driverWaiting && !_arrivalAnnounced)) {
+      _closeShareAsk();
+    }
+
     // A driver drop is a reversible dispatch event, not the end of the
     // rider's trip. Handle it on the active Waiting owner immediately instead
     // of routing it through the generic terminal queue. The generic queue is
@@ -154,6 +161,7 @@ extension _WaitingFeed on _WaitingForDriverState {
 
   /// Job 19: what the server refuses a blocked rider goes at once.
   void _onBlockChanged() {
+    if (RiderModeration.current.value.blocksRiding) _closeShareAsk();
     if (mounted) setState(() {});
   }
 

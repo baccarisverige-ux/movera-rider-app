@@ -45,7 +45,10 @@ extension _WaitingSetup on _WaitingForDriverState {
       if (rideId != null && rideId.isNotEmpty) {
         RideCheckController.shared.setZoneRideCheck(rideId, config.rideCheck);
       }
-      setState(() => _changeBeforePickup = config.routeChangeBeforePickup);
+      setState(() {
+        _changeBeforePickup = config.routeChangeBeforePickup;
+        _liveLocation = config.liveLocation;
+      });
     } catch (_) {
       // The server refuses (route_change_before_pickup_off) if it must.
     }

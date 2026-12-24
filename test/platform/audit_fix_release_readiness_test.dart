@@ -174,8 +174,10 @@ void main() {
   group('CODE-8 store blockers', () {
     // 2026-11-23 ITMS-90683: Apple refuses the upload without the Always
     // keys because geolocator references always-location. The app still asks
-    // only when-in-use; the Always texts say there is no background tracking.
-    test('location purpose string is specific and when-in-use only', () {
+    // only when-in-use. Owner 2026-12-24 (share my location, asked once, on
+    // until pickup also with the phone locked): the texts say exactly that,
+    // and that there is no other use in the background.
+    test('location purpose strings say what goes on with the phone locked', () {
       final plist = _read('ios/Runner/Info.plist');
       for (final key in [
         'NSLocationAlwaysUsageDescription',
@@ -183,8 +185,9 @@ void main() {
       ]) {
         expect(
           RegExp(
-            '<key>$key</key>\\s*<string>[^<]*only while you use the app'
-            '[^<]*does not track you in the background',
+            '<key>$key</key>\\s*<string>[^<]*if you choose to share it[^<]*'
+            'until pickup, also when your phone is locked[^<]*'
+            'Never at any other time in the background',
           ).hasMatch(plist),
           isTrue,
           reason: key,
@@ -194,11 +197,28 @@ void main() {
         r'<key>UIBackgroundModes</key>\s*<array>(.*?)</array>',
         dotAll: true,
       ).firstMatch(plist);
-      expect(modes?.group(1) ?? '', isNot(contains('location')));
+      expect(modes?.group(1), contains('<string>location</string>'));
+      for (final (lang, locked) in [
+        ('en', 'also when your phone is locked'),
+        ('sv', 'även när telefonen är låst'),
+        ('fr', 'même quand votre téléphone est verrouillé'),
+      ]) {
+        final texts = _read('ios/Runner/$lang.lproj/InfoPlist.strings');
+        expect(
+          RegExp(
+            '"NSLocationWhenInUseUsageDescription" = "[^"]*$locked',
+          ).hasMatch(texts),
+          isTrue,
+          reason: lang,
+        );
+        expect(texts, isNot(contains('spårar dig inte i bakgrunden')));
+      }
+      // Never the "Always" permission: nothing in the app asks for it.
+      expect(plist, isNot(contains('does not track you')));
       expect(plist, isNot(contains('This app needs access to location')));
       expect(
         RegExp(
-          r'<key>NSLocationWhenInUseUsageDescription</key>\s*<string>Movera[^<]*pickup',
+          r'<key>NSLocationWhenInUseUsageDescription</key>\s*<string>Movera[^<]*pickup[^<]*also when your phone is locked',
         ).hasMatch(plist),
         isTrue,
       );

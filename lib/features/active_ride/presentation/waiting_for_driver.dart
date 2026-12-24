@@ -67,7 +67,9 @@ import 'package:movera_rider/features/active_ride/presentation/long_ride_prompt.
 import 'package:movera_rider/features/active_ride/application/live_location_share.dart'
     show liveLocationSenders;
 import 'package:movera_rider/features/active_ride/application/adjust_pickup.dart';
+import 'package:movera_rider/features/active_ride/application/ride_fix_watch.dart';
 import 'package:movera_rider/features/active_ride/presentation/ride_location_tools.dart';
+import 'package:movera_rider/features/finding_driver/presentation/share_location_sheet.dart';
 import 'package:movera_rider/features/active_ride/presentation/cancel_fee_texts.dart';
 import 'package:movera_rider/features/active_ride/presentation/trip_terms_note.dart';
 import 'package:movera_rider/features/active_ride/presentation/cancel_preview_note.dart';
@@ -197,6 +199,11 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   bool _modalHandoffInProgress = false;
   bool _arrivedSheetShowing = false;
   Route<Object?>? _arrivedSheetRoute;
+
+  /// The once-only "Share your location" sheet while it is open, and whether
+  /// the ride closed it (then he did not answer).
+  Route<Object?>? _shareAskRoute;
+  bool _shareAskClosed = false;
 
   /// rider-r5-26: which arrived sheet [_arrivedSheetShowing] is about. A
   /// replaced driver's sheet closes after the new one opened; its close
@@ -422,7 +429,13 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     super.initState();
     TripCallsOn.changes.addListener(_onCallsOn);
     GuestNames.instance.addListener(_onGuestNames);
-    _alertResume = AppLifecycleListener(onResume: _pumpWaitingAlerts);
+    _alertResume = AppLifecycleListener(
+      onResume: () {
+        _pumpWaitingAlerts();
+        // No network when the page opened: the zone is read again.
+        if (_liveLocation == null) unawaited(_loadRouteChangeRules());
+      },
+    );
     _initialPosition = CameraPosition(target: widget.pickupPosition, zoom: 14);
     _sheetController.addListener(_syncSheetOverlay);
     moveraNavigationEpoch.addListener(_onNavigationChanged);
@@ -493,6 +506,11 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   bool _changeBeforePickup = true;
 
   RiderAppConfig? _zoneConfig;
+
+  /// The zone's live-location settings. Read apart from [_zoneConfig], which
+  /// stays empty when the trip's category or its waiting terms are not known
+  /// (a ride opened again): sharing must not hang on those.
+  LiveLocationSettings? _liveLocation;
   String? _categoryIdNow;
 
   DateTime? _waitingSinceFallback;
