@@ -107,7 +107,7 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
     final at = words?.lastIndexOf(' · ') ?? -1;
     return RiderFreeRow(
       minHeight: RiderRoomyRow.minHeight,
-      leading: RiderStickerIcon(sticker, size: RiderRoomyRow.stickerSize),
+      leading: RiderRoomyRow.stickerOf(sticker),
       trailing: const RiderChevron(),
       onTap: onTap,
       children: [

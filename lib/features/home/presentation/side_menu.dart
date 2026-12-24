@@ -34,6 +34,7 @@ import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// The rider's menu as a full-screen page: name and photo, Wallet, four
 /// picture tiles, six illustrated cards, then the account rows.
@@ -635,6 +636,7 @@ class RiderMenuPage extends StatelessWidget {
           HelpArticle(
             title: context.l10n.menuGreener,
             body: context.l10n.menuGreenerArticle,
+            sticker: RiderSticker.leaf,
           ),
         ),
       ),
@@ -766,6 +768,8 @@ class RiderMenuPage extends StatelessWidget {
           HelpArticle(
             title: context.l10n.menuAboutMovera,
             body: context.l10n.menuAboutArticle,
+            subtitle: context.l10n.menuAboutBody,
+            sticker: RiderSticker.company,
           ),
         ),
       ),

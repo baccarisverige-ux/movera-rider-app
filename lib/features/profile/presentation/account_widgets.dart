@@ -516,12 +516,9 @@ class _AccountLegalPageState extends State<AccountLegalPage> {
                           style: RiderTextCard.bodyStyle,
                         ),
                         const SizedBox(height: 12),
-                        TextButton(
+                        RiderTextLink(
+                          context.l10n.tryAgain,
                           onPressed: () => unawaited(_legal.load()),
-                          style: TextButton.styleFrom(
-                            foregroundColor: RiderLook.blueText,
-                          ),
-                          child: Text(context.l10n.tryAgain),
                         ),
                       ],
                     ),

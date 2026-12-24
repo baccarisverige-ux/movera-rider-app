@@ -62,18 +62,28 @@ class RiderPageFrame extends StatelessWidget {
                 children: [
                   const SizedBox(width: 1),
                   if (showBack)
-                    IconButton(
-                      key: backKey,
-                      onPressed: onBack,
-                      tooltip: backLabel,
-                      icon: close
-                          ? const RiderCloseMark()
-                          : const RiderBackMark(),
+                    Tooltip(
+                      message: backLabel,
+                      excludeFromSemantics: true,
+                      child: IconButton(
+                        key: backKey,
+                        onPressed: onBack,
+                        icon: Semantics(
+                          label: backLabel,
+                          child: close
+                              ? const RiderCloseMark()
+                              : const RiderBackMark(),
+                        ),
+                      ),
                     ),
                   Expanded(
                     child: Align(
                       alignment: AlignmentDirectional.centerEnd,
-                      child: topTrailing ?? const SizedBox.shrink(),
+                      // Large words get smaller before the bar cuts them.
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: topTrailing,
+                      ),
                     ),
                   ),
                 ],
@@ -110,9 +120,9 @@ class RiderPageHead extends StatelessWidget {
     this.subtitle,
     this.sticker,
     this.minHeight = 54,
-    this.below = 6,
+    double? below,
     this.smallSubtitle = false,
-  });
+  }) : below = below ?? (smallSubtitle ? 6 : 19);
 
   final String title;
   final Key? titleKey;
@@ -254,10 +264,16 @@ class RiderGroupHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(20, top, 20, 8),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
+    // The words and the link share the line; at the largest text the link
+    // goes under them.
+    child: SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        children: [
+          Text(
             text,
             style: moveraFont(
               fontSize: strong ? 46 / 3 : 43 / 3,
@@ -266,10 +282,32 @@ class RiderGroupHeading extends StatelessWidget {
               color: strong ? RiderLook.ink : RiderLook.heading,
             ),
           ),
-        ),
-        ?trailing,
-      ],
+          ?trailing,
+        ],
+      ),
     ),
+  );
+}
+
+/// A small blue text button ("Try again").
+class RiderTextLink extends StatelessWidget {
+  const RiderTextLink(this.label, {super.key, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: onPressed,
+    style: TextButton.styleFrom(
+      foregroundColor: RiderLook.blueText,
+      textStyle: moveraFont(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0,
+      ),
+    ),
+    child: Text(label),
   );
 }
 
@@ -408,8 +446,11 @@ class RiderFreeRow extends StatelessWidget {
     this.onTap,
     this.top = false,
     this.minHeight = 148 / 3,
+    this.tools = false,
   });
 
+  /// [trailing] is a pair of buttons with their own room.
+  final bool tools;
   final double minHeight;
   final Widget? leading;
   final List<Widget> children;
@@ -424,10 +465,10 @@ class RiderFreeRow extends StatelessWidget {
     final row = ConstrainedBox(
       constraints: BoxConstraints(minHeight: minHeight),
       child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(
+        padding: EdgeInsetsDirectional.fromSTEB(
           34 / 3,
           20 / 3,
-          40 / 3,
+          tools ? 2 : 40 / 3,
           20 / 3,
         ),
         child: Row(
@@ -443,7 +484,10 @@ class RiderFreeRow extends StatelessWidget {
                 children: children,
               ),
             ),
-            if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+            if (trailing != null) ...[
+              SizedBox(width: tools ? 4 : 12),
+              trailing!,
+            ],
           ],
         ),
       ),
@@ -638,11 +682,18 @@ class RiderRoomyRow extends StatelessWidget {
   /// Where the line between two rows starts.
   static const lineStart = 170 / 3;
 
+  /// Every sticker as wide as the others, so all words start on one line.
+  static Widget stickerOf(RiderSticker sticker, {Key? key}) => SizedBox.square(
+    key: key,
+    dimension: stickerSize,
+    child: FittedBox(child: RiderStickerIcon(sticker, size: stickerSize)),
+  );
+
   @override
   Widget build(BuildContext context) => ConstrainedBox(
     constraints: const BoxConstraints(minHeight: minHeight),
     child: RiderRow(
-      leading: RiderStickerIcon(sticker, size: stickerSize),
+      leading: stickerOf(sticker),
       title: title,
       subtitle: subtitle,
       value: value,

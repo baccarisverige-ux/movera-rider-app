@@ -18,6 +18,9 @@ import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/height_share.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
+part 'support_look.dart';
 part 'support_widgets.dart';
 
 /// Loads the rides Support can be asked about.
@@ -62,234 +65,168 @@ class SupportHome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final support = contact ?? const SupportContact();
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-          children: [
-            Row(
-              children: [
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded, color: ink),
-                  tooltip: context.l10n.close,
-                ),
-                // 3B job 5: the pill has the whole free width, on the right
-                // (a Spacer took half of it: "Meddel…" at 320 in Swedish).
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: _PillButton(
-                      icon: Icons.mail_outline_rounded,
-                      label: context.l10n.supportMessages,
-                      onTap: () => guardedPush(
-                        context,
-                        RightToLeftTransition(const SupportMessages()),
-                      ),
-                    ),
+    final l = context.l10n;
+    final help = AppScope.instance.content.help;
+    void open(Widget page) => guardedPush(context, RightToLeftTransition(page));
+    return RiderPageFrame(
+      close: true,
+      backLabel: l.close,
+      onBack: () => Navigator.pop(context),
+      // 3B job 5: the pill has the whole free width, on the right.
+      topTrailing: _LookPill(
+        label: l.supportMessages,
+        white: true,
+        onTap: () => open(const SupportMessages()),
+      ),
+      child: ListView(
+        padding: EdgeInsets.only(bottom: RiderPageFrame.end(context)),
+        children: [
+          RiderPageHead(
+            title: l.supportHelp,
+            subtitle: l.supportWhatHelp,
+            sticker: RiderSticker.carHeadset,
+            below: 6,
+          ),
+          // v0.10.0: the Help text published from Content.
+          if (help != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    help.title,
+                    key: const Key('content-help-title'),
+                    style: RiderRow.titleStyle,
                   ),
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  Text(
+                    help.textIn(L10n.code),
+                    key: const Key('content-help-text'),
+                    style: RiderTextCard.bodyStyle,
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.l10n.supportHelp,
-                        style: text(
-                          34,
-                          weight: FontWeight.w700,
-                          letterSpacing: -0.8,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        context.l10n.supportWhatHelp,
-                        style: text(16, color: muted),
-                      ),
-                      // v0.10.0: the Help text published from Content.
-                      if (AppScope.instance.content.help case final help?) ...[
-                        const SizedBox(height: 14),
-                        Text(
-                          help.title,
-                          key: const Key('content-help-title'),
-                          style: text(15, weight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          help.textIn(L10n.code),
-                          key: const Key('content-help-text'),
-                          style: text(14, color: muted, height: 1.4),
-                        ),
-                      ],
-                    ],
+          RiderGroupHeading(
+            l.supportSelectARide,
+            strong: true,
+            top: 8,
+            trailing: MoveraHitArea(
+              label: l.supportViewAllRides,
+              onTap: () => open(SelectSupportRide(loadRides: loadRides)),
+              child: ExcludeSemantics(
+                child: Text(
+                  l.supportViewAll,
+                  style: moveraFont(
+                    fontSize: 40 / 3,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0,
+                    color: RiderLook.blueText,
                   ),
                 ),
-                const _TeamAvatars(),
-              ],
+              ),
             ),
-            const SizedBox(height: 28),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.l10n.supportSelectARide,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text(16, weight: FontWeight.w700),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                MoveraHitArea(
-                  label: context.l10n.supportViewAllRides,
-                  onTap: () => guardedPush(
-                    context,
-                    RightToLeftTransition(
-                      SelectSupportRide(loadRides: loadRides),
-                    ),
-                  ),
-                  child: ExcludeSemantics(
-                    child: Text(
-                      context.l10n.supportViewAll,
-                      style: text(14, weight: FontWeight.w500, color: muted),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            _SupportRides(
-              load: loadRides ?? rides,
-              builder: (context, all) {
-                final recent = all.take(3).toList();
-                if (recent.isEmpty) {
-                  return _EmptyCard(
-                    icon: Icons.inbox_outlined,
-                    title: context.l10n.supportNoRidesToReview,
-                    subtitle: context.l10n.supportRidesAppearHere,
-                  );
-                }
-                return Column(
-                  children: [
-                    for (final ride in recent)
-                      _RideCard(
-                        ride: ride,
-                        onTap: () => guardedPush(
-                          context,
-                          RightToLeftTransition(SelectIssue(ride: ride)),
-                        ),
-                      ),
-                  ],
+          ),
+          _SupportRides(
+            load: loadRides ?? rides,
+            note: _lookNote,
+            builder: (context, all) {
+              final recent = all.take(3).toList();
+              if (recent.isEmpty) {
+                return _lookNote(
+                  Icons.inbox_outlined,
+                  l.supportNoRidesToReview,
+                  l.supportRidesAppearHere,
                 );
-              },
-            ),
-            const SizedBox(height: 20),
-            Text(
-              context.l10n.supportBrowseTopics,
-              style: text(16, weight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
+              }
+              return RiderRowCard(
+                lineStart: RiderRoomyRow.lineStart,
+                children: [
+                  for (final ride in recent)
+                    RiderRoomyRow(
+                      sticker: RiderSticker.car,
+                      title: ride.title,
+                      subtitle: '${ride.whenLabel} · ${ride.priceLabel}',
+                      onTap: () => open(SelectIssue(ride: ride)),
+                    ),
+                ],
+              );
+            },
+          ),
+          RiderGroupHeading(l.supportBrowseTopics),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: RiderLook.side),
+            child: Wrap(
+              spacing: 20 / 3,
               children: [
-                _TopicChip(
-                  label: context.l10n.rides,
-                  onTap: () => guardedPush(
-                    context,
-                    RightToLeftTransition(
-                      SelectSupportRide(loadRides: loadRides),
+                _LookPill(
+                  label: l.rides,
+                  onTap: () => open(SelectSupportRide(loadRides: loadRides)),
+                ),
+                _LookPill(
+                  label: l.payments,
+                  onTap: () => open(
+                    HelpArticle(
+                      title: l.supportPaymentsTitle,
+                      body: l.supportPaymentsBody,
                     ),
                   ),
                 ),
-                _TopicChip(
-                  label: context.l10n.payments,
-                  onTap: () => guardedPush(
-                    context,
-                    RightToLeftTransition(
-                      HelpArticle(
-                        title: context.l10n.supportPaymentsTitle,
-                        body: context.l10n.supportPaymentsBody,
-                      ),
-                    ),
-                  ),
-                ),
-                _TopicChip(
-                  label: context.l10n.navAccount,
-                  onTap: () => guardedPush(
-                    context,
-                    RightToLeftTransition(
-                      HelpArticle(
-                        title: context.l10n.supportAccountTitle,
-                        body: context.l10n.supportAccountBody,
-                      ),
+                _LookPill(
+                  label: l.navAccount,
+                  onTap: () => open(
+                    HelpArticle(
+                      title: l.supportAccountTitle,
+                      body: l.supportAccountBody,
                     ),
                   ),
                 ),
               ],
             ),
-            // A1 live fix (owner "Both"): the admin topics on Help's first
-            // screen, below the chips; nothing removed, no second "Other".
-            const SizedBox(height: 12),
-            const SupportTopicLines(otherWhenFailed: true),
-            const SizedBox(height: 28),
-            Text(
-              context.l10n.supportSomethingElse,
-              style: text(16, weight: FontWeight.w700),
-            ),
-            const SizedBox(height: 10),
-            _ActionCard(
-              title: context.l10n.supportMessaging,
-              icon: Icons.headset_mic_rounded,
-              onTap: () => guardedPush(
-                context,
-                RightToLeftTransition(const HowCanWeHelp()),
+          ),
+          // A1 live fix (owner "Both"): the admin topics on Help's first
+          // screen, below the chips; nothing removed, no second "Other".
+          const SizedBox(height: 6),
+          const SupportTopicLines(otherWhenFailed: true, cards: true),
+          RiderGroupHeading(l.supportSomethingElse),
+          RiderRowCard(
+            lineStart: RiderRoomyRow.lineStart,
+            children: [
+              RiderRoomyRow(
+                sticker: RiderSticker.carHeadset,
+                title: l.supportMessaging,
+                onTap: () => open(const HowCanWeHelp()),
               ),
-            ),
-            const SizedBox(height: 10),
-            _ActionCard(
-              title: context.l10n.supportBrowseArticles,
-              icon: Icons.menu_book_rounded,
-              onTap: () => guardedPush(
-                context,
-                RightToLeftTransition(const HelpArticles()),
+              RiderRoomyRow(
+                sticker: RiderSticker.book,
+                title: l.supportBrowseArticles,
+                onTap: () => open(const HelpArticles()),
               ),
-            ),
-            if (support.available) ...[
-              const SizedBox(height: 10),
-              _ActionCard(
-                title: context.l10n.supportEmail,
-                icon: Icons.mail_outline_rounded,
-                onTap: () async {
-                  final opened = await support.openEmail(
-                    subject: context.l10n.supportEmailSubject,
-                  );
-                  if (!opened && context.mounted) {
-                    MoveraToast.show(
-                      context,
-                      context.l10n.supportNoMailApp(support.email),
+              if (support.available)
+                RiderRoomyRow(
+                  sticker: RiderSticker.mail,
+                  title: l.supportEmail,
+                  onTap: () async {
+                    final opened = await support.openEmail(
+                      subject: l.supportEmailSubject,
                     );
-                  }
-                },
+                    if (!opened && context.mounted) {
+                      MoveraToast.show(
+                        context,
+                        context.l10n.supportNoMailApp(support.email),
+                      );
+                    }
+                  },
+                ),
+              RiderRoomyRow(
+                sticker: RiderSticker.chat,
+                title: l.supportCases,
+                onTap: () => open(const SupportMessages()),
               ),
             ],
-            const SizedBox(height: 10),
-            _ActionCard(
-              title: context.l10n.supportCases,
-              icon: Icons.forum_outlined,
-              onTap: () => guardedPush(
-                context,
-                RightToLeftTransition(const SupportMessages()),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -494,13 +431,25 @@ class HelpArticles extends StatelessWidget {
 }
 
 class HelpArticle extends StatelessWidget {
-  const HelpArticle({super.key, required this.title, required this.body});
+  const HelpArticle({
+    super.key,
+    required this.title,
+    required this.body,
+    this.subtitle,
+    this.sticker,
+  });
 
   final String title;
   final String body;
 
+  /// Greener rides and About Movera (rider look): the grey line under the
+  /// title and the sticker beside it.
+  final String? subtitle;
+  final RiderSticker? sticker;
+
   @override
   Widget build(BuildContext context) {
+    if (sticker != null) return _LookArticle(this);
     return _SupportScaffold(
       title: title,
       child: Padding(
@@ -617,7 +566,11 @@ class SupportTopicLines extends StatefulWidget {
     this.load,
     this.otherWhenFailed = false,
     this.all = false,
+    this.cards = false,
   });
+
+  /// The lines in a grey card (Help's first page in the rider look).
+  final bool cards;
 
   final SupportRide? ride;
 
@@ -654,6 +607,21 @@ class _SupportTopicLinesState extends State<SupportTopicLines> {
           if (widget.all || code != 'other') code,
         if (failed && (widget.all || widget.otherWhenFailed)) 'other',
       ];
+      if (widget.cards) {
+        return _LookTopics(
+          key: const ValueKey('support-topic-lines'),
+          topics: topics,
+          open: (code) => guardedPush(
+            context,
+            RightToLeftTransition(SupportChat(ride: widget.ride, topic: code)),
+          ),
+          onRetry: failed
+              ? () => setState(() {
+                  _topics = _load();
+                })
+              : null,
+        );
+      }
       return Column(
         key: const ValueKey('support-topic-lines'),
         children: [
