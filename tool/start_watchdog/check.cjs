@@ -7,11 +7,12 @@
 //   no_storage        engine error + nothing drawn, sessionStorage refused                 -> no reload
 //   touch_first       a touch, then engine error + nothing drawn                           -> no reload
 //   empty_twice       engine error + nothing drawn on BOTH loads                           -> exactly one reload, no loop
+// After a reload, window.moveraStartWatchdog must say whether the second start drew (worked true / false).
 // Usage: node check.cjs <base url ending in /> <chromium|webkit>. Exit 1 when a case fails.
 const { chromium, webkit } = require('playwright');
 
 const ENGINE_ERROR_AT_MS = 1500;  // the count saw it at 1.3 to 2.2 s in the empty starts
-const SETTLE_MS = 12000;          // long enough for the watchdog's wait and a second start
+const SETTLE_MS = 20000;          // the watchdog's wait, a second start, and its 10 s verdict for the app
 
 // Drawn = Flutter's canvas has many colours in its top 70% (empty pages had 1 to 13 in WebKit, drawn ones 28+).
 async function drawnColours(page) {
@@ -65,17 +66,20 @@ async function run(browserType, base, c) {
   const url = page.url();
   const mark = await page.evaluate(() => { try { return sessionStorage.getItem('movera_start_watchdog'); } catch (_) { return 'no storage'; } })
     .catch(() => null);
+  const report = await page.evaluate(() => window.moveraStartWatchdog === undefined ? 'none' : window.moveraStartWatchdog)
+    .catch(() => 'unreadable');
   await browser.close();
-  return { reloads: documents - 1, colours, drawn: colours >= 20, url, mark };
+  return { reloads: documents - 1, colours, drawn: colours >= 20, url, mark, report };
 }
 
 const CASES = [
-  { name: 'empty_then_drawn', holdFirstLoad: true, want: r => r.reloads === 1 && r.drawn },
+  { name: 'empty_then_drawn', holdFirstLoad: true, want: r => r.reloads === 1 && r.drawn && r.report && r.report.worked === true },
   { name: 'drawn_error', errorAt: 9000, want: r => r.reloads === 0 && r.drawn },
   { name: 'return_address', holdFirstLoad: true, query: '?code=abc', want: r => r.reloads === 0 },
   { name: 'no_storage', holdFirstLoad: true, noStorage: true, want: r => r.reloads === 0 },
   { name: 'touch_first', holdFirstLoad: true, touchAt: 500, want: r => r.reloads === 0 },
-  { name: 'empty_twice', holdEveryLoad: true, errorEveryLoad: true, want: r => r.reloads === 1 },
+  { name: 'empty_twice', holdEveryLoad: true, errorEveryLoad: true,
+    want: r => r.reloads === 1 && r.report && r.report.worked === false },
 ];
 
 (async () => {
@@ -87,7 +91,7 @@ const CASES = [
     const ok = c.want(r);
     if (!ok) failed++;
     console.log(`${ok ? 'PASS' : 'FAIL'} ${c.name}: reloads ${r.reloads}, drawn ${r.drawn} (${r.colours} colours), ` +
-      `address ${r.url.replace(base, '/')}, mark ${r.mark}`);
+      `address ${r.url.replace(base, '/')}, mark ${r.mark}, for the app ${JSON.stringify(r.report)}`);
   }
   console.log(failed ? `${failed} case(s) failed` : 'all cases passed');
   process.exit(failed ? 1 : 0);

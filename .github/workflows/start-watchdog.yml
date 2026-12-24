@@ -1,0 +1,59 @@
+# L-RIDER-SAFARI-START: the start watchdog's own browser test (owner 2026-12-24 12:04, line 9). It builds the rider
+# web page (demo flavor, as the Phase 85 matrix builds it) and runs tool/start_watchdog/check.cjs in WebKit and in
+# Chromium: a forced engine error (WebAssembly RuntimeError) with nothing drawn -> one reload -> drawn; error but drawn
+# -> none; address with a query -> none; no sessionStorage -> none; touch first -> none; empty twice -> one reload only.
+# Reads only, uses no secret, publishes nothing.
+name: Start watchdog (browser test)
+
+on:
+  pull_request:
+    paths:
+      - 'web/index.html'
+      - 'tool/start_watchdog/**'
+      - '.github/workflows/start-watchdog.yml'
+  push:
+    branches: [claude/acct2-e-start-watchdog-run]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: start-watchdog-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Start watchdog (${{ matrix.browser }})
+    runs-on: ubuntu-24.04  # as phase85 :55; ubuntu-latest is 26.04, where Playwright 1.55 has no WebKit
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit, chromium]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.7'
+          cache: true
+      - name: Playwright with the browser
+        timeout-minutes: 12
+        env:
+          DEBIAN_FRONTEND: noninteractive
+          NEEDRESTART_MODE: a
+          NEEDRESTART_SUSPEND: "1"
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null 2>&1
+          npm install playwright@1.55.0 >/dev/null 2>&1
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Build the page
+        run: |
+          flutter pub get
+          flutter build web --release -t lib/main_demo.dart --dart-define=MOVERA_FLAVOR=demo
+      - name: Run the cases
+        run: |
+          (cd build/web && python3 -m http.server 4300 --bind 127.0.0.1 >/dev/null 2>&1 &)
+          sleep 2
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tool/start_watchdog/check.cjs http://127.0.0.1:4300/ ${{ matrix.browser }}
