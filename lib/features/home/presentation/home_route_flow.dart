@@ -1300,7 +1300,7 @@ class _PlaceReadsLoader extends StatelessWidget {
                 height: 28,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.4,
-                  color: Color(0xFF2D5878),
+                  color: RiderLook.blue,
                 ),
               ),
             ),

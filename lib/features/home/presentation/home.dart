@@ -414,7 +414,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     zoom: homeOpeningZoom,
   );
 
-  static const Color _premiumInk = Color(0xFF1D252C);
+  static const Color _premiumInk = RiderLook.ink;
   static const Color _premiumMuted = Color(0xFF5C656C);
 
   @override

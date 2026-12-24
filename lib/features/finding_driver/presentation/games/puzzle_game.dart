@@ -362,7 +362,7 @@ class _PuzzleGameState extends State<PuzzleGame> {
               style: OutlinedButton.styleFrom(
                 shape: const StadiumBorder(),
                 side: const BorderSide(color: Color(0xFFE7EBEE)),
-                foregroundColor: const Color(0xFF1D252C),
+                foregroundColor: RiderLook.ink,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
               ),
               child: Text(

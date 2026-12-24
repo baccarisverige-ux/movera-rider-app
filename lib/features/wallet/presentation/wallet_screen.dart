@@ -160,7 +160,7 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
   static const Color _muted = Color(0xFF5C656C);
   static const Color _surface = Color(0xFFF4F5F4);
   static const Color _line = Color(0xFFE6E8E7);
-  static const Color _accent = Color(0xFF356879);
+  static const Color _accent = RiderLook.blueText;
   late final WalletController _homeWallet =
       widget.wallet ?? AppScope.instance.walletController;
   final SavedCardsController _cards = AppScope.instance.savedCards;
@@ -349,10 +349,8 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
                     key: const ValueKey('wallet-remove-card-confirm'),
                     onPressed: () => Navigator.of(sheetContext).pop(true),
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF11181D),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
+                      backgroundColor: RiderLook.ink,
+                      shape: const StadiumBorder(),
                     ),
                     child: Text(
                       context.l10n.removeCard,
