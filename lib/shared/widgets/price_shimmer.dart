@@ -11,6 +11,8 @@ class PriceShimmer extends StatefulWidget {
     required this.width,
     required this.height,
     this.borderRadius,
+    this.color = base,
+    this.light = highlight,
   });
 
   final double width;
@@ -19,6 +21,10 @@ class PriceShimmer extends StatefulWidget {
   /// The corners; a pill (half the height) when null. D-4a: the Confirming
   /// row's square.
   final BorderRadius? borderRadius;
+
+  /// The pill and the light that sweeps over it.
+  final Color color;
+  final Color light;
 
   static const Color base = Color(0xFFE7EBEE);
   static const Color highlight = Color(0xFFF4F6F7);
@@ -69,11 +75,7 @@ class _PriceShimmerState extends State<PriceShimmer>
                 gradient: LinearGradient(
                   begin: Alignment(x - 1, 0),
                   end: Alignment(x + 1, 0),
-                  colors: const [
-                    PriceShimmer.base,
-                    PriceShimmer.highlight,
-                    PriceShimmer.base,
-                  ],
+                  colors: [widget.color, widget.light, widget.color],
                 ),
               ),
             );

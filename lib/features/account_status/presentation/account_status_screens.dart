@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/features/account_status/application/blocked_ride_watch.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/account_status/presentation/blocked_ride_check.dart';
@@ -15,6 +16,8 @@ import 'package:movera_rider/features/safety/application/emergency_call_service.
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/features/support/presentation/support_contact_lines.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
 /// v0.18.43 §64 (fix job 10, owner G16 Q16-1, `contract.json#blockedPairs.
 /// riderLevels`): the rider's level screens. Paused: title, reason, end
@@ -61,10 +64,17 @@ class AccountStatusScreen extends StatelessWidget {
                         ),
                       ),
                       const Spacer(),
-                      Icon(
-                        paused ? Icons.pause_circle_outline : Icons.block,
-                        size: 56,
-                        color: const Color(0xFFB3261E),
+                      // The drawing is 64 in the room of 56 the icon had.
+                      SizedBox(
+                        height: 56,
+                        child: OverflowBox(
+                          maxHeight: 64,
+                          child:
+                              (paused
+                                      ? RiderPlainDrawing.accountPaused
+                                      : RiderPlainDrawing.accountBlocked)
+                                  .picture(64),
+                        ),
                       ),
                       const SizedBox(height: 20),
                       Text(
@@ -73,10 +83,10 @@ class AccountStatusScreen extends StatelessWidget {
                             : l10n.accountBlockedTitle,
                         key: const ValueKey('account-status-title'),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: moveraFont(
                           fontSize: 24,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF111111),
+                          color: RiderLook.ink,
                         ),
                       ),
                       if (moderation.reason case final reason?) ...[
@@ -85,9 +95,10 @@ class AccountStatusScreen extends StatelessWidget {
                           reason,
                           key: const ValueKey('account-status-reason'),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: moveraFont(
                             fontSize: 16,
-                            color: Color(0xFF333333),
+                            fontWeight: FontWeight.w500,
+                            color: RiderPlain.strong,
                           ),
                         ),
                       ],
@@ -101,10 +112,10 @@ class AccountStatusScreen extends StatelessWidget {
                           ),
                           key: const ValueKey('account-status-until'),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: moveraFont(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF111111),
+                            color: RiderLook.ink,
                           ),
                         ),
                       ],
@@ -112,29 +123,33 @@ class AccountStatusScreen extends StatelessWidget {
                       Text(
                         l10n.accountStatusBody,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: moveraFont(
                           fontSize: 14,
-                          color: Color(0xFF6B7280),
+                          color: RiderPlain.words,
                         ),
                       ),
                       const Spacer(),
                       FilledButton(
                         key: const ValueKey('account-status-support'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF111111),
-                          minimumSize: const Size.fromHeight(52),
-                        ),
+                        style: riderRoundButtonStyle(height: 52, fontSize: 15),
                         onPressed: onContactSupport,
                         child: Text(l10n.accountStatusContactSupport),
                       ),
-                      const SupportContactLines(),
+                      TextButtonTheme(
+                        data: TextButtonThemeData(
+                          style: TextButton.styleFrom(
+                            textStyle: moveraFont(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        child: const SupportContactLines(),
+                      ),
                       const SizedBox(height: 12),
                       OutlinedButton(
                         key: const ValueKey('account-status-sign-out'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF111111),
-                          minimumSize: const Size.fromHeight(52),
-                        ),
+                        style: riderGreyButtonStyle(fontSize: 15),
                         onPressed: onSignOut,
                         child: Text(l10n.accountStatusSignOut),
                       ),

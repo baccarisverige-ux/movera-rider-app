@@ -5,6 +5,8 @@ import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/widgets/price_shimmer.dart';
 import 'package:movera_rider/features/payments/presentation/declined/declined_sheet.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
@@ -411,12 +413,16 @@ class ConfirmingRideSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     // D15 video v2: the row shimmers (the app's PriceShimmer; still with
     // reduce motion on).
-    Widget bar(double width, double height) =>
-        PriceShimmer(width: width, height: height);
+    Widget bar(double width, double height) => PriceShimmer(
+      width: width,
+      height: height,
+      color: RiderPlain.bar,
+      light: RiderPlain.barLight,
+    );
     return Material(
       key: const ValueKey('confirming-ride-sheet'),
       color: Colors.white,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: RiderPlain.top,
       child: SafeArea(
         top: false,
         child: Padding(
@@ -425,37 +431,30 @@ class ConfirmingRideSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  width: 34,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 18),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE5E5EA),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
+              const RiderSheetLine(below: 18),
               Text(
                 context.l10n.confirmingYourRide,
-                style: paymentText(22, weight: FontWeight.w600),
+                style: paymentText(
+                  22,
+                  weight: FontWeight.w600,
+                  color: RiderLook.ink,
+                ),
               ),
               const SizedBox(height: 16),
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(17.2),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: const Color(0xFFEEEEEE),
-                    width: 1.2,
-                  ),
+                  color: RiderLook.card,
+                  borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
                   children: [
                     PriceShimmer(
                       width: 44,
                       height: 44,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(13),
+                      color: RiderPlain.bar,
+                      light: RiderPlain.barLight,
                     ),
                     const SizedBox(width: 14),
                     Expanded(

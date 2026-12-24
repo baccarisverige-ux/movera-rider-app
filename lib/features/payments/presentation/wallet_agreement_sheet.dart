@@ -4,12 +4,13 @@ import 'package:movera_rider/features/payments/domain/wallet_agreement.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
 /// Payment screens D-4b (owner 2026-12-17; contract.json#cardPayments
 /// .walletAgreement.sheet): a small sheet with the agreement text and one
 /// button, before the first Apple Pay / Google Pay ride and after every
-/// version change. No picture exists: built from the owner's words. The
-/// body is the server's text, shown as received.
+/// version change. The body is the server's text, shown as received.
 class WalletAgreementSheet extends StatelessWidget {
   const WalletAgreementSheet({
     super.key,
@@ -37,7 +38,7 @@ class WalletAgreementSheet extends StatelessWidget {
     return Material(
       key: const ValueKey('wallet-agreement-sheet'),
       color: Colors.white,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: RiderPlain.top,
       child: SafeArea(
         top: false,
         child: Padding(
@@ -46,20 +47,14 @@ class WalletAgreementSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  width: 34,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 20),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE5E5EA),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
+              const RiderSheetLine(below: 20),
               Text(
                 l10n.walletAgreementTitle,
-                style: paymentText(22, weight: FontWeight.w600),
+                style: paymentText(
+                  22,
+                  weight: FontWeight.w600,
+                  color: RiderLook.ink,
+                ),
               ),
               const SizedBox(height: 10),
               Flexible(
@@ -69,7 +64,7 @@ class WalletAgreementSheet extends StatelessWidget {
                     key: const ValueKey('wallet-agreement-text'),
                     style: paymentText(
                       15,
-                      color: const Color(0xFF555555),
+                      color: RiderPlain.words,
                     ).copyWith(height: 1.5),
                   ),
                 ),
@@ -80,13 +75,7 @@ class WalletAgreementSheet extends StatelessWidget {
                 child: FilledButton(
                   key: const ValueKey('wallet-agreement-agree'),
                   onPressed: onAgree,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.black,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
+                  style: riderRoundButtonStyle(height: 52, fontSize: 16),
                   child: Text(
                     l10n.walletAgreementAgree,
                     style: paymentText(
