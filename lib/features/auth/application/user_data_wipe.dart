@@ -304,26 +304,63 @@ abstract final class UserDataWipe {
   /// rider signs in again (which wipes again).
   ///
   /// Nothing happens without a session, without a `sub` in its token (who
-  /// it is cannot be told), or when nobody is recorded. Never throws.
+  /// it is cannot be told), or when nobody is recorded or nothing can be
+  /// read. Once the session is known to be another rider's, any failure
+  /// clears it (fails closed). Never throws.
   static Future<void> guardStoredSession(TokenStore tokens) async {
+    final String riderId;
     try {
-      final riderId = riderIdFor(accessToken: await tokens.readAccess());
-      if (riderId == null) return;
+      final id = riderIdFor(accessToken: await tokens.readAccess());
+      if (id == null) return;
       final previous = (await PreferencesStore.load()).getString(
         riderFingerprintKey,
       );
-      if (previous == null || previous == _fingerprint(riderId)) return;
-      AppLog.info('auth.wipe.stored_session_other_rider');
-      try {
-        await enterSessionAs(riderId);
-      } on UserDataWipeIncomplete {
-        await tokens.clear();
-        return;
+      if (previous == null || previous == _fingerprint(id)) return;
+      riderId = id;
+    } catch (error, stackTrace) {
+      // Nothing could be read (private mode, storage refused): who owns the
+      // data here cannot be told, so the session is kept; clearing it would
+      // sign the rider out at every start.
+      AppLog.error(
+        'auth.stored_session_guard_failed',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return;
+    }
+    AppLog.info('auth.wipe.stored_session_other_rider');
+    try {
+      await enterSessionAs(riderId);
+    } catch (error, stackTrace) {
+      // Fails CLOSED: the session is another rider's and the wipe did not
+      // end as planned (UserDataWipeIncomplete or any other error). It is
+      // not kept next to data it may not own; the rider signs in again,
+      // which wipes again.
+      if (error is! UserDataWipeIncomplete) {
+        AppLog.error(
+          'auth.stored_session_guard_failed',
+          error: error,
+          stackTrace: stackTrace,
+        );
       }
+      try {
+        await tokens.clear();
+      } catch (clearError, clearStack) {
+        AppLog.error(
+          'auth.stored_session_clear_failed',
+          error: clearError,
+          stackTrace: clearStack,
+        );
+      }
+      return;
+    }
+    // The wipe ended and the session's rider is recorded: the session is
+    // theirs, so a failure here keeps it (only the name step is at stake).
+    try {
       if (await takeNameOwed(riderId)) await PendingRiderName.mark(null);
     } catch (error, stackTrace) {
       AppLog.error(
-        'auth.stored_session_guard_failed',
+        'auth.stored_session_name_step_failed',
         error: error,
         stackTrace: stackTrace,
       );
