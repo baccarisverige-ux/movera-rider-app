@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:movera_rider/core/realtime/trip_calls_on.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
@@ -8,6 +9,7 @@ import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:movera_rider/shared/widgets/sizedbox_extention.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/driver_arriving/presentation/driver_photo_avatar.dart';
 import 'package:movera_rider/features/driver_profile/presentation/driver_on_way_card.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
@@ -57,13 +59,18 @@ class ChatAppBar extends StatelessWidget {
     return AppBar(
       actionsPadding: EdgeInsets.all(0),
       automaticallyImplyLeading: false,
-      backgroundColor: AppColor.white,
+      // On the blue of the page, which goes up behind the clock.
+      backgroundColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      systemOverlayStyle: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
       clipBehavior: Clip.none,
       foregroundColor: AppColor.white,
       surfaceTintColor: Colors.transparent,
       leadingWidth: MediaQuery.of(context).size.width * 0.7,
       elevation: 0,
-      shape: const Border(bottom: BorderSide(color: Color(0xFFE7EBEE))),
+      shape: const Border(bottom: BorderSide(color: Color(0xFFDCE6F2))),
       leading: Row(
         children: [
           8.width,
@@ -74,7 +81,7 @@ class ChatAppBar extends StatelessWidget {
             tooltip: context.l10n.back,
             icon: Icon(
               Icons.arrow_back_rounded,
-              color: AppColor.title,
+              color: RiderLook.ink,
               size: ResSize.h * 23,
             ),
           ),
@@ -88,7 +95,7 @@ class ChatAppBar extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: AppColor.navy,
+                  color: RiderLook.ink,
                 ),
               ),
             ),
@@ -106,7 +113,7 @@ class ChatAppBar extends StatelessWidget {
                 children: [
                   TextWidget(
                     text: _title,
-                    color: AppColor.title,
+                    color: RiderLook.ink,
                     fontSize: 16,
                     fontWeight: fwBold,
                   ),
@@ -128,7 +135,7 @@ class ChatAppBar extends StatelessWidget {
             child: Material(
               color: Colors.white,
               shape: const CircleBorder(
-                side: BorderSide(color: Color(0xFFE7EBEE)),
+                side: BorderSide(color: Color(0xFFDCE6F2)),
               ),
               child: InkWell(
                 key: const ValueKey('chat-call'),
@@ -147,7 +154,7 @@ class ChatAppBar extends StatelessWidget {
                     child: Image.asset(
                       AppAssets.phoneOutl,
                       height: 21,
-                      color: AppColor.navy,
+                      color: RiderLook.ink,
                       excludeFromSemantics: true,
                     ),
                   ),

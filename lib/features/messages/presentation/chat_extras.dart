@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/features/messages/domain/chat_options.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 
 /// v0.18.56 §78 (owner Q81): one line under the chat's title bar instead of
@@ -20,16 +21,11 @@ class ChatHeaderLine extends StatelessWidget {
         horizontal: screenHorizPadding,
         vertical: 8,
       ),
-      // Owner 2026-11-23 (chat v2): a quiet line with a shield, on white.
-      color: Colors.white,
+      // Owner 2026-11-23 (chat v2): a quiet line with a shield.
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
-            Icons.verified_user_outlined,
-            size: 15,
-            color: Color(0xFF5C656C),
-          ),
+          RiderIconSpot.sticker(RiderSticker.shield, box: 15, size: 20),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
@@ -77,10 +73,10 @@ class ChatQuickReplies extends StatelessWidget {
               onPressed: () => onTap(reply),
               // Owner 2026-11-23 (chat v2): white outlined pills.
               backgroundColor: Colors.white,
-              side: const BorderSide(color: Color(0xFFDDE3E8)),
+              side: const BorderSide(color: Color(0xFFDCE6F2)),
               shape: const StadiumBorder(),
               labelStyle: const TextStyle(
-                color: AppColor.navy,
+                color: RiderLook.ink,
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
               ),
@@ -110,7 +106,7 @@ class ChatTranslateLink extends StatelessWidget {
           child: Text(
             text,
             style: const TextStyle(
-              color: Color(0xFF1565C0),
+              color: RiderLook.blueText,
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
             ),
