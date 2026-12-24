@@ -540,7 +540,10 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                   asset: AppAssets.payment,
                   label: context.l10n.paymentMethod,
                   value: paymentLabelFor(ride.paymentMethod),
-                  trailing: ReservationPaymentMark(method: ride.paymentMethod),
+                  trailing: ReservationPaymentMark(
+                    method: ride.paymentMethod,
+                    brand: ride.paymentBrand,
+                  ),
                 ),
                 if (ride.hasPreferences) ...[
                   const SizedBox(height: 12),
