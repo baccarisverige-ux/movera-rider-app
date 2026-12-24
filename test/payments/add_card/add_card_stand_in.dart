@@ -23,7 +23,7 @@ Widget standInCardInput(BuildContext context, ValueChanged<bool> onComplete) {
       height: iPhone ? 124 : cardInputHeight(defaultTargetPlatform),
       margin: EdgeInsets.only(bottom: iPhone ? cardInputErrorLine : 0),
       decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFF5AB2FF), width: 2),
+        border: Border.all(color: const Color(0xFFDDE1E8), width: 2),
         borderRadius: BorderRadius.circular(13),
       ),
       child: Column(

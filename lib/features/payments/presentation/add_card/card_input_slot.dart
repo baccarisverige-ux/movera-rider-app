@@ -46,7 +46,7 @@ Widget stripeCardInput(
     enablePostalCode: false,
     style: CardFormStyle(
       backgroundColor: Colors.white,
-      borderColor: RiderLook.blue,
+      borderColor: RiderLook.fieldFrame,
       borderWidth: 2,
       borderRadius: 13,
       textColor: RiderLook.ink,
