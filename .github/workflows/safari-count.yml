@@ -1,21 +1,22 @@
-# L-RIDER-SAFARI-START measurement (Q112; owner 07:43/07:44/08:52; release session 08:16/08:36). Runs ONLY on a push
-# to the one branch named below, reads only, uses no secret, publishes nothing, is never merged. It starts the rider
-# web page (demo flavor, as the Phase 85 matrix builds it) in WebKit at 390x844 and 844x390 (release session 09:17: 1280x800 dropped):
-#   v4095d668 = rider main of last night, 4095d668          200 starts (100 per size)
-#   e08bfc55  = rider main that is live, e08bfc55            200 starts
-#   main      = rider main 1ed022db (this branch's parent)  200 starts
-#   repair    = claude/acct2-e-empty-start a75b464a    200 starts
-#   named     = main 1ed022db as a profile build: Dart names kept, to NAME the function that throws   100 starts (50 per size)
-#   failboot  = repair, one boot step made to throw when the address has ?failboot                    10 starts (5 per size)
-# One job per build, side by side (matrix, fail-fast: false), each with its own summary and artifact.
-# Each build is a full checkout of its own commit (git worktree), changed in the job only, never committed:
-# lib/main_demo.dart prints BOOT_FAIL <type>: <message> <stack> when the boot stops on an error, and rethrows it.
-# The repair itself prints 'boot.step_failed <step>' (the name only) when a boot step fails.
-# Context and page load as the Phase 85 matrix (batch7-phase85-final-certification.yml:157-188, waitUntil networkidle).
-# Not built with a Maps key (neither is that job). Per start (tool/safari_count/count.cjs): surface yes/no and when, content drawn yes/no and when, each page error
-# (type, message, stack), console errors, failed requests, the BOOT_FAIL / boot.step_failed lines, two pictures
-# before one tap and whether the tap changes the page, a screenshot of
-# start 1 and of every bad start. Source maps of every build go with the counts.
+# L-RIDER-SAFARI-START, SECOND count (release session and owner, ANSWERS-E 11:00/11:02; session A 11:12). Runs ONLY on a
+# push to the one branch named below, reads only, uses no secret, publishes nothing, is never merged.
+# The rider web page (demo flavor, as the Phase 85 matrix builds it; no Maps key) at 844x390 only, where the empty
+# start was seen; 4 side-by-side jobs of 100 starts each for:
+#   main    = rider main 1ed022db, release build, WebKit
+#   named   = rider main 1ed022db, profile build (Dart names kept), WebKit
+#   repair  = claude/acct2-e-empty-start a75b464a (2a854b73 + main f85e1b41, the session guard), release, WebKit
+#   chrome  = rider main 1ed022db, release build, Chromium (is it WebKit only?)
+#   plus failboot = the repair with one boot step made to throw (?failboot), 5 WebKit starts, to prove the logging.
+# Each job builds its own page from a full checkout of its commit (git worktree), changed in the job only, never
+# committed, and only to print (the order of the start is not changed):
+#   lib/main_demo.dart: the start in one runZonedGuarded; BOOT_FAIL (the boot stopped) and ZONE_ERROR (an uncaught
+#     async error, with the stack where it was thrown), then on to the root zone as before (the page error stays);
+#   lib/app/bootstrap.dart: FLUTTER_ERROR from the app's FlutterError.onError;
+#   lib/app/app_start.dart: START_JOB <name> when an unawaited start job of startBehindIntro fails.
+# Per start (tool/safari_count/count.cjs), besides surface / content / tap / page errors / failed requests: the
+# window 'error' and 'unhandledrejection' events seen from before the page loads, with what is INSIDE (dartException
+# text and its stack), 'webglcontextlost', whether requestAnimationFrame still runs at the end, the first 20 console
+# lines of any type, the browser version. A crashed or frozen start is noted and counted; a new browser every 10 starts.
 name: Safari start count (measurement only)
 
 on:
@@ -31,19 +32,30 @@ concurrency:
 
 jobs:
   count:
-    name: WebKit start count (${{ matrix.build }})
+    name: Start count (${{ matrix.build }} ${{ matrix.shard }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { build: v4095d668, commit: 4095d668583694506e61c5afba276bb0689b804e, mode: --release, starts: 100, query: '' }
-          - { build: e08bfc55, commit: e08bfc55762513020b35cf2c05ac0a7495db0885, mode: --release, starts: 100, query: '' }
-          - { build: main, commit: 1ed022db4b5c26da3c728e15f22f7e8ae785e5bc, mode: --release, starts: 100, query: '' }
-          - { build: repair, commit: a75b464adaa07a9a6d6091017e77ace8e6c47eb8, mode: --release, starts: 100, query: '' }
-          - { build: named, commit: 1ed022db4b5c26da3c728e15f22f7e8ae785e5bc, mode: --profile, starts: 50, query: '' }
-          - { build: failboot, commit: a75b464adaa07a9a6d6091017e77ace8e6c47eb8, mode: --release, starts: 5, query: 'failboot=1' }
+          - { build: main, shard: 1, commit: 1ed022db4b5c26da3c728e15f22f7e8ae785e5bc, mode: --release, browser: webkit, starts: 100, query: '' }
+          - { build: main, shard: 2, commit: 1ed022db4b5c26da3c728e15f22f7e8ae785e5bc, mode: --release, browser: webkit, starts: 100, query: '' }
+          - { build: main, shard: 3, commit: 1ed022db4b5c26da3c728e15f22f7e8ae785e5bc, mode: --release, browser: webkit, starts: 100, query: '' }
+          - { build: main, shard: 4, commit: 1ed022db4b5c26da3c728e15f22f7e8ae785e5bc, mode: --release, browser: webkit, starts: 100, query: '' }
+          - { build: named, shard: 1, commit: 1ed022db4b5c26da3c728e15f22f7e8ae785e5bc, mode: --profile, browser: webkit, starts: 100, query: '' }
+          - { build: named, shard: 2, commit: 1ed022db4b5c26da3c728e15f22f7e8ae785e5bc, mode: --profile, browser: webkit, starts: 100, query: '' }
+          - { build: named, shard: 3, commit: 1ed022db4b5c26da3c728e15f22f7e8ae785e5bc, mode: --profile, browser: webkit, starts: 100, query: '' }
+          - { build: named, shard: 4, commit: 1ed022db4b5c26da3c728e15f22f7e8ae785e5bc, mode: --profile, browser: webkit, starts: 100, query: '' }
+          - { build: repair, shard: 1, commit: a75b464adaa07a9a6d6091017e77ace8e6c47eb8, mode: --release, browser: webkit, starts: 100, query: '' }
+          - { build: repair, shard: 2, commit: a75b464adaa07a9a6d6091017e77ace8e6c47eb8, mode: --release, browser: webkit, starts: 100, query: '' }
+          - { build: repair, shard: 3, commit: a75b464adaa07a9a6d6091017e77ace8e6c47eb8, mode: --release, browser: webkit, starts: 100, query: '' }
+          - { build: repair, shard: 4, commit: a75b464adaa07a9a6d6091017e77ace8e6c47eb8, mode: --release, browser: webkit, starts: 100, query: '' }
+          - { build: chrome, shard: 1, commit: 1ed022db4b5c26da3c728e15f22f7e8ae785e5bc, mode: --release, browser: chromium, starts: 100, query: '' }
+          - { build: chrome, shard: 2, commit: 1ed022db4b5c26da3c728e15f22f7e8ae785e5bc, mode: --release, browser: chromium, starts: 100, query: '' }
+          - { build: chrome, shard: 3, commit: 1ed022db4b5c26da3c728e15f22f7e8ae785e5bc, mode: --release, browser: chromium, starts: 100, query: '' }
+          - { build: chrome, shard: 4, commit: 1ed022db4b5c26da3c728e15f22f7e8ae785e5bc, mode: --release, browser: chromium, starts: 100, query: '' }
+          - { build: failboot, shard: 1, commit: a75b464adaa07a9a6d6091017e77ace8e6c47eb8, mode: --release, browser: webkit, starts: 5, query: 'failboot=1' }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,12 +65,12 @@ jobs:
           channel: stable
           flutter-version: '3.47.7'
           cache: true
-      - name: Playwright with WebKit
+      - name: Playwright with the browser
         run: |
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y >/dev/null 2>&1
           npm install playwright@1.55.0 >/dev/null 2>&1
-          npx playwright install --with-deps webkit
+          npx playwright install --with-deps ${{ matrix.browser }}
       - name: Build the page
         env:
           COMMIT: ${{ matrix.commit }}
@@ -90,6 +102,37 @@ jobs:
           open(p, 'w').write(s)
           PY
           }
+          patch_watch() {
+            python3 - "$1" <<'PY'
+          import sys
+          root = sys.argv[1]
+          p = root + '/lib/app/bootstrap.dart'
+          s = open(p).read()
+          a = '  FlutterError.onError = (details) {\n'
+          assert s.count(a) == 1
+          s = s.replace(a, a + "    // ignore: avoid_print\n"
+                               "    print('FLUTTER_ERROR ${details.exceptionAsString()}\\n${details.stack}');\n")
+          open(p, 'w').write(s)
+          p = root + '/lib/app/app_start.dart'
+          s = open(p).read()
+          a = '        unawaited(rememberHomeFirst(home));\n'
+          assert s.count(a) == 1
+          s = s.replace(a, "        unawaited(rememberHomeFirst(home).catchError((Object e, StackTrace s) {\n"
+                           "          // ignore: avoid_print\n"
+                           "          print('START_JOB remember_home_first ${e.runtimeType}: $e\\n$s');\n"
+                           "          throw e;\n"
+                           "        }));\n")
+          a = '      warmMap: requestGoogleMaps,\n    ),\n  );\n'
+          assert s.count(a) == 1
+          s = s.replace(a, "      warmMap: requestGoogleMaps,\n"
+                           "    ).catchError((Object e, StackTrace s) {\n"
+                           "      // ignore: avoid_print\n"
+                           "      print('START_JOB start_warmup ${e.runtimeType}: $e\\n$s');\n"
+                           "      throw e;\n"
+                           "    }),\n  );\n")
+          open(p, 'w').write(s)
+          PY
+          }
           patch_failboot() {
             python3 - "$1/lib/app/bootstrap.dart" <<'PY'
           import sys
@@ -106,14 +149,17 @@ jobs:
           git fetch --no-tags origin "$COMMIT"
           git worktree add --detach "$src" "$COMMIT"
           patch_main_demo "$src"
+          patch_watch "$src"
           if [ "$BUILD" = failboot ]; then patch_failboot "$src"; fi
           (cd "$src" && git log -1 --format='%h %s' && flutter pub get >/dev/null \
             && flutter build web "$MODE" --source-maps -t lib/main_demo.dart --dart-define=MOVERA_FLAVOR=demo)
           cp -r "$src/build/web" "$RUNNER_TEMP/web"
           git status --short
-      - name: Count the starts in WebKit
+      - name: Count the starts
         env:
           BUILD: ${{ matrix.build }}
+          SHARD: ${{ matrix.shard }}
+          BROWSER: ${{ matrix.browser }}
           STARTS: ${{ matrix.starts }}
           QUERY: ${{ matrix.query }}
         run: |
@@ -123,8 +169,7 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/pw/node_modules"
           url="http://127.0.0.1:4300/"
           if [ -n "$QUERY" ]; then url="$url?$QUERY"; fi
-          node tool/safari_count/count.cjs "$url" "$STARTS" webkit 844 390 "count/$BUILD-844x390.jsonl"
-          node tool/safari_count/count.cjs "$url" "$STARTS" webkit 390 844 "count/$BUILD-390x844.jsonl"
+          node tool/safari_count/count.cjs "$url" "$STARTS" "$BROWSER" 844 390 "count/$BUILD-$SHARD-844x390.jsonl"
       - name: Summary
         if: always()
         run: python3 tool/safari_count/summary.py count | tee -a "$GITHUB_STEP_SUMMARY"
@@ -132,7 +177,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: safari-count-${{ matrix.build }}
+          name: safari-count-${{ matrix.build }}-${{ matrix.shard }}
           path: |
             count/
             ${{ runner.temp }}/web/main.dart.js.map
