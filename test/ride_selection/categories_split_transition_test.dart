@@ -23,6 +23,7 @@ import 'package:movera_rider/features/scheduled_rides/application/scheduled_ride
 import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../book_later/hold_schedule_clock.dart';
 
 /// Owner 2026-11-18 (saved-places design, step 9): the categories screen
 /// opens in two parts on EVERY way in: its header slides down from above
@@ -228,6 +229,8 @@ void main() {
   testWidgets('after Later (Senare): the same two-part open and Back', (
     tester,
   ) async {
+    // 3B (ANSWERS 21:59): Continue on the date page, not on the real clock.
+    holdScheduleClock();
     await pumpApp(tester, const Home());
     await tester.tap(find.text('Later'));
     await searchTo(tester);
