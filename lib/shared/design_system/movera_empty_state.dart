@@ -13,6 +13,7 @@ class MoveraEmptyState extends StatelessWidget {
     this.compact = false,
     this.dense = false,
     this.riderLook = false,
+    this.sticker,
   });
 
   final IconData icon;
@@ -28,6 +29,9 @@ class MoveraEmptyState extends StatelessWidget {
 
   /// The colours of the rider look, for a page that has it.
   final bool riderLook;
+
+  /// A drawing in place of the icon in its circle.
+  final RiderSticker? sticker;
 
   static const _ink = Color(0xFF1D252C);
   static const _muted = Color(0xFF5C656C);
@@ -55,19 +59,22 @@ class MoveraEmptyState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: dense ? 40 : (compact ? 48 : 64),
-                height: dense ? 40 : (compact ? 48 : 64),
-                decoration: BoxDecoration(
-                  color: riderLook ? RiderLook.blueFill : _soft,
-                  shape: BoxShape.circle,
+              if (sticker case final sticker?)
+                RiderStickerIcon(sticker, size: dense ? 50 : 64)
+              else
+                Container(
+                  width: dense ? 40 : (compact ? 48 : 64),
+                  height: dense ? 40 : (compact ? 48 : 64),
+                  decoration: BoxDecoration(
+                    color: riderLook ? RiderLook.blueFill : _soft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    icon,
+                    color: riderLook ? RiderLook.blueText : _accent,
+                    size: dense ? 20 : (compact ? 24 : 30),
+                  ),
                 ),
-                child: Icon(
-                  icon,
-                  color: riderLook ? RiderLook.blueText : _accent,
-                  size: dense ? 20 : (compact ? 24 : 30),
-                ),
-              ),
               SizedBox(height: dense ? 10 : (compact ? 12 : 18)),
               // rider-j8-16: the container label reads title and message once.
               ExcludeSemantics(

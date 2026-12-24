@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/screen_scale.dart';
@@ -105,6 +106,13 @@ Future<void> _pictures(WidgetTester tester) async {
   await tester.runAsync(() async {
     for (final element in find.byType(Image).evaluate()) {
       await precacheImage((element.widget as Image).image, element);
+    }
+    for (final drawing in find.byType(SvgPicture).evaluate()) {
+      final loader = (drawing.widget as SvgPicture).bytesLoader;
+      await svg.cache.putIfAbsent(
+        loader.cacheKey(drawing),
+        () => loader.loadBytes(drawing),
+      );
     }
   });
   await tester.pump();

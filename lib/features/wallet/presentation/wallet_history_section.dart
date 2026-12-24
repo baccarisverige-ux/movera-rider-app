@@ -182,6 +182,7 @@ class _WalletHistorySectionState extends State<WalletHistorySection> {
         riderLook: true,
         key: const ValueKey('wallet-history-empty'),
         icon: Icons.receipt_long_outlined,
+        sticker: RiderSticker.document,
         title: l10n.walletHistoryEmpty,
         message: l10n.walletHistoryEmptyBody,
         compact: true,

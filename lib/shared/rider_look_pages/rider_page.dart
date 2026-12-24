@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
@@ -772,6 +773,44 @@ class RiderSheetSky extends StatelessWidget {
               ],
             )
           : child,
+    ),
+  );
+}
+
+/// A small drawing in the place of a small icon: [box] wide and high for the
+/// line it stands in, drawn [size] large around the same middle.
+class RiderSmallMark extends StatelessWidget {
+  const RiderSmallMark.sticker(
+    RiderSticker this.sticker, {
+    super.key,
+    required this.box,
+    required this.size,
+  });
+
+  const RiderSmallMark.gift({super.key, required this.box, required this.size})
+    : sticker = null;
+
+  final RiderSticker? sticker;
+  final double box;
+  final double size;
+
+  static final giftAsset = riderLookAsset('gift');
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: box,
+    child: OverflowBox(
+      maxWidth: size,
+      maxHeight: size,
+      child: switch (sticker) {
+        final sticker? => RiderStickerIcon(sticker, size: size),
+        null => SvgPicture.asset(
+          giftAsset,
+          width: size,
+          height: size,
+          excludeFromSemantics: true,
+        ),
+      },
     ),
   );
 }

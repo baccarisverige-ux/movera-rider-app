@@ -281,11 +281,7 @@ class MoveraBalanceSection extends StatelessWidget {
                           alignment: PlaceholderAlignment.middle,
                           child: Padding(
                             padding: EdgeInsets.only(right: 5),
-                            child: Icon(
-                              Icons.card_giftcard_outlined,
-                              size: 12,
-                              color: _grey,
-                            ),
+                            child: RiderSmallMark.gift(box: 12, size: 18),
                           ),
                         ),
                         TextSpan(text: l10n.walletGiftHint),
