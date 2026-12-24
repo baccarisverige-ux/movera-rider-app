@@ -6,12 +6,9 @@ part of 'finding_drivers.dart';
 // [FindingDrivers] (Rule 25 split from finding_drivers.dart: moved word for
 // word, no change in behaviour).
 extension _FindingDriversDetails on _FindingDriversState {
-  /// The phone's back closes the "Pay in the car" story first.
-  bool _closePayNote() {
-    final open = _payNote.value;
-    _payNote.value = false;
-    return open;
-  }
+  /// The phone's back does nothing while the big card stands: only "I
+  /// understand" closes it (owner 2026-12-24).
+  bool _payNoteHolds() => _payNote.value;
 
   /// What must be seen is seen: another price, a question about the search,
   /// an offer that runs out, or the end takes the story away.

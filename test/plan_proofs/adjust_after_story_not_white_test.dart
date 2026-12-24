@@ -220,8 +220,14 @@ void main() {
               ? PayInCarNote.storyFor('cash', payMinor: 14900)
               : const [],
         );
-        // Two pictures of 3 s each, then the story goes by itself.
-        await settle(tester, 90);
+        await settle(tester, 10);
+        // Owner 2026-12-24: only "I understand" closes the big card.
+        if (booked) {
+          await tester.tap(
+            find.byKey(const ValueKey('pay-in-car-note-continue')),
+          );
+        }
+        await settle(tester, 80);
         expect(find.byKey(const ValueKey('pay-in-car-note')), findsNothing);
         expect(tester.getSize(find.byType(GoogleMap)), const Size(390, 844));
         marker(tester, 'pickup-adjust')!.onTap!();
@@ -250,7 +256,9 @@ void main() {
       editor: _Editor(),
       story: PayInCarNote.storyFor('cash', payMinor: 14900),
     );
-    await settle(tester, 90);
+    await settle(tester, 10);
+    await tester.tap(find.byKey(const ValueKey('pay-in-car-note-continue')));
+    await settle(tester, 80);
     maps.sent.clear();
     // Drawn away from the pickup first, so the button has a way to go.
     maps

@@ -1084,7 +1084,7 @@ class _FindingDriversState extends State<FindingDrivers>
     return PopScope(
       canPop: _leaving && !_rebooking,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && !_closePayNote()) _confirmCancel();
+        if (!didPop && !_payNoteHolds()) _confirmCancel();
       },
       child: Scaffold(
         backgroundColor: const Color(0xFFF6F5F1),

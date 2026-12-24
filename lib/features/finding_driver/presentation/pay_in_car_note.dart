@@ -1,48 +1,41 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/features/payments/domain/paid_in_car.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 /// One picture of the story, with its words.
 class PayInCarSlide {
   const PayInCarSlide({
-    required this.photo,
-    required this.at,
+    required this.picture,
     required this.title,
     required this.text,
   });
 
-  final ImageProvider photo;
-
-  /// Which part of the photo stays when it does not fit.
-  final Alignment at;
+  final RiderPicture picture;
   final String Function(AppLocalizations l10n) title;
   final String Function(AppLocalizations l10n) text;
 }
 
-/// The card's colours (decision of 2026-12-23: the black story,
-/// pay-story/story-black-2.png).
-const Color _card = Color(0xFF0D0E12);
-const Color _titleInk = Colors.white;
-const Color _textInk = Color(0xC7FFFFFF);
-const Color _buttonFill = Colors.white;
-const Color _buttonInk = Color(0xFF111111);
-const Color _edge = Color(0x38FFFFFF);
-const Color _behind = Color(0x9E14161A);
+/// The colours of the big card (owner approved 2026-12-24).
+const Color _textInk = Color(0xFF55585F);
+const Color _dot = Color(0xFFDDE1E8);
+const Color _behind = Color(0x99000000);
 
 /// What the rider must know while the search runs: how a ride is paid in the
 /// car, and to check the number plate (owner 2026-12-23, decisions 248 to 253;
-/// his own picture owner-pay-in-car-popup-2026-12-23.png and pay-story/, all
-/// sizes from there, in points for a screen of 402): a floating card
-/// over the searching screen.
+/// the look of 2026-12-24, rider-account/big1 and big2, all sizes from there,
+/// in points for a screen of 402): a card at the foot of the searching
+/// screen.
 ///
-/// A very short story: bars at the top fill up, the [slides] follow each
-/// other, and after the last one it goes by itself. "I understand" takes all of
-/// it away at once; a tap on the right half goes on, on the left half back,
-/// a finger held down stops the clock; a swipe or a tap outside closes it.
+/// The [slides] follow each other by themselves, round and round, until the
+/// rider taps "I understand": only that closes it (owner 2026-12-24). A tap
+/// on the right half goes on, on the left half back, a finger held down stops
+/// the clock.
 ///
 /// It holds nothing up: the search runs under it. [open] true shows it; the
 /// screen sets it to false when something else must be seen.
@@ -53,21 +46,18 @@ class PayInCarNote extends StatefulWidget {
   final List<PayInCarSlide> slides;
 
   static const _pay = PayInCarSlide(
-    photo: AssetImage('assets/images/pay_in_car_photo.webp'),
-    at: Alignment.topCenter,
+    picture: RiderPicture.bigPayInTheCar,
     title: _payTitle,
     text: _payText,
   );
   static const _plate = PayInCarSlide(
-    photo: AssetImage('assets/images/searching/card_safety.jpg'),
-    at: Alignment(-.46, 0),
+    picture: RiderPicture.bigCheckThePlate,
     title: _plateTitle,
     text: _plateText,
   );
 
   static const _inApp = PayInCarSlide(
-    photo: AssetImage('assets/images/pay_in_app_photo.webp'),
-    at: Alignment.topCenter,
+    picture: RiderPicture.bigAllSet,
     title: _appTitle,
     text: _appText,
   );
@@ -105,7 +95,13 @@ class PayInCarNote extends StatefulWidget {
   /// Reads the pictures beforehand, so the card never comes without them.
   static void prepare(BuildContext context, List<PayInCarSlide> slides) {
     for (final slide in slides) {
-      precacheImage(slide.photo, context, onError: (_, _) {});
+      final loader = SvgAssetLoader(slide.picture.asset);
+      svg.cache
+          .putIfAbsent(
+            loader.cacheKey(context),
+            () => loader.loadBytes(context),
+          )
+          .ignore();
     }
   }
 
@@ -131,6 +127,12 @@ class _PayInCarNoteState extends State<PayInCarNote>
     duration: PayInCarNote.slideTime,
   )..addStatusListener(_onClock);
 
+  /// Where the row of pictures stands: 0 = the first one.
+  late final AnimationController _move = AnimationController.unbounded(
+    vsync: this,
+  );
+  static const _moveTime = Duration(milliseconds: 550);
+
   late bool _there = widget.open.value;
   bool _started = false;
   int _slide = 0;
@@ -143,10 +145,6 @@ class _PayInCarNoteState extends State<PayInCarNote>
   bool _away = false;
   bool _held = false;
   Duration? _pressedAt;
-
-  /// Where a finger holds the card.
-  double _drag = 0;
-  bool _dragging = false;
 
   bool get _noClock => _still || _spoken;
 
@@ -185,6 +183,7 @@ class _PayInCarNoteState extends State<PayInCarNote>
     widget.open.removeListener(_onOpen);
     _in.dispose();
     _clock.dispose();
+    _move.dispose();
     super.dispose();
   }
 
@@ -196,7 +195,7 @@ class _PayInCarNoteState extends State<PayInCarNote>
         !_noClock &&
         !_away &&
         !_held &&
-        !_dragging;
+        widget.slides.length > 1;
     if (!runs) {
       _clock.stop();
     } else if (!_clock.isAnimating && !_clock.isCompleted) {
@@ -229,17 +228,24 @@ class _PayInCarNoteState extends State<PayInCarNote>
 
   void _close() => widget.open.value = false;
 
-  void _next() {
-    if (_slide + 1 >= widget.slides.length) {
-      _close();
-    } else {
-      _show(_slide + 1);
-    }
-  }
+  /// After the last one the first comes again (owner 2026-12-24: it closes
+  /// only with "I understand").
+  void _next() => _show((_slide + 1) % widget.slides.length);
 
   void _show(int slide) {
     if (!widget.open.value) return;
-    setState(() => _slide = slide);
+    if (slide != _slide) {
+      setState(() => _slide = slide);
+      if (_still) {
+        _move.value = slide.toDouble();
+      } else {
+        _move.animateTo(
+          slide.toDouble(),
+          duration: _moveTime,
+          curve: Curves.easeInOutCubic,
+        );
+      }
+    }
     _clock.value = 0;
     _run();
   }
@@ -268,19 +274,6 @@ class _PayInCarNoteState extends State<PayInCarNote>
     }
   }
 
-  void _onDragEnd(DragEndDetails details) {
-    final fast = (details.primaryVelocity ?? 0).abs() > 500;
-    if (fast || _drag.abs() > 90) {
-      _close();
-      return;
-    }
-    setState(() {
-      _dragging = false;
-      _drag = 0;
-    });
-    _run();
-  }
-
   @override
   Widget build(BuildContext context) {
     if (!_there) return const SizedBox.shrink();
@@ -295,16 +288,11 @@ class _PayInCarNoteState extends State<PayInCarNote>
             child: Stack(
               children: [
                 Positioned.fill(
-                  child: GestureDetector(
+                  // Takes the touches, and does nothing with them.
+                  child: FadeTransition(
                     key: const ValueKey('pay-in-car-note-outside'),
-                    behavior: HitTestBehavior.opaque,
-                    excludeFromSemantics: true,
-                    onTap: _close,
-                    onVerticalDragEnd: (_) => _close(),
-                    child: FadeTransition(
-                      opacity: _shown,
-                      child: const ColoredBox(color: _behind),
-                    ),
+                    opacity: _shown,
+                    child: const ColoredBox(color: _behind),
                   ),
                 ),
                 Positioned.fill(child: _place(context)),
@@ -319,47 +307,23 @@ class _PayInCarNoteState extends State<PayInCarNote>
   Widget _place(BuildContext context) {
     return CustomSingleChildLayout(
       delegate: _NotePlace(MediaQuery.paddingOf(context)),
-      child: FadeTransition(
-        opacity: _shown,
-        child: AnimatedBuilder(
-          animation: _shown,
-          builder: (context, child) => Transform.translate(
-            offset: Offset(0, 60 * (1 - _shown.value)),
-            child: Transform.scale(
-              scale: .96 + .04 * _shown.value,
-              child: child,
-            ),
-          ),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween<double>(end: _still ? 0 : _drag),
-            duration: _dragging
-                ? Duration.zero
-                : const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
-            builder: (context, y, child) =>
-                Transform.translate(offset: Offset(0, y), child: child),
-            child: LayoutBuilder(
-              builder: (context, box) => Listener(
-                onPointerDown: _onPointerDown,
-                onPointerUp: _onPointerUp,
-                onPointerCancel: _onPointerUp,
-                child: GestureDetector(
-                  excludeFromSemantics: true,
-                  onTapUp: (d) => _onTapUp(d, box.maxWidth),
-                  onVerticalDragStart: (_) {
-                    _dragging = true;
-                    _run();
-                  },
-                  onVerticalDragUpdate: (d) =>
-                      setState(() => _drag += d.primaryDelta ?? 0),
-                  onVerticalDragEnd: _onDragEnd,
-                  onVerticalDragCancel: () {
-                    _dragging = false;
-                    _run();
-                  },
-                  child: _cardView(context, box),
-                ),
-              ),
+      // It comes up from the foot of the screen.
+      child: AnimatedBuilder(
+        animation: _shown,
+        builder: (context, child) => FractionalTranslation(
+          translation: Offset(0, 1 - _shown.value),
+          child: child,
+        ),
+        child: LayoutBuilder(
+          builder: (context, box) => Listener(
+            onPointerDown: _onPointerDown,
+            onPointerUp: _onPointerUp,
+            onPointerCancel: _onPointerUp,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTapUp: (d) => _onTapUp(d, box.maxWidth),
+              child: _cardView(context, box),
             ),
           ),
         ),
@@ -367,12 +331,21 @@ class _PayInCarNoteState extends State<PayInCarNote>
     );
   }
 
-  static const BorderRadius _round = BorderRadius.all(Radius.circular(32));
+  static const BorderRadius _round = BorderRadius.vertical(
+    top: Radius.circular(22 / 3),
+  );
+
+  /// From the card's edge to the picture, at the sides and above.
+  static const double _around = 16;
+
+  /// From the words to the button: the dots and the air round them.
+  static const double _dotsHeight = 142 / 3;
 
   Widget _cardView(BuildContext context, BoxConstraints box) {
-    // The photo is 353 x 430 in the picture, the card 640. On a small screen, and with
-    // large text, it gives way before the words have to scroll.
-    final whole = box.maxWidth * 430 / 353;
+    // The picture is 370 x 275. On a small screen, and with large text, it
+    // gives way before the words have to scroll.
+    final whole =
+        (box.maxWidth - 2 * _around) / RiderPicture.bigPayInTheCar.aspectRatio;
     final room = box.maxHeight - _wordsHeight(context, box.maxWidth);
     final photo = math.max(math.min(whole, 120.0), math.min(whole, room));
     return Semantics(
@@ -382,40 +355,32 @@ class _PayInCarNoteState extends State<PayInCarNote>
       label: widget.slides[_slide].title(context.l10n),
       child: DecoratedBox(
         key: const ValueKey('pay-in-car-note'),
-        decoration: BoxDecoration(
-          color: _card,
+        decoration: const BoxDecoration(
+          color: Colors.white,
           borderRadius: _round,
           boxShadow: [
             BoxShadow(
-              color: const Color(0x80000000),
-              blurRadius: 50,
-              offset: const Offset(0, 22),
+              color: Color(0x4D000000),
+              blurRadius: 40 / 3,
+              offset: Offset(0, -10 / 3),
             ),
           ],
         ),
-        child: DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            borderRadius: _round,
-            border: Border.all(color: _edge),
-          ),
-          child: ClipRRect(
-            borderRadius: _round,
-            child: Material(
-              type: MaterialType.transparency,
-              child: Stack(
-                children: [
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Flexible(child: _pages(context, photo)),
-                      _button(context),
-                    ],
-                  ),
-                  Positioned(top: 16, left: 20, right: 20, child: _bars()),
-                ],
-              ),
+        child: ClipRRect(
+          borderRadius: _round,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Flexible(child: _pages(context, photo)),
+                SizedBox(
+                  height: _dotsHeight,
+                  child: widget.slides.length > 1 ? _bars() : null,
+                ),
+                _button(context),
+              ],
             ),
           ),
         ),
@@ -423,30 +388,69 @@ class _PayInCarNoteState extends State<PayInCarNote>
     );
   }
 
-  /// All slides lie on each other, so the card keeps one size.
+  /// The pictures stand in a row that moves; the words lie on each other, so
+  /// the card keeps one size.
   Widget _pages(BuildContext context, double photo) => SingleChildScrollView(
     physics: const ClampingScrollPhysics(),
-    child: Stack(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (i, slide) in widget.slides.indexed)
-          ExcludeSemantics(
-            key: ValueKey('pay-in-car-note-slide-$i'),
-            excluding: i != _slide,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _fade(i, Curves.linear, Curves.linear, _photo(slide, photo)),
-                // The old words are gone before the new ones come.
-                _fade(
-                  i,
-                  const Interval(.5, 1),
-                  const Interval(0, .5),
-                  _words(context, slide),
-                ),
-              ],
-            ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(_around, _around, _around, 0),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(44 / 3),
+            child: SizedBox(height: photo, child: _pictures()),
           ),
+        ),
+        const SizedBox(height: 40 / 3),
+        Stack(
+          children: [
+            for (final (i, slide) in widget.slides.indexed)
+              SizedBox(
+                key: ValueKey('pay-in-car-note-slide-$i'),
+                width: double.infinity,
+                child: ExcludeSemantics(
+                  excluding: i != _slide,
+                  child: AnimatedBuilder(
+                    animation: _move,
+                    builder: (context, child) => Transform.translate(
+                      offset: Offset(20 * (i - _move.value), 0),
+                      child: child,
+                    ),
+                    // The old words are gone before the new ones come.
+                    child: _fade(
+                      i,
+                      const Interval(.5, 1),
+                      const Interval(0, .5),
+                      _words(context, slide),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ],
+    ),
+  );
+
+  Widget _pictures() => ExcludeSemantics(
+    child: AnimatedBuilder(
+      animation: _move,
+      builder: (context, child) => Stack(
+        children: [
+          for (final (i, slide) in widget.slides.indexed)
+            Positioned.fill(
+              child: FractionalTranslation(
+                translation: Offset(i - _move.value, 0),
+                child: SvgPicture.asset(
+                  slide.picture.asset,
+                  fit: BoxFit.cover,
+                  excludeFromSemantics: true,
+                ),
+              ),
+            ),
+        ],
+      ),
     ),
   );
 
@@ -454,100 +458,69 @@ class _PayInCarNoteState extends State<PayInCarNote>
       AnimatedOpacity(
         opacity: slide == _slide ? 1 : 0,
         curve: slide == _slide ? come : go,
-        duration: _still ? Duration.zero : const Duration(milliseconds: 300),
+        duration: _still ? Duration.zero : _moveTime,
         child: child,
       );
 
+  /// A long one for the picture that stands, filling up with its time.
   Widget _bars() => ExcludeSemantics(
-    child: Row(
-      key: const ValueKey('pay-in-car-note-bars'),
-      children: [
-        for (var i = 0; i < widget.slides.length; i++) ...[
-          if (i > 0) const SizedBox(width: 5),
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(2),
-              child: SizedBox(
-                height: 3,
-                child: ColoredBox(
-                  color: const Color(0x59FFFFFF),
-                  child: AnimatedBuilder(
-                    animation: _clock,
-                    builder: (context, _) => FractionallySizedBox(
+    child: Align(
+      alignment: const Alignment(0, -.03),
+      child: AnimatedBuilder(
+        animation: Listenable.merge([_clock, _move]),
+        builder: (context, _) => Row(
+          key: const ValueKey('pay-in-car-note-bars'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < widget.slides.length; i++) ...[
+              if (i > 0) const SizedBox(width: 16 / 3),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8 / 3),
+                child: SizedBox(
+                  height: 16 / 3,
+                  width:
+                      16 / 3 +
+                      64 / 3 * (1 - (i - _move.value).abs()).clamp(0, 1),
+                  child: ColoredBox(
+                    color: _dot,
+                    child: FractionallySizedBox(
                       key: ValueKey('pay-in-car-note-bar-$i'),
                       alignment: AlignmentDirectional.centerStart,
-                      widthFactor: i < _slide || (i == _slide && _noClock)
+                      widthFactor: i != _slide
+                          ? 0
+                          : _noClock
                           ? 1
-                          : i == _slide
-                          ? _clock.value
-                          : 0,
-                      child: const ColoredBox(color: Colors.white),
+                          : _clock.value,
+                      child: const ColoredBox(color: RiderLook.blueButton),
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-        ],
-      ],
-    ),
-  );
-
-  Widget _photo(PayInCarSlide slide, double height) => SizedBox(
-    height: height,
-    child: ExcludeSemantics(
-      child: DecoratedBox(
-        position: DecorationPosition.foreground,
-        // It goes softly into the card.
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: [.58, 1],
-            colors: [Color(0x000D0E12), _card],
-          ),
-        ),
-        child: DecoratedBox(
-          position: DecorationPosition.foreground,
-          // The bars can be seen on every photo.
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              stops: [0, .186],
-              colors: [Color(0x80000000), Color(0x00000000)],
-            ),
-          ),
-          child: Image(
-            image: slide.photo,
-            fit: BoxFit.cover,
-            alignment: slide.at,
-            filterQuality: FilterQuality.medium,
-            gaplessPlayback: true,
-            errorBuilder: (_, _, _) => const SizedBox.shrink(),
-          ),
+            ],
+          ],
         ),
       ),
     ),
   );
 
   static final TextStyle _titleStyle = moveraFont(
-    fontSize: 29,
-    fontWeight: FontWeight.w700,
-    color: _titleInk,
-    height: 35 / 29,
+    fontSize: 76 / 3,
+    fontWeight: FontWeight.w600,
+    color: RiderLook.ink,
+    height: 92 / 76,
     letterSpacing: -.6,
   );
   static final TextStyle _textStyle = moveraFont(
-    fontSize: 16.5,
+    fontSize: 46 / 3,
     color: _textInk,
-    height: 24 / 16.5,
+    height: 66 / 46,
     letterSpacing: 0,
   );
   static final TextStyle _buttonStyle = moveraFont(
-    fontSize: 16.5,
+    fontSize: 68 / 3,
     fontWeight: FontWeight.w600,
-    color: _buttonInk,
+    color: Colors.white,
+    letterSpacing: -.33,
   );
 
   /// Large text: a long word needs the card's width.
@@ -608,22 +581,32 @@ class _PayInCarNoteState extends State<PayInCarNote>
         _side(context),
         scaler,
       );
-      words = math.max(words, 7 + title + 13 + text + 13);
+      words = math.max(words, title + 4 + text);
     }
     final button = tall(
       context.l10n.payInCarNoteOk,
       _buttonStyle,
-      43,
+      20,
       scaler.clamp(maxScaleFactor: 2),
     );
-    return words + 43 + math.max(51, button + 16);
+    return _around +
+        40 / 3 +
+        words +
+        _dotsHeight +
+        math.max(72, button + 16) +
+        _underWords(context);
   }
+
+  /// The button goes to the very foot of the screen: its words stand over
+  /// the phone's own bar.
+  static double _underWords(BuildContext context) =>
+      math.max(0, MediaQuery.paddingOf(context).bottom - 62 / 3);
 
   Widget _words(BuildContext context, PayInCarSlide slide) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(14, 7, 14, 13),
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
         child: Text(
           slide.title(context.l10n),
           textAlign: TextAlign.center,
@@ -652,64 +635,52 @@ class _PayInCarNoteState extends State<PayInCarNote>
           ),
         ),
       ),
-      const SizedBox(height: 13),
     ],
   );
 
-  Widget _button(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(23, 20, 23, 23),
-    child: MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 2,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 51),
-        child: FilledButton(
-          key: const ValueKey('pay-in-car-note-continue'),
-          onPressed: _close,
-          style: FilledButton.styleFrom(
-            backgroundColor: _buttonFill,
-            foregroundColor: _buttonInk,
-            shape: const StadiumBorder(),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-          ),
-          child: Text(
-            context.l10n.payInCarNoteOk,
-            textAlign: TextAlign.center,
-            style: _buttonStyle,
-          ),
+  Widget _button(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 2,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: 72 + _underWords(context)),
+      child: FilledButton(
+        key: const ValueKey('pay-in-car-note-continue'),
+        onPressed: _close,
+        style: FilledButton.styleFrom(
+          backgroundColor: RiderLook.blueButton,
+          foregroundColor: Colors.white,
+          shape: const RoundedRectangleBorder(),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: EdgeInsets.fromLTRB(20, 8, 20, 8 + _underWords(context)),
+        ),
+        child: Text(
+          context.l10n.payInCarNoteOk,
+          textAlign: TextAlign.center,
+          style: _buttonStyle,
         ),
       ),
     ),
   );
 }
 
-/// Where the card stands: 24.5 from the sides, under Close and Safety Kit
-/// (134 of 874 in the picture) and in the middle of a taller screen. On a
-/// small phone it takes the room it needs and stands higher.
+/// Where the card stands: at the foot of the screen, from side to side (in
+/// the middle of a wide one), never under the status bar.
 class _NotePlace extends SingleChildLayoutDelegate {
   const _NotePlace(this.padding);
 
   final EdgeInsets padding;
 
-  /// The row with Close and Safety Kit: 8 + 48, and 16 free.
-  static const double _underButtons = 72;
   static const double _room = 12;
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints box) => BoxConstraints(
-    maxWidth: math.min(400, box.maxWidth - 49),
-    maxHeight: box.maxHeight - padding.vertical - 2 * _room,
+    minWidth: math.min(500, box.maxWidth),
+    maxWidth: math.min(500, box.maxWidth),
+    maxHeight: box.maxHeight - padding.top - _room,
   );
 
   @override
-  Offset getPositionForChild(Size size, Size child) {
-    final wished = math.max(
-      padding.top + _underButtons,
-      (size.height - child.height) / 2,
-    );
-    final lowest = size.height - padding.bottom - _room - child.height;
-    return Offset((size.width - child.width) / 2, math.min(wished, lowest));
-  }
+  Offset getPositionForChild(Size size, Size child) =>
+      Offset((size.width - child.width) / 2, size.height - child.height);
 
   @override
   bool shouldRelayout(_NotePlace old) => old.padding != padding;

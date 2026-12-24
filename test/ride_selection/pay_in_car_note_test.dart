@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -394,10 +395,19 @@ void main() {
         },
       ),
     ]) {
-      testWidgets('$how closes it, nothing else', (tester) async {
+      // Owner 2026-12-24 (the big card): "closes only with I understand".
+      testWidgets('$how does not close it, only I understand does', (
+        tester,
+      ) async {
         await open(tester);
         expect(_note, findsOneWidget);
         await close(tester);
+        await settle(tester, 8);
+        expect(_note, findsOneWidget);
+        expect(find.byType(FindingDrivers), findsOneWidget);
+        expect(find.byType(BottomSheet), findsNothing);
+        expect(find.text('Safety Kit').hitTestable(), findsNothing);
+        await tester.tap(_go);
         await settle(tester, 8);
         expect(_note, findsNothing);
         expect(find.byType(FindingDrivers), findsOneWidget);
@@ -472,7 +482,7 @@ void main() {
     const plate = 'Make sure the number plate is the same as in the app.';
 
     testWidgets('a story: 3 seconds a picture, the old words gone before the '
-        'new come, then it goes', (tester) async {
+        'new come, round and round until I understand', (tester) async {
       await open(tester);
       expect(bar(tester, 0), inExclusiveRange(0, .3));
       expect(bar(tester, 1), 0);
@@ -486,11 +496,21 @@ void main() {
         changed = next == 1;
       }
       expect(changed, isTrue);
-      expect(bar(tester, 0), 1);
+      // The dot of the picture that stands fills up, the other is grey.
+      expect(bar(tester, 0), 0);
+      expect(bar(tester, 1), greaterThan(0));
       expect(find.text('Check the plate'), findsOneWidget);
-      await settle(tester, 24);
+      await settle(tester, 20);
+      expect(seen(tester, plate), 1);
+      // Then the first again; it never goes by itself.
+      await settle(tester, 13);
+      expect(seen(tester, nothing), 1);
+      await settle(tester, 30);
+      expect(seen(tester, plate), 1);
+      await settle(tester, 100);
       expect(_note, findsOneWidget);
-      await settle(tester, 9);
+      await tester.tap(_go);
+      await settle(tester, 8);
       expect(_note, findsNothing);
       expect(find.text('Safety Kit').hitTestable(), findsOneWidget);
       await leave(tester);
@@ -499,13 +519,13 @@ void main() {
     testWidgets('right half on, left half back; a finger held down stops it; '
         'I understand takes all away', (tester) async {
       await open(tester);
-      await tester.tapAt(const Offset(320, 300));
-      await settle(tester, 5);
+      await tester.tapAt(const Offset(320, 500));
+      await settle(tester, 8);
       expect(seen(tester, plate), 1);
-      await tester.tapAt(const Offset(80, 300));
-      await settle(tester, 5);
+      await tester.tapAt(const Offset(80, 500));
+      await settle(tester, 8);
       expect(seen(tester, nothing), 1);
-      final finger = await tester.startGesture(const Offset(320, 300));
+      final finger = await tester.startGesture(const Offset(320, 500));
       await tester.pump(const Duration(milliseconds: 50));
       final at = bar(tester, 0);
       await settle(tester, 60);
@@ -526,6 +546,8 @@ void main() {
       ('large_text', Size(402, 874), 2.0, 'sv'),
       ('app', Size(402, 874), 1.0, 'en'),
       ('app_320', Size(320, 568), 1.0, 'fr'),
+      ('sv', Size(402, 874), 1.0, 'sv'),
+      ('app_fr', Size(402, 874), 1.0, 'fr'),
     ]) {
       testWidgets('as the picture: $name', (tester) async {
         L10n.use(lang);
@@ -560,7 +582,11 @@ void main() {
         );
         await tester.runAsync(() async {
           for (final slide in story) {
-            await precacheImage(slide.photo, tester.element(_note));
+            final loader = SvgAssetLoader(slide.picture.asset);
+            await svg.cache.putIfAbsent(
+              loader.cacheKey(null),
+              () => loader.loadBytes(null),
+            );
           }
         });
         await tester.pump();
@@ -568,24 +594,28 @@ void main() {
           expect(
             tester.getRect(_note),
             rectMoreOrLessEquals(
-              const Rect.fromLTWH(24.5, 134, 353, 640),
+              // big1.cjs: from side to side, 515.3 high, at the foot.
+              const Rect.fromLTWH(0, 1076 / 3, 402, 1546 / 3),
               epsilon: 1,
             ),
           );
-          expect(tester.getRect(_go).height, 51);
+          expect(tester.getRect(_go).height, closeTo(256 / 3, .1));
           expect(
             tester.getRect(find.text('Pay in the car')).top,
-            closeTo(134 + 437, 1),
+            closeTo((1076 + 912) / 3, 1),
           );
-          expect(tester.getRect(find.text(_pay)).top, closeTo(134 + 485, 1));
-          expect(tester.getRect(find.text(_pay)).height, closeTo(48, 1));
+          expect(
+            tester.getRect(find.text(_pay)).top,
+            closeTo((1076 + 1016) / 3, 1),
+          );
+          expect(tester.getRect(find.text(_pay)).height, closeTo(44, 1));
           expect(find.text('I understand'), findsOneWidget);
         }
         await expectLater(
           find.byType(Scaffold),
           matchesGoldenFile('goldens/pay_in_car_note_${name}_1.png'),
         );
-        await tester.tapAt(Offset(size.width * .75, size.height * .3));
+        await tester.tapAt(Offset(size.width * .75, size.height * .6));
         await settle(tester, 4);
         await expectLater(
           find.byType(Scaffold),
@@ -595,23 +625,16 @@ void main() {
       });
     }
 
-    testWidgets('an unknown way to pay: only the plate, one bar, 3 seconds', (
-      tester,
-    ) async {
+    testWidgets('an unknown way to pay: only the plate, no dots, it stands '
+        'until I understand', (tester) async {
       await open(tester, method: 'something new');
       expect(seen(tester, plate), 1);
       expect(find.text(nothing), findsNothing);
-      expect(
-        tester.getSize(find.byKey(const ValueKey('pay-in-car-note-bars'))),
-        const Size(353 - 40, 3),
-      );
-      expect(
-        find.byKey(const ValueKey('pay-in-car-note-bar-0')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('pay-in-car-note-bar-1')), findsNothing);
-      await settle(tester, 26);
+      expect(find.byKey(const ValueKey('pay-in-car-note-bar-0')), findsNothing);
+      await settle(tester, 100);
       expect(_note, findsOneWidget);
+      expect(seen(tester, plate), 1);
+      await tester.tap(_go);
       await settle(tester, 8);
       expect(_note, findsNothing);
       await leave(tester);
@@ -638,8 +661,9 @@ void main() {
       await open(tester, still: true);
       await settle(tester, 100);
       final at = tester.getRect(_note);
-      expect(at.left, closeTo(24.5, .01));
-      expect(at.right, closeTo(402 - 24.5, .01));
+      expect(at.left, closeTo(0, .01));
+      expect(at.right, closeTo(402, .01));
+      expect(at.bottom, closeTo(874, .01));
       await tester.tap(_go);
       await tester.pump();
       await tester.pump();
