@@ -18,6 +18,9 @@ import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/height_share.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
+part 'support_ride_help.dart';
 part 'support_widgets.dart';
 
 /// Loads the rides Support can be asked about.
@@ -300,21 +303,20 @@ class HowCanWeHelp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _SupportScaffold(
+    return _RideHelpPage(
       title: context.l10n.supportHowHelp,
-      trailing: _exit(context),
       child: ListView(
         children: [
-          _LineItem(
-            icon: Icons.directions_car_filled_outlined,
+          _RideHelpRow(
+            drawing: RiderPlainDrawing.car.asset,
             title: context.l10n.supportHelpWithRide,
             onTap: () => guardedPush(
               context,
               RightToLeftTransition(const SelectSupportRide()),
             ),
           ),
-          _LineItem(
-            icon: Icons.chat_bubble_outline_rounded,
+          _RideHelpRow(
+            drawing: RiderSticker.chat.asset,
             title: context.l10n.supportSomethingElse,
             onTap: () => guardedPush(
               context,
@@ -336,9 +338,8 @@ class SelectSupportRide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _SupportScaffold(
+    return _RideHelpPage(
       title: context.l10n.supportSelectRide,
-      trailing: _exit(context),
       child: _SupportRides(
         load: loadRides ?? SupportHome.rides,
         builder: (context, rides) => _list(context, rides),
@@ -355,11 +356,7 @@ class SelectSupportRide extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
         if (grouped.isEmpty)
-          _EmptyCard(
-            icon: Icons.event_busy_outlined,
-            title: context.l10n.supportNoRidesYet,
-            subtitle: context.l10n.supportRidesAppearHere,
-          )
+          const _NoRidesCard()
         else
           for (final entry in grouped.entries) ...[
             Text(
@@ -368,7 +365,7 @@ class SelectSupportRide extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             for (final ride in entry.value)
-              _RideRow(
+              _SelectRideRow(
                 ride: ride,
                 onTap: () => guardedPush(
                   context,

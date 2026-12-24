@@ -185,6 +185,9 @@ class _RideCard extends StatelessWidget {
   }
 }
 
+// Select ride draws its rows in support_ride_help.dart since the rider look;
+// the old row stays.
+// ignore: unused_element
 class _RideRow extends StatelessWidget {
   const _RideRow({required this.ride, required this.onTap});
 
@@ -390,6 +393,8 @@ class _LineItem extends StatelessWidget {
     super.key,
     required this.title,
     required this.onTap,
+    // The two rows with a drawing are in support_ride_help.dart now.
+    // ignore: unused_element_parameter
     this.icon,
     this.accent = false,
   });
