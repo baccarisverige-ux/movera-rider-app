@@ -34,7 +34,7 @@ def report(files, ended=True, green=True, unloaded=(), empty=()):
 
 class Split(unittest.TestCase):
     def test_every_file_of_this_app_is_in_exactly_one_part(self):
-        files = tp.vm_files()
+        files = tp.test_files()
         parts, load = tp.split(files, SECONDS)
         self.assertEqual(sorted(f for p in parts for f in p), files)
         self.assertGreater(len(files), 1000)
@@ -52,52 +52,6 @@ class Split(unittest.TestCase):
                 (Path(d) / name).parent.mkdir(parents=True, exist_ok=True)
                 (Path(d) / name).touch()
             self.assertEqual(tp.test_files(Path(d)), ['test/a_test.dart', 'test/x/y/b_test.dart'])
-
-
-class Browser(unittest.TestCase):
-    """L-WEB-UNCAUGHT-ASYNC (2026-12-24): a test that only runs in a browser (@TestOn('browser')) is in no VM part; part 1
-    runs it in Chrome (browser-report.json) and the join counts it only when that run really loaded it and ended."""
-    vm = [f'test/{c}_test.dart' for c in 'abcdefghijkl'[:tp.PARTS]]
-    web = 'test/app/web_only_test.dart'
-
-    def check(self, browser):
-        reports = {n: report([f]) for n, f in enumerate(self.vm, 1)}
-        return tp.problems(self.vm + [self.web], reports, browser=browser, browser_files=[self.web])
-
-    def test_found_by_its_own_line_not_by_a_list(self):
-        with tempfile.TemporaryDirectory() as d:
-            for name, text in (('test/a_test.dart', 'void main() {}'),
-                               ('test/w/b_test.dart', "@TestOn('browser')\nlibrary;\n"),
-                               ('test/c_test.dart', "// @TestOn('browser') in a comment\n")):
-                (Path(d) / name).parent.mkdir(parents=True, exist_ok=True)
-                (Path(d) / name).write_text(text, encoding='utf-8')
-            self.assertEqual(tp.browser_files(Path(d)), ['test/w/b_test.dart'])
-            self.assertEqual(tp.vm_files(Path(d)), ['test/a_test.dart', 'test/c_test.dart'])
-
-    def test_this_app_has_its_browser_test_outside_the_parts(self):
-        self.assertIn('test/app/web_uncaught_async_error_test.dart', tp.browser_files())
-        parts, _ = tp.split(tp.vm_files(), SECONDS)
-        self.assertNotIn('test/app/web_uncaught_async_error_test.dart', [f for p in parts for f in p])
-
-    def test_ran_in_the_browser(self):
-        self.assertEqual(self.check(report([self.web])), [])
-
-    def test_no_browser_run_means_not_run(self):
-        self.assertEqual(self.check(None), ['browser tests: no report', f'NOT RUN by any part: {self.web}'])
-
-    def test_a_red_browser_run(self):
-        self.assertEqual(self.check(report([self.web], green=False)), ['browser tests: have failed tests '
-                                                                       '(see the job "Unit and widget tests, part 1 of 12")'])
-
-    def test_a_browser_run_cut_off(self):
-        self.assertEqual(self.check(report([self.web], ended=False)), ['browser tests: stopped before their end'])
-
-    def test_a_browser_file_that_did_not_load(self):
-        self.assertIn(f'NOT RUN by any part: {self.web}', self.check(report([], green=False, unloaded=[self.web])))
-
-    def test_no_browser_tests_no_browser_report_needed(self):
-        reports = {n: report([f]) for n, f in enumerate(self.vm, 1)}
-        self.assertEqual(tp.problems(self.vm, reports, browser=None, browser_files=[]), [])
 
 
 class Join(unittest.TestCase):
@@ -158,16 +112,6 @@ class Workflow(unittest.TestCase):
         L-CI-MORE-PARTS (2026-12-22): 12, so the slowest part has half the measured test time of 6."""
         self.assertEqual(tp.PARTS, 12)
         self.assertIn('part ${{ matrix.part }} of %d' % tp.PARTS, self.text)
-
-    def test_part_one_runs_the_browser_tests_and_hands_them_over(self):
-        part = self.text[self.text.index('\n  test-parts:\n'):self.text.index('\n  test:\n')]
-        step = part[part.index('- name: Browser tests (Chrome)'):]
-        self.assertIn('matrix.part == 1', step[:400])
-        self.assertIn('python3 tool/test_parts.py list browser', step)
-        self.assertIn('--platform chrome --file-reporter json:coverage/browser-report.json', step)
-        hand_over = part[part.index('- name: Hand over this part'):]
-        self.assertIn('coverage/browser-report.json', hand_over[:600])
-        self.assertLess(part.index('- name: Browser tests (Chrome)'), part.index('- name: Hand over this part'))
 
     def test_the_gate_waits_for_the_parts_and_the_join(self):
         gate = self.text[self.text.index('\n  gate:\n'):]
