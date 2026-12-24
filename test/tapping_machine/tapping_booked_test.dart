@@ -152,6 +152,7 @@ void main() {
         () => showRideCancelledSheet(
           moveraNavigatorKey.currentContext!,
           route: 'Sveavägen 1 → Hornsgatan 2',
+          fee: null,
         ),
         Machine(tester, seed)..placeholderBase = true,
       );
