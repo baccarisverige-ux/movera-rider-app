@@ -93,8 +93,11 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
   }
 
   void _onPaymentEvent(String tripId) {
-    // Read again while there is no receipt, or a part is not paid yet.
-    final settled = _server != null && _server?.cardOpen == null;
+    // Read again while there is no receipt, a part is not paid yet, or the
+    // card has paid nothing so far (opened before the charge was done).
+    final server = _server;
+    final settled =
+        server != null && server.cardOpen == null && !server.cardPaidNothing;
     if (settled || tripId != rideId?.trim()) return;
     _retry?.cancel();
     _loadReceipt();
