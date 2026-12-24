@@ -51,51 +51,57 @@ extension _SelectRidePickers on _SelectRideState {
               color: Colors.white,
               borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 38,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: _SelectRideState._line,
-                    borderRadius: BorderRadius.circular(8),
+            // Large text: the sheet scrolls when it is taller than the
+            // phone (L-RIDER-LARGE-TEXT-20); what fits is unchanged.
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: _SelectRideState._line,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 18),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    context.l10n.whenDoYouWantToRide,
-                    style: _text(20, weight: FontWeight.w600),
+                  const SizedBox(height: 18),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      context.l10n.whenDoYouWantToRide,
+                      style: _text(20, weight: FontWeight.w600),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                _sheetChoice(
-                  icon: const Icon(
-                    Icons.bolt_rounded,
-                    color: _SelectRideState._ink,
+                  const SizedBox(height: 12),
+                  _sheetChoice(
+                    icon: const Icon(
+                      Icons.bolt_rounded,
+                      color: _SelectRideState._ink,
+                    ),
+                    title: context.l10n.bookNow,
+                    subtitle: context.l10n.bookNowBody,
+                    selected: _selection.bookingMode == BookingMode.now,
+                    onTap: () {
+                      setState(
+                        () => _selection.setBookingMode(BookingMode.now),
+                      );
+                      _requoteForBookingMode();
+                      Navigator.pop(sheetContext);
+                    },
                   ),
-                  title: context.l10n.bookNow,
-                  subtitle: context.l10n.bookNowBody,
-                  selected: _selection.bookingMode == BookingMode.now,
-                  onTap: () {
-                    setState(() => _selection.setBookingMode(BookingMode.now));
-                    _requoteForBookingMode();
-                    Navigator.pop(sheetContext);
-                  },
-                ),
-                _sheetChoice(
-                  icon: const LaterCalendarIcon(size: 20, box: 24),
-                  title: context.l10n.bookForLater,
-                  subtitle: context.l10n.bookForLaterBody,
-                  selected: _selection.bookingMode == BookingMode.scheduled,
-                  onTap: () {
-                    chooseLaterAfterClose = true;
-                    Navigator.pop(sheetContext);
-                  },
-                ),
-              ],
+                  _sheetChoice(
+                    icon: const LaterCalendarIcon(size: 20, box: 24),
+                    title: context.l10n.bookForLater,
+                    subtitle: context.l10n.bookForLaterBody,
+                    selected: _selection.bookingMode == BookingMode.scheduled,
+                    onTap: () {
+                      chooseLaterAfterClose = true;
+                      Navigator.pop(sheetContext);
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
         );

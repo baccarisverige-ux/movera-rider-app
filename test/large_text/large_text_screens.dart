@@ -295,3 +295,16 @@ Future<void> leaveScreen(WidgetTester t) async {
   AppScope.instance.promotion.value = null;
   debugDefaultTargetPlatformOverride = null;
 }
+
+/// [home] on [phone] at text size [text] in [language], as the screens
+/// above (L-RIDER-LARGE-TEXT-20).
+Future<void> pumpLargeTextScreen(
+  WidgetTester t,
+  Widget home,
+  Phone phone,
+  double text, [
+  String language = 'en',
+]) => _pump(t, home, phone, text, language);
+
+/// Frames enough for the screen to settle.
+Future<void> largeTextFrames(WidgetTester t, [int n = 20]) => _frames(t, n);

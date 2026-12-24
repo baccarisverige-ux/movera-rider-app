@@ -1215,69 +1215,89 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
       ? Tooltip(message: context.l10n.routeDriverOnTheWay, child: icon)
       : icon;
 
+  /// The list a large text header always leaves under itself.
+  static const double _listKeeps = 120;
+
   @override
   Widget build(BuildContext context) {
     final typing = _query.trim().isNotEmpty;
     final split = WhereToSplit.maybeOf(context);
+    final media = MediaQuery.of(context);
     final Widget header = _splitHeader(
       split,
-      Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (split != null)
-            SizedBox(height: MediaQuery.paddingOf(context).top),
-          // Swipe down on the header to close, like a sheet.
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onVerticalDragEnd: (details) {
-              if ((details.primaryVelocity ?? 0) > 300) {
-                Navigator.of(context).maybePop();
-              }
-            },
-            child: SizedBox(
-              height: 56,
-              child: Row(
-                children: [
-                  const SizedBox(width: 4),
-                  IconButton(
-                    constraints: _tapTarget,
-                    tooltip: context.l10n.close,
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.close_rounded, size: 20),
-                    color: _ink,
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        widget.pageTitle ?? context.l10n.planYourRide,
-                        style: _tAt(14.3, weight: FontWeight.w700),
+      // Large text (L-RIDER-LARGE-TEXT-20): with the keyboard up the header
+      // never takes more than the room less 120 pt for the list, and
+      // scrolls inside. What fits is unchanged.
+      ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: math.max(
+            0.0,
+            media.size.height -
+                media.viewInsets.bottom -
+                media.padding.top -
+                _listKeeps,
+          ),
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (split != null)
+                SizedBox(height: MediaQuery.paddingOf(context).top),
+              // Swipe down on the header to close, like a sheet.
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onVerticalDragEnd: (details) {
+                  if ((details.primaryVelocity ?? 0) > 300) {
+                    Navigator.of(context).maybePop();
+                  }
+                },
+                child: SizedBox(
+                  height: 56,
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 4),
+                      IconButton(
+                        constraints: _tapTarget,
+                        tooltip: context.l10n.close,
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: const Icon(Icons.close_rounded, size: 20),
+                        color: _ink,
                       ),
-                    ),
+                      Expanded(
+                        child: Center(
+                          child: Text(
+                            widget.pageTitle ?? context.l10n.planYourRide,
+                            style: _tAt(14.3, weight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 52),
+                    ],
                   ),
-                  const SizedBox(width: 52),
-                ],
+                ),
               ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
-            child: _fields(),
-          ),
-          // v0.18.9 (G7 decision 5): the zone's max stops, shown
-          // once the route has a stop (the server checks it too).
-          if (widget.stopsSupported && _stops.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 20, 4),
-              child: Text(
-                _stops.length >= _maxStops
-                    ? context.l10n.g7TooManyStops('$_maxStops')
-                    : context.l10n.g7MaxStopsShown('$_maxStops'),
-                key: const ValueKey('route-picker-max-stops'),
-                style: _t(12.5, weight: FontWeight.w400, color: _muted),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+                child: _fields(),
               ),
-            ),
-          if (_showChips && !typing) ?_chipsRow(first: _forMePill()),
-        ],
+              // v0.18.9 (G7 decision 5): the zone's max stops, shown
+              // once the route has a stop (the server checks it too).
+              if (widget.stopsSupported && _stops.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 20, 4),
+                  child: Text(
+                    _stops.length >= _maxStops
+                        ? context.l10n.g7TooManyStops('$_maxStops')
+                        : context.l10n.g7MaxStopsShown('$_maxStops'),
+                    key: const ValueKey('route-picker-max-stops'),
+                    style: _t(12.5, weight: FontWeight.w400, color: _muted),
+                  ),
+                ),
+              if (_showChips && !typing) ?_chipsRow(first: _forMePill()),
+            ],
+          ),
+        ),
       ),
     );
     final Widget panel = Expanded(

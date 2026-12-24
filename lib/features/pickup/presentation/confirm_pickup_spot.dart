@@ -450,148 +450,177 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
               ],
             ),
           ),
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + inset),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+          // Large text (L-RIDER-LARGE-TEXT-20): the panel never takes more
+          // than the screen less 160 pt of map, and scrolls inside. What fits
+          // is unchanged.
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: math.max(
+                0.0,
+                MediaQuery.sizeOf(context).height - _mapKeeps,
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.title ?? context.l10n.confirmPickupSpot,
-                  style: moveraFont(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF1D252C),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  widget.hint ?? context.l10n.dragMapToMovePin,
-                  style: moveraFont(
-                    fontSize: 14,
-                    color: const Color(0xFF5C656C),
-                  ),
-                ),
-                if (widget.scheduledSummary != null ||
-                    widget.categoryName != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    [
-                      if (widget.scheduledSummary != null)
-                        widget.scheduledSummary,
-                      if (widget.categoryName != null)
-                        rideNameFor(widget.categoryName!),
-                    ].join('  ·  '),
-                    style: moveraFont(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF1D252C),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 14),
-                TextField(
-                  keyboardAppearance: MoveraKeyboard.appearance,
-                  autocorrect: MoveraKeyboard.autocorrect,
-                  enableSuggestions: MoveraKeyboard.enableSuggestions,
-                  textInputAction: MoveraKeyboard.action,
-                  controller: _search,
-                  onSubmitted: (_) => _lookup(),
-                  decoration: InputDecoration(
-                    hintText: context.l10n.searchAddress,
-                    suffixIcon: IconButton(
-                      onPressed: _lookup,
-                      icon: const Icon(Icons.search_rounded),
-                      tooltip: context.l10n.searchAddress,
-                    ),
-                    filled: true,
-                    fillColor: const Color(0xFFF6F8FA),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextButton.icon(
-                  onPressed: _useCurrentLocation,
-                  icon: const Icon(Icons.my_location_rounded, size: 18),
-                  label: Text(context.l10n.useCurrentLocation),
-                ),
-                if (_pickupError != null) ...[
-                  const SizedBox(height: 4),
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      _pickupError!,
-                      style: moveraFont(
-                        fontSize: 12.5,
-                        color: const Color(0xFF9A3412),
+            child: Container(
+              width: double.infinity,
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + inset),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Flexible(
+                    child: SingleChildScrollView(
+                      key: const ValueKey('pickup-panel-scroll'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.title ?? context.l10n.confirmPickupSpot,
+                            style: moveraFont(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF1D252C),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            widget.hint ?? context.l10n.dragMapToMovePin,
+                            style: moveraFont(
+                              fontSize: 14,
+                              color: const Color(0xFF5C656C),
+                            ),
+                          ),
+                          if (widget.scheduledSummary != null ||
+                              widget.categoryName != null) ...[
+                            const SizedBox(height: 12),
+                            Text(
+                              [
+                                if (widget.scheduledSummary != null)
+                                  widget.scheduledSummary,
+                                if (widget.categoryName != null)
+                                  rideNameFor(widget.categoryName!),
+                              ].join('  ·  '),
+                              style: moveraFont(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF1D252C),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 14),
+                          TextField(
+                            keyboardAppearance: MoveraKeyboard.appearance,
+                            autocorrect: MoveraKeyboard.autocorrect,
+                            enableSuggestions: MoveraKeyboard.enableSuggestions,
+                            textInputAction: MoveraKeyboard.action,
+                            controller: _search,
+                            onSubmitted: (_) => _lookup(),
+                            decoration: InputDecoration(
+                              hintText: context.l10n.searchAddress,
+                              suffixIcon: IconButton(
+                                onPressed: _lookup,
+                                icon: const Icon(Icons.search_rounded),
+                                tooltip: context.l10n.searchAddress,
+                              ),
+                              filled: true,
+                              fillColor: const Color(0xFFF6F8FA),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide.none,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextButton.icon(
+                            onPressed: _useCurrentLocation,
+                            icon: const Icon(
+                              Icons.my_location_rounded,
+                              size: 18,
+                            ),
+                            label: Text(context.l10n.useCurrentLocation),
+                          ),
+                          if (_pickupError != null) ...[
+                            const SizedBox(height: 4),
+                            Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                _pickupError!,
+                                style: moveraFont(
+                                  fontSize: 12.5,
+                                  color: const Color(0xFF9A3412),
+                                ),
+                              ),
+                            ),
+                            if (_pickupSettings != null)
+                              TextButton(
+                                key: const ValueKey('pickup-open-settings'),
+                                onPressed: () => _pickupSettings!(),
+                                child: Text(context.l10n.openSettings),
+                              ),
+                          ],
+                          if (widget.positionIsFallback &&
+                              !_hasUsablePickupCoordinates) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              context.l10n.locOffBody,
+                              key: const ValueKey('pickup-fallback-hint'),
+                              style: moveraFont(
+                                fontSize: 12.5,
+                                color: const Color(0xFF9A3412),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 4),
+                          Text(
+                            L10n.place(_address),
+                            style: moveraFont(
+                              fontSize: 13,
+                              color: const Color(0xFF5C656C),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          PointerInterceptor(
+                            child: ButtonMinHeight(
+                              width: double.infinity,
+                              height: 54,
+                              child: FilledButton(
+                                onPressed: _hasUsablePickupCoordinates
+                                    ? _confirmPosition
+                                    : null,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFF11181D),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                ),
+                                child: Text(
+                                  widget.confirmLabel ??
+                                      context.l10n.confirmPickup,
+                                  style: moveraFont(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 16,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  if (_pickupSettings != null)
-                    TextButton(
-                      key: const ValueKey('pickup-open-settings'),
-                      onPressed: () => _pickupSettings!(),
-                      child: Text(context.l10n.openSettings),
-                    ),
                 ],
-                if (widget.positionIsFallback &&
-                    !_hasUsablePickupCoordinates) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    context.l10n.locOffBody,
-                    key: const ValueKey('pickup-fallback-hint'),
-                    style: moveraFont(
-                      fontSize: 12.5,
-                      color: const Color(0xFF9A3412),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 4),
-                Text(
-                  L10n.place(_address),
-                  style: moveraFont(
-                    fontSize: 13,
-                    color: const Color(0xFF5C656C),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                PointerInterceptor(
-                  child: ButtonMinHeight(
-                    width: double.infinity,
-                    height: 54,
-                    child: FilledButton(
-                      onPressed: _hasUsablePickupCoordinates
-                          ? _confirmPosition
-                          : null,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF11181D),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      child: Text(
-                        widget.confirmLabel ?? context.l10n.confirmPickup,
-                        style: moveraFont(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 16,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ],
       ),
     );
   }
+
+  /// The map a large text panel always leaves above itself.
+  static const double _mapKeeps = 160;
 }

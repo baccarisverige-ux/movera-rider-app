@@ -412,34 +412,46 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                 const SizedBox(height: 18),
                 ReservationHeroArt(asset: ride.categoryImage, height: 100),
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            rideNameFor(ride.categoryName),
-                            style: reservationText(20, weight: FontWeight.w700),
+                // Large text (L-RIDER-LARGE-TEXT-20): above text 1.5 the price
+                // goes under the ride; below that the row is as it was.
+                Builder(
+                  builder: (context) {
+                    final info = Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          rideNameFor(ride.categoryName),
+                          style: reservationText(20, weight: FontWeight.w700),
+                        ),
+                        Text(
+                          context.l10n.resSeatsPayment(
+                            ride.passengerCount,
+                            paymentLabelFor(ride.paymentMethod),
                           ),
-                          Text(
-                            context.l10n.resSeatsPayment(
-                              ride.passengerCount,
-                              paymentLabelFor(ride.paymentMethod),
-                            ),
-                            style: reservationText(
-                              12.5,
-                              color: kReservationMuted,
-                            ),
+                          style: reservationText(
+                            12.5,
+                            color: kReservationMuted,
                           ),
-                        ],
-                      ),
-                    ),
-                    Text(
+                        ),
+                      ],
+                    );
+                    final price = Text(
                       ReservationFormat.price(ride),
                       style: reservationText(18, weight: FontWeight.w700),
-                    ),
-                  ],
+                    );
+                    if (MediaQuery.textScalerOf(context).scale(10) > 15) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [info, price],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: info),
+                        price,
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 16),
                 // rider-j8-1: what Home says once the pickup passed with no
@@ -695,6 +707,27 @@ class ReservationDriverCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final car = driver.carLabel;
+    // Large text (L-RIDER-LARGE-TEXT-20): above text 1.5 the plate goes
+    // under the car, so the name and the car keep the card's width.
+    final plateBelow = MediaQuery.textScalerOf(context).scale(10) > 15;
+    final plate = driver.plate == null
+        ? null
+        : Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: kReservationSoft,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: kReservationLine),
+            ),
+            child: Text(
+              driver.plate!,
+              style: reservationText(
+                13,
+                weight: FontWeight.w700,
+                letterSpacing: 0.6,
+              ),
+            ),
+          );
     return Semantics(
       container: true,
       label: [
@@ -752,10 +785,13 @@ class ReservationDriverCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
+                      // Above text 1.5 the rating may go under the name.
+                      if (plateBelow)
+                        Wrap(
+                          spacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
                               driver.displayFirstName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -764,25 +800,61 @@ class ReservationDriverCard extends StatelessWidget {
                                 weight: FontWeight.w700,
                               ),
                             ),
-                          ),
-                          if (driver.rating != null) ...[
-                            const SizedBox(width: 8),
-                            const Icon(
-                              Icons.star_rounded,
-                              size: 16,
-                              color: Color(0xFFE0A100),
-                            ),
-                            const SizedBox(width: 2),
-                            Text(
-                              driver.rating!.toStringAsFixed(2),
-                              style: reservationText(
-                                13.5,
-                                weight: FontWeight.w600,
+                            if (driver.rating != null)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.star_rounded,
+                                    size: 16,
+                                    color: Color(0xFFE0A100),
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Flexible(
+                                    child: Text(
+                                      driver.rating!.toStringAsFixed(2),
+                                      style: reservationText(
+                                        13.5,
+                                        weight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                          ],
+                        )
+                      else
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                driver.displayFirstName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: reservationText(
+                                  16,
+                                  weight: FontWeight.w700,
+                                ),
                               ),
                             ),
+                            if (driver.rating != null) ...[
+                              const SizedBox(width: 8),
+                              const Icon(
+                                Icons.star_rounded,
+                                size: 16,
+                                color: Color(0xFFE0A100),
+                              ),
+                              const SizedBox(width: 2),
+                              Text(
+                                driver.rating!.toStringAsFixed(2),
+                                style: reservationText(
+                                  13.5,
+                                  weight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
-                      ),
+                        ),
                       if (car != null)
                         Text(
                           car,
@@ -794,30 +866,16 @@ class ReservationDriverCard extends StatelessWidget {
                             height: 1.35,
                           ),
                         ),
+                      if (plate != null && plateBelow) ...[
+                        const SizedBox(height: 6),
+                        plate,
+                      ],
                     ],
                   ),
                 ),
-                if (driver.plate != null) ...[
+                if (plate != null && !plateBelow) ...[
                   const SizedBox(width: 10),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: kReservationSoft,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: kReservationLine),
-                    ),
-                    child: Text(
-                      driver.plate!,
-                      style: reservationText(
-                        13,
-                        weight: FontWeight.w700,
-                        letterSpacing: 0.6,
-                      ),
-                    ),
-                  ),
+                  plate,
                 ],
               ],
             ),
