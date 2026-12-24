@@ -41,6 +41,7 @@ import 'package:movera_rider/features/ride_selection/data/ride_catalog_cache.dar
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/small_globe.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../booking/wallet_pay_flow_harness.dart';
@@ -599,7 +600,15 @@ void main() {
               epsilon: 1,
             ),
           );
-          expect(tester.getRect(_go).height, closeTo(256 / 3, .1));
+          // Owner 2026-12-24, clean: the black round main button, 20 from the
+          // sides (it was a blue bar over the whole foot).
+          final go = tester.getRect(_go);
+          expect(go.left, 20);
+          expect(go.right, 402 - 20);
+          expect(go.height, closeTo(164 / 3, .1));
+          final style = tester.widget<FilledButton>(_go).style!;
+          expect(style.backgroundColor!.resolve({}), RiderLook.ink);
+          expect(style.shape!.resolve({}), const StadiumBorder());
           expect(
             tester.getRect(find.text('Pay in the car')).top,
             closeTo((1076 + 912) / 3, 1),

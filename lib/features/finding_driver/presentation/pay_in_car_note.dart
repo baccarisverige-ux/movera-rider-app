@@ -491,7 +491,7 @@ class _PayInCarNoteState extends State<PayInCarNote>
                           : _noClock
                           ? 1
                           : _clock.value,
-                      child: const ColoredBox(color: RiderLook.blueButton),
+                      child: const ColoredBox(color: RiderLook.ink),
                     ),
                   ),
                 ),
@@ -517,11 +517,17 @@ class _PayInCarNoteState extends State<PayInCarNote>
     letterSpacing: 0,
   );
   static final TextStyle _buttonStyle = moveraFont(
-    fontSize: 68 / 3,
+    fontSize: 18,
     fontWeight: FontWeight.w600,
     color: Colors.white,
-    letterSpacing: -.33,
+    letterSpacing: -.25,
   );
+
+  /// The black round main button (owner 2026-12-24, clean look). It stands
+  /// in the room the full bar had ([_foot] high), so the card keeps its size.
+  static const double _foot = 72;
+  static const double _buttonHeight = 164 / 3;
+  static const double _under = _foot - _buttonHeight;
 
   /// Large text: a long word needs the card's width.
   static double _side(BuildContext context) =>
@@ -586,19 +592,18 @@ class _PayInCarNoteState extends State<PayInCarNote>
     final button = tall(
       context.l10n.payInCarNoteOk,
       _buttonStyle,
-      20,
+      40,
       scaler.clamp(maxScaleFactor: 2),
     );
     return _around +
         40 / 3 +
         words +
         _dotsHeight +
-        math.max(72, button + 16) +
+        math.max(_foot, button + 16 + _under) +
         _underWords(context);
   }
 
-  /// The button goes to the very foot of the screen: its words stand over
-  /// the phone's own bar.
+  /// The room for the phone's own bar under the button.
   static double _underWords(BuildContext context) =>
       math.max(0, MediaQuery.paddingOf(context).bottom - 62 / 3);
 
@@ -640,17 +645,16 @@ class _PayInCarNoteState extends State<PayInCarNote>
 
   Widget _button(BuildContext context) => MediaQuery.withClampedTextScaling(
     maxScaleFactor: 2,
-    child: ConstrainedBox(
-      constraints: BoxConstraints(minHeight: 72 + _underWords(context)),
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, _under + _underWords(context)),
       child: FilledButton(
         key: const ValueKey('pay-in-car-note-continue'),
         onPressed: _close,
-        style: FilledButton.styleFrom(
-          backgroundColor: RiderLook.blueButton,
-          foregroundColor: Colors.white,
-          shape: const RoundedRectangleBorder(),
+        style: riderRoundButtonStyle(height: _buttonHeight).copyWith(
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          padding: EdgeInsets.fromLTRB(20, 8, 20, 8 + _underWords(context)),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          ),
         ),
         child: Text(
           context.l10n.payInCarNoteOk,

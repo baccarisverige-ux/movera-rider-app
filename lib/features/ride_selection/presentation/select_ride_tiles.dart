@@ -1444,7 +1444,7 @@ const double _v38LineBox = 26;
 
 /// Exact-v2 mockup: the built-in RECOMMENDED / FASTER badge's fill.
 // Owner (Uber "Item delivery" tag): light grey with dark text (was black).
-const Color _v38BuiltInBadge = RiderLook.blueFill;
+const Color _v38BuiltInBadge = RiderLook.softButton;
 
 /// Owner 2026-12-10: the HIGH chips (in their order).
 enum _RideSort { recommended, delivery, fastest }
