@@ -240,6 +240,12 @@ void lookTests(List<LookPage> pages) {
         // Without a status bar the back button starts at the edge.
         if (rest) {
           await expectBlueTop(tester, page.sky, 'at rest');
+          // White again 60 points under the phone's bar (a fixed top has
+          // its shadow there).
+          if (page.sky == RiderSky.page) {
+            final at = await readPixels(tester);
+            expect(at(2, inset + 60), Colors.white);
+          }
         } else {
           final got = (await readPixels(tester))(399, 0);
           expect((got.b - got.r) * 255, greaterThan(8));
