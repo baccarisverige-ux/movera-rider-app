@@ -8,6 +8,7 @@ import 'package:movera_rider/features/safety/presentation/safety_ui.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_empty_state.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look/rider_safety_picture.dart';
 
@@ -151,7 +152,8 @@ class _TripSharePageState extends State<TripSharePage> {
           Container(
             decoration: SafetyLook.card(),
             child: shareable.isEmpty
-                ? SafetyEmptyState(
+                ? RiderEmptyState(
+                    compact: true,
                     sticker: RiderSticker.people,
                     title: context.l10n.shareEmptyTitle,
                     message: context.l10n.shareEmptyBody,

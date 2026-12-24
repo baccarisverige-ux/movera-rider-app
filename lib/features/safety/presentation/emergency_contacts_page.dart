@@ -10,6 +10,7 @@ import 'package:movera_rider/shared/design_system/movera_confirm_sheet.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_empty_state.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look/rider_safety_picture.dart';
 import 'package:movera_rider/shared/widgets/keyboard_anchor.dart';
@@ -122,7 +123,8 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
           ),
           const SizedBox(height: 20),
           if (items.isEmpty)
-            SafetyEmptyState(
+            RiderEmptyState(
+              compact: true,
               sticker: RiderSticker.person,
               title: context.l10n.contactsEmptyTitle,
               message: context.l10n.contactsEmptyBody,
