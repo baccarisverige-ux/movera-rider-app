@@ -380,11 +380,15 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
                     const SizedBox(height: 16),
                     for (final message in ticket.messages)
                       Align(
-                        key: ValueKey('support-ticket-message-${message.from}'),
                         alignment: message.fromSupport
                             ? Alignment.centerLeft
                             : Alignment.centerRight,
+                        // Not on the list's own child: the same key on several
+                        // children of a list breaks it when a message comes.
                         child: Container(
+                          key: ValueKey(
+                            'support-ticket-message-${message.from}',
+                          ),
                           margin: const EdgeInsets.only(bottom: 10),
                           padding: const EdgeInsets.all(12),
                           constraints: const BoxConstraints(maxWidth: 300),
