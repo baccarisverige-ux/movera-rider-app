@@ -151,8 +151,8 @@ class _Tap extends StatelessWidget {
   }
 }
 
-/// Light blue chip, red pin, small arrow; black with the arrow up while the
-/// pop-up is open.
+/// Light blue chip, red pin, small arrow; a little more blue with the arrow
+/// up while the pop-up is open.
 class _PlacesChip extends StatelessWidget {
   const _PlacesChip({required this.open});
 
@@ -160,25 +160,15 @@ class _PlacesChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ink = RiderLook.ink;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       height: 44,
       padding: const EdgeInsets.fromLTRB(10, 0, 3.5, 0),
       decoration: BoxDecoration(
-        color: open ? ink : RiderLook.blueFill,
+        color: open ? const Color(0xFFCFE4FB) : RiderLook.blueFill,
         borderRadius: BorderRadius.circular(22),
         // Layout only: the chip has no line, its size is as before.
         border: Border.all(color: Colors.transparent),
-        boxShadow: open
-            ? [
-                BoxShadow(
-                  color: ink.withValues(alpha: 0.30),
-                  blurRadius: 9,
-                  offset: const Offset(0, 3),
-                ),
-              ]
-            : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -194,7 +184,7 @@ class _PlacesChip extends StatelessWidget {
                 : Icons.keyboard_arrow_down_rounded,
             key: ValueKey(open ? 'home-places-up' : 'home-places-down'),
             size: 17,
-            color: open ? Colors.white : ink,
+            color: RiderLook.ink,
           ),
         ],
       ),

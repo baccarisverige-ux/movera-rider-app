@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/shared/widgets/later_calendar_icon.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_top_actions.dart';
 import 'package:movera_rider/features/saved_places/application/quick_save.dart';
-import 'package:movera_rider/features/saved_places/presentation/place_save_sheet.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// One saved place as the pop-up lists it.
 class PopupPlace {
@@ -54,7 +54,7 @@ class PickLater extends PlacesPopupChoice {
 
 /// Saved-places design step 2 (owner 2026-11-18, P2-3 in
 /// mock/step2-popup.png): a full-width solid white sheet slides down from
-/// under the status bar, with a big title, the capsule (pin chip black,
+/// under the status bar, with a big title, the capsule (pin chip open,
 /// arrow up), "Sparade platser" (Hem, Jobb, the other places), "Lägg till
 /// plats", "Senaste adresser" and the "Vart vill du åka?" bar with
 /// "Senare" at the bottom. The list scrolls; the map behind is dimmed. A
@@ -71,9 +71,12 @@ class PlacesPopup extends StatelessWidget {
   final List<String> recent;
   final VoidCallback? onMenuTap;
 
-  static const _ink = Color(0xFF111614);
-  static const _muted = Color(0xFF6B716E);
-  static const _blue = PremiumTopActions.pinBlue;
+  static const _ink = RiderLook.ink;
+  static const _muted = RiderLook.muted;
+  static const _blue = RiderLook.blueText;
+
+  /// Rider look (owner 2026-12-24, rpp3a-pin.png): the blue at the top.
+  static const _sky = RiderSky(125);
 
   /// Opens the pop-up over [context]; answers the rider's choice or null.
   static Future<PlacesPopupChoice?> open(
@@ -126,121 +129,140 @@ class PlacesPopup extends StatelessWidget {
             bottom: Radius.circular(28),
           ),
           clipBehavior: Clip.antiAlias,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: media.size.height * 0.72),
-            child: Padding(
-              padding: EdgeInsets.only(top: media.padding.top),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 14, 12, 6),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            l10n.menuSavedPlaces,
-                            style: const TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w800,
-                              color: _ink,
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-                        ),
-                        SizedBox(
-                          height: 46,
-                          child: PremiumTopActions(
-                            onMenuTap: () {
-                              Navigator.of(context).pop();
-                              onMenuTap?.call();
-                            },
-                            onPlacesTap: () => Navigator.of(context).pop(),
-                            placesOpen: true,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Flexible(
-                    child: ListView(
-                      padding: EdgeInsets.zero,
-                      shrinkWrap: true,
-                      children: [
-                        for (final p in places)
-                          _row(
-                            key: ValueKey(
-                              'places-popup-place-${p.kind}-${p.title}',
-                            ),
-                            icon: placeTypeIcon(p.iconType),
-                            title: p.title,
-                            subtitle: p.address,
-                            chevron: true,
-                            onTap: () => pick(PickSavedPlace(p)),
-                          ),
-                        ListTile(
-                          key: const ValueKey('places-popup-add'),
-                          dense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                          ),
-                          minLeadingWidth: 24,
-                          leading: const Icon(Icons.add, color: _blue),
-                          title: Text(
-                            l10n.spAddLocation,
-                            style: const TextStyle(
-                              color: _blue,
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          onTap: () => pick(const PickAddPlace()),
-                        ),
-                        if (recent.isNotEmpty) ...[
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-                            child: Text(
-                              l10n.recentAddresses,
-                              style: const TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w600,
-                                color: _muted,
+          child: DecoratedBox(
+            decoration: const BoxDecoration(gradient: _sky),
+            child: Material(
+              type: MaterialType.transparency,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: media.size.height * 0.72,
+                ),
+                child: Padding(
+                  padding: EdgeInsets.only(top: media.padding.top),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 14, 12, 6),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l10n.menuSavedPlaces,
+                                style: const TextStyle(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w700,
+                                  color: _ink,
+                                  letterSpacing: -0.3,
+                                ),
                               ),
                             ),
-                          ),
-                          for (final (i, a) in recent.indexed)
-                            _row(
-                              key: ValueKey('places-popup-recent-$i'),
-                              icon: Icons.history_rounded,
-                              title: _head(a),
-                              subtitle: _tail(a),
-                              chevron: false,
-                              onTap: () => pick(PickRecent(a)),
+                            SizedBox(
+                              height: 46,
+                              child: PremiumTopActions(
+                                onMenuTap: () {
+                                  Navigator.of(context).pop();
+                                  onMenuTap?.call();
+                                },
+                                onPlacesTap: () => Navigator.of(context).pop(),
+                                placesOpen: true,
+                              ),
                             ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                    child: _whereToBar(context, pick),
-                  ),
-                  Center(
-                    child: GestureDetector(
-                      onTap: () => Navigator.of(context).pop(),
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        margin: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(
-                          color: _ink.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(2),
+                          ],
                         ),
                       ),
-                    ),
+                      Flexible(
+                        child: ListView(
+                          padding: EdgeInsets.zero,
+                          shrinkWrap: true,
+                          children: [
+                            for (final p in places)
+                              _row(
+                                key: ValueKey(
+                                  'places-popup-place-${p.kind}-${p.title}',
+                                ),
+                                sticker: RiderSticker.forPlace(p.iconType),
+                                title: p.title,
+                                subtitle: p.address,
+                                chevron: true,
+                                onTap: () => pick(PickSavedPlace(p)),
+                              ),
+                            ListTile(
+                              key: const ValueKey('places-popup-add'),
+                              dense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                              ),
+                              minLeadingWidth: 24,
+                              leading: const RiderStickerInRoom(
+                                RiderSticker.plus,
+                                room: 24,
+                                size: 30,
+                              ),
+                              title: Text(
+                                l10n.spAddLocation,
+                                style: const TextStyle(
+                                  color: _blue,
+                                  fontSize: 15.5,
+                                  letterSpacing: 0,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              onTap: () => pick(const PickAddPlace()),
+                            ),
+                            if (recent.isNotEmpty) ...[
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  20,
+                                  14,
+                                  20,
+                                  4,
+                                ),
+                                child: Text(
+                                  l10n.recentAddresses,
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    letterSpacing: 0,
+                                    fontWeight: FontWeight.w600,
+                                    color: _muted,
+                                  ),
+                                ),
+                              ),
+                              for (final (i, a) in recent.indexed)
+                                _row(
+                                  key: ValueKey('places-popup-recent-$i'),
+                                  sticker: RiderSticker.clock,
+                                  title: _head(a),
+                                  subtitle: _tail(a),
+                                  chevron: false,
+                                  onTap: () => pick(PickRecent(a)),
+                                ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                        child: _whereToBar(context, pick),
+                      ),
+                      Center(
+                        child: GestureDetector(
+                          onTap: () => Navigator.of(context).pop(),
+                          child: Container(
+                            width: 40,
+                            height: 4,
+                            margin: const EdgeInsets.symmetric(vertical: 10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFC9D3E0),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -261,7 +283,7 @@ class PlacesPopup extends StatelessWidget {
 
   Widget _row({
     required Key key,
-    required IconData icon,
+    required RiderSticker sticker,
     required String title,
     required String subtitle,
     required bool chevron,
@@ -270,45 +292,61 @@ class PlacesPopup extends StatelessWidget {
     return InkWell(
       key: key,
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 9, 16, 9),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: _ink.withValues(alpha: 0.08)),
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 24, color: _ink),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w600,
-                      color: _ink,
-                    ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 9, 16, 9),
+            child: Row(
+              children: [
+                RiderStickerInRoom(sticker, room: 24, size: 34),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15.5,
+                          letterSpacing: 0,
+                          fontWeight: FontWeight.w500,
+                          color: _ink,
+                        ),
+                      ),
+                      if (subtitle.isNotEmpty)
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            letterSpacing: 0,
+                            color: _muted,
+                          ),
+                        ),
+                    ],
                   ),
-                  if (subtitle.isNotEmpty)
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13, color: _muted),
-                    ),
-                ],
-              ),
+                ),
+                if (chevron)
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: _ink,
+                    size: 20,
+                  ),
+              ],
             ),
-            if (chevron)
-              const Icon(Icons.chevron_right_rounded, color: _muted, size: 20),
-          ],
-        ),
+          ),
+          const Divider(
+            height: 1,
+            thickness: 1,
+            indent: 20,
+            endIndent: 20,
+            color: Color(0xFFE6E8EC),
+          ),
+        ],
       ),
     );
   }
@@ -317,62 +355,81 @@ class PlacesPopup extends StatelessWidget {
     BuildContext context,
     void Function(PlacesPopupChoice) pick,
   ) {
-    return Material(
-      color: const Color(0xFFF3F4F3),
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        key: const ValueKey('places-popup-where-to'),
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => pick(const PickWhereTo()),
-        child: SizedBox(
-          height: 54,
-          child: Row(
-            children: [
-              const SizedBox(width: 16),
-              const Icon(Icons.search_rounded, color: _ink, size: 24),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  context.l10n.whereTo,
-                  style: const TextStyle(fontSize: 18, color: _ink),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x2E283C5A),
+            blurRadius: 18,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          key: const ValueKey('places-popup-where-to'),
+          borderRadius: BorderRadius.circular(28),
+          onTap: () => pick(const PickWhereTo()),
+          child: SizedBox(
+            height: 54,
+            child: Row(
+              children: [
+                const SizedBox(width: 16),
+                const SizedBox.square(
+                  dimension: 24,
+                  child: Center(child: RiderSearchMark()),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Material(
-                  color: Colors.white,
-                  shape: StadiumBorder(
-                    side: BorderSide(color: _ink.withValues(alpha: 0.10)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    context.l10n.whereTo,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      letterSpacing: 0,
+                      fontWeight: FontWeight.w600,
+                      color: _ink,
+                    ),
                   ),
-                  child: InkWell(
-                    key: const ValueKey('places-popup-later'),
-                    customBorder: const StadiumBorder(),
-                    onTap: () => pick(const PickLater()),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const LaterCalendarIcon(size: 14.5, box: 16),
-                          const SizedBox(width: 5),
-                          Text(
-                            context.l10n.later,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: _ink,
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Material(
+                    color: RiderLook.card,
+                    shape: const StadiumBorder(),
+                    child: InkWell(
+                      key: const ValueKey('places-popup-later'),
+                      customBorder: const StadiumBorder(),
+                      onTap: () => pick(const PickLater()),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const LaterCalendarIcon(size: 14.5, box: 16),
+                            const SizedBox(width: 5),
+                            Text(
+                              context.l10n.later,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                letterSpacing: 0,
+                                fontWeight: FontWeight.w500,
+                                color: _ink,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

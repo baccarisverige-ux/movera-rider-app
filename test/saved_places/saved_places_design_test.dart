@@ -24,6 +24,7 @@ import 'package:movera_rider/features/ride_selection/presentation/select_ride.da
 import 'package:movera_rider/features/saved_places/application/quick_save.dart';
 import 'package:movera_rider/features/saved_places/data/server_saved_places.dart';
 import 'package:movera_rider/features/saved_places/presentation/place_save_sheet.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Saved-places design (owner 2026-11-18 "Build"; Rules
@@ -166,9 +167,13 @@ void main() {
       await _phone(tester);
       await open(tester);
       expect(find.text('Saved Places'), findsOneWidget);
-      expect(find.byIcon(Icons.home_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.work_outline), findsOneWidget);
-      expect(find.byIcon(Icons.fitness_center_rounded), findsOneWidget);
+      // Rider look (owner 2026-12-24): the drawn colour icons.
+      Finder drawing(RiderSticker sticker) => find.byWidgetPredicate(
+        (w) => w is RiderStickerIcon && w.sticker == sticker,
+      );
+      expect(drawing(RiderSticker.home), findsOneWidget);
+      expect(drawing(RiderSticker.work), findsOneWidget);
+      expect(drawing(RiderSticker.gym), findsOneWidget);
       expect(find.byKey(const ValueKey('places-popup-add')), findsOneWidget);
       expect(find.byKey(const ValueKey('home-places-up')), findsOneWidget);
       expect(find.byKey(const ValueKey('places-popup-later')), findsOneWidget);
