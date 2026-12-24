@@ -18,7 +18,7 @@ enum RiderDrawing {
   hand,
   bolt,
   driverSad('driver_sad'),
-  flag;
+  flag('flag_checkered');
 
   const RiderDrawing([this._file]);
 

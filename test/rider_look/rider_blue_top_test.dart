@@ -65,7 +65,7 @@ Matcher _isColor(Color want) => predicate<Color>((got) {
 }, 'the colour $want');
 
 Color _blueAt(double y) =>
-    Color.lerp(const Color(0xFFD6E8FC), Colors.white, y / (500 / 3))!;
+    Color.lerp(const Color(0xFFEAF3FE), Colors.white, y / (500 / 3))!;
 
 void main() {
   void phone(WidgetTester tester) {
@@ -124,7 +124,7 @@ void main() {
     expect(at(200, 62), _isColor(const Color(0xFF000000)));
   });
 
-  testWidgets('the menu page has its own blue, 0xCFE4FB to 0xEAF3FD', (
+  testWidgets('the menu page has its own blue, 0xE6F1FE to 0xF6FAFF', (
     tester,
   ) async {
     phone(tester);
@@ -136,8 +136,8 @@ void main() {
         at(200, y),
         _isColor(
           Color.lerp(
-            const Color(0xFFCFE4FB),
-            const Color(0xFFEAF3FD),
+            const Color(0xFFE6F1FE),
+            const Color(0xFFF6FAFF),
             (y + .5) / (height * .7),
           )!,
         ),
@@ -179,7 +179,7 @@ void main() {
       for (final x in [2.0, 100.0, 201.0, 300.0, 399.0]) {
         final got = at(x, 0);
         // The page under is dimmed a little by the change: blue, never white.
-        expect((got.b - got.r) * 255, greaterThan(25), reason: '$x: $got');
+        expect((got.b - got.r) * 255, greaterThan(15), reason: '$x: $got');
       }
     }
     await tester.pumpAndSettle();

@@ -61,6 +61,7 @@ final otherBookedPages = <String, Widget Function()>{
   'upcoming_driver': _upcoming,
   'upcoming_below': _upcoming,
   'upcoming_end': _upcoming,
+  'cancel_question': _upcoming,
   'scheduled_below': bookedPages['ride_scheduled']!,
 };
 
@@ -80,5 +81,10 @@ final bookedActs = <String, Future<void> Function(WidgetTester)>{
   ),
   'upcoming_below': (tester) => _scroll(tester, 600),
   'upcoming_end': (tester) => _scroll(tester, 3000),
+  'cancel_question': (tester) async {
+    await _scroll(tester, 3000);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('reservation-cancel')));
+  },
   'scheduled_below': (tester) => _scroll(tester, 1500),
 };

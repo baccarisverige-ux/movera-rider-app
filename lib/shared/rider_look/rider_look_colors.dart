@@ -5,11 +5,14 @@ import 'package:flutter/material.dart';
 /// kit are the pictures' pixels divided by 3.
 abstract final class RiderLook {
   /// The blue at the very top of a page or sheet; it fades to white.
-  static const sky = Color(0xFFD6E8FC);
+  static const sky = Color(0xFFEAF3FE);
+
+  /// What the blue of a fixed top (the page slides under it) fades to.
+  static const fixedSkyEnd = Color(0xFFFAFCFF);
 
   /// The menu page's own blue, and what it fades to at 70 %.
-  static const menuSky = Color(0xFFCFE4FB);
-  static const menuSkyEnd = Color(0xFFEAF3FD);
+  static const menuSky = Color(0xFFE6F1FE);
+  static const menuSkyEnd = Color(0xFFF6FAFF);
 
   static const ink = Color(0xFF1B1C20);
 
