@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/features/pickup/presentation/confirm_pickup_spot.dart';
+import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
 
 import 'large_text_screens.dart';
 
@@ -13,6 +14,17 @@ typedef _Screen =
     Future<void> Function(WidgetTester t, Phone p, double text, String l);
 
 final Map<String, _Screen> _screens = {
+  'book-later-time': (t, p, text, l) => pumpLargeTextScreen(
+    t,
+    ScheduleDateTimeSelector(
+      body: const SizedBox.shrink(),
+      now: () => DateTime(2026, 12, 24, 10, 5),
+      onConfirm: () {},
+    ),
+    p,
+    text,
+    l,
+  ),
   'set-pickup-spot': (t, p, text, l) => pumpLargeTextScreen(
     t,
     const ConfirmPickupSpot(
@@ -35,6 +47,10 @@ Future<List<String>> _overflows(
   FlutterError.onError = (d) {
     final s = d.toString();
     if (s.contains('overflowed')) {
+      if (const bool.fromEnvironment('WHERE')) {
+        // ignore: avoid_print
+        print('WHERE $s');
+      }
       seen.add(d.exceptionAsString().split('\n').first);
     } else {
       old?.call(d);
