@@ -6,6 +6,12 @@ import 'package:movera_rider/core/maps/geo_point.dart';
 
 export 'package:movera_rider/core/realtime/live_location_frames.dart';
 
+/// RIDER-PLACE-ACCURACY (Fable 1 point 3, Fable 2 point 4): a fix less
+/// sure than this is never sent: the driver would see a place hundreds of
+/// metres off as if it were exact. The server takes `accuracyM` 0 to 5000
+/// (src/trips/routes.ts LiveLocationBody).
+const double maxShareAccuracyMeters = 100;
+
 enum LiveShareStop {
   /// `409 live_location_off`: the zone's switch is off.
   zoneOff,
@@ -24,6 +30,7 @@ class LiveLocationSender {
     required ApiClient api,
     required this.tripId,
     required this.position,
+    this.accuracyMeters,
     this.every = const Duration(seconds: 8),
     this.onStopped,
   }) : _api = api;
@@ -34,6 +41,11 @@ class LiveLocationSender {
 
   /// The phone's current fix (null: none now, the tick is skipped).
   final Future<GeoPoint?> Function() position;
+
+  /// The accuracy (m) of the point [position] just gave, read right after
+  /// it. Sent as `accuracyM`; over [maxShareAccuracyMeters] the tick sends
+  /// nothing. Null (or a null answer): no accuracy is known, none is sent.
+  final double? Function()? accuracyMeters;
   final void Function(LiveShareStop why)? onStopped;
 
   Timer? _timer;
@@ -71,9 +83,16 @@ class LiveLocationSender {
     try {
       final at = await position();
       if (at == null || _timer == null) return;
+      final accuracy = accuracyMeters?.call();
+      if (accuracy != null && accuracy > maxShareAccuracyMeters) return;
       await _api.put(
         _path,
-        body: {'sharing': true, 'lat': at.latitude, 'lng': at.longitude},
+        body: {
+          'sharing': true,
+          'lat': at.latitude,
+          'lng': at.longitude,
+          if (accuracy != null && accuracy >= 0) 'accuracyM': accuracy,
+        },
       );
     } on ApiError catch (error) {
       final stop = switch (error.detail) {
@@ -102,6 +121,7 @@ typedef LiveLocationSenders =
       required String tripId,
       required Duration every,
       required Future<GeoPoint?> Function() position,
+      double? Function()? accuracyMeters,
       void Function(LiveShareStop why)? onStopped,
     });
 
@@ -111,11 +131,13 @@ LiveLocationSenders liveLocationSenders(ApiClient api) =>
       required String tripId,
       required Duration every,
       required Future<GeoPoint?> Function() position,
+      double? Function()? accuracyMeters,
       void Function(LiveShareStop why)? onStopped,
     }) => LiveLocationSender(
       api: api,
       tripId: tripId,
       every: every,
       position: position,
+      accuracyMeters: accuracyMeters,
       onStopped: onStopped,
     );
