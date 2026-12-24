@@ -267,8 +267,10 @@ class AddressSuggestionList extends StatelessWidget {
         InkWell(
           key: const ValueKey('address-use-current'),
           onTap: current,
-          child: SizedBox(
-            height: 60,
+          // L-RIDER-LARGE-TEXT-20: 60 high as before; at large text the row
+          // grows with its two lines instead of cutting them.
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 60),
             child: Row(
               children: [
                 const Icon(Icons.my_location, color: _plainInk, size: 22),

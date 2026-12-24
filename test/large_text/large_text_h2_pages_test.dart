@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/features/destination_search/presentation/address_suggestion_list.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:movera_rider/features/home/presentation/widgets/place_type_sheet.dart';
 import 'package:movera_rider/features/home/presentation/widgets/places_popup.dart';
@@ -104,6 +105,21 @@ final Map<String, (Widget Function(), _Open)> _pages = {
       await t.tap(find.text(L10n.current.date).first);
       await _settle(t);
     },
+  ),
+  // The search screen's plain list, Use current location first (with the
+  // address under it), as the destination search shows it.
+  'Search, Use current location row': (
+    () => Scaffold(
+      body: AddressSuggestionList(
+        suggester: AddressSuggester(),
+        onPick: (_) {},
+        style: AddressSuggestionStyle.plain,
+        onUseCurrentLocation: () {},
+        currentLocationLabel: L10n.current.currentLocation,
+        currentLocationDetail: 'Drottninggatan 108, 113 60 Stockholm',
+      ),
+    ),
+    _settle,
   ),
 };
 
