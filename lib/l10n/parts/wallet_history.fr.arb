@@ -12,5 +12,6 @@
   "walletEntryPayout": "Versé sur votre compte",
   "walletEntryFee": "Frais impayés",
   "walletEntryDebtPaid": "Frais impayés réglés",
-  "walletEntryOther": "Mouvement du portefeuille"
+  "walletEntryOther": "Mouvement du portefeuille",
+  "walletDebtLeftRemains": "Des frais impayés restent dus"
 }

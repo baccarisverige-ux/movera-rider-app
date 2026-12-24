@@ -322,18 +322,22 @@ void main() {
     // (503 payments_unavailable on a raise or a route change, contract
     // cardPayments.errorTexts): en 3221 -> 3227, fr and sv 2272 -> 2275;
     // joined with rider main 6d73aec95, hashes recomputed on the merged files.
+    // Joined with the rider cleaning fee (contract 0.18.263, 9dda05e0 and
+    // 1a5111ce on 5d159d7b: en 3221 -> 3261, fr and sv 2272 -> 2292) on main
+    // 064e93db3: en 3227 + 40 = 3267, fr and sv 2275 + 20 = 2295; hashes
+    // recomputed on the merged files.
     const before = {
       'en': (
-        'ffb73d55da4d2a52c9a744ffd2d0e92e7b29b7f01c88b34553e8f38460fc4ec4',
-        3227,
+        '89359a8403f707bdd9638ef965606746fa567450abdb4473fc342463708aa1b9',
+        3267,
       ),
       'fr': (
-        '63bb74e6e457b9c431331f5a3198cfb230334e9f7002b12e82a1c58c963896c7',
-        2275,
+        '8efcca2b7e53ae29b19165531cad7079778d8e2a83f0aa85357f87392f38e00d',
+        2295,
       ),
       'sv': (
-        'cde2cec66ae9286c08abf70a7d7a8fc446ad19aa0a402a2d7855fee1c90af22e',
-        2275,
+        'bf85fc4e404d8c3e7b7997f1c54a1a473705dce13587bf2f57d660135c2e896e',
+        2295,
       ),
     };
     for (final lang in _langs) {

@@ -13,6 +13,7 @@ class WalletHistoryEntry {
     required this.amount,
     required this.at,
     this.tripId,
+    this.debtLeft,
   });
 
   final String id;
@@ -24,6 +25,20 @@ class WalletHistoryEntry {
   final Money amount;
   final DateTime at;
   final String? tripId;
+
+  /// v0.18.263 (contract.json#debtModel.debtLeft): what is still owed right
+  /// after this entry, only on debt_paid and card_debt_paid. Null: not sent
+  /// (an older server or entry): the row says nothing about part or whole.
+  final Money? debtLeft;
+
+  /// Unpaid fees are still open after this entry, by its own data only.
+  bool get debtRemains {
+    final left = debtLeft;
+    return (kind == 'debt_paid' || kind == 'card_debt_paid') &&
+        left != null &&
+        left.currency == amount.currency &&
+        left.amountMinor > 0;
+  }
 }
 
 /// One page of the history (contract `Page<WalletEntry>`): [nextCursor] is

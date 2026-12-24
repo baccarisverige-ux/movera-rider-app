@@ -3,7 +3,9 @@ import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/trip_terms.dart';
 import 'package:movera_rider/core/maps/geo_distance.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
+import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// Why a pickup move was refused (contract v0.18.7 `pickupWaiting.pickupMove`).
@@ -20,6 +22,10 @@ enum PickupMoveFailure {
 
   /// The trip is over or cannot be changed any more.
   rideFinished,
+
+  /// 0.18.263 (pickupMove.terminal): 400 airport_point_invalid: the picked
+  /// terminal is not offered any more; forgotten, she chooses again.
+  airportPoint,
 
   /// No answer from the server.
   network,
@@ -42,6 +48,7 @@ class PickupMoveException implements Exception {
       L10n.current.pickupMoveFixedAfterArrival,
     PickupMoveFailure.stale => L10n.current.rideJustChanged,
     PickupMoveFailure.rideFinished => L10n.current.routeNoLongerChangeable,
+    PickupMoveFailure.airportPoint => L10n.current.airportChooseTerminal,
     PickupMoveFailure.network => L10n.current.routeUpdateFailed,
   };
 }
@@ -110,16 +117,22 @@ class PickupMoveController {
       if (refused != null) throw refused;
     }
     final version = _session?.projectionVersionOf(tripId);
+    // 0.18.263: as at a booking, a picked airport terminal is named
+    // (airportPointId); a plain place is sent as before.
+    final pickup = <String, dynamic>{
+      'address': address,
+      'lat': to.latitude,
+      'lng': to.longitude,
+      if (AirportPlaceMemory.pointIdAt(to.latitude, to.longitude)
+          case final id?)
+        'airportPointId': id,
+    };
     try {
       final response = await _api.patch(
         _api.tripPath(tripId),
         body: {
           if (version != null) 'expectedVersion': version,
-          'pickup': {
-            'address': address,
-            'lat': to.latitude,
-            'lng': to.longitude,
-          },
+          'pickup': pickup,
         },
       );
       _session?.observeProjection(response);
@@ -129,6 +142,10 @@ class PickupMoveController {
           : <String, dynamic>{};
     } on ApiError catch (error) {
       _session?.observeProjection(error.projection);
+      if (isAirportPointGoneError(error)) {
+        AirportPlaceMemory.forgetIn([pickup]);
+        throw const PickupMoveException(PickupMoveFailure.airportPoint);
+      }
       throw _translate(error);
     } catch (_) {
       throw const PickupMoveException(PickupMoveFailure.network);

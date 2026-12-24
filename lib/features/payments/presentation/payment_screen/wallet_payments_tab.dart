@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
+import 'package:movera_rider/features/cleaning_fee/domain/cleaning_fee_claim.dart';
+import 'package:movera_rider/features/cleaning_fee/domain/cleaning_fee_repository.dart';
+import 'package:movera_rider/features/cleaning_fee/presentation/cleaning_fee_entry.dart';
+import 'package:movera_rider/features/cleaning_fee/presentation/cleaning_fee_page.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_memory.dart';
 import 'package:movera_rider/core/contracts/money.dart';
@@ -42,6 +46,7 @@ class WalletPaymentsTab extends StatefulWidget {
     this.onAddPaymentMethod,
     this.onAddVoucher,
     this.receipts,
+    this.cleaningFees,
   });
 
   final RiderRefundsRepository? refunds;
@@ -66,6 +71,10 @@ class WalletPaymentsTab extends StatefulWidget {
   final Future<bool> Function()? onAddVoucher;
   final Widget? receipts;
 
+  /// J23b (leading 18:34, Q87): the cleaning claims the server lists, at the
+  /// top of the tab under the refunds (above the receipts). Null: the app's.
+  final CleaningFeeRepository? cleaningFees;
+
   @override
   State<WalletPaymentsTab> createState() => _WalletPaymentsTabState();
 }
@@ -81,6 +90,22 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
   late final PaymentScreenMemory? _memory = _controller.memory;
   List<RiderRefund> _cardRefunds = const [];
   late final Widget _receipts = widget.receipts ?? appReceiptsSection();
+
+  late final CleaningFeeRepository _cleaningFees =
+      widget.cleaningFees ?? AppScope.instance.cleaningFees;
+
+  /// Raised after the page closes: the rows are read again.
+  int _cleaningRead = 0;
+
+  Future<void> _openCleaningFee(CleaningFeeClaim claim) async {
+    await Navigator.of(context).push<CleaningFeeOutcome>(
+      MaterialPageRoute(
+        builder: (_) =>
+            CleaningFeePage(claimId: claim.claimId, repository: _cleaningFees),
+      ),
+    );
+    if (mounted) setState(() => _cleaningRead++);
+  }
 
   /// Job C9: at the very first opening the tab is one quiet layout until
   /// the parts that set its layout (the refunds, the methods, the balance,
@@ -193,6 +218,11 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
             initial: _memory?.refunds,
             onRead: _memory == null ? null : _refundsAnswered,
             onCardRefunds: (refunds) => setState(() => _cardRefunds = refunds),
+          ),
+          CleaningFeeEntry(
+            key: ValueKey('cleaning-fee-entry-$_cleaningRead'),
+            repository: _cleaningFees,
+            onOpen: _openCleaningFee,
           ),
         ],
       ),
