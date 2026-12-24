@@ -26,77 +26,80 @@ class DeclinedSheet extends StatelessWidget {
       key: const ValueKey('declined-sheet'),
       color: Colors.white,
       borderRadius: RiderPlain.top,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const RiderSheetLine(below: 20),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.declinedTitle,
-                          style: paymentText(
-                            22,
-                            weight: FontWeight.w600,
-                            color: RiderLook.ink,
+      child: RiderSheetGround(
+        radius: 26,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const RiderSheetLine(below: 20),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.declinedTitle,
+                            style: paymentText(
+                              22,
+                              weight: FontWeight.w600,
+                              color: RiderLook.ink,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          l10n.declinedBody(card),
-                          key: const ValueKey('declined-body'),
-                          style: paymentText(
-                            15,
-                            color: RiderPlain.words,
-                          ).copyWith(height: 1.5),
-                        ),
-                      ],
+                          const SizedBox(height: 10),
+                          Text(
+                            l10n.declinedBody(card),
+                            key: const ValueKey('declined-body'),
+                            style: paymentText(
+                              15,
+                              color: RiderPlain.words,
+                            ).copyWith(height: 1.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    const _DeclinedCardIcon(),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                ButtonMinHeight(
+                  height: 52,
+                  child: FilledButton(
+                    key: const ValueKey('declined-change'),
+                    onPressed: () => onChoice(DeclinedChoice.changeMethod),
+                    style: riderRoundButtonStyle(height: 52, fontSize: 16),
+                    child: Text(
+                      l10n.declinedChange,
+                      style: paymentText(
+                        16,
+                        weight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 16),
-                  const _DeclinedCardIcon(),
-                ],
-              ),
-              const SizedBox(height: 24),
-              ButtonMinHeight(
-                height: 52,
-                child: FilledButton(
-                  key: const ValueKey('declined-change'),
-                  onPressed: () => onChoice(DeclinedChoice.changeMethod),
-                  style: riderRoundButtonStyle(height: 52, fontSize: 16),
+                ),
+                const SizedBox(height: 6),
+                TextButton(
+                  key: const ValueKey('declined-close'),
+                  onPressed: () => onChoice(DeclinedChoice.close),
                   child: Text(
-                    l10n.declinedChange,
+                    l10n.close,
                     style: paymentText(
-                      16,
-                      weight: FontWeight.w600,
-                      color: Colors.white,
+                      15,
+                      weight: FontWeight.w500,
+                      color: RiderLook.ink,
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              TextButton(
-                key: const ValueKey('declined-close'),
-                onPressed: () => onChoice(DeclinedChoice.close),
-                child: Text(
-                  l10n.close,
-                  style: paymentText(
-                    15,
-                    weight: FontWeight.w500,
-                    color: RiderLook.ink,
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

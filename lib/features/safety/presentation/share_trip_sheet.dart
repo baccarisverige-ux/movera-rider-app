@@ -173,8 +173,7 @@ class _ShareTripSheetState extends State<ShareTripSheet> {
     final sharing = _ctl.shareFor(widget.rideId)?.isActive ?? false;
     final contacts = _contacts;
     final inset = MediaQuery.paddingOf(context).bottom;
-    return Material(
-      color: Colors.white,
+    return RiderSheetGround(
       child: SingleChildScrollView(
         child: Padding(
           padding: EdgeInsets.fromLTRB(20, 8, 20, 20 + inset),

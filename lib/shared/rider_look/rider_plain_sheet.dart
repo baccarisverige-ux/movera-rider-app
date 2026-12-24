@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 
 import 'rider_look_colors.dart';
+import 'rider_sky.dart' show riderSheetGround;
 import 'rider_sticker.dart' show RiderPicture, riderLookAsset;
 
 /// The parts of the approved white sheets and pages (payment, blocked):
@@ -32,6 +33,22 @@ abstract final class RiderPlain {
   static const sceneEnd = Color(0xFFFBFCFE);
 
   static const top = BorderRadius.vertical(top: Radius.circular(26));
+}
+
+/// The kit's ground of a sheet over the map ([riderSheetGround]): what the
+/// owner says about the top of a sheet is changed there and nowhere else.
+class RiderSheetGround extends StatelessWidget {
+  const RiderSheetGround({super.key, required this.child, this.radius = 28});
+
+  final Widget child;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: riderSheetGround(radius: radius),
+    // A tap still shows on the ground.
+    child: Material(type: MaterialType.transparency, child: child),
+  );
 }
 
 /// The grey line at the top of a white sheet.

@@ -188,61 +188,63 @@ class _WhoIsRidingSheetState extends State<_WhoIsRidingSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final offered = widget.offered;
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _handle(),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(
-                l10n.guestWhoIsRiding,
-                textAlign: TextAlign.center,
-                style: _t(17, w: FontWeight.w600),
-              ),
-            ),
-            const Divider(height: 1, color: _line),
-            _row(
-              key: const ValueKey('guest-who-me'),
-              leading: _avatar(widget.holderInitial),
-              label: l10n.guestMe,
-              onTap: () => setState(() => _value = null),
-              trailing: _radio(null),
-            ),
-            if (offered != null)
-              _row(
-                key: const ValueKey('guest-who-guest'),
-                leading: _avatar(offered.characters.first.toUpperCase()),
-                label: offered,
-                onTap: () => setState(() => _value = offered),
-                trailing: _radio(offered),
-              ),
-            _row(
-              key: const ValueKey('guest-who-add'),
-              leading: const SizedBox(
-                width: 36,
-                height: 24,
-                child: OverflowBox(
-                  maxHeight: 32,
-                  child: RiderStickerIcon(RiderSticker.plus, size: 32),
+    return RiderSheetGround(
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _handle(),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  l10n.guestWhoIsRiding,
+                  textAlign: TextAlign.center,
+                  style: _t(17, w: FontWeight.w600),
                 ),
               ),
-              label: l10n.guestAddSomeone,
-              onTap: () => Navigator.of(
-                context,
-              ).pop(const _WhoResult(null, addSomeone: true)),
-            ),
-            const SizedBox(height: 20),
-            _blackButton(
-              key: const ValueKey('guest-who-done'),
-              label: l10n.done,
-              onPressed: () => Navigator.of(context).pop(_WhoResult(_value)),
-            ),
-          ],
+              const Divider(height: 1, color: _line),
+              _row(
+                key: const ValueKey('guest-who-me'),
+                leading: _avatar(widget.holderInitial),
+                label: l10n.guestMe,
+                onTap: () => setState(() => _value = null),
+                trailing: _radio(null),
+              ),
+              if (offered != null)
+                _row(
+                  key: const ValueKey('guest-who-guest'),
+                  leading: _avatar(offered.characters.first.toUpperCase()),
+                  label: offered,
+                  onTap: () => setState(() => _value = offered),
+                  trailing: _radio(offered),
+                ),
+              _row(
+                key: const ValueKey('guest-who-add'),
+                leading: const SizedBox(
+                  width: 36,
+                  height: 24,
+                  child: OverflowBox(
+                    maxHeight: 32,
+                    child: RiderStickerIcon(RiderSticker.plus, size: 32),
+                  ),
+                ),
+                label: l10n.guestAddSomeone,
+                onTap: () => Navigator.of(
+                  context,
+                ).pop(const _WhoResult(null, addSomeone: true)),
+              ),
+              const SizedBox(height: 20),
+              _blackButton(
+                key: const ValueKey('guest-who-done'),
+                label: l10n.done,
+                onPressed: () => Navigator.of(context).pop(_WhoResult(_value)),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -343,122 +345,127 @@ class _AddSomeoneSheetState extends State<_AddSomeoneSheet> {
     final l10n = context.l10n;
     final valid = _valid;
     // MoveraSheet keeps the sheet above the keyboard.
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _handle(),
-            Row(
-              children: [
-                IconButton(
-                  tooltip: l10n.close,
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded, color: _ink),
-                ),
-                Expanded(
-                  child: Text(
-                    l10n.guestAddSomeone,
-                    textAlign: TextAlign.center,
-                    style: _t(17, w: FontWeight.w600),
+    return RiderSheetGround(
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _handle(),
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: l10n.close,
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded, color: _ink),
                   ),
-                ),
-                const SizedBox(width: 48),
-              ],
-            ),
-            const SizedBox(height: 8),
-            if (ContactNamePicker.shown)
-              Material(
-                color: _fill,
-                borderRadius: BorderRadius.circular(20),
-                child: InkWell(
-                  key: const ValueKey('guest-contacts'),
+                  Expanded(
+                    child: Text(
+                      l10n.guestAddSomeone,
+                      textAlign: TextAlign.center,
+                      style: _t(17, w: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(width: 48),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (ContactNamePicker.shown)
+                Material(
+                  color: _fill,
                   borderRadius: BorderRadius.circular(20),
-                  // Pressed: a little darker (mockup v8 step 3).
-                  highlightColor: const Color(0x14000000),
-                  onTap: _pickContact,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          alignment: Alignment.center,
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
+                  child: InkWell(
+                    key: const ValueKey('guest-contacts'),
+                    borderRadius: BorderRadius.circular(20),
+                    // Pressed: a little darker (mockup v8 step 3).
+                    highlightColor: const Color(0x14000000),
+                    onTap: _pickContact,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const RiderStickerIcon(
+                              RiderSticker.book,
+                              size: 28,
+                            ),
                           ),
-                          child: const RiderStickerIcon(
-                            RiderSticker.book,
-                            size: 28,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              l10n.guestChooseContacts,
+                              style: _t(15),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(l10n.guestChooseContacts, style: _t(15)),
-                        ),
-                        const Icon(Icons.chevron_right, color: _ink),
-                      ],
+                          const Icon(Icons.chevron_right, color: _ink),
+                        ],
+                      ),
                     ),
                   ),
                 ),
+              _label(l10n.firstName),
+              TextField(
+                keyboardAppearance: MoveraKeyboard.appearance,
+                autocorrect: MoveraKeyboard.autocorrect,
+                enableSuggestions: MoveraKeyboard.enableSuggestions,
+                textInputAction: MoveraKeyboard.action,
+                onSubmitted: (_) => _lastFocus.requestFocus(),
+                key: const ValueKey('guest-first'),
+                controller: _first,
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                style: _t(16, w: FontWeight.w400),
+                cursorColor: _ink,
+                decoration: _decoration(l10n.firstName),
               ),
-            _label(l10n.firstName),
-            TextField(
-              keyboardAppearance: MoveraKeyboard.appearance,
-              autocorrect: MoveraKeyboard.autocorrect,
-              enableSuggestions: MoveraKeyboard.enableSuggestions,
-              textInputAction: MoveraKeyboard.action,
-              onSubmitted: (_) => _lastFocus.requestFocus(),
-              key: const ValueKey('guest-first'),
-              controller: _first,
-              autofocus: true,
-              textCapitalization: TextCapitalization.words,
-              style: _t(16, w: FontWeight.w400),
-              cursorColor: _ink,
-              decoration: _decoration(l10n.firstName),
-            ),
-            if (_invalid)
-              Padding(
-                key: const ValueKey('guest-invalid'),
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  l10n.guestInvalidName,
-                  style: _t(13, w: FontWeight.w400, c: _error),
+              if (_invalid)
+                Padding(
+                  key: const ValueKey('guest-invalid'),
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    l10n.guestInvalidName,
+                    style: _t(13, w: FontWeight.w400, c: _error),
+                  ),
                 ),
+              _label(l10n.lastName, after: l10n.guestOptional),
+              TextField(
+                keyboardAppearance: MoveraKeyboard.appearance,
+                autocorrect: MoveraKeyboard.autocorrect,
+                enableSuggestions: MoveraKeyboard.enableSuggestions,
+                textInputAction: MoveraKeyboard.action,
+                focusNode: _lastFocus,
+                key: const ValueKey('guest-last'),
+                controller: _last,
+                textCapitalization: TextCapitalization.words,
+                style: _t(16, w: FontWeight.w400),
+                cursorColor: _ink,
+                decoration: _decoration(l10n.lastName),
               ),
-            _label(l10n.lastName, after: l10n.guestOptional),
-            TextField(
-              keyboardAppearance: MoveraKeyboard.appearance,
-              autocorrect: MoveraKeyboard.autocorrect,
-              enableSuggestions: MoveraKeyboard.enableSuggestions,
-              textInputAction: MoveraKeyboard.action,
-              focusNode: _lastFocus,
-              key: const ValueKey('guest-last'),
-              controller: _last,
-              textCapitalization: TextCapitalization.words,
-              style: _t(16, w: FontWeight.w400),
-              cursorColor: _ink,
-              decoration: _decoration(l10n.lastName),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              l10n.guestDriverNote,
-              style: _t(13, w: FontWeight.w400, c: _muted),
-            ),
-            const SizedBox(height: 18),
-            _blackButton(
-              key: const ValueKey('guest-add-rider'),
-              label: l10n.guestAddRider,
-              onPressed: valid == null
-                  ? null
-                  : () => Navigator.of(context).pop(valid),
-            ),
-          ],
+              const SizedBox(height: 14),
+              Text(
+                l10n.guestDriverNote,
+                style: _t(13, w: FontWeight.w400, c: _muted),
+              ),
+              const SizedBox(height: 18),
+              _blackButton(
+                key: const ValueKey('guest-add-rider'),
+                label: l10n.guestAddRider,
+                onPressed: valid == null
+                    ? null
+                    : () => Navigator.of(context).pop(valid),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -146,8 +146,7 @@ final _pages = <String, Future<void> Function(WidgetTester, LookCase)>{
   'route_less': (tester, c) => _pay(tester, c, 100),
   'who': (tester, c) => _over(tester, c, showWhoIsRidingSheet),
   'someone': (tester, c) => _over(tester, c, showAddSomeoneSheet),
-  'location': (tester, c) =>
-      pumpLook(tester, c, _low(const ShareLocationSheet())),
+  'location': (tester, c) => _over(tester, c, showShareLocationSheet),
   'call': (tester, c) => _call(tester, c),
   'call_muted': (tester, c) async {
     await _call(tester, c);
@@ -197,7 +196,10 @@ void main() {
     await _pages['route']!(tester, lookCases.first);
     expect((await topColors(tester)).toSet(), {_behind});
     await _pages['location']!(tester, lookCases.first);
-    expect((await topColors(tester)).toSet(), {_behind});
+    // The page behind, dimmed by the sheet.
+    expect((await topColors(tester)).toSet(), {const Color(0xFF646464)});
+    // The open sheet goes away with its page.
+    await tester.pumpWidget(const SizedBox());
     await _pages['update']!(tester, lookCases.first);
     expect((await topColors(tester)).toSet(), {Colors.white});
   });

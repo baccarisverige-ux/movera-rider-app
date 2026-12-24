@@ -138,11 +138,13 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
   @override
   Widget build(BuildContext context) {
     final inset = MediaQuery.paddingOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 12, 20, 16 + inset),
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 220),
-        child: _paymentStep ? _payment(context) : _route(context),
+    return RiderSheetGround(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 12, 20, 16 + inset),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          child: _paymentStep ? _payment(context) : _route(context),
+        ),
       ),
     );
   }

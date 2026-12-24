@@ -111,259 +111,277 @@ class DriverProfileSheet extends StatelessWidget {
         .map((c) => profileLanguageNames[c] ?? c)
         .join(' · ');
     final number = NumberFormat.decimalPattern(tag);
-    return Container(
-      key: const ValueKey('driver-profile-sheet'),
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.92,
-      ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          12,
-          20,
-          24 + MediaQuery.paddingOf(context).bottom,
+    return RiderSheetGround(
+      child: Container(
+        key: const ValueKey('driver-profile-sheet'),
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.92,
         ),
-        child: Column(
-          children: [
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: Material(
-                color: RiderLook.card,
-                shape: const CircleBorder(),
-                child: IconButton(
-                  onPressed: () => Navigator.maybePop(context),
-                  tooltip: l.close,
-                  icon: const Icon(Icons.close_rounded, size: 20, color: _ink),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            24 + MediaQuery.paddingOf(context).bottom,
+          ),
+          child: Column(
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Material(
+                  color: RiderLook.card,
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    onPressed: () => Navigator.maybePop(context),
+                    tooltip: l.close,
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: _ink,
+                    ),
+                  ),
                 ),
               ),
-            ),
-            SizedBox.square(
-              key: const ValueKey('dp-photo'),
-              dimension: 100,
-              // The rings stand around the photo, which keeps its size.
-              child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  boxShadow: [BoxShadow(color: _ink, spreadRadius: 2.5)],
-                ),
+              SizedBox.square(
+                key: const ValueKey('dp-photo'),
+                dimension: 100,
+                // The rings stand around the photo, which keeps its size.
                 child: DecoratedBox(
-                  position: DecorationPosition.foreground,
-                  decoration: BoxDecoration(
+                  decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 3),
+                    boxShadow: [BoxShadow(color: _ink, spreadRadius: 2.5)],
                   ),
-                  child: DriverPhotoAvatar(
-                    driver: driver,
-                    radius: 50,
-                    backgroundColor: RiderLook.card,
-                    fallback: Text(
-                      p.firstName.isEmpty ? '?' : p.firstName.characters.first,
+                  child: DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 3),
+                    ),
+                    child: DriverPhotoAvatar(
+                      driver: driver,
+                      radius: 50,
+                      backgroundColor: RiderLook.card,
+                      fallback: Text(
+                        p.firstName.isEmpty
+                            ? '?'
+                            : p.firstName.characters.first,
+                        style: const TextStyle(
+                          fontSize: 38,
+                          fontWeight: FontWeight.w700,
+                          color: _ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
+                      p.firstName,
                       style: const TextStyle(
-                        fontSize: 38,
+                        fontSize: 24,
                         fontWeight: FontWeight.w700,
                         color: _ink,
                       ),
                     ),
                   ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Flexible(
-                  child: Text(
-                    p.firstName,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      color: _ink,
-                    ),
-                  ),
-                ),
-                if (p.verified)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: Semantics(
-                      label: l.dpVerified,
-                      child: RiderSmallDrawing(
-                        RiderPlainDrawing.verified.asset,
-                        key: const ValueKey('solar-verified'),
-                        size: 22,
-                        room: 22,
+                  if (p.verified)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 6),
+                      child: Semantics(
+                        label: l.dpVerified,
+                        child: RiderSmallDrawing(
+                          RiderPlainDrawing.verified.asset,
+                          key: const ValueKey('solar-verified'),
+                          size: 22,
+                          room: 22,
+                        ),
                       ),
                     ),
-                  ),
-              ],
-            ),
-            if (p.sinceMonth != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Text(
-                  l.dpSince(profileMonth(context, p.sinceMonth)),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 14, color: _muted),
-                ),
+                ],
               ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: [
-                if (langs.isNotEmpty) _pill('globe', RiderSticker.globe, langs),
-                if (p.city != null) _pill('pin', RiderSticker.pin, p.city!),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Container(
-              key: const ValueKey('dp-stats-card'),
-              // 1 more than before on each side: where the line was.
-              padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 1),
-              decoration: BoxDecoration(
-                color: RiderLook.card,
-                borderRadius: BorderRadius.circular(22),
-              ),
-              child: IntrinsicHeight(
-                child: Row(
-                  children: [
-                    _kpi(number.format(p.tripCount), l.dpTrips),
-                    const VerticalDivider(width: 1, color: _line),
-                    _kpi(
-                      p.rating == null
-                          ? '–'
-                          : NumberFormat('0.0', tag).format(p.rating),
-                      l.dpRating,
-                      star: p.rating != null,
-                    ),
-                    // Contract: years 0 shows only the since month.
-                    if ((p.years ?? 0) > 0) ...[
-                      const VerticalDivider(width: 1, color: _line),
-                      _kpi('${p.years}', l.dpYears),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            if (p.compliments.isNotEmpty) ...[
-              _title(l.dpWhatRidersSay),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final c in p.compliments)
-                      _compliment(c.code, complimentLabel(l, c.code), c.count),
-                  ],
-                ),
-              ),
-            ],
-            if (p.milestones.isNotEmpty) ...[
-              _title(l.dpMilestones),
-              for (final m in p.milestones)
+              if (p.sinceMonth != null)
                 Padding(
-                  key: ValueKey('dp-milestone-$m'),
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    l.dpSince(profileMonth(context, p.sinceMonth)),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 14, color: _muted),
+                  ),
+                ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  if (langs.isNotEmpty)
+                    _pill('globe', RiderSticker.globe, langs),
+                  if (p.city != null) _pill('pin', RiderSticker.pin, p.city!),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Container(
+                key: const ValueKey('dp-stats-card'),
+                // 1 more than before on each side: where the line was.
+                padding: const EdgeInsets.symmetric(
+                  vertical: 15,
+                  horizontal: 1,
+                ),
+                decoration: BoxDecoration(
+                  color: RiderLook.card,
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: IntrinsicHeight(
                   child: Row(
                     children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        alignment: Alignment.center,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: RiderLook.card,
+                      _kpi(number.format(p.tripCount), l.dpTrips),
+                      const VerticalDivider(width: 1, color: _line),
+                      _kpi(
+                        p.rating == null
+                            ? '–'
+                            : NumberFormat('0.0', tag).format(p.rating),
+                        l.dpRating,
+                        star: p.rating != null,
+                      ),
+                      // Contract: years 0 shows only the since month.
+                      if ((p.years ?? 0) > 0) ...[
+                        const VerticalDivider(width: 1, color: _line),
+                        _kpi('${p.years}', l.dpYears),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              if (p.compliments.isNotEmpty) ...[
+                _title(l.dpWhatRidersSay),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final c in p.compliments)
+                        _compliment(
+                          c.code,
+                          complimentLabel(l, c.code),
+                          c.count,
                         ),
-                        child: RiderSmallDrawing(
-                          m == 'trips_1000'
-                              ? RiderPlainDrawing.cup.asset
-                              : RiderSticker.star.asset,
-                          size: 26,
-                          room: 20,
+                    ],
+                  ),
+                ),
+              ],
+              if (p.milestones.isNotEmpty) ...[
+                _title(l.dpMilestones),
+                for (final m in p.milestones)
+                  Padding(
+                    key: ValueKey('dp-milestone-$m'),
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          alignment: Alignment.center,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: RiderLook.card,
+                          ),
+                          child: RiderSmallDrawing(
+                            m == 'trips_1000'
+                                ? RiderPlainDrawing.cup.asset
+                                : RiderSticker.star.asset,
+                            size: 26,
+                            room: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                m == 'trips_1000'
+                                    ? l.dpMilestoneTrips1000
+                                    : l.dpMilestoneTopRating,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  color: _ink,
+                                ),
+                              ),
+                              if (m == 'top_rating')
+                                Text(
+                                  l.dpMilestoneTopRatingSub,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    color: _muted,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+              if (p.reviewText != null) ...[
+                _title(l.dpLatestReview),
+                Container(
+                  key: const ValueKey('dp-quote'),
+                  padding: const EdgeInsets.fromLTRB(15, 15, 17, 15),
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: RiderLook.card,
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const ExcludeSemantics(
+                        child: Text(
+                          '“',
+                          style: TextStyle(
+                            fontSize: 44,
+                            height: 0.9,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFFA3B4CA),
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              m == 'trips_1000'
-                                  ? l.dpMilestoneTrips1000
-                                  : l.dpMilestoneTopRating,
-                              style: const TextStyle(fontSize: 15, color: _ink),
-                            ),
-                            if (m == 'top_rating')
-                              Text(
-                                l.dpMilestoneTopRatingSub,
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  color: _muted,
-                                ),
+                              p.reviewText!,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                color: _ink,
+                                height: 1.35,
                               ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${p.reviewName ?? l.dpAnonymous} · ${profileMonth(context, p.reviewMonth)}',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: _muted,
+                              ),
+                            ),
                           ],
                         ),
                       ),
                     ],
                   ),
                 ),
+              ],
             ],
-            if (p.reviewText != null) ...[
-              _title(l.dpLatestReview),
-              Container(
-                key: const ValueKey('dp-quote'),
-                padding: const EdgeInsets.fromLTRB(15, 15, 17, 15),
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: RiderLook.card,
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const ExcludeSemantics(
-                      child: Text(
-                        '“',
-                        style: TextStyle(
-                          fontSize: 44,
-                          height: 0.9,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFFA3B4CA),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            p.reviewText!,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              color: _ink,
-                              height: 1.35,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${p.reviewName ?? l.dpAnonymous} · ${profileMonth(context, p.reviewMonth)}',
-                            style: const TextStyle(fontSize: 13, color: _muted),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

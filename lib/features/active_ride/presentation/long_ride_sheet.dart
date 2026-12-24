@@ -39,32 +39,34 @@ class _LongRideSheetState extends State<LongRideSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => MoveraSheet(
-    color: Colors.transparent,
-    child: ListenableBuilder(
-      listenable: widget.controller,
-      builder: (context, _) {
-        final question = widget.controller.question;
-        if (question == null) return const SizedBox.shrink();
-        return ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.86,
-          ),
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              6,
-              16,
-              20 + MediaQuery.paddingOf(context).bottom,
+  Widget build(BuildContext context) => RiderSheetGround(
+    child: MoveraSheet(
+      color: Colors.transparent,
+      child: ListenableBuilder(
+        listenable: widget.controller,
+        builder: (context, _) {
+          final question = widget.controller.question;
+          if (question == null) return const SizedBox.shrink();
+          return ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.86,
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: _ending ? _end(question) : _ask(question),
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                6,
+                16,
+                20 + MediaQuery.paddingOf(context).bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: _ending ? _end(question) : _ask(question),
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     ),
   );
 

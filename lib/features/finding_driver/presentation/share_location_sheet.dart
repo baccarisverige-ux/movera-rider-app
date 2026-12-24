@@ -11,7 +11,12 @@ import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 Future<bool> showShareLocationSheet(BuildContext context) async {
   final share = await MoveraSheet.show<bool>(
     context: context,
-    builder: (sheet) => const MoveraSheet(child: ShareLocationSheet()),
+    builder: (sheet) => const RiderSheetGround(
+      child: MoveraSheet(
+        color: Colors.transparent,
+        child: ShareLocationSheet(),
+      ),
+    ),
   );
   return share ?? false;
 }

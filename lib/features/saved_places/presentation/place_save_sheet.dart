@@ -235,20 +235,23 @@ class _PlaceSaveSheetState extends State<PlaceSaveSheet>
           elevation: 20,
           shadowColor: const Color(0x33162C36),
           borderRadius: RiderPlain.top,
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 8, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const RiderSheetLine(below: 6),
-                  if (_savedType == null)
-                    ..._ask(context)
-                  else
-                    ..._saved(context),
-                ],
+          child: RiderSheetGround(
+            radius: 26,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 8, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const RiderSheetLine(below: 6),
+                    if (_savedType == null)
+                      ..._ask(context)
+                    else
+                      ..._saved(context),
+                  ],
+                ),
               ),
             ),
           ),
