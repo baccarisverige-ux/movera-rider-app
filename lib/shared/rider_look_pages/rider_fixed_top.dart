@@ -39,7 +39,7 @@ class RiderFixedTopPage extends StatelessWidget {
 
   static const height = 60.0;
 
-  static const lineColor = Color(0xFFDDE3EC);
+  static const lineColor = RiderLook.fieldFrame;
 
   /// The height of the top, with the phone's own bar.
   static double over(BuildContext context) =>
@@ -96,7 +96,7 @@ class RiderFixedTopPage extends StatelessWidget {
         border: const Border(bottom: BorderSide(color: lineColor)),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x33283246),
+            color: RiderLook.cardShadow,
             blurRadius: 34 / 3,
             offset: Offset(0, 14 / 3),
           ),
@@ -212,7 +212,7 @@ class RiderLineRow extends StatelessWidget {
   final double side;
   final FontWeight weight;
 
-  static const line = Color(0xFFE6E8EC);
+  static const line = RiderLook.line;
   static const _icon = 74 / 3;
 
   @override
