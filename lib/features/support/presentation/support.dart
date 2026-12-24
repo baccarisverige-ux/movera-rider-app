@@ -237,7 +237,7 @@ class SupportHome extends StatelessWidget {
             // A1 live fix (owner "Both"): the admin topics on Help's first
             // screen, below the chips; nothing removed, no second "Other".
             const SizedBox(height: 12),
-            const SupportTopicLines(otherWhenFailed: true),
+            SupportTopicLines(otherWhenFailed: true, loadRides: loadRides),
             const SizedBox(height: 28),
             Text(
               context.l10n.supportSomethingElse,
@@ -329,10 +329,15 @@ class HowCanWeHelp extends StatelessWidget {
 }
 
 class SelectSupportRide extends StatelessWidget {
-  const SelectSupportRide({super.key, this.loadRides});
+  const SelectSupportRide({super.key, this.loadRides, this.topic});
 
   /// Defaults to the rider's ride history (FLOW-8).
   final SupportRidesLoader? loadRides;
+
+  /// Order 12:38 UTC 24 Dec: a topic that needs the exact ride
+  /// ([supportTopicNeedsRide], lost_item): the picked ride opens the message
+  /// on that topic, not the ride's problems. Null: as before.
+  final String? topic;
 
   @override
   Widget build(BuildContext context) {
@@ -372,7 +377,11 @@ class SelectSupportRide extends StatelessWidget {
                 ride: ride,
                 onTap: () => guardedPush(
                   context,
-                  RightToLeftTransition(SelectIssue(ride: ride)),
+                  RightToLeftTransition(
+                    topic == null
+                        ? SelectIssue(ride: ride)
+                        : SupportChat(ride: ride, topic: topic),
+                  ),
                 ),
               ),
             const SizedBox(height: 16),
@@ -608,6 +617,11 @@ String supportTopicLabel(AppLocalizations l, String code) => switch (code) {
   _ => l.supportTopicOther,
 };
 
+/// Order 12:38 UTC 24 Dec (owner's decision): a lost or found item is
+/// always about one ride. The rider picks it first, at every door, and the
+/// ticket carries its tripId so the admin can open the trip.
+bool supportTopicNeedsRide(String? code) => code == 'lost_item';
+
 /// v0.18.15 (owner "Both"): the admin topics that are on, below the existing
 /// lines; "other" is left out because "Something else" is already there.
 class SupportTopicLines extends StatefulWidget {
@@ -617,9 +631,14 @@ class SupportTopicLines extends StatefulWidget {
     this.load,
     this.otherWhenFailed = false,
     this.all = false,
+    this.loadRides,
   });
 
   final SupportRide? ride;
+
+  /// The rides a topic that needs the exact ride is picked from (default:
+  /// the rider's rides from the server, as Support's ride list).
+  final SupportRidesLoader? loadRides;
 
   /// When the topics cannot be read: "other" and Try again. False on a page
   /// that has its own "Something else" line, where only Try again is added.
@@ -661,10 +680,16 @@ class _SupportTopicLinesState extends State<SupportTopicLines> {
             _LineItem(
               key: ValueKey('support-topic-$code'),
               title: supportTopicLabel(context.l10n, code),
+              // Order 12:38: lost_item asks for the exact ride first.
               onTap: () => guardedPush(
                 context,
                 RightToLeftTransition(
-                  SupportChat(ride: widget.ride, topic: code),
+                  widget.ride == null && supportTopicNeedsRide(code)
+                      ? SelectSupportRide(
+                          loadRides: widget.loadRides,
+                          topic: code,
+                        )
+                      : SupportChat(ride: widget.ride, topic: code),
                 ),
               ),
             ),
@@ -874,6 +899,7 @@ class _SupportChatState extends State<SupportChat> {
   Future<void> _submitTopic(String topic) async {
     final detail = _detail.text.trim();
     if (detail.isEmpty || _sending || _sent) return;
+    if (supportTopicNeedsRide(topic) && _tripId == null) return;
     setState(() {
       _sending = true;
       _error = null;
@@ -910,7 +936,11 @@ class _SupportChatState extends State<SupportChat> {
   Widget build(BuildContext context) {
     final ride = widget.ride;
     final issue = widget.issue;
-    final canSend = _tripId != null || _helpSender != null;
+    // Order 12:38: a topic that needs the exact ride is sent only with it;
+    // without one the page offers the ride list.
+    final canSend = supportTopicNeedsRide(widget.topic)
+        ? _tripId != null
+        : _tripId != null || _helpSender != null;
     final contact = widget.contact ?? const SupportContact();
     final script = AppScope.instance.support.chat(
       ride: canSend ? ride : null,
@@ -1094,6 +1124,15 @@ class _SupportChatState extends State<SupportChat> {
   );
 
   Widget _noRideActions(BuildContext context, SupportContact contact) {
+    final topic = widget.topic;
+    if (supportTopicNeedsRide(topic)) {
+      return _wideButton(
+        label: context.l10n.supportChooseRide,
+        onPressed: () => Navigator.of(context).pushReplacement(
+          RightToLeftTransition(SelectSupportRide(topic: topic)),
+        ),
+      );
+    }
     if (contact.available) {
       return _wideButton(
         label: context.l10n.supportEmail,

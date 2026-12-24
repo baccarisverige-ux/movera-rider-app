@@ -116,7 +116,8 @@ void main() {
         [
           'Problem med en resa',
           'Hjälp med appen',
-          'Borttappad sak',
+          // Order 12:38 UTC 24 Dec (owner): the new name.
+          'Borttappat eller upphittat',
           'Betalning',
           'Konto och dokument',
           'Säkerhet',
