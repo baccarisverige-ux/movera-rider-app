@@ -172,6 +172,9 @@ class _DriverOnWayCardState extends State<DriverOnWayCard> {
     ].join(' · ');
     final inline = _inlineMessage;
     final large = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
+    // The plate stands under the driver: at large text, and on a narrow
+    // phone (320), where beside him it left no room for his name.
+    final under = large || MediaQuery.sizeOf(context).width < 350;
     return Container(
       key: const ValueKey('driver-on-way-card'),
       decoration: BoxDecoration(
@@ -192,14 +195,14 @@ class _DriverOnWayCardState extends State<DriverOnWayCard> {
         children: [
           // M1 (large text, from 1.6): the plate and the car line stand
           // under the driver at full width; beside him they left the name
-          // a few points. Below 1.6 exactly as before.
-          (large ? Column.new : Row.new)(
-            crossAxisAlignment: large
+          // a few points. A narrow phone the same (320).
+          (under ? Column.new : Row.new)(
+            crossAxisAlignment: under
                 ? CrossAxisAlignment.stretch
                 : CrossAxisAlignment.start,
             children: [
               _expandedUnless(
-                large,
+                under,
                 Semantics(
                   button: true,
                   label: l.dpOpenProfile,
@@ -208,13 +211,13 @@ class _DriverOnWayCardState extends State<DriverOnWayCard> {
                     onTap: _openProfile,
                     borderRadius: BorderRadius.circular(14),
                     child: _photoAndName(
-                      large,
+                      under,
                       DriverRatedPhoto(driver: d, radius: 30),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
-                            mainAxisSize: large
+                            mainAxisSize: under
                                 ? MainAxisSize.min
                                 : MainAxisSize.max,
                             children: [
@@ -266,16 +269,16 @@ class _DriverOnWayCardState extends State<DriverOnWayCard> {
                 ),
               ),
               if (d.plate != null || carLine.isNotEmpty) ...[
-                if (large)
+                if (under)
                   const SizedBox(height: 10)
                 else
                   const SizedBox(width: 8),
                 ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxWidth: large ? double.infinity : 150,
+                    maxWidth: under ? double.infinity : 150,
                   ),
                   child: Column(
-                    crossAxisAlignment: large
+                    crossAxisAlignment: under
                         ? CrossAxisAlignment.start
                         : CrossAxisAlignment.end,
                     children: [
@@ -288,8 +291,8 @@ class _DriverOnWayCardState extends State<DriverOnWayCard> {
                         const SizedBox(height: 6),
                         Text(
                           carLine,
-                          maxLines: large ? null : 2,
-                          textAlign: large ? TextAlign.start : TextAlign.end,
+                          maxLines: under ? null : 2,
+                          textAlign: under ? TextAlign.start : TextAlign.end,
                           style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w500,
