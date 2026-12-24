@@ -142,7 +142,7 @@ void main() {
       expect(t.getSize(find.byKey(_line)).height, greaterThanOrEqualTo(44));
       final text = t.widget<Text>(find.byKey(_text));
       expect(text.data, '10 % promotion applied');
-      expect(text.style!.color, const Color(0xFF347F54));
+      expect(text.style!.color, const Color(0xFF2F7A4F));
       expect(text.style!.fontSize, 15.5);
       expect(text.style!.fontWeight, FontWeight.w500);
       await _shot(t, 'promotion-$stop');

@@ -13,6 +13,7 @@ import 'package:movera_rider/features/active_ride/presentation/driver_arrived_sh
 import 'package:movera_rider/features/active_ride/presentation/ride_terminal_state_sheet.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/features/home/application/home_places_controller.dart';
 import 'package:movera_rider/features/saved_places/presentation/pickup_location.dart';
@@ -430,7 +431,20 @@ void main() {
     await tester.enterText(field, 'Drottninggatan 5');
     // As audit_fix_route_picker_test: the in-process backend answers on a
     // real clock, so wait for its suggestions (bounded).
-    final suggestion = find.byIcon(Icons.location_on_outlined);
+    final suggestion = find.descendant(
+      // Of a row in the list, not of the "Where to?" field.
+      of: find.byWidgetPredicate(
+        (w) => switch (w.key) {
+          ValueKey(value: final String k) => RegExp(
+            r'^route-picker-row-\d+$',
+          ).hasMatch(k),
+          _ => false,
+        },
+      ),
+      matching: find.byWidgetPredicate(
+        (w) => w is RiderStickerIcon && w.sticker == RiderSticker.pin,
+      ),
+    );
     for (var i = 0; i < 100 && suggestion.evaluate().isEmpty; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),

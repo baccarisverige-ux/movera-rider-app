@@ -5,6 +5,7 @@ import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/price_shimmer.dart';
 import 'package:movera_rider/features/payments/presentation/declined/declined_sheet.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
@@ -303,47 +304,50 @@ class _HeldSearchingPanelState extends State<HeldSearchingPanel>
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    // The ground of the sheet that follows it (the search).
+    return DecoratedBox(
       key: const ValueKey('held-searching-panel'),
-      color: Colors.white,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 34,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE5E5EA),
-                    borderRadius: BorderRadius.circular(2),
+      decoration: riderSheetGround(),
+      child: Material(
+        type: MaterialType.transparency,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 34,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 14),
+                    decoration: BoxDecoration(
+                      color: RiderLook.handle,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text(
-                  context.l10n.findingDriver,
-                  style: moveraFont(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF111111),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    context.l10n.findingDriver,
+                    style: moveraFont(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: RiderLook.ink,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              AnimatedBuilder(
-                animation: _run,
-                builder: (context, _) =>
-                    SearchProgressLine(value: 0.08 + 0.78 * _run.value),
-              ),
-            ],
+                const SizedBox(height: 12),
+                AnimatedBuilder(
+                  animation: _run,
+                  builder: (context, _) =>
+                      SearchProgressLine(value: 0.08 + 0.78 * _run.value),
+                ),
+              ],
+            ),
           ),
         ),
       ),

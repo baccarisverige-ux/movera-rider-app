@@ -133,7 +133,7 @@ extension _SelectRideSheetLayer on _SelectRideState {
     const tapHeight = 44.0;
     // White under the sheet's top edge, so no seam shows between them.
     const under = 28.0;
-    const green = Color(0xFF347F54);
+    const green = Color(0xFF2F7A4F);
     final label = context.l10n.promotionApplied('$percent');
     final row = SizedBox(
       height: tapHeight + under,

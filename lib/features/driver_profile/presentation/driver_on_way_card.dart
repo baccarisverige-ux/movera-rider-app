@@ -433,7 +433,7 @@ Widget _ratingLine(bool under, String? rating, String? trips) => Row(
             if (trips != null) TextSpan(text: trips),
           ],
         ),
-        maxLines: 2,
+        maxLines: under ? null : 2,
         style: const TextStyle(
           fontSize: 13.3,
           height: 1.3,

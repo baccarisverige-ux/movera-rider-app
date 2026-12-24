@@ -902,7 +902,7 @@ void main() {
   });
 
   testWidgets('Owner reference 2026-12-04: TRIP mid 60.2 %, top at most '
-      '86.8 %, 12 pt corners; map re-fits only after the settle', (t) async {
+      '86.8 %, 21 pt corners; map re-fits only after the settle', (t) async {
     await openTrip(t);
     const h = 844.0;
     expect(h - _top(t, tripSheet), closeTo(h * 0.602, 1), reason: 'mid');
@@ -911,7 +911,8 @@ void main() {
             as BoxDecoration;
     expect(
       (deco.borderRadius! as BorderRadius).topLeft,
-      const Radius.circular(12),
+      // Owner 2026-12-24 (rider look).
+      const Radius.circular(21),
     );
     await tripToFull(t);
     expect(h - _top(t, tripSheet), lessThanOrEqualTo(h * 0.868 + 1));

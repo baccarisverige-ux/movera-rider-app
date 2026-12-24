@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
+import 'package:movera_rider/features/home/presentation/widgets/premium_route_location_badge.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/saved_places/presentation/pickup_location.dart';
 import 'package:movera_rider/features/scheduled_rides/presentation/schedule_ride.dart';
@@ -29,6 +30,7 @@ void main() {
   }
 
   // Where to? has the drawn pin (rider look), the other pages the icon.
+  // The pin of the "Where to?" field itself does not count.
   int suggestionRows() => find
       .byWidgetPredicate(
         (w) =>
@@ -36,6 +38,11 @@ void main() {
             w is RiderStickerIcon && w.sticker == RiderSticker.pin,
       )
       .evaluate()
+      .where(
+        (e) =>
+            e.findAncestorWidgetOfExactType<PremiumRouteLocationBadge>() ==
+            null,
+      )
       .length;
 
   testWidgets('CONTROL: Where to? (RoutePickerPage) shows suggestions', (
