@@ -47,10 +47,10 @@ void main() {
   });
   tearDown(UserDataWipe.debugResetSessionTrust);
 
-  test('phone data not trusted: the previous rider\'s kept profile is not '
-      'shown, and its unsent change is not sent', () async {
-    // The previous rider, offline: a name and a change kept on the phone,
-    // not yet sent.
+  /// The previous rider, offline: a name and a change kept on the phone,
+  /// not yet sent. Then a new run whose start check could not read the
+  /// owner note, against a server that knows the signed-in rider.
+  Future<(ProfileController, _ProfileServer)> leftoverRun() async {
     final before = _ProfileServer()
       ..riderProfile = {'name': 'Ada Lovelace'}
       ..down = true;
@@ -60,7 +60,6 @@ void main() {
       previous.profile.copyWith(name: 'Ada Leftover', rideUpdates: false),
     );
 
-    // A new run whose start check could not read the owner note.
     UserDataWipe.debugDistrustPhoneData();
     final server = _ProfileServer()
       ..riderProfile = {
@@ -71,13 +70,24 @@ void main() {
           'promotions': false,
         },
       };
-    final controller = _controller(server);
+    return (_controller(server), server);
+  }
+
+  test('phone data not trusted: the previous rider\'s kept profile is not '
+      'shown', () async {
+    final (controller, _) = await leftoverRun();
     await controller.hydrateLocalThenServer();
     expect(controller.profile.name, isNot('Ada Leftover'));
     await pumpEventQueue();
+    expect(controller.profile.name, 'Bea Server');
+  });
 
+  test('phone data not trusted: the previous rider\'s unsent profile change '
+      'is not sent', () async {
+    final (controller, server) = await leftoverRun();
+    await controller.hydrateLocalThenServer();
+    await pumpEventQueue();
     expect(server.patches, 0, reason: 'the leftover change is not sent');
     expect(server.riderProfile?['name'], 'Bea Server');
-    expect(controller.profile.name, 'Bea Server');
   });
 }
