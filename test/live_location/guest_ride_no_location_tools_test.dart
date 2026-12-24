@@ -15,6 +15,7 @@ import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
 import 'package:movera_rider/features/active_ride/presentation/ride_location_tools.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
+import 'package:movera_rider/features/ride_booking/data/ride_projection.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -96,6 +97,27 @@ void main() {
     await rideScreen(t, 'trp_late');
     expect(find.byType(RideLocationTools), findsOneWidget);
     GuestNames.instance.remember('trp_late', 'Alva');
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 50));
+    expect(find.byType(RideLocationTools), findsNothing);
+    await end(t);
+  });
+
+  testWidgets('no demo: the guest name comes in the server\'s own trip '
+      '(TripProjection.guestName, server src/trips/projection.ts:431) '
+      'through the app\'s own reading of it', (t) async {
+    GuestNames.instance.clearForTest();
+    await rideScreen(t, 'trp_srv');
+    expect(find.byType(RideLocationTools), findsOneWidget);
+    // The rider's view of an accepted ride, as the server sends it.
+    RideProjection.toSnapshot({
+      'tripId': 'trp_srv',
+      'status': 'driver_to_pickup',
+      'version': 4,
+      'pickup': {'lat': 59.3293, 'lng': 18.0686, 'address': 'A'},
+      'dropoff': {'lat': 59.3326, 'lng': 18.0649, 'address': 'B'},
+      'guestName': 'Alva',
+    });
     await t.pump();
     await t.pump(const Duration(milliseconds: 50));
     expect(find.byType(RideLocationTools), findsNothing);
