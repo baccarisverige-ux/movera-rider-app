@@ -8,6 +8,7 @@ import 'package:movera_rider/features/destination_search/presentation/route_pick
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/saved_places/presentation/pickup_location.dart';
 import 'package:movera_rider/features/scheduled_rides/presentation/schedule_ride.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -27,8 +28,15 @@ void main() {
     addTearDown(t.view.reset);
   }
 
-  int suggestionRows() =>
-      find.byIcon(Icons.location_on_outlined).evaluate().length;
+  // Where to? has the drawn pin (rider look), the other pages the icon.
+  int suggestionRows() => find
+      .byWidgetPredicate(
+        (w) =>
+            w is Icon && w.icon == Icons.location_on_outlined ||
+            w is RiderStickerIcon && w.sticker == RiderSticker.pin,
+      )
+      .evaluate()
+      .length;
 
   testWidgets('CONTROL: Where to? (RoutePickerPage) shows suggestions', (
     t,

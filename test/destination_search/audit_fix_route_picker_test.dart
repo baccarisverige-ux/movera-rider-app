@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/in_process_mock_client.dart';
 import 'package:movera_rider/core/location/geocoding_repository.dart';
@@ -247,7 +248,9 @@ void main() {
       }
     }
 
-    final row = find.byIcon(Icons.location_on_outlined);
+    final row = find.byWidgetPredicate(
+      (w) => w is RiderStickerIcon && w.sticker == RiderSticker.pin,
+    );
     await tester.enterText(find.byWidget(destination()), 'Kungsgatan');
     await until(row);
     expect(row, findsWidgets);

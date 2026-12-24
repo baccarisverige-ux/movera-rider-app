@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
@@ -126,7 +127,8 @@ void main() {
         final box = tester.widget<Container>(_key('route-picker-box'));
         final deco = box.decoration! as BoxDecoration;
         final border = deco.border! as Border;
-        expect(border.top.color, _green);
+        // Rider look (owner 2026-12-24): the frame is light blue.
+        expect(border.top.color, RiderLook.blue);
         expect(border.top.width, 1.6);
         expect(deco.borderRadius, BorderRadius.circular(18));
         final boxRect = rectOf(tester, _key('route-picker-box'));
@@ -381,7 +383,11 @@ void main() {
         }
       });
 
-      testWidgets('outline against white is at least 3:1', (tester) async {
+      // Rider look (owner 2026-12-24): his approved frame is light blue, less
+      // than 3:1. What tells the pickup row is its green dot; that holds.
+      testWidgets('the pickup dot against white is at least 3:1', (
+        tester,
+      ) async {
         await pump(tester, c);
         final ratio = (1.05) / (_lum(_green) + 0.05);
         expect(ratio, greaterThanOrEqualTo(3));

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/features/guest_booking/presentation/guest_rider_sheets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// Guest booking R2 (owner 2026-12-06, mockup v8): "For me ⌄" first in the
 /// Plan your ride chips row; once a guest rides it turns black, "For Ali ⌄".
@@ -21,8 +20,8 @@ class ForMePill extends StatefulWidget {
 }
 
 class _ForMePillState extends State<ForMePill> {
-  static const _ink = Color(0xFF1D252C);
-  static const _line = Color(0xFFE3E6E8);
+  static const _ink = RiderLook.ink;
+  static const _line = RiderLook.line;
   static const _black = Color(0xFF000000);
 
   /// Matrix 2026-12-15: the answer of each [ForMePill.on] once known. The
@@ -84,10 +83,10 @@ class _ForMePillState extends State<ForMePill> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        AppIconAsset(
-                          AppAssets.solarUser,
-                          size: 16,
-                          color: fore,
+                        const RiderStickerInRoom(
+                          RiderSticker.person,
+                          room: 16,
+                          size: 22,
                         ),
                         const SizedBox(width: 6),
                         Flexible(

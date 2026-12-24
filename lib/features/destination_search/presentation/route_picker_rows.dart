@@ -3,8 +3,8 @@ part of 'route_picker_page.dart';
 /// The suggestion list rows.
 extension _RoutePickerRows on _RoutePickerPageState {
   /// Owner 2026-12-06 (mockup-text-colors-v2): a recent's name and clock
-  /// are black; its address and km dark grey.
-  static const Color _recentTop = Color(0xFF000000);
+  /// are dark; its address and km dark grey.
+  static const Color _recentTop = RiderLook.ink;
   static const Color _recentBottom = Color(0xFF3F3F3F);
 
   Widget _highlighted(
@@ -132,10 +132,10 @@ extension _RoutePickerRows on _RoutePickerPageState {
       key: key,
       leading: airport != null
           ? _airportPlane()
-          : const AppIconAsset(
-              AppAssets.solarClock,
-              size: 24,
-              color: _recentTop,
+          : const RiderStickerInRoom(
+              RiderSticker.clock,
+              room: 24,
+              size: 92 / 3,
             ),
       name: name,
       address: address,
@@ -152,7 +152,7 @@ extension _RoutePickerRows on _RoutePickerPageState {
     width: 36,
     height: 36,
     decoration: const BoxDecoration(
-      color: Color(0xFFF3F4F6),
+      color: RiderLook.blueFill,
       shape: BoxShape.circle,
     ),
     child: const Icon(
@@ -171,7 +171,7 @@ extension _RoutePickerRows on _RoutePickerPageState {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFE3E6E8)),
+          border: Border.all(color: RiderLook.line),
         ),
         child: Text(
           context.l10n.airportTag,
@@ -190,11 +190,7 @@ extension _RoutePickerRows on _RoutePickerPageState {
       key: ValueKey('route-picker-row-$i'),
       leading: airport != null
           ? _airportPlane()
-          : const Icon(
-              Icons.location_on_outlined,
-              color: _RoutePickerPageState._muted,
-              size: 24,
-            ),
+          : const RiderStickerInRoom(RiderSticker.pin, room: 24, size: 92 / 3),
       name: s.title,
       address: s.subtitle,
       title: airport != null ? _withAirportTag(title) : title,

@@ -1,7 +1,7 @@
 part of 'route_picker_page.dart';
 
-/// Plan your ride v5 box outline (owner mockup 2026-12-05).
-const Color _planGreen = Color(0xFF079A60);
+/// The box's outline (rider look, owner 2026-12-24; it was green).
+const Color _planLine = RiderLook.blue;
 
 /// v5: every button beside or above the box is at least 44 x 44.
 const BoxConstraints _tapTarget = BoxConstraints(minWidth: 44, minHeight: 44);
@@ -114,7 +114,7 @@ extension _RoutePickerFields on _RoutePickerPageState {
                 height: 22,
                 margin: const EdgeInsets.only(right: 4),
                 decoration: const BoxDecoration(
-                  color: Color(0xFFC9CED2),
+                  color: Color(0xFFC9CFD9),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -164,12 +164,7 @@ extension _RoutePickerFields on _RoutePickerPageState {
                 _pickOnMap();
               },
               alignment: Alignment.centerRight,
-              child: PremiumRouteLocationBadge(
-                color: field == 'pickup'
-                    ? _RoutePickerPageState._pickupGreen
-                    : _RoutePickerPageState._destinationBlue,
-                size: 38,
-              ),
+              child: const PremiumRouteLocationBadge(size: 38),
             ),
         ],
       ),
@@ -247,13 +242,13 @@ extension _RoutePickerFields on _RoutePickerPageState {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          // v5: one box, 1.6 px #079A60, radius 18, a divider between rows.
+          // v5: one box, 1.6 px, radius 18, a divider between rows.
           child: Container(
             key: const ValueKey('route-picker-box'),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: _planGreen, width: 1.6),
+              border: Border.all(color: _planLine, width: 1.6),
             ),
             child: Stack(
               children: [

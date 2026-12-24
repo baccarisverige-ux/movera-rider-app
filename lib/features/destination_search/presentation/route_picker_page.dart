@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:movera_rider/features/home/application/home_places_controller.dart';
 import 'package:movera_rider/features/airport/application/airport_repository.dart';
 import 'package:movera_rider/features/airport/domain/airport.dart';
@@ -15,12 +16,10 @@ import 'package:movera_rider/features/home/presentation/widgets/saved_places_row
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/config/zone_settings.dart';
-import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/destination_search/application/compact_address.dart';
 import 'package:movera_rider/features/destination_search/application/place_road_km.dart';
 import 'package:movera_rider/features/guest_booking/presentation/for_me_pill.dart';
 import 'package:movera_rider/features/pickup/application/pickup_address.dart';
-import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/destination_search/application/destination_search_controller.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_route_location_badge.dart';
@@ -30,6 +29,7 @@ import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_layout.dart';
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 
 part 'route_picker_chips.dart';
@@ -218,12 +218,11 @@ class RoutePickerPage extends StatefulWidget {
 }
 
 class _RoutePickerPageState extends State<RoutePickerPage> {
-  static const Color _ink = Color(0xFF1D252C);
+  static const Color _ink = RiderLook.ink;
   static const Color _muted = Color(0xFF5C656C);
-  static const Color _line = Color(0xFFEEF1F2);
-  static const Color _accent = Color(0xFF2D5878);
+  static const Color _line = Color(0xFFE8EBEE);
+  static const Color _accent = RiderLook.blueText;
   static const Color _pickupGreen = Color(0xFF079A60);
-  static const Color _destinationBlue = Color(0xFF1769E8);
 
   /// Q39: the pickup zone's `booking.maxStops` (Admin, per zone); the
   /// contract default until the zone's config is read.
@@ -973,10 +972,10 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
       rows.add(
         _row(
           key: ValueKey('route-picker-saved-$target'),
-          leading: AppIconAsset(
-            target == 'home' ? AppAssets.solarHome : AppAssets.solarCase,
-            size: 24,
-            color: _ink,
+          leading: RiderStickerInRoom(
+            target == 'home' ? RiderSticker.home : RiderSticker.work,
+            room: 24,
+            size: 92 / 3,
           ),
           title: Text(label, style: _t(16)),
           subtitle: compactAddress(value),
@@ -990,10 +989,10 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
       if (address.isEmpty) continue;
       rows.add(
         _row(
-          leading: AppIconAsset(
-            placeIconAssetFor(place.type),
-            size: 24,
-            color: _ink,
+          leading: const RiderStickerInRoom(
+            RiderSticker.star,
+            room: 24,
+            size: 92 / 3,
           ),
           title: Text(_savedPlaceTitle(place), style: _t(16)),
           subtitle: compactAddress(address),
@@ -1134,10 +1133,18 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     return rows;
   }
 
+  /// The blue at the top of the page, behind the clock: white again where
+  /// the list begins (rider look, owner 2026-12-24).
+  static RiderSky _sky(BuildContext context) =>
+      RiderSky(MediaQuery.paddingOf(context).top + 174);
+
   /// Owner 2026-11-17: the route header slides down from above the top.
   Widget _splitHeader(WhereToSplit? split, Widget header) {
     if (split == null) return header;
-    final box = ColoredBox(color: Colors.white, child: header);
+    final box = DecoratedBox(
+      decoration: BoxDecoration(gradient: _sky(context)),
+      child: header,
+    );
     return AnimatedBuilder(
       animation: split.animation,
       builder: (context, child) => FractionalTranslation(
@@ -1314,7 +1321,18 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
             body: ColoredBox(
               key: const ValueKey('route-picker-body-white'),
               color: open ? Colors.white : Colors.transparent,
-              child: child,
+              child: AnnotatedRegion<SystemUiOverlayStyle>(
+                value: SystemUiOverlayStyle.dark.copyWith(
+                  statusBarColor: Colors.transparent,
+                ),
+                child: DecoratedBox(
+                  // Coming in, the header brings the blue with it.
+                  decoration: BoxDecoration(
+                    gradient: split == null ? _sky(context) : null,
+                  ),
+                  child: child,
+                ),
+              ),
             ),
           );
         },
@@ -1345,7 +1363,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
                       key: const ValueKey('route-picker-done'),
                       onPressed: _finishing ? null : _finish,
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF11181D),
+                        backgroundColor: RiderLook.ink,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),

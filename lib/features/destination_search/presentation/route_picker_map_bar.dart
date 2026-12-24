@@ -8,8 +8,8 @@ part of 'route_picker_page.dart';
 /// (Replaces #759/#764: the grey bar that rode on the keyboard.) Owner
 /// 2026-12-09: it comes up with the keyboard as it closes (see below).
 extension _RoutePickerMapBar on _RoutePickerPageState {
-  static const Color _barInk = Color(0xFF000000);
-  static const Color _barLine = Color(0xFFECEEF1);
+  static const Color _barInk = RiderLook.ink;
+  static const Color _barLine = RiderLook.line;
   static const double _barHeight = 52;
 
   double _inset() => MediaQuery.viewInsetsOf(context).bottom;
@@ -84,7 +84,7 @@ extension _RoutePickerMapBar on _RoutePickerPageState {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.location_on, size: 22, color: _barInk),
+                const RiderStickerInRoom(RiderSticker.pin, room: 22, size: 28),
                 const SizedBox(width: 10),
                 Flexible(
                   child: Text(

@@ -6,7 +6,7 @@ part of 'route_picker_page.dart';
 /// Work looks exactly like a saved one (owner 2026-12-06, option B) and
 /// opens onSetFavourite; a saved chip is a list pick on the active field.
 extension _RoutePickerChips on _RoutePickerPageState {
-  static const Color _chipLine = Color(0xFFE3E6E8);
+  static const Color _chipLine = RiderLook.line;
 
   /// Round 2 (owner A, Fable 2026-12-06): the same chips on all three
   /// screens. An unsaved Home / Work only where its tap can set it
@@ -14,8 +14,8 @@ extension _RoutePickerChips on _RoutePickerPageState {
   /// no chip ever does nothing.
   List<Widget> _chipList() => [
     for (final (target, label, value, icon) in [
-      ('home', context.l10n.placeHome, _home, AppAssets.solarHome),
-      ('work', context.l10n.placeWork, _work, AppAssets.solarCase),
+      ('home', context.l10n.placeHome, _home, RiderSticker.home),
+      ('work', context.l10n.placeWork, _work, RiderSticker.work),
     ])
       if (widget.onSetFavourite != null ||
           (value != null && value.trim().isNotEmpty))
@@ -24,7 +24,7 @@ extension _RoutePickerChips on _RoutePickerPageState {
       if (widget.savedPlaces[i].address.trim().isNotEmpty)
         _chip(
           key: ValueKey('route-picker-chip-place-$i'),
-          icon: placeIconAssetFor(widget.savedPlaces[i].type),
+          icon: RiderSticker.star,
           label: _savedPlaceTitle(widget.savedPlaces[i]),
           spoken: _savedPlaceTitle(widget.savedPlaces[i]),
           onTap: () => _chooseChip(widget.savedPlaces[i].address.trim()),
@@ -70,7 +70,7 @@ extension _RoutePickerChips on _RoutePickerPageState {
     String target,
     String label,
     String? value,
-    String icon,
+    RiderSticker icon,
   ) {
     final saved = value != null && value.trim().isNotEmpty;
     return _chip(
@@ -96,7 +96,7 @@ extension _RoutePickerChips on _RoutePickerPageState {
 
   Widget _chip({
     required Key key,
-    required String icon,
+    required RiderSticker icon,
     required String label,
     required String spoken,
     required VoidCallback onTap,
@@ -126,7 +126,7 @@ extension _RoutePickerChips on _RoutePickerPageState {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AppIconAsset(icon, size: 16, color: colour),
+                  RiderStickerInRoom(icon, room: 16, size: 22),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(

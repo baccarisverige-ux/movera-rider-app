@@ -83,3 +83,28 @@ class RiderStickerIcon extends StatelessWidget {
     excludeFromSemantics: true,
   );
 }
+
+/// A sticker in the place of a smaller old icon: it takes [room] points and
+/// is painted [size] big over the free space around it, so nothing moves.
+class RiderStickerInRoom extends StatelessWidget {
+  const RiderStickerInRoom(
+    this.sticker, {
+    super.key,
+    required this.room,
+    required this.size,
+  });
+
+  final RiderSticker sticker;
+  final double room;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: room,
+    child: OverflowBox(
+      maxWidth: size,
+      maxHeight: size,
+      child: RiderStickerIcon(sticker, size: size),
+    ),
+  );
+}
