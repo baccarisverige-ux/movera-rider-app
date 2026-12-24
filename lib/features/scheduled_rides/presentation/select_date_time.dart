@@ -345,23 +345,29 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
                       const SizedBox(height: 13),
                       // Large text: the two words go under each other when they do
                       // not fit side by side (L-RIDER-LARGE-TEXT-20).
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            context.l10n.selectDate,
-                            style: _style(16, weight: FontWeight.w600),
-                          ),
-                          Text(
-                            L10n.formatDate(draftDate, 'd MMM yyyy'),
-                            style: _style(
-                              11,
-                              weight: FontWeight.w500,
-                              color: _muted,
+                      SizedBox(
+                        width: double.infinity,
+
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+
+                          spacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              context.l10n.selectDate,
+                              style: _style(16, weight: FontWeight.w600),
                             ),
-                          ),
-                        ],
+                            Text(
+                              L10n.formatDate(draftDate, 'd MMM yyyy'),
+                              style: _style(
+                                11,
+                                weight: FontWeight.w500,
+                                color: _muted,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 5),
                       SizedBox(
@@ -489,23 +495,29 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
                   const SizedBox(height: 13),
                   // Large text: the two words go under each other when they do
                   // not fit side by side (L-RIDER-LARGE-TEXT-20).
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        context.l10n.selectTime,
-                        style: _style(16, weight: FontWeight.w600),
-                      ),
-                      Text(
-                        context.l10n.time24Hour,
-                        style: _style(
-                          10.5,
-                          weight: FontWeight.w500,
-                          color: _muted,
+                  SizedBox(
+                    width: double.infinity,
+
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          context.l10n.selectTime,
+                          style: _style(16, weight: FontWeight.w600),
                         ),
-                      ),
-                    ],
+                        Text(
+                          context.l10n.time24Hour,
+                          style: _style(
+                            10.5,
+                            weight: FontWeight.w500,
+                            color: _muted,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 9),
                   wheels(
