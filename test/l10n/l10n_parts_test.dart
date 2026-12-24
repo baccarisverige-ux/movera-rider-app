@@ -345,6 +345,8 @@ void main() {
     // joined with rider main 6d73aec95, hashes recomputed on the merged files.
     // L-SMALL-WORDS (3B, 2026-12-23): two French colons of the app's own
     // words get the no-break space; fr count unchanged, its hash recomputed.
+    // Joined with rider main 77e73f4e8 (L-RIDER-LARGE-TEXT-20, G): the two
+    // lists above together; hashes recomputed on the merged files.
     // Joined with rider main ef7613ad (H2, the large text join): both lists of
     // words kept; counts and hashes recomputed on the merged files.
     const before = {

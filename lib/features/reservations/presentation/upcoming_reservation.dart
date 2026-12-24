@@ -790,9 +790,7 @@ class ReservationDriverCard extends StatelessWidget {
                     children: [
                       // 3B (ANSWERS 21:59, item 5): a long name wraps and
                       // the rating follows it, or goes under it, instead of
-                      // "Ma…" at 320; a long car is shown whole. This also
-                      // covers G's large text (L-RIDER-LARGE-TEXT-20: above
-                      // 1.5 the rating may go under the name).
+                      // "Ma…" at 320; a long car is shown whole.
                       Wrap(
                         crossAxisAlignment: WrapCrossAlignment.center,
                         spacing: 8,
@@ -811,8 +809,9 @@ class ReservationDriverCard extends StatelessWidget {
                                   color: Color(0xFFE0A100),
                                 ),
                                 const SizedBox(width: 2),
-                                // Join (H2): G's large-text guard, the
-                                // rating may wrap rather than run over.
+                                // Merge with main 77e73f4e8: at 320 and
+                                // text 3.12 the rating may shrink (L-RIDER-
+                                // LARGE-TEXT-20), as on this branch.
                                 Flexible(
                                   child: Text(
                                     driver.rating!.toStringAsFixed(2),

@@ -152,8 +152,7 @@ void main() {
         () => showRideCancelledSheet(
           moveraNavigatorKey.currentContext!,
           route: 'Sveavägen 1 → Hornsgatan 2',
-          // Join (H2): the designs added the fee line; null is the free
-          // cancel ("No fee"), the sheet this test showed before.
+          // Merge with main 77e73f4e8: this branch's sheet asks for the fee.
           fee: null,
         ),
         Machine(tester, seed)..placeholderBase = true,
