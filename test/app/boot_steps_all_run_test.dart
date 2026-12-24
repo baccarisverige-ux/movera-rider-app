@@ -50,7 +50,9 @@ void main() {
       reached.add(name);
       throw StateError('step $name failed');
     };
-    await runBootSteps();
+    // Owner 08:52 (keep it loud): the first failure of a step that was not
+    // guarded before goes on once all steps have run.
+    await expectLater(runBootSteps(), throwsA(isA<StateError>()));
     for (final name in [...early, ...later]) {
       expect(reached, contains(name), reason: '$name is not a guarded step');
     }

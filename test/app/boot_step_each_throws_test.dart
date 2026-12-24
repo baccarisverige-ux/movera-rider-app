@@ -41,6 +41,7 @@ void main() {
   });
   tearDown(() {
     debugBootStepGate = null;
+    debugBootStepsToRun = null;
     debugPrint = print;
     FlutterError.onError = flutterOnError;
     PlatformDispatcher.instance.onError = platformOnError;
@@ -52,17 +53,22 @@ void main() {
       final reached = <String>[];
       final console = <String>[];
       debugPrint = (message, {wrapWidth}) => console.add('$message');
+      final failure = StateError('rider +46701234567 at Home');
+      // The other steps are only counted here, not run (no real stores).
+      debugBootStepsToRun = <String>{};
       debugBootStepGate = (name) async {
         reached.add(name);
-        if (name == step) throw StateError('rider +46701234567 at Home');
-        // The other steps are only counted here, not run (no real stores).
-        throw const _NotRunHere();
+        if (name == step) throw failure;
       };
       var firstScreen = 0;
-      await runAppStart(
-        early: () {},
-        boot: runBootSteps,
-        firstScreen: () => firstScreen++,
+      // Owner 08:52 (keep it loud): the error goes on after the first screen.
+      await expectLater(
+        runAppStart(
+          early: () {},
+          boot: runBootSteps,
+          firstScreen: () => firstScreen++,
+        ),
+        throwsA(same(failure)),
       );
       expect(firstScreen, 1, reason: 'runApp after $step threw');
       for (final name in later) {
@@ -78,8 +84,4 @@ void main() {
       }
     });
   }
-}
-
-class _NotRunHere implements Exception {
-  const _NotRunHere();
 }

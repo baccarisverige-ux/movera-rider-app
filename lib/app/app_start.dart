@@ -16,16 +16,30 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// also when a boot step throws. Before, one such error left the page empty
 /// for good (no runApp). The error is not caught here: it still goes on to
 /// the crash reports and to the browser's page error check.
+///
+/// Owner 08:52: [early] is inside the net too: when it throws, the boot
+/// steps and the first screen still come, and its error goes on after them
+/// (the first error, once).
 Future<void> runAppStart({
   required void Function() early,
   required Future<void> Function() boot,
   required void Function() firstScreen,
 }) async {
-  early();
+  (Object, StackTrace)? failure;
+  try {
+    early();
+  } catch (error, stack) {
+    failure = (error, stack);
+  }
   try {
     await boot();
+  } catch (error, stack) {
+    failure ??= (error, stack);
   } finally {
     firstScreen();
+  }
+  if (failure case (final error, final stack)) {
+    Error.throwWithStackTrace(error, stack);
   }
 }
 
