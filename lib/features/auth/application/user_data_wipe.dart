@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'dart:async';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'dart:convert';
@@ -294,6 +295,15 @@ abstract final class UserDataWipe {
     }
     return wipe;
   }
+
+  /// L-RIDER-SESSION-GUARD-OPEN (follow-up): false when the start check
+  /// could not finish, for this run only (never stored). Not built yet:
+  /// always true until the repair (after E's start repair).
+  static bool get storedSessionTrusted => true;
+
+  /// Tests only: a new run.
+  @visibleForTesting
+  static void debugResetSessionTrust() {}
 
   /// At app start: the stored session must be the recorded rider's. A new
   /// rider's tokens are saved before the previous rider's data is wiped, so

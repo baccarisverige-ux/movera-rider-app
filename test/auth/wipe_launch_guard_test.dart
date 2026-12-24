@@ -67,6 +67,24 @@ class _Unreadable extends InMemorySharedPreferencesStore {
       throw StateError('storage refused');
 }
 
+/// A token store whose read or clear breaks.
+class _BrokenTokens extends MemoryTokenStore {
+  bool readFails = false;
+  bool clearFails = false;
+
+  @override
+  Future<String?> readAccess() async {
+    if (readFails) throw StateError('keychain refused');
+    return super.readAccess();
+  }
+
+  @override
+  Future<void> clear() async {
+    if (clearFails) throw StateError('keychain refused');
+    return super.clear();
+  }
+}
+
 /// Rider A is recorded and A's cards are saved; the stored session is
 /// [session]'s (null: no `sub` in the token).
 Future<(_RemoveFails, MemoryTokenStore)> _killedIn({String? session}) async {
@@ -213,5 +231,66 @@ void main() {
       await UserDataWipe.guardStoredSession(tokens);
       expect(await tokens.readAccess(), isNotNull, reason: 'start $start');
     }
+  });
+
+  // L-RIDER-SESSION-GUARD-OPEN, L's follow-up: when the guard cannot finish,
+  // a mark held in memory for this run says the stored session is not to be
+  // trusted; the app then shows Sign in and no stored data.
+  group('a stored session the guard could not check is not trusted', () {
+    setUp(UserDataWipe.debugResetSessionTrust);
+
+    test('(a) the token cannot be read: not trusted in this run', () async {
+      final (_, tokens) = await _killedIn(session: 'rider-b');
+      final broken = _BrokenTokens();
+      await broken.save(access: _token('rider-b'), refresh: 'r');
+      broken.readFails = true;
+
+      await UserDataWipe.guardStoredSession(broken);
+
+      expect(UserDataWipe.storedSessionTrusted, isFalse);
+      expect(await tokens.readAccess(), isNotNull, reason: 'other store');
+    });
+
+    test('(b) the wipe failed and the tokens cannot be cleared: not trusted '
+        'in this run', () async {
+      final (store, _) = await _killedIn(session: 'rider-b');
+      final broken = _BrokenTokens();
+      await broken.save(access: _token('rider-b'), refresh: 'r');
+      broken.clearFails = true;
+      store.failing = _cards;
+
+      await UserDataWipe.guardStoredSession(broken);
+
+      expect(UserDataWipe.storedSessionTrusted, isFalse);
+    });
+
+    test('the same rider, or the wipe finished: trusted', () async {
+      final (_, own) = await _killedIn(session: 'rider-a');
+      await UserDataWipe.guardStoredSession(own);
+      expect(UserDataWipe.storedSessionTrusted, isTrue);
+
+      final (_, other) = await _killedIn(session: 'rider-b');
+      await UserDataWipe.guardStoredSession(other);
+      expect(UserDataWipe.storedSessionTrusted, isTrue);
+    });
+
+    test('the mark is for this run only: it is never written to the phone, '
+        'so a private window is not signed out at every start', () async {
+      final (_, _) = await _killedIn(session: 'rider-b');
+      final broken = _BrokenTokens();
+      await broken.save(access: _token('rider-b'), refresh: 'r');
+      broken.readFails = true;
+      final before = (await _prefs()).getKeys().toSet();
+
+      await UserDataWipe.guardStoredSession(broken);
+      expect(UserDataWipe.storedSessionTrusted, isFalse);
+      expect((await _prefs()).getKeys().toSet(), before);
+
+      // The next start (a new run) begins trusted again.
+      UserDataWipe.debugResetSessionTrust();
+      broken.readFails = false;
+      await UserDataWipe.guardStoredSession(broken);
+      expect(UserDataWipe.storedSessionTrusted, isTrue);
+    });
   });
 }
