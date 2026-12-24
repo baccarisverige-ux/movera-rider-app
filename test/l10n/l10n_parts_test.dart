@@ -322,13 +322,15 @@ void main() {
     // (503 payments_unavailable on a raise or a route change, contract
     // cardPayments.errorTexts): en 3221 -> 3227, fr and sv 2272 -> 2275;
     // joined with rider main 6d73aec95, hashes recomputed on the merged files.
+    // L-SMALL-WORDS (3B, 2026-12-23): two French colons of the app's own
+    // words get the no-break space; fr count unchanged, its hash recomputed.
     const before = {
       'en': (
         'ffb73d55da4d2a52c9a744ffd2d0e92e7b29b7f01c88b34553e8f38460fc4ec4',
         3227,
       ),
       'fr': (
-        '63bb74e6e457b9c431331f5a3198cfb230334e9f7002b12e82a1c58c963896c7',
+        'afad1310913812316fb2a778c967cd6bab503bafc9f7c008ced538a5e0969582',
         2275,
       ),
       'sv': (
