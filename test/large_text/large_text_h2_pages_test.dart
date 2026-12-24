@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/destination_search/presentation/address_suggestion_list.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
+import 'package:movera_rider/features/home/presentation/address_picker_layout.dart';
 import 'package:movera_rider/features/home/presentation/widgets/place_type_sheet.dart';
 import 'package:movera_rider/features/home/presentation/widgets/places_popup.dart';
 import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
@@ -120,6 +121,36 @@ final Map<String, (Widget Function(), _Open)> _pages = {
       ),
     ),
     _settle,
+  ),
+  // Set Home / Work / place address: it opens with the keyboard up (40 %
+  // of the phone, about an iPhone keyboard with its word bar).
+  'Set address page, keyboard up': (
+    () => AddressPickerPage(
+      title: L10n.current.setHomeAddress,
+      onClose: () {},
+      closeTooltip: L10n.current.close,
+      children: [
+        const TextField(),
+        // As home_address_pickers.dart builds it.
+        Expanded(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < 6; i++)
+                  ListTile(title: Text('Drottninggatan 10$i')),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ),
+    (t) async {
+      final size = t.view.physicalSize / t.view.devicePixelRatio;
+      t.view.viewInsets = FakeViewPadding(bottom: size.height * 0.4);
+      addTearDown(t.view.resetViewInsets);
+      await _settle(t);
+    },
   ),
 };
 
