@@ -15,6 +15,15 @@ class RiderSky extends LinearGradient {
         colors: const [RiderLook.sky, Colors.white],
       );
 
+  /// A fixed top that the page slides under.
+  const RiderSky.fixed(this.height)
+    : above = 0,
+      super(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: const [RiderLook.sky, RiderLook.fixedSkyEnd],
+      );
+
   /// The menu page: its blue is there already at 70 % of the height.
   const RiderSky.menu(this.height)
     : above = 0,

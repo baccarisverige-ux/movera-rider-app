@@ -17,7 +17,7 @@ class PremiumRouteLocationBadge extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Colors.white, RiderLook.menuSkyEnd],
+          colors: [Colors.white, Color(0xFFEAF3FD)],
         ),
         border: Border.all(color: const Color(0xFFDCE6F2), width: 0.7),
         boxShadow: const [
