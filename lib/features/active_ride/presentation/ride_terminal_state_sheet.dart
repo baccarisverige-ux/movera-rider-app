@@ -169,7 +169,7 @@ class RideTerminalStateSheet extends StatelessWidget {
                   width: 48,
                   height: 48,
                   decoration: const BoxDecoration(
-                    color: RiderLook.blueFill,
+                    color: RiderLook.card,
                     shape: BoxShape.circle,
                   ),
                   child: RiderDrawingSpot(

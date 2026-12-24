@@ -56,7 +56,7 @@ class TripStatusPill extends StatelessWidget {
     key: const ValueKey('history-status-chip'),
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
     decoration: BoxDecoration(
-      color: RiderLook.blueFill,
+      color: RiderLook.softButton,
       borderRadius: BorderRadius.circular(20),
     ),
     child: Text(
@@ -64,7 +64,7 @@ class TripStatusPill extends StatelessWidget {
       style: RiderTripLook.text(
         11.5,
         weight: FontWeight.w600,
-        color: RiderLook.blueText,
+        color: RiderLook.ink,
       ),
     ),
   );

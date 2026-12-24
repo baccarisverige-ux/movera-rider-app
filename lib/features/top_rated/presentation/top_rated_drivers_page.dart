@@ -30,7 +30,6 @@ class TopRatedDriversPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       body: RiderBlueTop(
-        sky: const RiderSky(330),
         coverStatusBar: false,
         child: SafeArea(
           minimum: const EdgeInsets.only(bottom: 16),

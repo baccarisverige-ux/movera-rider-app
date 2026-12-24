@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
 
 import 'ride_details_style.dart';
@@ -92,7 +93,7 @@ class _Line extends StatelessWidget {
     width: 2,
     height: RideDetailsStyle.routeLine,
     margin: const EdgeInsetsDirectional.only(start: 5),
-    color: const Color(0xFFC9D3E0),
+    color: RiderLook.handle,
   );
 }
 

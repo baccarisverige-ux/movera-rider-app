@@ -346,7 +346,6 @@ class _TermsAcceptScreenState extends State<TermsAcceptScreen> {
   Widget build(BuildContext context) {
     final item = widget.item;
     return RiderBlueTop(
-      sky: RiderTripLook.sky,
       coverStatusBar: false,
       child: Material(
         key: const Key('content-terms'),
@@ -457,7 +456,6 @@ class _LegalAcceptScreenState extends State<LegalAcceptScreen> {
     final code = L10n.code;
     final texts = widget.texts;
     return RiderBlueTop(
-      sky: RiderTripLook.sky,
       coverStatusBar: false,
       child: Material(
         key: const Key('legal-accept'),

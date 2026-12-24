@@ -4,15 +4,11 @@ import 'package:movera_rider/app/theme/app_font.dart';
 
 import 'rider_look_colors.dart';
 import 'rider_marks.dart';
-import 'rider_sky.dart';
 import 'rider_sticker.dart';
 
 /// The look of the pages about one trip (approved picture ov-trip.png):
 /// details, receipt, help, the ride details sheet and the voucher sheet.
 abstract final class RiderTripLook {
-  /// The blue of these pages is higher than the kit's.
-  static const sky = RiderSky(230);
-
   /// Grey words on white and on the grey cards.
   static const muted = Color(0xFF5C656C);
 
@@ -21,8 +17,9 @@ abstract final class RiderTripLook {
 
   static const cardRadius = 20.0;
 
-  /// The chosen one of several (a chip, a terminal): this with a blue line.
-  static const chosen = Color(0xFFEAF5FF);
+  /// The chosen one of several (a chip, a terminal): white with
+  /// its blue line.
+  static const chosen = Colors.white;
 
   /// A button that is still closed, on white and on a grey card.
   static const closed = Color(0xFFE9ECF2);

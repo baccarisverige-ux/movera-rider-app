@@ -66,7 +66,7 @@ class AirportModeSwitch extends StatelessWidget {
                       borderRadius: BorderRadius.circular(17),
                       boxShadow: const [
                         BoxShadow(
-                          color: Color(0x24283C5A),
+                          color: RiderLook.cardShadow,
                           blurRadius: 6,
                           offset: Offset(0, 2),
                         ),
@@ -178,7 +178,7 @@ class AirportTerminalWheel extends StatelessWidget {
               width: 202,
               height: 40,
               decoration: BoxDecoration(
-                color: RiderTripLook.chosen,
+                color: RiderLook.card,
                 borderRadius: BorderRadius.circular(20),
               ),
             ),
@@ -274,7 +274,7 @@ class _AirlineSearchFieldState extends State<AirlineSearchField> {
         color: RiderLook.card,
         borderRadius: BorderRadius.circular(23),
         border: Border.all(
-          color: typing ? RiderLook.blue : RiderLook.card,
+          color: typing ? RiderLook.fieldFrame : RiderLook.card,
           width: typing ? 1.4 : 1,
         ),
       ),

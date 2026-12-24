@@ -166,8 +166,8 @@ void main() {
     ('code', Color(0xFFF8F8F8)),
     ('add_phone', Color(0xFFF8F8F8)),
     ('name', Color(0xFFF8F8F8)),
-    ('face_id', Color(0xFFEAF3FE)),
-    ('unlock_changed', Color(0xFFEAF3FE)),
+    ('face_id', Color(0xFFF4F9FF)),
+    ('unlock_changed', Color(0xFFF4F9FF)),
     ('start_error', Color(0xFFFFFFFF)),
   ]) {
     testWidgets('$page: the top edge behind the status bar', (tester) async {

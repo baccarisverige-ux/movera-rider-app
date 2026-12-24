@@ -9,7 +9,7 @@ import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
 abstract final class RideDetailsStyle {
   static const Color ink = RiderLook.ink;
   static const Color label = RiderTripLook.muted;
-  static const Color hairline = Color(0xFFE1E5EB);
+  static const Color hairline = RiderLook.line;
   static const Color cancelFill = RiderLook.card;
   static const Color cancelText = RiderTripLook.red;
 

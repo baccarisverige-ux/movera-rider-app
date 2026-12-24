@@ -21,7 +21,7 @@ Future<bool?> showScheduledRidesSheet(BuildContext context) =>
                 width: 38,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD5D8DF),
+                  color: RiderLook.handle,
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),

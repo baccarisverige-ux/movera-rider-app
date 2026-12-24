@@ -184,7 +184,7 @@ class _VoucherSheetState extends State<VoucherSheet> {
                     border: _line(RiderLook.card),
                     enabledBorder: _line(RiderLook.card),
                     disabledBorder: _line(RiderLook.card),
-                    focusedBorder: _line(RiderLook.blue),
+                    focusedBorder: _line(RiderLook.fieldFrame),
                   ),
                 ),
               ),

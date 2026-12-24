@@ -26,7 +26,7 @@ const _riderBlue = RiderLook.blueText;
 const _riderGrey = Color(0xFF5C656C);
 
 /// The blue behind the top of the full Face ID pages.
-const _sky = RiderSky(190);
+const _sky = RiderSky.page;
 
 Future<void> _riderEnter(BuildContext context) async => enterMoveraApp(context);
 
@@ -63,7 +63,7 @@ class BiometricGlyph extends StatelessWidget {
     this.color = _ink,
   }) : _look = false;
 
-  /// The rider look: black corners on light blue, a blue face.
+  /// The rider look: black corners on light grey, a blue face.
   const BiometricGlyph.look({super.key, this.method, this.size = 110})
     : color = _riderBlue,
       _look = true;
@@ -168,7 +168,7 @@ class _FaceIdLookPainter extends CustomPainter {
       const Rect.fromLTWH(3, 3, 66, 66),
       const Radius.circular(11),
     );
-    canvas.drawRRect(tile, Paint()..color = RiderLook.blueFill);
+    canvas.drawRRect(tile, Paint()..color = RiderLook.card);
     Paint line(Color color) => Paint()
       ..color = color
       ..style = PaintingStyle.stroke
@@ -426,7 +426,7 @@ class _BiometricChoiceScreenState extends State<BiometricChoiceScreen> {
                     ? L10n.current.bioDoneBodyFace
                     : L10n.current.bioDoneBodyFinger,
                 textAlign: TextAlign.center,
-                style: _choiceFont(15, FontWeight.w500, _riderBlue),
+                style: _choiceFont(15, FontWeight.w500, _riderInk),
               ),
             ],
           )
