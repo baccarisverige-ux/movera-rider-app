@@ -25,7 +25,9 @@ Future<CancelOutcome> showCancelReservationFlow(
     radius: CancelSheetLook.roundRadius,
     builder: (sheetContext) {
       final inset = MediaQuery.paddingOf(sheetContext).bottom;
-      return Padding(
+      return Container(
+        // The sheet itself keeps its corners.
+        decoration: riderSheetGround(radius: 0),
         padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + inset),
         child: Column(
           mainAxisSize: MainAxisSize.min,

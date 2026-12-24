@@ -706,9 +706,17 @@ class CancelSheetFrame extends StatelessWidget {
     );
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: max),
-      child: large
-          ? SingleChildScrollView(key: scrollKey, padding: padding, child: all)
-          : Padding(padding: padding, child: all),
+      child: DecoratedBox(
+        // The sheet itself keeps its corners.
+        decoration: riderSheetGround(radius: 0),
+        child: large
+            ? SingleChildScrollView(
+                key: scrollKey,
+                padding: padding,
+                child: all,
+              )
+            : Padding(padding: padding, child: all),
+      ),
     );
   }
 }

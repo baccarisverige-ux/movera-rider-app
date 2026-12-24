@@ -117,7 +117,7 @@ class SafetySheetLook extends StatelessWidget {
   Widget build(BuildContext context) => Theme(
     data: safetySwitchLook(Theme.of(context)),
     child: DecoratedBox(
-      decoration: const BoxDecoration(gradient: RiderSky.sheet),
+      decoration: riderSheetGround(radius: 0),
       // The rows' ink needs a Material above the ground.
       child: Material(
         type: MaterialType.transparency,

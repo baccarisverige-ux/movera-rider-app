@@ -128,7 +128,7 @@ class DriverArrivedSheet extends StatelessWidget {
     return PointerInterceptor(
       // The sheet itself keeps its corners and its size.
       child: Container(
-        decoration: const BoxDecoration(gradient: RiderSky.sheet),
+        decoration: riderSheetGround(radius: 0),
         padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + inset),
         child: Column(
           mainAxisSize: MainAxisSize.min,
