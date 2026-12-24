@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
@@ -98,12 +99,22 @@ class _Phone {
   );
 }
 
+/// LOC-6c: nothing goes out until the app has read the trip from the
+/// server; these tests start with their trips read (an own ride).
+void _tripsReadFromServer() {
+  GuestNames.instance.clearForTest();
+  for (final id in const ['trp_1', 'trp_2', 'trp_old']) {
+    GuestNames.instance.readTrip({'tripId': id});
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final toggle = find.byKey(const Key('share-location-switch'));
   late _Phone phone;
 
   setUp(() {
+    _tripsReadFromServer();
     SharedPreferences.setMockInitialValues({});
     phone = _Phone();
   });

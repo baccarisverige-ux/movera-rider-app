@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
@@ -17,8 +18,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Contract v0.18.144 (`contract.json#liveLocation`, owner 2026-11-20):
 /// the adjust-pickup banner and the rider's "Share my location" switch.
+/// LOC-6c: nothing goes out until the app has read the trip from the
+/// server; these tests start with their trips read (an own ride).
+void _tripsReadFromServer() {
+  GuestNames.instance.clearForTest();
+  for (final id in const ['trp_1', 'trp_2', 'trp_old']) {
+    GuestNames.instance.readTrip({'tripId': id});
+  }
+}
+
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    _tripsReadFromServer();
+  });
   const live = AppEnv(
     flavor: AppFlavor.staging,
     apiBaseUrl: 'https://x.invalid',

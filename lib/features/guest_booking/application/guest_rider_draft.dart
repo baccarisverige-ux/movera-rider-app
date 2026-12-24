@@ -78,7 +78,22 @@ class GuestNames extends ChangeNotifier {
 
   final Map<String, String> _byTrip = {};
 
+  /// LOC-6c: the trips this run of the app has read from the server (a
+  /// TripProjection), with or without a guest. Memory only, like the names.
+  final Set<String> _read = {};
+
   String? of(String? tripId) => tripId == null ? null : _byTrip[tripId];
+
+  /// LOC-6c: whether the server's trip [tripId] was read in this run, so
+  /// [of] is known for it (after an app restart it is not, until then).
+  bool readFromServer(String? tripId) =>
+      tripId != null && _read.contains(tripId);
+
+  /// LOC-6c: the rider's own place may go to the driver of [tripId]: the
+  /// trip was read from the server and it is not a guest's ride (the phone
+  /// in hand is the booker's).
+  bool ownRideKnown(String? tripId) =>
+      readFromServer(tripId) && of(tripId) == null;
 
   void remember(String? tripId, String? guestName) {
     if (tripId == null || tripId.isEmpty) return;
@@ -96,17 +111,22 @@ class GuestNames extends ChangeNotifier {
     if (id is! String) return;
     final name = json['guestName'];
     if (name is String) remember(id, name);
+    if (id.isNotEmpty && _read.add(id)) notifyListeners();
   }
 
   /// Signed out: forget every name.
   void clearAll() {
-    if (_byTrip.isEmpty) return;
+    if (_byTrip.isEmpty && _read.isEmpty) return;
     _byTrip.clear();
+    _read.clear();
     notifyListeners();
   }
 
   @visibleForTesting
-  void clearForTest() => _byTrip.clear();
+  void clearForTest() {
+    _byTrip.clear();
+    _read.clear();
+  }
 
   @override
   String toString() => 'GuestNames(${_byTrip.length})';
