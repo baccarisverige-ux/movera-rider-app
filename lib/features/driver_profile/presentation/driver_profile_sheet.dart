@@ -6,6 +6,8 @@ import 'package:movera_rider/features/driver_profile/presentation/card_solar_ico
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
 /// v0.18.155 (contract.json#driverProfile; design Rules
 /// plan/inspiration-ride-change-2026-11-20/driver-profile-v3.html, our own
@@ -19,11 +21,11 @@ const dpMuted = Color(0xFF5C656C);
 const dpSoft = Color(0xFFF3F6FB);
 
 // Design A (owner 2026-11-29 chose "A"; Rules plan/screens-2026-11-29/
-// driver-min-profil/mockup/A-preview-sheet.png): black and white, thin grey
-// lines; the same sheet as the driver's "View as rider".
-const _ink = Color(0xFF111111);
-const _muted = Color(0xFF6B6B6B);
-const _line = Color(0xFFECECEC);
+// driver-min-profil/mockup/A-preview-sheet.png) in the colours of
+// 2026-12-24: grey cards without lines, blue drawings.
+const _ink = RiderLook.ink;
+const _muted = RiderPlain.words;
+const _line = RiderLook.cardLine;
 
 String complimentLabel(AppLocalizations l, String code) => switch (code) {
   'great_service' => l.complimentGreatService,
@@ -67,6 +69,16 @@ Future<bool> showDriverProfileSheet(
   );
   return true;
 }
+
+/// The drawing of each compliment.
+String _complimentDrawing(String code) => switch (code) {
+  'clean_car' => RiderPlainDrawing.car.asset,
+  'knew_the_way' => RiderSticker.pin.asset,
+  'friendly' => RiderSticker.person.asset,
+  'safe_driving' => RiderSticker.shield.asset,
+  'good_music' => RiderPlainDrawing.music.asset,
+  _ => RiderSticker.star.asset,
+};
 
 /// Owner 2026-11-23 (P1v2): an outline icon for each compliment.
 IconData complimentIcon(String code) => switch (code) {
@@ -121,8 +133,8 @@ class DriverProfileSheet extends StatelessWidget {
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: Material(
-                color: Colors.white,
-                shape: const CircleBorder(side: BorderSide(color: _line)),
+                color: RiderLook.card,
+                shape: const CircleBorder(),
                 child: IconButton(
                   onPressed: () => Navigator.maybePop(context),
                   tooltip: l.close,
@@ -133,16 +145,30 @@ class DriverProfileSheet extends StatelessWidget {
             SizedBox.square(
               key: const ValueKey('dp-photo'),
               dimension: 100,
-              child: DriverPhotoAvatar(
-                driver: driver,
-                radius: 50,
-                backgroundColor: const Color(0xFFE6E6E6),
-                fallback: Text(
-                  p.firstName.isEmpty ? '?' : p.firstName.characters.first,
-                  style: const TextStyle(
-                    fontSize: 38,
-                    fontWeight: FontWeight.w700,
-                    color: _ink,
+              // The rings stand around the photo, which keeps its size.
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [BoxShadow(color: _ink, spreadRadius: 2.5)],
+                ),
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 3),
+                  ),
+                  child: DriverPhotoAvatar(
+                    driver: driver,
+                    radius: 50,
+                    backgroundColor: RiderLook.sky,
+                    fallback: Text(
+                      p.firstName.isEmpty ? '?' : p.firstName.characters.first,
+                      style: const TextStyle(
+                        fontSize: 38,
+                        fontWeight: FontWeight.w700,
+                        color: _ink,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -166,7 +192,12 @@ class DriverProfileSheet extends StatelessWidget {
                     padding: const EdgeInsets.only(left: 6),
                     child: Semantics(
                       label: l.dpVerified,
-                      child: const CardSolarIcon(CardSolar.verified, size: 22),
+                      child: RiderSmallDrawing(
+                        RiderPlainDrawing.verified.asset,
+                        key: const ValueKey('solar-verified'),
+                        size: 22,
+                        room: 22,
+                      ),
                     ),
                   ),
               ],
@@ -186,18 +217,18 @@ class DriverProfileSheet extends StatelessWidget {
               runSpacing: 8,
               alignment: WrapAlignment.center,
               children: [
-                if (langs.isNotEmpty) _pill(CardSolar.globe, langs),
-                if (p.city != null) _pill(CardSolar.pin, p.city!),
+                if (langs.isNotEmpty) _pill('globe', RiderSticker.globe, langs),
+                if (p.city != null) _pill('pin', RiderSticker.pin, p.city!),
               ],
             ),
             const SizedBox(height: 18),
             Container(
               key: const ValueKey('dp-stats-card'),
-              padding: const EdgeInsets.symmetric(vertical: 14),
+              // 1 more than before on each side: where the line was.
+              padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 1),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: _line),
+                color: RiderLook.card,
+                borderRadius: BorderRadius.circular(22),
               ),
               child: IntrinsicHeight(
                 child: Row(
@@ -246,12 +277,16 @@ class DriverProfileSheet extends StatelessWidget {
                         width: 40,
                         height: 40,
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(
+                        decoration: const BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: _line),
+                          color: RiderLook.card,
                         ),
-                        child: CardSolarIcon(
-                          m == 'trips_1000' ? CardSolar.cup : CardSolar.star,
+                        child: RiderSmallDrawing(
+                          m == 'trips_1000'
+                              ? RiderPlainDrawing.cup.asset
+                              : RiderSticker.star.asset,
+                          size: 26,
+                          room: 20,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -284,12 +319,11 @@ class DriverProfileSheet extends StatelessWidget {
               _title(l.dpLatestReview),
               Container(
                 key: const ValueKey('dp-quote'),
-                padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+                padding: const EdgeInsets.fromLTRB(15, 15, 17, 15),
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: _line),
+                  color: RiderLook.card,
+                  borderRadius: BorderRadius.circular(22),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -301,7 +335,7 @@ class DriverProfileSheet extends StatelessWidget {
                           fontSize: 44,
                           height: 0.9,
                           fontWeight: FontWeight.w800,
-                          color: _line,
+                          color: Color(0xFFA3B4CA),
                         ),
                       ),
                     ),
@@ -351,20 +385,31 @@ class DriverProfileSheet extends StatelessWidget {
     ),
   );
 
-  Widget _pill(CardSolar icon, String text) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+  Widget _pill(String name, RiderSticker icon, String text) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: RiderLook.card,
       borderRadius: BorderRadius.circular(99),
-      border: Border.all(color: _line),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        CardSolarIcon(icon, size: 16),
+        RiderSmallDrawing(
+          icon.asset,
+          key: ValueKey('solar-$name'),
+          size: 22,
+          room: 16,
+        ),
         const SizedBox(width: 6),
         Flexible(
-          child: Text(text, style: const TextStyle(fontSize: 14, color: _ink)),
+          child: Text(
+            text,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: _ink,
+            ),
+          ),
         ),
       ],
     ),
@@ -372,35 +417,36 @@ class DriverProfileSheet extends StatelessWidget {
 
   Widget _compliment(String code, String label, int count) => Container(
     key: ValueKey('dp-compliment-$code'),
-    padding: const EdgeInsets.fromLTRB(5, 5, 6, 5),
+    padding: const EdgeInsets.fromLTRB(6, 6, 7, 6),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: RiderLook.card,
       borderRadius: BorderRadius.circular(99),
-      border: Border.all(color: _line),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 30,
-          height: 30,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(shape: BoxShape.circle, color: _ink),
-          child: CardSolarIcon(
-            complimentSolar(code),
-            size: 17,
-            color: Colors.white,
-          ),
+        RiderSmallDrawing(
+          _complimentDrawing(code),
+          key: ValueKey('solar-${complimentSolar(code).name}'),
+          size: 28,
+          room: 30,
         ),
         const SizedBox(width: 8),
         Flexible(
-          child: Text(label, style: const TextStyle(fontSize: 14, color: _ink)),
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: _ink,
+            ),
+          ),
         ),
         const SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
           decoration: BoxDecoration(
-            color: const Color(0xFFF2F2F2),
+            color: Colors.white,
             borderRadius: BorderRadius.circular(99),
           ),
           child: Text(
@@ -419,23 +465,31 @@ class DriverProfileSheet extends StatelessWidget {
   Widget _kpi(String value, String label, {bool star = false}) => Expanded(
     child: Column(
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: _ink,
+        // Large text and three numbers: smaller instead of cut.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: _ink,
+                ),
               ),
-            ),
-            if (star)
-              const Padding(
-                padding: EdgeInsets.only(left: 4),
-                child: Icon(Icons.star_rounded, size: 18, color: _ink),
-              ),
-          ],
+              if (star)
+                Padding(
+                  padding: const EdgeInsets.only(left: 4),
+                  child: RiderSmallDrawing(
+                    RiderSticker.star.asset,
+                    size: 24,
+                    room: 18,
+                  ),
+                ),
+            ],
+          ),
         ),
         const SizedBox(height: 2),
         Text(label, style: const TextStyle(fontSize: 13, color: _muted)),

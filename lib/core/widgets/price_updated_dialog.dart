@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
 /// v0.18.174 (contract.json#priceChangeAsk; owner 2026-11-28 "When price more
 /// allways show", "No popup, book lower"): the price at booking is asked
@@ -44,7 +46,7 @@ Money? priceChangedAskFresh(Object error) {
 
 /// The one "price recalculated" popup of the rider app (owner FINAL design
 /// v8, 2026-11-28; Rules plan/screens-2026-11-28/price-updated/
-/// new-design-mockup-v8-bw.png). Black and white only: white card, a small
+/// new-design-mockup-v8-bw.png; colours and corners 2026-12-24): white card, a small
 /// ↻ left of the bold title, one grey line, the price ONLY in the black
 /// button "Réserver {category} · {price}", a ✕ at the top right. No old
 /// price, no "Pas maintenant" button: the ✕ (and a barrier tap or system
@@ -78,9 +80,10 @@ class PriceUpdatedDialog extends StatelessWidget {
   /// (`<prefix>-price-updated`, `-price-accept`) and adds `-price-close`.
   final String keyPrefix;
 
-  static const ink = Color(0xFF000000);
+  static const ink = RiderLook.ink;
   static const card = Color(0xFFFFFFFF);
-  static const grey = Color(0xFF6E6E6E);
+  static const grey = RiderPlain.words;
+  static const radius = 28.0;
 
   /// Opens the popup on the root navigator. True: the rider books at
   /// [price]; false: closed (nothing booked).
@@ -119,11 +122,13 @@ class PriceUpdatedDialog extends StatelessWidget {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius),
+      ),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: card,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(radius),
           // A soft shadow (owner v8), no Material tint.
           boxShadow: const [
             BoxShadow(
@@ -179,9 +184,7 @@ class PriceUpdatedDialog extends StatelessWidget {
                         backgroundColor: ink,
                         foregroundColor: card,
                         overlayColor: card,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
+                        shape: const StadiumBorder(),
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                       ),
                       onPressed: () => Navigator.pop(context, true),
@@ -189,7 +192,7 @@ class PriceUpdatedDialog extends StatelessWidget {
                         l10n.bookCategoryForPrice(categoryName, price),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: text(15.5, FontWeight.w500, card),
+                        style: text(15.5, FontWeight.w600, card),
                       ),
                     ),
                   ),

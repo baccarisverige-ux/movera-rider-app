@@ -1,9 +1,12 @@
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/features/auth/application/auth_error_message.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
 /// What [ContactChangePage] changes.
 enum ContactKind { phone, email }
@@ -197,99 +200,127 @@ class _ContactChangePageState extends State<ContactChangePage> {
     Navigator.of(context).maybePop();
   });
 
+  static const _line = UnderlineInputBorder(
+    borderSide: BorderSide(color: RiderLook.blue, width: 2),
+  );
+  static const _lines = InputDecoration(
+    labelStyle: TextStyle(color: RiderPlain.words),
+    enabledBorder: _line,
+    focusedBorder: _line,
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final sent = _challenge != null;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          _phone
-              ? l10n.contactChangePhone
-              : _verifyCurrent
-              ? l10n.contactVerifyEmail
-              : l10n.contactChangeEmail,
+    // The blue stands behind the clock and the bar; the page scrolls below.
+    return RiderBlueTop(
+      coverStatusBar: false,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 0,
+          foregroundColor: RiderLook.ink,
+          systemOverlayStyle: SystemUiOverlayStyle.dark.copyWith(
+            statusBarColor: Colors.transparent,
+          ),
+          titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: RiderLook.ink,
+          ),
+          title: Text(
+            _phone
+                ? l10n.contactChangePhone
+                : _verifyCurrent
+                ? l10n.contactVerifyEmail
+                : l10n.contactChangeEmail,
+          ),
         ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                keyboardAppearance: MoveraKeyboard.appearance,
-                autocorrect: MoveraKeyboard.autocorrect,
-                enableSuggestions: MoveraKeyboard.enableSuggestions,
-                textInputAction: MoveraKeyboard.action,
-                key: const ValueKey('contact-value'),
-                controller: _value,
-                enabled: !sent && !_busy,
-                readOnly: _verifyCurrent,
-                style: const TextStyle(fontSize: 16),
-                keyboardType: _phone
-                    ? TextInputType.phone
-                    : TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  labelText: _phone
-                      ? l10n.contactNewPhone
-                      : _verifyCurrent
-                      ? l10n.email
-                      : l10n.contactNewEmail,
-                ),
-              ),
-              if (_verifyCurrent && !sent)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton(
-                    key: const ValueKey('contact-change-instead'),
-                    onPressed: _busy ? null : _changeInstead,
-                    child: Text(l10n.contactChangeEmail),
-                  ),
-                ),
-              if (_notSent && !sent) ...[
-                const SizedBox(height: 12),
-                Text(
-                  l10n.contactCodeNotSentYet,
-                  key: const ValueKey('contact-not-sent'),
-                ),
-              ],
-              if (sent) ...[
-                const SizedBox(height: 12),
-                Text(
-                  _phone
-                      ? l10n.contactCodeSentPhone
-                      : l10n.contactCodeSentTo(_value.text.trim()),
-                ),
-                const SizedBox(height: 8),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 TextField(
                   keyboardAppearance: MoveraKeyboard.appearance,
                   autocorrect: MoveraKeyboard.autocorrect,
                   enableSuggestions: MoveraKeyboard.enableSuggestions,
                   textInputAction: MoveraKeyboard.action,
-                  key: const ValueKey('contact-code'),
-                  controller: _code,
-                  enabled: !_busy,
+                  key: const ValueKey('contact-value'),
+                  controller: _value,
+                  enabled: !sent && !_busy,
+                  readOnly: _verifyCurrent,
                   style: const TextStyle(fontSize: 16),
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(labelText: l10n.contactCode),
+                  keyboardType: _phone
+                      ? TextInputType.phone
+                      : TextInputType.emailAddress,
+                  decoration: _lines.copyWith(
+                    labelText: _phone
+                        ? l10n.contactNewPhone
+                        : _verifyCurrent
+                        ? l10n.email
+                        : l10n.contactNewEmail,
+                  ),
+                ),
+                if (_verifyCurrent && !sent)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      key: const ValueKey('contact-change-instead'),
+                      onPressed: _busy ? null : _changeInstead,
+                      child: Text(l10n.contactChangeEmail),
+                    ),
+                  ),
+                if (_notSent && !sent) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.contactCodeNotSentYet,
+                    key: const ValueKey('contact-not-sent'),
+                  ),
+                ],
+                if (sent) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    _phone
+                        ? l10n.contactCodeSentPhone
+                        : l10n.contactCodeSentTo(_value.text.trim()),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    keyboardAppearance: MoveraKeyboard.appearance,
+                    autocorrect: MoveraKeyboard.autocorrect,
+                    enableSuggestions: MoveraKeyboard.enableSuggestions,
+                    textInputAction: MoveraKeyboard.action,
+                    key: const ValueKey('contact-code'),
+                    controller: _code,
+                    enabled: !_busy,
+                    style: const TextStyle(fontSize: 16),
+                    keyboardType: TextInputType.number,
+                    decoration: _lines.copyWith(labelText: l10n.contactCode),
+                  ),
+                ],
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    _error!,
+                    key: const ValueKey('contact-error'),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                FilledButton(
+                  key: const ValueKey('contact-submit'),
+                  style: riderRoundButtonStyle(height: 40, fontSize: 14),
+                  onPressed: _busy ? null : (sent ? _verify : _send),
+                  child: Text(sent ? l10n.contactSave : l10n.contactSendCode),
                 ),
               ],
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  _error!,
-                  key: const ValueKey('contact-error'),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ],
-              const SizedBox(height: 16),
-              FilledButton(
-                key: const ValueKey('contact-submit'),
-                onPressed: _busy ? null : (sent ? _verify : _send),
-                child: Text(sent ? l10n.contactSave : l10n.contactSendCode),
-              ),
-            ],
+            ),
           ),
         ),
       ),

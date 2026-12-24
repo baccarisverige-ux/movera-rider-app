@@ -10,18 +10,17 @@ import 'package:movera_rider/features/safety/presentation/safety_ui.dart';
 import 'package:movera_rider/features/safety/presentation/trip_share_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 
 /// Contract `shareTrip.limits.maxActivePerTrip`.
 const kMaxShareLinksPerTrip = 3;
 
-/// Movera colours (no blue): ink #12201C, green #2FBF5B.
-const Color _ink = Color(0xFF12201C);
-const Color _green = Color(0xFF2FBF5B);
+const Color _ink = RiderLook.ink;
 
-/// The sheet's quieter lines: the same Movera ink, softer (not the shared
-/// SafetyUi grey, which stays for the other Safety screens).
-const Color _inkSoft = Color(0xB812201C);
+/// The sheet's quieter lines.
+const Color _inkSoft = RiderPlain.words;
 
 /// Share my trip (contract v0.18.116 `contract.json#shareTrip`; owner
 /// 2026-11-02 "Build it for real"): the one Share trip sheet of a live
@@ -215,7 +214,11 @@ class _ShareTripSheetState extends State<ShareTripSheet> {
                 Row(
                   key: const ValueKey('share-trip-ended'),
                   children: [
-                    const Icon(Icons.check_circle_rounded, color: _green),
+                    RiderSmallDrawing(
+                      RiderPlainDrawing.done.asset,
+                      size: 30,
+                      room: 24,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -252,7 +255,7 @@ class _ShareTripSheetState extends State<ShareTripSheet> {
                           key: ValueKey('share-trip-send-$i'),
                           onPressed: _busy ? null : () => _sendTo(contacts[i]),
                           style: FilledButton.styleFrom(
-                            backgroundColor: _green,
+                            backgroundColor: _ink,
                             foregroundColor: Colors.white,
                             minimumSize: const Size(88, 48),
                           ),
@@ -266,7 +269,10 @@ class _ShareTripSheetState extends State<ShareTripSheet> {
                     alignment: AlignmentDirectional.centerStart,
                     child: TextButton(
                       key: const ValueKey('share-trip-contacts'),
-                      style: TextButton.styleFrom(foregroundColor: _ink),
+                      style: TextButton.styleFrom(
+                        foregroundColor: _ink,
+                        textStyle: SafetyUi.text(14, weight: FontWeight.w600),
+                      ),
                       onPressed: _openContacts,
                       child: Text(l10n.shareTrusted),
                     ),
@@ -277,8 +283,10 @@ class _ShareTripSheetState extends State<ShareTripSheet> {
                   onPressed: _busy ? null : _shareWith,
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(48),
+                    backgroundColor: RiderLook.blueFill,
                     foregroundColor: _ink,
-                    side: const BorderSide(color: _green),
+                    side: BorderSide.none,
+                    textStyle: SafetyUi.text(14, weight: FontWeight.w600),
                   ),
                   icon: const Icon(Icons.ios_share_rounded, size: 18),
                   label: Text(l10n.shareTripWith),

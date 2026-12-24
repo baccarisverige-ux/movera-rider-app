@@ -4,6 +4,8 @@ import 'package:movera_rider/features/account_status/domain/rider_moderation.dar
 import 'package:movera_rider/features/finding_driver/presentation/cancel_look.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
 /// v0.18.186 (contract.json#cancelScreens, mockup e): after a free cancel
 /// while searching, "Resan är avbokad · Ingen avgift" ([fee]) with the route,
@@ -40,14 +42,10 @@ class RideCancelledSheet extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: const BoxDecoration(
-                  color: CancelLook.box,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.check_circle_outline_rounded, size: 24),
+              RiderSmallDrawing(
+                RiderPlainDrawing.done.asset,
+                size: 48,
+                room: 44,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -56,9 +54,18 @@ class RideCancelledSheet extends StatelessWidget {
                   children: [
                     Text(
                       l10n.scCancelledTitle,
-                      style: CancelLook.title().copyWith(fontSize: 19),
+                      style: CancelLook.title().copyWith(
+                        fontSize: 19,
+                        color: RiderLook.ink,
+                      ),
                     ),
-                    if (fee case final fee?) Text(fee, style: CancelLook.sub()),
+                    if (fee case final fee?)
+                      Text(
+                        fee,
+                        style: CancelLook.sub().copyWith(
+                          color: RiderPlain.words,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -67,14 +74,18 @@ class RideCancelledSheet extends StatelessWidget {
           const SizedBox(height: 16),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(15.5),
             decoration: BoxDecoration(
+              color: RiderLook.card,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: CancelLook.line, width: 1.5),
             ),
             child: Text(
               route,
-              style: moveraFont(fontSize: 14, color: CancelLook.grey),
+              style: moveraFont(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: RiderPlain.strong,
+              ),
             ),
           ),
           const SizedBox(height: 16),

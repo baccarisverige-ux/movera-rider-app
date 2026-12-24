@@ -52,19 +52,61 @@ enum RiderPlainDrawing {
   calendar('calendar'),
 
   /// The blue car on a square field, so that it stays inside its box.
-  car('car_square');
+  car('car'),
+  music('music'),
+  warning('warning'),
+  done('done'),
+  gym('gym'),
+  school('school'),
+  cup('cup'),
+  verified('verified'),
+
+  /// The wide scene of "Your ride is taking longer" (224 x 82).
+  longRide('long_ride');
 
   const RiderPlainDrawing(this._file);
 
   final String _file;
 
-  String get asset => riderLookAsset(_file);
+  String get asset => riderLookAsset('plain_$_file');
 
   Widget picture(double size) => SvgPicture.asset(
     asset,
     width: size,
     height: size,
     excludeFromSemantics: true,
+  );
+}
+
+/// A drawing a little larger than its [room]: it has a white edge of its own,
+/// and the words beside it keep the place they had beside the old icon.
+class RiderSmallDrawing extends StatelessWidget {
+  const RiderSmallDrawing(
+    this.asset, {
+    super.key,
+    required this.size,
+    required this.room,
+  });
+
+  final String asset;
+  final double size;
+  final double room;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: room,
+    child: OverflowBox(
+      minWidth: 0,
+      minHeight: 0,
+      maxWidth: size,
+      maxHeight: size,
+      child: SvgPicture.asset(
+        asset,
+        width: size,
+        height: size,
+        excludeFromSemantics: true,
+      ),
+    ),
   );
 }
 

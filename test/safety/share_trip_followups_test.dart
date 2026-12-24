@@ -3,6 +3,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -358,31 +360,32 @@ void main() {
   });
 
   // 4: no off-palette grey in the sheet.
-  testWidgets('4: every text in the sheet is Movera ink #12201C', (
-    tester,
-  ) async {
-    await tester.runAsync(() => addAnna());
-    await pumpSheet(tester);
-    await tap(tester, find.byKey(const ValueKey('share-trip-with')));
-    final texts = tester.widgetList<Text>(
-      find.descendant(
-        of: find.byType(ShareTripSheet),
-        matching: find.byType(Text),
-      ),
-    );
-    var checked = 0;
-    for (final text in texts) {
-      final color = text.style?.color;
-      if (color == null) continue;
-      checked++;
-      expect(
-        color.toARGB32() & 0xFFFFFF,
-        0x12201C,
-        reason: '"${text.data}" is ${color.toARGB32().toRadixString(16)}',
+  testWidgets(
+    '4: every text in the sheet is the approved ink #1B1C20 or its grey words',
+    (tester) async {
+      await tester.runAsync(() => addAnna());
+      await pumpSheet(tester);
+      await tap(tester, find.byKey(const ValueKey('share-trip-with')));
+      final texts = tester.widgetList<Text>(
+        find.descendant(
+          of: find.byType(ShareTripSheet),
+          matching: find.byType(Text),
+        ),
       );
-    }
-    expect(checked, greaterThanOrEqualTo(4));
-  });
+      var checked = 0;
+      for (final text in texts) {
+        final color = text.style?.color;
+        if (color == null) continue;
+        checked++;
+        expect(
+          color.toARGB32(),
+          isIn([RiderLook.ink.toARGB32(), RiderPlain.words.toARGB32()]),
+          reason: '"${text.data}" is ${color.toARGB32().toRadixString(16)}',
+        );
+      }
+      expect(checked, greaterThanOrEqualTo(4));
+    },
+  );
 
   // 5: hidden outside the live statuses, so no tap meets 409.
   test('5: no Share trip button while searching or after the end', () {

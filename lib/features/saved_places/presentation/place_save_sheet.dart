@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/features/saved_places/application/quick_save.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
 /// One category the rider can fix for a place (id + shown name).
 typedef PlaceCategoryChoice = ({String id, String name});
@@ -59,8 +61,8 @@ class PlaceSaveSheet extends StatefulWidget {
 
 class _PlaceSaveSheetState extends State<PlaceSaveSheet>
     with SingleTickerProviderStateMixin {
-  static const _ink = Color(0xFF111614);
-  static const _muted = Color(0xFF5B615E);
+  static const _ink = RiderLook.ink;
+  static const _muted = RiderPlain.words;
   static const _green = Color(0xFF117C4B);
 
   late final PlaceQuickSave _save = widget.quickSave ?? PlaceQuickSave();
@@ -232,7 +234,7 @@ class _PlaceSaveSheetState extends State<PlaceSaveSheet>
           color: Colors.white,
           elevation: 20,
           shadowColor: const Color(0x33162C36),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: RiderPlain.top,
           child: SafeArea(
             top: false,
             child: Padding(
@@ -241,17 +243,7 @@ class _PlaceSaveSheetState extends State<PlaceSaveSheet>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 4,
-                      margin: const EdgeInsets.only(bottom: 6),
-                      decoration: BoxDecoration(
-                        color: const Color(0x33111614),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
+                  const RiderSheetLine(below: 6),
                   if (_savedType == null)
                     ..._ask(context)
                   else
@@ -269,7 +261,7 @@ class _PlaceSaveSheetState extends State<PlaceSaveSheet>
     key: const ValueKey('place-save-close'),
     tooltip: context.l10n.close,
     onPressed: _close,
-    icon: const Icon(Icons.close_rounded, size: 20, color: _muted),
+    icon: const Icon(Icons.close_rounded, size: 20, color: _ink),
   );
 
   List<Widget> _ask(BuildContext context) => [
@@ -316,7 +308,7 @@ class _PlaceSaveSheetState extends State<PlaceSaveSheet>
         for (final type in PlaceQuickSave.types)
           _chip(
             key: ValueKey('place-save-type-$type'),
-            icon: placeTypeIcon(type),
+            drawing: _typeDrawing(type),
             label: PlaceQuickSave.label(type),
             onTap: () => _pickType(type),
           ),
@@ -329,7 +321,7 @@ class _PlaceSaveSheetState extends State<PlaceSaveSheet>
     return [
       Row(
         children: [
-          const Icon(Icons.check_circle_rounded, size: 18, color: _green),
+          RiderSmallDrawing(RiderPlainDrawing.done.asset, size: 23, room: 18),
           const SizedBox(width: 6),
           Flexible(
             fit: FlexFit.loose,
@@ -394,16 +386,14 @@ class _PlaceSaveSheetState extends State<PlaceSaveSheet>
 
   Widget _chip({
     required Key key,
-    IconData? icon,
+    String? drawing,
     required String label,
     required VoidCallback onTap,
   }) {
     return Material(
       key: key,
-      color: Colors.white,
-      shape: StadiumBorder(
-        side: BorderSide(color: _ink.withValues(alpha: 0.14)),
-      ),
+      color: RiderLook.card,
+      shape: const StadiumBorder(),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: onTap,
@@ -412,8 +402,8 @@ class _PlaceSaveSheetState extends State<PlaceSaveSheet>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon != null) ...[
-                Icon(icon, size: 16, color: _ink),
+              if (drawing != null) ...[
+                RiderSmallDrawing(drawing, size: 21, room: 16),
                 const SizedBox(width: 5),
               ],
               Text(
@@ -431,6 +421,16 @@ class _PlaceSaveSheetState extends State<PlaceSaveSheet>
     );
   }
 }
+
+/// The drawing on the chip of a place type.
+String _typeDrawing(String type) => switch (type) {
+  'home' => RiderSticker.home.asset,
+  'work' => RiderSticker.work.asset,
+  'school' => RiderPlainDrawing.school.asset,
+  'gym' => RiderPlainDrawing.gym.asset,
+  'family' => RiderSticker.people.asset,
+  _ => RiderSticker.pin.asset,
+};
 
 /// The icon of a place type, the same as Home's saved places row (Hem a
 /// house, Jobb a work bag, custom types their own).
