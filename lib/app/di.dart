@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:movera_rider/features/cleaning_fee/data/api_cleaning_fee_repository.dart';
+import 'package:movera_rider/features/cleaning_fee/domain/cleaning_fee_repository.dart';
 import 'package:movera_rider/features/saved_places/application/place_limit_notice.dart';
 import 'package:movera_rider/core/api/account_refusals.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
@@ -628,6 +630,12 @@ class AppScope {
 
   /// Payment screens D-V: POST /rider/vouchers/redeem.
   late final VoucherRepository vouchers = ApiVoucherRepository(api: api);
+
+  /// J23b: the rider's cleaning claims (contract 0.18.262 cleaningClaims;
+  /// a zone that is off lists none).
+  late final CleaningFeeRepository cleaningFees = ApiCleaningFeeRepository(
+    api: api,
+  );
 
   /// Payment screens D-3: the card check (setup-intent) and the card save.
   late final CardSetupRepository cardSetup = ApiCardSetupRepository(api: api);
