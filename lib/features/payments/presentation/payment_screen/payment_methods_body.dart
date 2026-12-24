@@ -230,6 +230,9 @@ class PaymentMethodsBody extends StatelessWidget {
     // From text 1.6 (the app's large text) the logo sits above the name, so
     // the name has the row's whole width ("Mastercard" stays one word).
     final stacked = scale >= _stackedFrom;
+    final titleStyle = muted
+        ? RiderRow.titleStyle.copyWith(color: RiderLook.muted)
+        : RiderRow.titleStyle;
     return Semantics(
       button: tappable,
       selected: selected,
@@ -255,14 +258,15 @@ class PaymentMethodsBody extends StatelessWidget {
                 Opacity(opacity: muted ? 0.45 : 1, child: leading),
                 const SizedBox(height: 4),
               ],
-              Text(
-                title,
-                maxLines: large ? null : 1,
-                overflow: large ? null : TextOverflow.ellipsis,
-                style: muted
-                    ? RiderRow.titleStyle.copyWith(color: RiderLook.muted)
-                    : RiderRow.titleStyle,
-              ),
+              if (large)
+                RiderWholeWords(title, style: titleStyle)
+              else
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: titleStyle,
+                ),
               if (locked && lockedReason != null)
                 Text(
                   lockedReason!,
