@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
+import 'package:movera_rider/features/home/presentation/widgets/places_popup.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 import '../responsive/responsive_harness.dart';
@@ -33,6 +34,22 @@ final Map<String, (Widget Function(), _Open)> _pages = {
       await t.tap(find.byIcon(Icons.info_outline_rounded));
       await _settle(t);
     },
+  ),
+  'Saved places pop-up': (
+    () => const Scaffold(
+      body: PlacesPopup(
+        places: [
+          PopupPlace(
+            kind: 'home',
+            title: 'Home',
+            address: 'Drottninggatan 108',
+          ),
+          PopupPlace(kind: 'work', title: 'Work', address: 'Kungsgatan 2'),
+        ],
+        recent: ['Vasagatan 10, 111 20 Stockholm', 'Odenplan, Stockholm'],
+      ),
+    ),
+    _settle,
   ),
 };
 
