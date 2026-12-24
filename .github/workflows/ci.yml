@@ -264,6 +264,18 @@ jobs:
           mapfile -t files < "$RUNNER_TEMP/files.txt"
           echo "${#files[@]} test files in this part"
           flutter test --coverage --file-reporter json:coverage/report.json "${files[@]}"
+      # L-WEB-UNCAUGHT-ASYNC (2026-12-24): the tests that only run in a browser (@TestOn('browser'), found by
+      # tool/test_parts.py, no list) are in no VM part; part 1 runs them in Chrome and hands the report over, and the
+      # join counts such a file only when this run loaded it and ended.
+      - name: Browser tests (Chrome)
+        if: "!cancelled() && matrix.part == 1"
+        run: |
+          python3 tool/test_parts.py list browser > "$RUNNER_TEMP/browser.txt"
+          mapfile -t files < "$RUNNER_TEMP/browser.txt"
+          echo "${#files[@]} browser test files"
+          if [ "${#files[@]}" -gt 0 ]; then
+            flutter test --platform chrome --file-reporter json:coverage/browser-report.json "${files[@]}"
+          fi
       - name: Hand over this part's results
         if: "!cancelled()"
         uses: actions/upload-artifact@v4
@@ -272,6 +284,7 @@ jobs:
           path: |
             coverage/report.json
             coverage/lcov.info
+            coverage/browser-report.json
           retention-days: 7
           overwrite: true
       # The zone tests depend on the machine's time zone, so they run again
