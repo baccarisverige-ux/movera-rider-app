@@ -397,26 +397,51 @@ void main() {
     await leave(tester);
   });
 
-  testWidgets('the bank says no: the agreed price stays, not asked again', (
-    tester,
-  ) async {
-    await asked(tester);
-    server
-      ..answerStatus = 402
-      ..refusal = {'code': 'conflict', 'reason': 'payment_declined'};
-    await tap(tester, 'long-ride-accept');
-    expect(sheet, findsNothing);
-    expect(
-      find.text(
-        'Your bank did not approve the higher amount. '
-        'Your price stays 300,00\u00A0kr.',
-      ),
-      findsOneWidget,
-    );
-    feed.send(ask: longRide());
-    await settle(tester);
-    expect(sheet, findsNothing);
-    await leave(tester);
+  // L-LONG-RIDE-402-WORDS: the contract answers the SAME 402
+  // payment_declined when the bank refuses AND when it only asks for a check
+  // (longRide.payment.card). The words must be true in both cases: never
+  // "your bank did not approve" for a bank that only wanted a check.
+  for (final (why, refusal) in [
+    ('the bank says no', {'code': 'conflict', 'reason': 'payment_declined'}),
+    (
+      'the bank asks for a check',
+      {'code': 'conflict', 'reason': 'payment_declined'},
+    ),
+  ]) {
+    testWidgets('$why (402): the agreed price stays, not asked again, and '
+        'the words never say the bank refused', (tester) async {
+      await asked(tester);
+      server
+        ..answerStatus = 402
+        ..refusal = refusal;
+      await tap(tester, 'long-ride-accept');
+      expect(sheet, findsNothing);
+      expect(
+        find.text(
+          'The higher amount could not be reserved. '
+          'Your price stays 300,00\u00A0kr.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('did not approve'), findsNothing);
+      feed.send(ask: longRide());
+      await settle(tester);
+      expect(sheet, findsNothing);
+      await leave(tester);
+    });
+  }
+
+  test('the 402 words claim no refusal in sv and fr either', () async {
+    for (final (code, refused) in const [
+      ('sv', 'godkände inte'),
+      ('fr', "n'a pas accepté"),
+      ('en', 'did not approve'),
+    ]) {
+      final l10n = await AppLocalizations.delegate.load(Locale(code));
+      final words = l10n.longRideBankSaidNo('300 kr');
+      expect(words, isNot(contains(refused)), reason: code);
+      expect(words, contains('300 kr'), reason: code);
+    }
   });
 
   for (final (state, news) in [

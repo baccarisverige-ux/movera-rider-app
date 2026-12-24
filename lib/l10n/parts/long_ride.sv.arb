@@ -16,7 +16,7 @@
   "longRideGoBack": "Gå tillbaka",
   "longRideEndContinueText": "Eller fortsätt till ditt godkända pris {agreed}.",
   "longRideEndContinue": "Fortsätt resan",
-  "longRideBankSaidNo": "Banken godkände inte det högre beloppet. Ditt pris är fortfarande {agreed}.",
+  "longRideBankSaidNo": "Det högre beloppet kunde inte reserveras. Ditt pris är fortfarande {agreed}.",
   "longRideClosed": "Frågan är stängd. Ditt pris är fortfarande {agreed}.",
   "longRideAccepted": "Du har godkänt ett pris upp till {max}. Slutpriset visas i slutet.",
   "longRideLine": "Längre resa"

@@ -82,9 +82,9 @@
   "@longRideEndContinue": {
     "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.endContinue."
   },
-  "longRideBankSaidNo": "Your bank did not approve the higher amount. Your price stays {agreed}.",
+  "longRideBankSaidNo": "The higher amount could not be reserved. Your price stays {agreed}.",
   "@longRideBankSaidNo": {
-    "description": "Longer ride (plan job 21, pictures Da10 and Db5): words by Fable 2, 2026-12-22.",
+    "description": "Longer ride: after a 402 on Accept. The contract gives one reason for a refusal and a bank check, so the words say neither (L-LONG-RIDE-402-WORDS).",
     "placeholders": {
       "agreed": {
         "type": "String"

@@ -16,7 +16,7 @@
   "longRideGoBack": "Retour",
   "longRideEndContinueText": "Ou continuez au prix que vous avez accepté : {agreed}.",
   "longRideEndContinue": "Continuer",
-  "longRideBankSaidNo": "Votre banque n'a pas accepté le montant plus élevé. Votre prix reste {agreed}.",
+  "longRideBankSaidNo": "Le montant plus élevé n'a pas pu être réservé. Votre prix reste {agreed}.",
   "longRideClosed": "Cette question est fermée. Votre prix reste {agreed}.",
   "longRideAccepted": "Vous avez accepté un prix jusqu'à {max}. Le prix final s'affiche à la fin.",
   "longRideLine": "Trajet plus long"

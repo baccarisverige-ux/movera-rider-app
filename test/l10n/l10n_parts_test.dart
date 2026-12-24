@@ -322,17 +322,19 @@ void main() {
     // (503 payments_unavailable on a raise or a route change, contract
     // cardPayments.errorTexts): en 3221 -> 3227, fr and sv 2272 -> 2275;
     // joined with rider main 6d73aec95, hashes recomputed on the merged files.
+    // L-LONG-RIDE-402-WORDS: longRideBankSaidNo says neither a refusal nor
+    // a check (one 402 reason for both in the contract), en sv fr.
     const before = {
       'en': (
-        'ffb73d55da4d2a52c9a744ffd2d0e92e7b29b7f01c88b34553e8f38460fc4ec4',
+        'eb60fda00c0ee3637241cf6ba7baff802e340667438ce59bfa43be919868051c',
         3227,
       ),
       'fr': (
-        '63bb74e6e457b9c431331f5a3198cfb230334e9f7002b12e82a1c58c963896c7',
+        '2e16c50f49214eb83dcf57ceba6a9f4f15c867f76f501cdd0b0a3794551baed1',
         2275,
       ),
       'sv': (
-        'cde2cec66ae9286c08abf70a7d7a8fc446ad19aa0a402a2d7855fee1c90af22e',
+        'ab0b682b4c1871fa4a44650b21a4a4a623ed7049bc43f419d3b0179dd964daaf',
         2275,
       ),
     };
