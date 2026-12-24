@@ -14,6 +14,7 @@ import 'package:movera_rider/features/wallet/application/card_debt_pay_now.dart'
 import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 import 'package:movera_rider/features/wallet/presentation/card_debt_balance_row.dart';
 import 'package:movera_rider/features/wallet/presentation/card_debt_rows.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ride_selection/real_fonts.dart';
@@ -169,7 +170,7 @@ void main() {
     for (final page in ['select_ride_empty', 'help']) {
       await _pages[page]!(tester, lookCases.first);
       final [edge, _, below] = await topColors(tester);
-      expect(edge, const Color(0xFFD6E8FC), reason: page);
+      expect(edge, RiderLook.sky, reason: page);
       expect(below.b, greaterThan(below.r), reason: '$page $below');
     }
   });

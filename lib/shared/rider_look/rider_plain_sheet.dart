@@ -27,6 +27,9 @@ abstract final class RiderPlain {
   static const red = Color(0xFFD93A2F);
   static const callRed = Color(0xFFE8493F);
 
+  /// The sky inside a drawing; the lighter blue is only for a page's top.
+  static const scene = Color(0xFFD6E8FC);
+
   static const top = BorderRadius.vertical(top: Radius.circular(26));
 }
 
@@ -168,7 +171,7 @@ class RiderTownPicture extends StatelessWidget {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [RiderLook.sky, Color(0xFFEAF3FD)],
+                        colors: [RiderPlain.scene, Color(0xFFEAF3FD)],
                       ),
                     ),
                     child: Align(

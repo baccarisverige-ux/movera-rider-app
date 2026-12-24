@@ -9,3 +9,4 @@ export 'rider_marks.dart';
 export 'rider_page_title.dart';
 export 'rider_sky.dart';
 export 'rider_sticker.dart';
+export 'rider_ride_marks.dart';

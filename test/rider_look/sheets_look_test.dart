@@ -20,6 +20,7 @@ import 'package:movera_rider/features/safety/data/safety_store.dart';
 import 'package:movera_rider/features/safety/presentation/share_trip_sheet.dart';
 import 'package:movera_rider/features/saved_places/application/quick_save.dart';
 import 'package:movera_rider/features/saved_places/presentation/place_save_sheet.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../active_ride/long_ride_harness.dart';
@@ -329,7 +330,7 @@ void main() {
   ) async {
     await _pages['change_email']!.open(tester, lookCases.first);
     final [edge, _, below] = await topColors(tester);
-    expect(edge, const Color(0xFFD6E8FC));
+    expect(edge, RiderLook.sky);
     expect(below.b, greaterThan(below.r), reason: '$below');
   });
 }

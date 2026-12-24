@@ -13,6 +13,7 @@ import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/features/scheduled_rides/presentation/schedule_ride.dart';
 import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../calls/in_app_call_test.dart' show FakeApi, FakeEngine;
@@ -205,7 +206,7 @@ void main() {
     for (final page in ['plan', 'when', 'call']) {
       await _pages[page]!(tester, lookCases.first);
       final [edge, _, below] = await topColors(tester);
-      expect(edge, const Color(0xFFD6E8FC), reason: page);
+      expect(edge, RiderLook.sky, reason: page);
       expect(below.b, greaterThan(below.r), reason: '$page $below');
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 3));

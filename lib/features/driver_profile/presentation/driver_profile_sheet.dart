@@ -160,7 +160,7 @@ class DriverProfileSheet extends StatelessWidget {
                   child: DriverPhotoAvatar(
                     driver: driver,
                     radius: 50,
-                    backgroundColor: RiderLook.sky,
+                    backgroundColor: RiderPlain.scene,
                     fallback: Text(
                       p.firstName.isEmpty ? '?' : p.firstName.characters.first,
                       style: const TextStyle(
