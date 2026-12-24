@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:movera_rider/features/home/presentation/widgets/place_type_sheet.dart';
 import 'package:movera_rider/features/home/presentation/widgets/places_popup.dart';
+import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 
@@ -96,7 +97,21 @@ final Map<String, (Widget Function(), _Open)> _pages = {
       await _settle(t);
     },
   ),
+  'Book later, When should we pick you up': (_bookLater, _settle),
+  'Book later, Select date sheet': (
+    _bookLater,
+    (t) async {
+      await t.tap(find.text(L10n.current.date).first);
+      await _settle(t);
+    },
+  ),
 };
+
+Widget _bookLater() => ScheduleDateTimeSelector(
+  body: const SizedBox.shrink(),
+  now: () => DateTime(2026, 12, 24, 10),
+  onConfirm: () {},
+);
 
 Future<void> _settle(WidgetTester t) async {
   for (var i = 0; i < 10; i++) {

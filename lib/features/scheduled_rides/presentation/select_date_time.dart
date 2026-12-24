@@ -340,22 +340,29 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
                       ),
                     ),
                     const SizedBox(height: 13),
-                    Row(
-                      children: [
-                        Text(
-                          context.l10n.selectDate,
-                          style: _style(16, weight: FontWeight.w600),
-                        ),
-                        const Spacer(),
-                        Text(
-                          L10n.formatDate(draftDate, 'd MMM yyyy'),
-                          style: _style(
-                            11,
-                            weight: FontWeight.w500,
-                            color: _muted,
+                    // L-RIDER-LARGE-TEXT-20: the title left and the date
+                    // right as before; at large text, when both do not fit
+                    // on the line, the date goes under the title.
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            context.l10n.selectDate,
+                            style: _style(16, weight: FontWeight.w600),
                           ),
-                        ),
-                      ],
+                          Text(
+                            L10n.formatDate(draftDate, 'd MMM yyyy'),
+                            style: _style(
+                              11,
+                              weight: FontWeight.w500,
+                              color: _muted,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 5),
                     SizedBox(
@@ -722,12 +729,16 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
             ),
           ),
         ),
-        const Spacer(),
-        Text(
-          context.l10n.navScheduleRide,
-          style: _style(12, weight: FontWeight.w600),
+        // L-RIDER-LARGE-TEXT-20: centred between the back button and its
+        // mirror as before; at large text the words wrap instead of running
+        // over the right edge.
+        Expanded(
+          child: Text(
+            context.l10n.navScheduleRide,
+            textAlign: TextAlign.center,
+            style: _style(12, weight: FontWeight.w600),
+          ),
         ),
-        const Spacer(),
         const SizedBox(width: A11y.minTapIOS),
       ],
     );
