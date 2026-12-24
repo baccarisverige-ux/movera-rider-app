@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -453,10 +454,8 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
           Container(
             width: double.infinity,
             padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + inset),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-            ),
+            // Square at the top: the map ends above it, not behind it.
+            decoration: const BoxDecoration(gradient: RiderSky.sheet),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -464,8 +463,8 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
                   widget.title ?? context.l10n.confirmPickupSpot,
                   style: moveraFont(
                     fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF1D252C),
+                    fontWeight: FontWeight.w600,
+                    color: RiderLook.ink,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -473,7 +472,7 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
                   widget.hint ?? context.l10n.dragMapToMovePin,
                   style: moveraFont(
                     fontSize: 14,
-                    color: const Color(0xFF5C656C),
+                    color: RiderLook.sheetSubtitle,
                   ),
                 ),
                 if (widget.scheduledSummary != null ||
@@ -489,7 +488,7 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
                     style: moveraFont(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF1D252C),
+                      color: RiderLook.ink,
                     ),
                   ),
                 ],
@@ -505,13 +504,15 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
                     hintText: context.l10n.searchAddress,
                     suffixIcon: IconButton(
                       onPressed: _lookup,
-                      icon: const Icon(Icons.search_rounded),
+                      icon: const RiderSearchMark(size: 21),
                       tooltip: context.l10n.searchAddress,
                     ),
                     filled: true,
-                    fillColor: const Color(0xFFF6F8FA),
+                    fillColor: Colors.white,
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(
+                        RiderLook.chosenRadius,
+                      ),
                       borderSide: BorderSide.none,
                     ),
                   ),
@@ -556,10 +557,7 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
                 const SizedBox(height: 4),
                 Text(
                   L10n.place(_address),
-                  style: moveraFont(
-                    fontSize: 13,
-                    color: const Color(0xFF5C656C),
-                  ),
+                  style: moveraFont(fontSize: 13, color: RiderLook.muted),
                 ),
                 const SizedBox(height: 16),
                 PointerInterceptor(
@@ -571,10 +569,8 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
                           ? _confirmPosition
                           : null,
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF11181D),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
+                        backgroundColor: RiderLook.ink,
+                        shape: const StadiumBorder(),
                       ),
                       child: Text(
                         widget.confirmLabel ?? context.l10n.confirmPickup,

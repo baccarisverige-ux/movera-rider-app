@@ -17,6 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart';
 import 'package:movera_rider/core/location/app_geocoding.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
@@ -216,7 +217,7 @@ void main() {
       find.byKey(const ValueKey('set-pickup-seats')),
     );
     expect(seats.data, '6 seats');
-    expect(seats.style!.color, const Color(0xFF6E6E73));
+    expect(seats.style!.color, RiderLook.muted);
     expect(find.byKey(const ValueKey('set-pickup-price')), findsNothing);
     expect(find.textContaining('312'), findsNothing, reason: 'no price');
     expect(find.textContaining('Driver arrives'), findsNothing);
@@ -272,7 +273,7 @@ void main() {
     final pill = chosen.decoration! as BoxDecoration;
     expect(pill.color, Colors.white);
     // D-6 (picture Bs): the chosen pill has an ink outline.
-    expect((pill.border! as Border).top.color, const Color(0xFF111111));
+    expect((pill.border! as Border).top.color, RiderLook.blue);
     // D-6 (picture Bs): the green cash note, "⌄", no chevron.
     final icon = tester.widget<PayInCarIcon>(
       find.byKey(const ValueKey('set-pickup-pay-in-car')),

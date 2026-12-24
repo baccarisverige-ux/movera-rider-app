@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/payments/presentation/ride_profile_chip.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -56,7 +57,7 @@ void main() {
     expect(find.text('On map'), findsNothing);
     final style = tester.widget<Text>(find.text('Main entrance')).style!;
     expect((style.fontSize, style.fontWeight), (14, FontWeight.w500));
-    expect(style.color, const Color(0xFF55555A));
+    expect(style.color, RiderLook.heading);
     final line = tester.getRect(_key('spots-line'));
     expect((line.left, line.right, line.height), (32, 402 - 32, 1));
 
@@ -79,11 +80,11 @@ void main() {
       last = left.center.dy;
       final grey = tester.widget<Text>(_in(row, find.text(word))).style!;
       expect((grey.fontSize, grey.fontWeight), (15, FontWeight.w400));
-      expect(grey.color, const Color(0xFF77777C));
+      expect(grey.color, RiderLook.muted);
       if (row == 'bags-row') continue;
       final black = tester.widget<Text>(_in(row, find.text(value))).style!;
       expect((black.fontSize, black.fontWeight), (15, FontWeight.w500));
-      expect(black.color, const Color(0xFF111111));
+      expect(black.color, RiderLook.ink);
     }
     expect(
       find.descendant(of: _key('sheet'), matching: find.byType(Icon)),
@@ -114,7 +115,7 @@ void main() {
     }
     expect(
       tester.widget<Text>(find.text('Main entrance')).style!.color,
-      const Color(0xFF111111),
+      RiderLook.ink,
     );
     await tester.tap(_key('confirm'));
     await stand.settle();
@@ -160,8 +161,8 @@ void main() {
                 )
                 .decoration!
             as BoxDecoration;
-    expect(pill(0).color, const Color(0xFF111111));
-    expect(pill(1).color, const Color(0xFFF3F3F3));
+    expect(pill(0).color, RiderLook.ink);
+    expect(pill(1).color, RiderLook.card);
     for (var i = 0; i < 3; i++) {
       final touch = tester.getSize(_key('bags-$i'));
       expect(touch.width, greaterThanOrEqualTo(44));
@@ -173,8 +174,8 @@ void main() {
     }
     await tester.tap(_key('bags-2'));
     await stand.settle(4);
-    expect(pill(2).color, const Color(0xFF111111));
-    expect(pill(0).color, const Color(0xFFF3F3F3));
+    expect(pill(2).color, RiderLook.ink);
+    expect(pill(0).color, RiderLook.card);
     expect(
       tester.widget<Text>(_in('bags-2', find.text('3+'))).style!.color,
       Colors.white,

@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/payments/domain/paid_in_car.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
@@ -882,10 +883,7 @@ class _SetPickupPageState extends State<SetPickupPage>
       builder: (sheetContext) => PointerInterceptor(
         child: Container(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          ),
+          decoration: riderSheetGround(),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -907,9 +905,9 @@ class _SetPickupPageState extends State<SetPickupPage>
                   hintText: context.l10n.searchAddress,
                   prefixIcon: const Icon(Icons.search_rounded),
                   filled: true,
-                  fillColor: _field,
+                  fillColor: Colors.white,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(RiderLook.chosenRadius),
                     borderSide: BorderSide.none,
                   ),
                 ),
@@ -1373,10 +1371,8 @@ class _SetPickupPageState extends State<SetPickupPage>
                   SetPickupPage.optionA ? 0 : 20,
                   16 + media.padding.bottom,
                 ),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                  boxShadow: [
+                decoration: riderSheetGround(
+                  shadow: const [
                     BoxShadow(
                       color: Color(0x1411181D),
                       blurRadius: 24,
@@ -1418,7 +1414,7 @@ class _SetPickupPageState extends State<SetPickupPage>
                                       width: 40,
                                       height: 4,
                                       decoration: BoxDecoration(
-                                        color: _line,
+                                        color: RiderLook.handle,
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                     ),

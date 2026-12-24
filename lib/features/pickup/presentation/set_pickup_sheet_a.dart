@@ -13,16 +13,16 @@ part of 'set_pickup_page.dart';
 // Confirm and its price states stay as they were (owner: keep as today).
 
 /// Option A's one calm palette: ink, one grey, hairlines, one accent.
-const Color _aInk = Color(0xFF111111);
-const Color _aGrey = Color(0xFF6E6E73);
-const Color _aHair = Color(0xFFECECEE);
-const Color _aWash = Color(0xFFF5F5F7);
+const Color _aInk = RiderLook.ink;
+const Color _aGrey = RiderLook.muted;
+const Color _aHair = RiderLook.line;
+const Color _aWash = RiderLook.card;
 
 /// Confirm while the price is updating or could not be updated (review
 /// 2026-12-13): grey, with dark text that stays readable (about 7:1).
-const Color _aDisabled = Color(0xFFE5E5EA);
+const Color _aDisabled = RiderLook.cardLine;
 const Color _aDisabledInk = Color(0xFF48484A);
-const Color _aAccent = Color(0xFF1A4FD6);
+const Color _aAccent = RiderLook.blueText;
 const Color _aPickup = Color(0xFF079A60);
 const Color _aPickupRing = Color(0xFFDCEFE6);
 
@@ -288,9 +288,9 @@ extension _SetPickupSheetA on _SetPickupPageState {
     }) {
       const fg = _aInk;
       final shape = RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(RiderLook.chosenRadius),
         side: selected
-            ? const BorderSide(color: _aInk, width: 1.5)
+            ? const BorderSide(color: RiderLook.blue, width: 1.5)
             : BorderSide.none,
       );
       return Padding(
@@ -431,7 +431,7 @@ extension _SetPickupSheetA on _SetPickupPageState {
                                   borderRadius: BorderRadius.circular(13),
                                   border: Border.all(
                                     color: _bags == i
-                                        ? _aInk
+                                        ? RiderLook.blue
                                         : Colors.transparent,
                                     width: 1.5,
                                   ),
@@ -526,7 +526,7 @@ extension _SetPickupSheetA on _SetPickupPageState {
                                 borderRadius: BorderRadius.circular(13),
                                 border: Border.all(
                                   color: _bags == i
-                                      ? _aInk
+                                      ? RiderLook.blue
                                       : Colors.transparent,
                                   width: 1.5,
                                 ),
@@ -769,9 +769,9 @@ extension _SetPickupSheetA on _SetPickupPageState {
     final spot = _spotLook;
     final style = spot
         ? moveraFont(
-            fontSize: 17.5,
-            fontWeight: FontWeight.w500,
-            letterSpacing: 0,
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -.25,
             color: Colors.white,
             height: 1.25,
           )
@@ -786,7 +786,7 @@ extension _SetPickupSheetA on _SetPickupPageState {
           ? () => unawaited(_confirm())
           : null,
       style: FilledButton.styleFrom(
-        backgroundColor: spot ? Colors.black : _aInk,
+        backgroundColor: _aInk,
         // Review 2026-12-13: a readable disabled state (updating, failed).
         disabledBackgroundColor: spot && !_requoteFailed
             ? _spotGrey
@@ -794,9 +794,7 @@ extension _SetPickupSheetA on _SetPickupPageState {
         padding: large
             ? const EdgeInsets.symmetric(horizontal: 20, vertical: 10)
             : const EdgeInsets.symmetric(horizontal: 20),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(spot ? 8 : 16),
-        ),
+        shape: const StadiumBorder(),
       ),
       child: _confirmWaiting
           ? const SizedBox(

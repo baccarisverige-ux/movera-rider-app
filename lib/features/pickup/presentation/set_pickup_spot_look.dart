@@ -11,12 +11,14 @@ part of 'set_pickup_page.dart';
 //
 // At rest nothing else shows; pulled up (or a tap on the title) the sheet
 // also has what set_pickup_spot_rows.dart lists.
+//
+// Colours and shapes: APPROVED-confirm-pickup-sheet (owner 2026-12-24).
 
-const Color _spotGrey = Color(0xFFF3F3F3);
+const Color _spotGrey = RiderLook.card;
 const Color _spotGreyInk = Color(0xFFA6A6A6);
-const Color _spotText = Color(0xFF111111);
-const Color _spotSub = Color(0xFF4B4B4B);
-const Color _spotBlue = Color(0xFF1B54C8);
+const Color _spotText = RiderLook.ink;
+const Color _spotSub = RiderLook.sheetSubtitle;
+const Color _spotBlue = RiderLook.blueText;
 
 final RegExp _spotPostcode = RegExp(r'^\d[\d ]{2,}\s*');
 final RegExp _spotHouseNumber = RegExp(
@@ -348,24 +350,9 @@ extension _SetPickupSpotLook on _SetPickupPageState {
     final used = _showsPlaceUsedBefore;
     final side = used ? 16.0 : 24.0;
     final home = media.padding.bottom;
-    BoxDecoration part(double shadowY) => BoxDecoration(
-      color: Colors.white,
-      boxShadow: used
-          ? [
-              BoxShadow(
-                color: const Color(0x0D000000),
-                blurRadius: 8,
-                offset: Offset(0, shadowY),
-              ),
-            ]
-          : null,
-    );
     // Large text: the title may take half a small phone, so it scrolls too.
     final large = media.textScaler.scale(1) >= _largeTextFromA;
-    final header = DecoratedBox(
-      decoration: part(2),
-      child: used ? _usedHeader() : _newHeader(),
-    );
+    final header = used ? _usedHeader() : _newHeader();
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -395,12 +382,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
                   key: const ValueKey('set-pickup-sheet'),
                   width: double.infinity,
                   clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(used ? 18 : 0),
-                    ),
-                  ),
+                  decoration: riderSheetGround(),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -427,15 +409,13 @@ extension _SetPickupSpotLook on _SetPickupPageState {
                           ),
                         ),
                       ),
-                      Container(
-                        width: double.infinity,
+                      Padding(
                         padding: EdgeInsets.fromLTRB(
                           side,
                           used ? 16 : 20,
                           side,
                           home > 0 ? home + 1 : 16,
                         ),
-                        decoration: part(-2),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [_priceNoticeA(), _confirmButtonA()],
@@ -467,7 +447,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
             Text(
               context.l10n.confirmPickupSpot,
               textAlign: TextAlign.center,
-              style: _s(19.5, 24, weight: FontWeight.w700, spacing: -.3),
+              style: _s(62 / 3, 24, weight: FontWeight.w600, spacing: -.5),
             ),
             SizedBox(height: gap),
             Text(
@@ -476,7 +456,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
               textAlign: TextAlign.center,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: _s(15.5, 20, color: _spotSub),
+              style: _s(46 / 3, 20, color: _spotSub),
             ),
           ],
         ),
@@ -502,9 +482,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
             onTap: () => unawaited(_searchAddress()),
             child: const SizedBox.square(
               dimension: 44,
-              child: Center(
-                child: SetPickupIcon(SetPickupIconKind.search, size: 21),
-              ),
+              child: Center(child: RiderSearchMark()),
             ),
           ),
         ),
@@ -525,12 +503,11 @@ extension _SetPickupSpotLook on _SetPickupPageState {
         width: double.infinity,
         margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         constraints: BoxConstraints(minHeight: walk == null ? 56 : 69),
-        padding: const EdgeInsets.fromLTRB(13, 9, 10, 9),
+        // The line went from 3 to 2 points: the words stay where they were.
+        padding: const EdgeInsets.fromLTRB(16, 12, 13, 12),
         alignment: Alignment.centerLeft,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.black, width: 3),
-        ),
+        decoration: riderChoiceGround(chosen: true),
+        foregroundDecoration: riderChoiceLine(chosen: true),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -545,9 +522,9 @@ extension _SetPickupSpotLook on _SetPickupPageState {
                   Text(_streetOnly, style: _s(16, 20, weight: FontWeight.w500)),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEDF2FD),
-                      borderRadius: BorderRadius.circular(4),
+                    decoration: const ShapeDecoration(
+                      color: RiderLook.blueFill,
+                      shape: StadiumBorder(),
                     ),
                     child: Text(
                       context.l10n.pickupSpotPreviouslyUsed,
@@ -575,7 +552,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
           padding: const EdgeInsets.fromLTRB(11, 8, 14, 8),
           child: Row(
             children: [
-              const SetPickupIcon(SetPickupIconKind.pin, size: 32),
+              const RiderStickerIcon(RiderSticker.pin, size: 32),
               const SizedBox(width: 11),
               Expanded(
                 child: Text(
@@ -583,15 +560,9 @@ extension _SetPickupSpotLook on _SetPickupPageState {
                   style: _s(16, 20, weight: FontWeight.w500),
                 ),
               ),
-              Container(
-                width: 20,
-                height: 20,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF0F0F0),
-                  shape: BoxShape.circle,
-                ),
-                child: const SetPickupIcon(SetPickupIconKind.next, size: 11),
+              const SizedBox.square(
+                dimension: 20,
+                child: Center(child: RiderChevron()),
               ),
             ],
           ),
@@ -616,12 +587,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
           Flexible(
             child: Text(
               context.l10n.pickupWalkMinutes(minutes),
-              style: _s(
-                14,
-                20,
-                weight: FontWeight.w500,
-                color: const Color(0xFF333333),
-              ),
+              style: _s(14, 20, weight: FontWeight.w500, color: _spotText),
             ),
           ),
         ],
@@ -637,13 +603,12 @@ extension _SetPickupSpotLook on _SetPickupPageState {
     required Widget child,
   }) {
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-      side: const BorderSide(color: _spotGrey, width: 2),
+      borderRadius: BorderRadius.circular(RiderLook.chosenRadius),
     );
     return Semantics(
       button: true,
       child: Material(
-        color: Colors.white,
+        color: _spotGrey,
         shape: shape,
         child: InkWell(
           key: key,
@@ -701,7 +666,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
               ),
               if (town != null) ...[
                 const SizedBox(height: 2),
-                Text(town, style: _s(14, 18, color: const Color(0xFF222222))),
+                Text(town, style: _s(14, 18, color: RiderLook.muted)),
               ],
             ],
           ),
@@ -714,10 +679,10 @@ extension _SetPickupSpotLook on _SetPickupPageState {
             height: 36,
             alignment: Alignment.center,
             decoration: const BoxDecoration(
-              color: _spotGrey,
+              color: Colors.white,
               shape: BoxShape.circle,
             ),
-            child: const SetPickupIcon(SetPickupIconKind.search, size: 21),
+            child: const RiderSearchMark(size: 21),
           ),
         ),
       ],

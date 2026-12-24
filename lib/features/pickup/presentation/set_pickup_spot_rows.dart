@@ -6,8 +6,8 @@ part of 'set_pickup_page.dart';
 // and no boxes. Payment and trip are only to read here; the rider changes
 // them on Choose a ride.
 
-const Color _quietWord = Color(0xFF77777C);
-const Color _quietChoice = Color(0xFF55555A);
+const Color _quietWord = RiderLook.muted;
+const Color _quietChoice = RiderLook.heading;
 const double _quietSide = 32;
 
 extension _SetPickupSpotRows on _SetPickupPageState {
@@ -57,7 +57,7 @@ extension _SetPickupSpotRows on _SetPickupPageState {
                 const SizedBox(
                   width: 1,
                   height: 14,
-                  child: ColoredBox(color: Color(0xFFDDDDDD)),
+                  child: ColoredBox(color: RiderLook.line),
                 ),
               Semantics(
                 button: true,
@@ -112,7 +112,7 @@ extension _SetPickupSpotRows on _SetPickupPageState {
           key: ValueKey('set-pickup-spots-line'),
           width: double.infinity,
           height: 1,
-          child: ColoredBox(color: Color(0xFFEDEDED)),
+          child: ColoredBox(color: RiderLook.line),
         ),
       ),
     ],

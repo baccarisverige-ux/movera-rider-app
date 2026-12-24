@@ -16,6 +16,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/core/location/app_geocoding.dart';
 import 'package:movera_rider/features/airport/application/airport_repository.dart';
 import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart';
@@ -220,7 +221,7 @@ void main() {
       find.byKey(const ValueKey('set-pickup-seats')),
     );
     expect(seats.data, '4 seats');
-    expect(seats.style!.color, const Color(0xFF6E6E73));
+    expect(seats.style!.color, RiderLook.muted);
     expect(find.byKey(const ValueKey('set-pickup-seats-person')), findsNothing);
     await _close(tester);
   });
@@ -232,7 +233,7 @@ void main() {
     );
     expect(change.data, 'Change');
     expect(change.style!.decoration, TextDecoration.underline);
-    expect(change.style!.color, const Color(0xFF111111));
+    expect(change.style!.color, RiderLook.ink);
     await _close(tester);
   });
 
@@ -261,7 +262,7 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('bags: the chosen pill is outlined in ink; 44 pt targets', (
+  testWidgets('bags: the chosen pill is outlined in blue; 44 pt targets', (
     tester,
   ) async {
     await _pump(tester);
@@ -277,7 +278,7 @@ void main() {
                 )
                 .decoration!
             as BoxDecoration;
-    expect((pill.border! as Border).top.color, const Color(0xFF111111));
+    expect((pill.border! as Border).top.color, RiderLook.blue);
     expect(pill.boxShadow, isNull);
     expect(
       tester.getSize(find.byKey(const ValueKey('set-pickup-bags-1'))).height,
@@ -456,7 +457,7 @@ void main() {
       expect(chosen.color, Colors.white);
       expect(
         (chosen.shape! as RoundedRectangleBorder).side.color,
-        const Color(0xFF111111),
+        RiderLook.blue,
       );
       await expectLater(
         find.byType(SetPickupPage),
