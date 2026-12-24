@@ -328,13 +328,32 @@ void main() {
     // Joined with rider main 064e93db (+ paymentNotForBusiness,
     // paymentMethodRequiredFirst, cardPaymentsDown): en 3308 -> 3314, fr and
     // sv 2314 -> 2317; hashes recomputed on the merged files.
+    // L-REFUND-SAME-METHOD H4 (contract 0.18.258
+    // refundDestinationCardRow.method.title): + cardRefundRowTitleMethod:
+    // en 3217 -> 3219, fr and sv 2270 -> 2271; hashes recomputed.
+    // Joined with rider main dbd86556 (+ receiptNotPaidYet, 0.18.247
+    // Receipt.cardOpen): en 3217 + 2 + 2 = 3221, fr and sv 2270 + 1 + 1 =
+    // 2272; hashes recomputed on the merged files.
+    // L-SWITCH-COUNT-FIRST: paymentSwitchLimit takes the contract's words
+    // without a number (cardPayments.errorTexts.payment_switch_limit);
+    // counts unchanged, hashes recomputed.
+    // Two booking refusals get the contract's own words
+    // (payment_method_not_for_business, payment_method_required): +
+    // paymentNotForBusiness, paymentMethodRequiredFirst; + cardPaymentsDown
+    // (503 payments_unavailable on a raise or a route change, contract
+    // cardPayments.errorTexts): en 3221 -> 3227, fr and sv 2272 -> 2275;
+    // joined with rider main 6d73aec95, hashes recomputed on the merged files.
+    // L-SMALL-WORDS (3B, 2026-12-23): two French colons of the app's own
+    // words get the no-break space; fr count unchanged, its hash recomputed.
+    // Joined with rider main ef7613ad (H2, the large text join): both lists of
+    // words kept; counts and hashes recomputed on the merged files.
     const before = {
       'en': (
         'f2c8fefc11bf041aa9fbdb6e2f2f10a2682434bd8e1b1683f19d561f92cbefad',
         3314,
       ),
       'fr': (
-        'cf6580d04659a68ad78e47dc3d3aab6da4a43b56c829853809b0fa72d89a0274',
+        '151299a9af28123b137198d40412ccba055df90802c57df5d9fb20019be1437e',
         2317,
       ),
       'sv': (

@@ -138,7 +138,7 @@ void main() {
     );
     expect(find.text('+46'), findsOneWidget);
     expect(
-      find.bySemanticsLabel(RegExp('Indicatif : Suède, \\+46')),
+      find.bySemanticsLabel(RegExp('Indicatif\u00a0: Suède, \\+46')),
       findsOneWidget,
     );
 

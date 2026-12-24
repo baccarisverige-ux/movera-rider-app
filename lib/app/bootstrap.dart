@@ -119,10 +119,58 @@ void wireTripWatch(ApiRiderConfigRepository config, RiderTripWatch watch) {
   watch.start();
 }
 
-Future<void> bootStep(String name, Future<void> Function() step) async {
+/// Tests only: called with each boot step's name before the step, inside its
+/// guard; a test can record the order or make a step throw.
+@visibleForTesting
+Future<void> Function(String step)? debugBootStepGate;
+
+/// Tests only: the boot steps as the app runs them, without runApp.
+@visibleForTesting
+Future<void> runBootSteps() => _bootSteps();
+
+/// Tests only: when set, a step whose name is not in it is not run (and not
+/// counted as failed); [debugBootStepGate] is still called first.
+@visibleForTesting
+Set<String>? debugBootStepsToRun;
+
+/// The whole start, handed on: what [start] throws is thrown again, uncaught
+/// (the browser's page error; on a phone the zone gives it to
+/// PlatformDispatcher.onError, the crash reports). On the web an uncaught
+/// error does not reach PlatformDispatcher.onError, so it is [record]ed
+/// here first, once.
+@visibleForTesting
+Future<void> startAndReport(
+  Future<void> Function() start, {
+  required void Function(Object error, StackTrace stack) record,
+  bool web = kIsWeb,
+}) async {
   try {
+    await start();
+  } catch (error, stack) {
+    if (web) record(error, stack);
+    rethrow;
+  }
+}
+
+/// L-RIDER-SAFARI-START (owner 08:52, Q121 "keep it loud"): the first
+/// failure of a [bootStep] marked loud (the steps that were not guarded
+/// before), thrown again once all steps have run.
+(Object, StackTrace)? _firstLoudFailure;
+
+Future<void> bootStep(
+  String name,
+  Future<void> Function() step, {
+  bool loud = false,
+}) async {
+  try {
+    await debugBootStepGate?.call(name);
+    if (debugBootStepsToRun case final run? when !run.contains(name)) return;
     await step();
   } catch (error, stackTrace) {
+    // L-RIDER-SAFARI-START (owner 07:44): the step's NAME on the console,
+    // also in a release build, and nothing of the error (no rider data).
+    debugPrint('boot.step_failed $name');
+    if (loud) _firstLoudFailure ??= (error, stackTrace);
     AppLog.error(
       'boot.step_failed',
       error: error,
@@ -136,52 +184,28 @@ Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
   // L-a R1/R3 (owner Q5 A): a live build shows no sample zones or prices.
   LiveDataOnly.on = !AppEnv.current.allowsMockTransport;
-  PreviewMode.readFromUrl();
   // Fast start (REMINDERS 144/145): position search and map loading start
   // with the intro, in parallel with every boot step (lib/app/app_start.dart).
-  await runAppStart(
-    early: startBehindIntro,
-    boot: _bootSteps,
-    firstScreen: _showFirstScreen,
+  // L-RIDER-SAFARI-START: the address is read inside the start's net, and
+  // a start error reaches the crash reports and the browser.
+  await startAndReport(
+    () => runAppStart(
+      early: () {
+        PreviewMode.readFromUrl();
+        startBehindIntro();
+      },
+      boot: _bootSteps,
+      firstScreen: _showFirstScreen,
+    ),
+    record: (error, stack) =>
+        AppScope.instance.crashes.record(error, stack, fatal: true),
   );
 }
 
 Future<void> _bootSteps() async {
-  // UI-15: google_fonts families bundled, when present, mean no font download
-  // at start. The app text (Inter) is a pubspec font and never downloads.
-  await configureBundledFonts();
-  // Before anything can call the API: a 401 during start-up still has a
-  // Sign in screen to show.
-  registerSessionExpiredNavigation();
-  // Before the first map builds: an iOS build without a Maps key must show
-  // the no-map fallback instead of crashing inside the Maps SDK.
-  await NativeMapsConfig.load();
-  // APPLEBAR: know "iOS 26 system bar?" before Home first lays out its
-  // sheet, so the sheet ends above Apple's bar from the first frame.
-  await NativeGlassTabBar.warmUp();
-  await SystemChrome.setPreferredOrientations(const [
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
-  installWebRidePagehide(RideRestoreCoordinator.instance.onPageHide);
-  // Public web gets one navigation-only bridge for Safety. It exposes no
-  // ride seeding, matching controls, or Safety mutations.
-  installSafetyNavigationBridge(
-    () => pushPageOnce(() => const SafetyHub(), AppRoutes.safety),
-  );
-
-  // Debug / MOVERA_QA keeps the broader mutation-capable QA hooks gated off
-  // from public release builds.
-  if (moveraQaHooksEnabled) {
-    registerWebQaHooks();
-    installRideCheckQaHook();
-    installFrameTimingQaHook();
-  }
-  AppScope.instance.maps.onOwnerDebug = reportMapOwner;
-  // Ride check (RC1): the trip screen checks live positions against the
-  // admin's triggers. On in the app; widget tests turn it on themselves.
-  RideCheckController.tripMonitoring = true;
-
+  _firstLoudFailure = null;
+  // L-RIDER-SAFARI-START (owner 08:52): the crash handlers before any step,
+  // so an error of the first steps (or of the early work) is recorded.
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
     // CODE-20: record() already logs it as a fatal `crash`; logging it a
@@ -200,6 +224,68 @@ Future<void> _bootSteps() async {
     AppScope.instance.crashes.record(error, stack, fatal: true);
     return true;
   };
+  // UI-15: google_fonts families bundled, when present, mean no font download
+  // at start. The app text (Inter) is a pubspec font and never downloads.
+  //
+  // L-RIDER-SAFARI-START: every step is its own guarded boot step, so one
+  // that throws is logged and the later ones (the stored-session guard, SOS,
+  // emergency numbers, crash catcher) still run before the first screen.
+  await bootStep('fonts', configureBundledFonts, loud: true);
+  // Before anything can call the API: a 401 during start-up still has a
+  // Sign in screen to show.
+  await bootStep(
+    'session_expired_navigation',
+    () async => registerSessionExpiredNavigation(),
+    loud: true,
+  );
+  // Before the first map builds: an iOS build without a Maps key must show
+  // the no-map fallback instead of crashing inside the Maps SDK.
+  await bootStep('maps_config', NativeMapsConfig.load, loud: true);
+  // APPLEBAR: know "iOS 26 system bar?" before Home first lays out its
+  // sheet, so the sheet ends above Apple's bar from the first frame.
+  await bootStep('glass_tab_bar', NativeGlassTabBar.warmUp, loud: true);
+  await bootStep(
+    'orientations',
+    () => SystemChrome.setPreferredOrientations(const [
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]),
+    loud: true,
+  );
+  await bootStep(
+    'ride_pagehide',
+    () async =>
+        installWebRidePagehide(RideRestoreCoordinator.instance.onPageHide),
+    loud: true,
+  );
+  // Public web gets one navigation-only bridge for Safety. It exposes no
+  // ride seeding, matching controls, or Safety mutations.
+  await bootStep(
+    'safety_bridge',
+    () async => installSafetyNavigationBridge(
+      () => pushPageOnce(() => const SafetyHub(), AppRoutes.safety),
+    ),
+    loud: true,
+  );
+
+  // Debug / MOVERA_QA keeps the broader mutation-capable QA hooks gated off
+  // from public release builds.
+  await bootStep('qa_hooks', () async {
+    if (moveraQaHooksEnabled) {
+      registerWebQaHooks();
+      installRideCheckQaHook();
+      installFrameTimingQaHook();
+    }
+  }, loud: true);
+  await bootStep(
+    'map_owner_debug',
+    () async => AppScope.instance.maps.onOwnerDebug = reportMapOwner,
+    loud: true,
+  );
+  // Ride check (RC1): the trip screen checks live positions against the
+  // admin's triggers. On in the app; widget tests turn it on themselves.
+  RideCheckController.tripMonitoring = true;
+
   // v0.18.158 (owner 2026-11-24 "Add to admin all kind of crash"): the
   // last run's unclean end, the running marker, the freeze watch, the main
   // isolate's errors, the unsent reports and the zone's crashReports.on.
@@ -207,17 +293,23 @@ Future<void> _bootSteps() async {
 
   // Owner 2026-11-07 ("5. Mouchard redémarrage"): proof of a page that iOS
   // restarts from zero (live web builds only: the sink is release-only).
-  final reports = AppScope.instance.observabilitySink;
-  if (reports != null) {
-    RestartWatch.instance = startRestartWatch(
-      report: (message) => reports.record(
-        message,
-        StackTrace.empty,
-        extra: const {'kind': CrashReport.kindError},
-      ),
-    );
-  }
-  AppScope.instance.lifecycle.attach();
+  await bootStep('restart_watch', () async {
+    final reports = AppScope.instance.observabilitySink;
+    if (reports != null) {
+      RestartWatch.instance = startRestartWatch(
+        report: (message) => reports.record(
+          message,
+          StackTrace.empty,
+          extra: const {'kind': CrashReport.kindError},
+        ),
+      );
+    }
+  }, loud: true);
+  await bootStep(
+    'lifecycle',
+    () async => AppScope.instance.lifecycle.attach(),
+    loud: true,
+  );
   // rider-u17: before anything writes a preference or reads the session,
   // drop a Keychain session a previous install of the app left behind.
   if (!kIsWeb) {
@@ -256,13 +348,19 @@ Future<void> _bootSteps() async {
   // same press time `at`); one given up on tells the rider "SOS not sent,
   // call 112", also after a restart.
   SosSender.onGivenUp = () => unawaited(SosNotSentNotice.instance.raise());
-  SosNotSentNotice.instance.attach(
-    () => moveraNavigatorKey.currentContext,
-    flag: const PrefsSosNotSentFlag(),
+  await bootStep(
+    'sos.not_sent_notice',
+    () async => SosNotSentNotice.instance.attach(
+      () => moveraNavigatorKey.currentContext,
+      flag: const PrefsSosNotSentFlag(),
+    ),
+    loud: true,
   );
-  if (AppScope.instance.api.contractWire) {
-    unawaited(SosSender(AppScope.instance.api).retryPending());
-  }
+  await bootStep('sos.retry', () async {
+    if (AppScope.instance.api.contractWire) {
+      unawaited(SosSender(AppScope.instance.api).retryPending());
+    }
+  }, loud: true);
   // Q48 / v0.18.2 auth.firstLanguage: the saved language, else the phone's
   // language (sv, fr, en), else the start country's default; a later good
   // fix in another zone moves that default with it.
@@ -273,7 +371,11 @@ Future<void> _bootSteps() async {
       zone: await currentRiderZone(),
     ),
   );
-  AppScope.instance.language.followDevice();
+  await bootStep(
+    'language.follow_device',
+    () async => AppScope.instance.language.followDevice(),
+    loud: true,
+  );
   HomeLocationController.onGoodFix = (point) {
     final zone = RiderZones.at(point.latitude, point.longitude);
     unawaited(
@@ -290,17 +392,19 @@ Future<void> _bootSteps() async {
       unawaited(AppScope.instance.content.start(zone.id));
     }
   };
-  final config = AppScope.instance.riderConfig;
-  if (config is ApiRiderConfigRepository) {
-    final zone = await currentRiderZone();
-    config.homeZoneId = zone.id;
-    config.addListener(() => unawaited(AppScope.instance.catalog.load()));
-    // v0.10.0: content is read on start and on config_published (doc
-    // content) from the same stream.
-    config.eventTaps.add(AppScope.instance.content.onConfigEvent);
-    config.eventTaps.add(AppScope.instance.zones.onConfigEvent);
-    wireTripWatch(config, RiderTripWatch.instance);
-  }
+  await bootStep('rider_config', () async {
+    final config = AppScope.instance.riderConfig;
+    if (config is ApiRiderConfigRepository) {
+      final zone = await currentRiderZone();
+      config.homeZoneId = zone.id;
+      config.addListener(() => unawaited(AppScope.instance.catalog.load()));
+      // v0.10.0: content is read on start and on config_published (doc
+      // content) from the same stream.
+      config.eventTaps.add(AppScope.instance.content.onConfigEvent);
+      config.eventTaps.add(AppScope.instance.zones.onConfigEvent);
+      wireTripWatch(config, RiderTripWatch.instance);
+    }
+  }, loud: true);
   // v0.18.2 auth.beforeSignIn: the reads that need a session start now
   // only when one is stored; otherwise right after sign-in
   // (enterMoveraApp). Until then the built-in defaults stand in.
@@ -310,8 +414,16 @@ Future<void> _bootSteps() async {
   // v0.18.5 legal (G1-B2): read on start, with or without a session
   // (GET /legal/{country} needs no token); this answer is the one a
   // re-accept is asked for.
-  unawaited(AppScope.instance.legal.load(start: true));
+  await bootStep(
+    'legal.load',
+    () async => unawaited(AppScope.instance.legal.load(start: true)),
+    loud: true,
+  );
   AppLog.info('app.start', extra: {'platform': kIsWeb ? 'web' : 'native'});
+  if (_firstLoudFailure case (final error, final stack)) {
+    _firstLoudFailure = null;
+    Error.throwWithStackTrace(error, stack);
+  }
 }
 
 /// Crash fix (rider TestFlight "Zone mismatch", Rules LAUNCH-RULE.md

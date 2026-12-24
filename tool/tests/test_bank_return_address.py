@@ -37,6 +37,20 @@ class BankReturnAddress(unittest.TestCase):
                   if setup.search(p.read_text(encoding='utf-8'))}
         self.assertEqual(places, {'lib/features/payments/data/stripe_settings.dart'})
 
+    def test_android_keeps_stripes_own_way_back(self):
+        # Point 25 (H2 #9): on Android Stripe's library brings the rider back
+        # from Klarna or Revolut by its own address (stripe_android 11.5
+        # Mappers.mapToReturnURL is used only with setReturnUrlSchemeOnAndroid);
+        # turned on, movera-rider://safepay would need an intent filter the
+        # AndroidManifest does not have, and the rider would be left in the
+        # bank's page.
+        turned_on = re.compile(r'setReturnUrlSchemeOnAndroid\s*[:=]\s*true')
+        places = {p.relative_to(ROOT).as_posix() for p in (ROOT / 'lib').rglob('*.dart')
+                  if turned_on.search(p.read_text(encoding='utf-8'))}
+        manifest = (ROOT / 'android/app/src/main/AndroidManifest.xml').read_text(encoding='utf-8')
+        if places:
+            self.assertIn('android:scheme="movera-rider"', manifest, f'{sorted(places)} needs the scheme')
+        self.assertEqual(places, set())
 
 if __name__ == '__main__':
     unittest.main()
