@@ -4,6 +4,8 @@
 //      the WebKit pictures were read with), at 3, 6, 10, 15 and 20 s;
 //   2. at the same moments, the in-page read of Flutter's canvas (what web/index.html's watchdog uses);
 //   3. what the canvases are (size, parent, which context they answer to without creating a new one);
+//   5. the app's draw counter (window.moveraFramesDrawn) at the same moments, and whether one requested frame
+//      (window.moveraRequestFrame) moves it on an idle page;
 //   4. what a window 'error' listener (capture) receives when a WebAssembly.RuntimeError is thrown out of a task:
 //      e.error, its String(), e.message, and whether the watchdog's own test /RuntimeError|.../ matches.
 // Usage: node diag.cjs <base url ending in /> <chromium|webkit>
@@ -66,7 +68,17 @@ const { chromium, webkit } = require('playwright');
     const wait = at - (Date.now() - t0);
     if (wait > 0) await page.waitForTimeout(wait);
     const shot = (await page.screenshot()).toString('base64');
-    console.log(`at ${at} ms: screenshot colours ${await coloursOf(shot)}; in-page canvases ${JSON.stringify(await inPage())}`);
+    const frames = await page.evaluate(() => [window.moveraFramesDrawn, window.moveraLastDrawnAt]);
+    console.log(`at ${at} ms: screenshot colours ${await coloursOf(shot)}; framesDrawn ${frames[0]} lastDrawnAt ${frames[1]}; ` +
+      `in-page canvases ${JSON.stringify(await inPage())}`);
+  }
+  // The idle page draws nothing new; one requested frame must move the counter (the watchdog's question).
+  for (let k = 1; k <= 3; k++) {
+    const before = await page.evaluate(() => window.moveraFramesDrawn);
+    const asked = await page.evaluate(() => typeof window.moveraRequestFrame === 'function' && (window.moveraRequestFrame(), true));
+    await page.waitForTimeout(1000);
+    const after = await page.evaluate(() => window.moveraFramesDrawn);
+    console.log(`request ${k}: asked ${asked}, framesDrawn ${before} -> ${after}`);
   }
   await page.waitForTimeout(Math.max(0, 27000 - (Date.now() - t0)));
   console.log('error listener saw:', JSON.stringify(await page.evaluate(() => window.__diag.errors)));
