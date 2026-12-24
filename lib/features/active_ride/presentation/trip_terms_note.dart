@@ -127,8 +127,9 @@ class TripTermsNote extends StatelessWidget {
       builder: (sheetContext) {
         final inset = MediaQuery.paddingOf(sheetContext).bottom;
         return PointerInterceptor(
-          child: Padding(
+          child: Container(
             key: sheetKey,
+            decoration: riderSheetGround(),
             padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + inset),
             child: Column(
               mainAxisSize: MainAxisSize.min,

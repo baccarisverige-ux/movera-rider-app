@@ -1232,13 +1232,7 @@ extension _HomeRouteFlow on _HomeState {
               ResSize.w * 18,
               ResSize.h * 24,
             ),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(30),
-                topRight: Radius.circular(30),
-              ),
-            ),
+            decoration: riderSheetGround(radius: 30),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

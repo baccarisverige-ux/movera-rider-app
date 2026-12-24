@@ -47,10 +47,7 @@ extension _SelectRidePickers on _SelectRideState {
           top: false,
           child: Container(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-            ),
+            decoration: riderSheetGround(radius: 28),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

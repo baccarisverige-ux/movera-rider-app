@@ -291,57 +291,60 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
           // rider-u183: MoveraSheet.show already lifts the sheet over the
           // keyboard; padding by the inset here as well pushed Submit out
           // of reach while the rider typed. It scrolls on a short screen.
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.l10n.reportReceiptIssueTitle,
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
-                Text(context.l10n.reportReceiptIssueBody),
-                const SizedBox(height: 14),
-                TextField(
-                  keyboardAppearance: MoveraKeyboard.appearance,
-                  autocorrect: MoveraKeyboard.autocorrect,
-                  enableSuggestions: MoveraKeyboard.enableSuggestions,
-                  textInputAction: MoveraKeyboard.action,
-                  key: const ValueKey<String>('receipt-dispute-detail'),
-                  controller: detail,
-                  minLines: 2,
-                  maxLines: 4,
-                  decoration: InputDecoration(
-                    hintText: context.l10n.reportReceiptIssueHint,
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                if (error != null) ...[
-                  const SizedBox(height: 8),
+          return DecoratedBox(
+            decoration: riderSheetGround(),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    error!,
-                    key: const ValueKey<String>('receipt-dispute-error'),
-                    style: const TextStyle(color: Colors.red),
+                    context.l10n.reportReceiptIssueTitle,
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                   ),
-                ],
-                const SizedBox(height: 14),
-                KeyboardAnchor(
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      key: const ValueKey<String>('receipt-dispute-submit'),
-                      onPressed: submitting ? null : submit,
-                      child: Text(
-                        submitting
-                            ? context.l10n.submitting
-                            : context.l10n.submitIssue,
+                  const SizedBox(height: 8),
+                  Text(context.l10n.reportReceiptIssueBody),
+                  const SizedBox(height: 14),
+                  TextField(
+                    keyboardAppearance: MoveraKeyboard.appearance,
+                    autocorrect: MoveraKeyboard.autocorrect,
+                    enableSuggestions: MoveraKeyboard.enableSuggestions,
+                    textInputAction: MoveraKeyboard.action,
+                    key: const ValueKey<String>('receipt-dispute-detail'),
+                    controller: detail,
+                    minLines: 2,
+                    maxLines: 4,
+                    decoration: InputDecoration(
+                      hintText: context.l10n.reportReceiptIssueHint,
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  if (error != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      error!,
+                      key: const ValueKey<String>('receipt-dispute-error'),
+                      style: const TextStyle(color: Colors.red),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  KeyboardAnchor(
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        key: const ValueKey<String>('receipt-dispute-submit'),
+                        onPressed: submitting ? null : submit,
+                        child: Text(
+                          submitting
+                              ? context.l10n.submitting
+                              : context.l10n.submitIssue,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },
