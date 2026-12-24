@@ -18,8 +18,10 @@ import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/height_share.dart';
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_inside_page.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 part 'support_look.dart';
 part 'support_widgets.dart';
@@ -373,38 +375,30 @@ class SelectIssue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _SupportScaffold(
-      title: '',
+    return RiderInsidePage(
+      title: context.l10n.supportSelectIssue,
       trailing: _exit(context),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-        children: [
-          _CompactTrip(ride: ride),
-          const SizedBox(height: 28),
-          Text(
-            context.l10n.supportSelectIssue,
-            style: SupportHome.text(22, weight: FontWeight.w700),
-          ),
-          const SizedBox(height: 8),
-          for (final issue in issues)
-            _LineItem(
-              title: issue,
-              onTap: () => guardedPush(
-                context,
-                RightToLeftTransition(SupportChat(ride: ride, issue: issue)),
-              ),
-            ),
+      children: [
+        _CompactTrip(ride: ride),
+        const SizedBox(height: 12),
+        for (final issue in issues)
           _LineItem(
-            title: context.l10n.supportSomethingElse,
-            accent: true,
+            title: issue,
             onTap: () => guardedPush(
               context,
-              RightToLeftTransition(SupportChat(ride: ride)),
+              RightToLeftTransition(SupportChat(ride: ride, issue: issue)),
             ),
           ),
-          SupportTopicLines(ride: ride),
-        ],
-      ),
+        _LineItem(
+          title: context.l10n.supportSomethingElse,
+          accent: true,
+          onTap: () => guardedPush(
+            context,
+            RightToLeftTransition(SupportChat(ride: ride)),
+          ),
+        ),
+        SupportTopicLines(ride: ride),
+      ],
     );
   }
 }
@@ -427,24 +421,23 @@ class HelpArticles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _SupportScaffold(
+    return RiderInsidePage(
       title: context.l10n.helpArticles,
       trailing: _exit(context),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
-        children: [
-          for (final topic in topics)
-            _LineItem(
-              title: topic.$1,
-              onTap: () => guardedPush(
-                context,
-                RightToLeftTransition(
-                  HelpArticle(title: topic.$1, body: topic.$2),
-                ),
+      side: 8,
+      room: 8,
+      children: [
+        for (final topic in topics)
+          _LineItem(
+            title: topic.$1,
+            onTap: () => guardedPush(
+              context,
+              RightToLeftTransition(
+                HelpArticle(title: topic.$1, body: topic.$2),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
@@ -469,42 +462,36 @@ class HelpArticle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (sticker != null) return _LookArticle(this);
-    return _SupportScaffold(
+    return RiderInsidePage(
       title: title,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(body, style: SupportHome.text(15, height: 1.5)),
-            const SizedBox(height: 24),
-            ButtonMinHeight(
-              width: double.infinity,
-              height: 52,
-              child: FilledButton(
-                onPressed: () => guardedPush(
-                  context,
-                  RightToLeftTransition(const HowCanWeHelp()),
-                ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: SupportHome.cta,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(26),
-                  ),
-                ),
-                child: Text(
-                  context.l10n.supportOptions,
-                  style: SupportHome.text(
-                    15.5,
-                    weight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
-                ),
+      children: [
+        Text(body, style: SupportHome.text(15, height: 1.5)),
+        const SizedBox(height: 24),
+        ButtonMinHeight(
+          width: double.infinity,
+          height: 52,
+          child: FilledButton(
+            onPressed: () => guardedPush(
+              context,
+              RightToLeftTransition(const HowCanWeHelp()),
+            ),
+            style: FilledButton.styleFrom(
+              backgroundColor: RiderLook.ink,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(26),
               ),
             ),
-          ],
+            child: Text(
+              context.l10n.supportOptions,
+              style: SupportHome.text(
+                15.5,
+                weight: FontWeight.w600,
+                color: Colors.white,
+              ),
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -518,28 +505,26 @@ class SupportMessages extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _SupportScaffold(
+    return RiderInsidePage(
       title: context.l10n.supportMessagesTitle,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        children: [
-          // Contract v0.9.0: the rider's tickets and Movera's answers come
-          // from movera-server. The demo transport has none (rider-u229: it
-          // never says "No active cases" to a rider who just sent one).
-          if (SupportTicketRepository().available) ...[
-            const SupportTicketList(),
-            if (canWrite) ...[
-              const SizedBox(height: 16),
-              const SupportTopicLines(all: true),
-            ],
-          ] else
-            _EmptyCard(
-              icon: Icons.forum_outlined,
-              title: context.l10n.supportCasesNotListed,
-              subtitle: context.l10n.supportActiveBody,
-            ),
-        ],
-      ),
+      children: [
+        // Contract v0.9.0: the rider's tickets and Movera's answers come
+        // from movera-server. The demo transport has none (rider-u229: it
+        // never says "No active cases" to a rider who just sent one).
+        if (SupportTicketRepository().available) ...[
+          const SupportTicketList(),
+          if (canWrite) ...[
+            const SizedBox(height: 16),
+            const SupportTopicLines(all: true),
+          ],
+        ] else
+          _EmptyCard(
+            icon: Icons.forum_outlined,
+            sticker: RiderSticker.chat,
+            title: context.l10n.supportCasesNotListed,
+            subtitle: context.l10n.supportActiveBody,
+          ),
+      ],
     );
   }
 }
@@ -903,57 +888,39 @@ class _SupportChatState extends State<SupportChat> {
       ride: canSend ? ride : null,
       ticket: ride == null && _helpSender != null,
     );
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
+    return RiderFixedTopPage(
+      title: context.l10n.supportHelp,
+      close: true,
+      backLabel: context.l10n.close,
+      onBack: () => Navigator.pop(context),
+      trailing: Padding(
+        padding: const EdgeInsets.only(right: 12),
+        child: _PillButton(
+          label: context.l10n.close,
+          color: RiderLook.softButton,
+          onTap: () => Navigator.pop(context),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 12, 8),
-              // 3B job 3: one row as before; at the largest text, where
-              // the row does not fit, the Close pill goes under the title.
-              child: OverflowBar(
-                alignment: MainAxisAlignment.spaceBetween,
-                overflowAlignment: OverflowBarAlignment.start,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        onPressed: () => Navigator.pop(context),
-                        icon: const Icon(
-                          Icons.close_rounded,
-                          color: SupportHome.ink,
-                        ),
-                        tooltip: context.l10n.close,
-                      ),
-                      Flexible(
-                        child: Text(
-                          context.l10n.supportHelp,
-                          style: SupportHome.text(18, weight: FontWeight.w600),
-                        ),
-                      ),
-                    ],
-                  ),
-                  _PillButton(
-                    label: context.l10n.close,
-                    onTap: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(height: 1, color: SupportHome.line),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  RiderFixedTopPage.over(context) + 20,
+                  16,
+                  12,
+                ),
                 children: [
                   if (ride != null) ...[
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: SupportHome.accentSoft,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: const Color(0xFFD5E3EC)),
+                        color: RiderLook.card,
+                        borderRadius: BorderRadius.circular(21),
+                        border: Border.all(color: RiderLook.card),
                       ),
                       child: _RideCard(ride: ride, compact: true),
                     ),
@@ -1044,7 +1011,7 @@ class _SupportChatState extends State<SupportChat> {
             : context.l10n.supportAddDetails,
         hintStyle: SupportHome.text(14, color: SupportHome.muted),
         filled: true,
-        fillColor: SupportHome.soft,
+        fillColor: RiderLook.card,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 18,
           vertical: 14,
@@ -1068,7 +1035,7 @@ class _SupportChatState extends State<SupportChat> {
                 onPressed: _canSubmit ? _submit : null,
                 icon: Icon(
                   Icons.send_rounded,
-                  color: _canSubmit ? SupportHome.ink : SupportHome.muted,
+                  color: _canSubmit ? RiderLook.ink : const Color(0xFF2F7FD6),
                 ),
               ),
       ),
@@ -1113,7 +1080,7 @@ class _SupportChatState extends State<SupportChat> {
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: SupportHome.cta,
+          backgroundColor: RiderLook.ink,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(26),
           ),

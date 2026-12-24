@@ -12,6 +12,7 @@ import 'package:movera_rider/features/support/domain/support.dart';
 import 'package:movera_rider/features/support/presentation/ride_help_screen.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../history/rides_expand_harness.dart' show completedRides;
@@ -69,7 +70,7 @@ void main() {
 
     await tester.enterText(field, 'Charged twice today');
     await tester.pump();
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(find.byType(RiderCloseMark));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('support-topic-account')));
     await tester.pumpAndSettle();
@@ -80,7 +81,7 @@ void main() {
     expect(server.bodyOf(server.posts.last)['text'], 'Charged twice today');
 
     // Sent: the next message starts empty.
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(find.byType(RiderCloseMark));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('support-topic-payment')));
     await tester.pumpAndSettle();

@@ -1,12 +1,13 @@
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
-import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/features/reservations/presentation/booked_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/height_share.dart';
 
 class ReviewChangesPage extends StatelessWidget {
@@ -32,9 +33,8 @@ class ReviewChangesPage extends StatelessWidget {
     final policy = controller?.policy;
     final top = MediaQuery.paddingOf(context).top;
     final bottom = MediaQuery.paddingOf(context).bottom;
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
+    return BookedPage(
+      child: Column(
         children: [
           SizedBox(height: top + 4),
           // 3B job 3: at the largest text on a small phone the title and the
@@ -48,7 +48,7 @@ class ReviewChangesPage extends StatelessWidget {
                   onPressed: () => Navigator.pop(context, false),
                   icon: const Icon(
                     Icons.arrow_back_rounded,
-                    color: kReservationInk,
+                    color: RiderLook.ink,
                   ),
                   tooltip: context.l10n.back,
                 ),
@@ -60,7 +60,7 @@ class ReviewChangesPage extends StatelessWidget {
                     child: Text(
                       context.l10n.resReviewChanges,
                       textAlign: TextAlign.center,
-                      style: reservationText(16, weight: FontWeight.w600),
+                      style: bookedText(16, weight: FontWeight.w600),
                     ),
                   ),
                 ),
@@ -72,18 +72,11 @@ class ReviewChangesPage extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
               children: [
-                const ReservationHeroArt(
-                  asset: AppAssets.scheduleRideCar,
-                  height: 92,
-                ),
+                const ReservationHeroArt(height: 92),
                 const SizedBox(height: 12),
                 Text(
                   context.l10n.resReviewIntro,
-                  style: reservationText(
-                    14.5,
-                    color: kReservationMuted,
-                    height: 1.4,
-                  ),
+                  style: bookedText(14.5, color: kBookedMuted, height: 1.4),
                 ),
                 const SizedBox(height: 20),
                 _CompareCard(
@@ -109,7 +102,7 @@ class ReviewChangesPage extends StatelessWidget {
                 const SizedBox(height: 20),
                 Text(
                   change.summary,
-                  style: reservationText(16, weight: FontWeight.w700),
+                  style: bookedText(16, weight: FontWeight.w700),
                 ),
                 const SizedBox(height: 14),
                 _PriceLine(
@@ -133,7 +126,7 @@ class ReviewChangesPage extends StatelessWidget {
                     child: Text(
                       policy?.changeChargeSummary ??
                           context.l10n.resNoChangeCharge,
-                      style: reservationText(13, color: kReservationMuted),
+                      style: bookedText(13, color: kBookedMuted),
                     ),
                   ),
               ],
@@ -151,16 +144,14 @@ class ReviewChangesPage extends StatelessWidget {
                     child: ElevatedButton(
                       onPressed: () => Navigator.pop(context, true),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: kReservationInk,
+                        backgroundColor: RiderLook.ink,
                         foregroundColor: Colors.white,
                         elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
-                        ),
+                        shape: const StadiumBorder(),
                       ),
                       child: Text(
                         context.l10n.resConfirmChanges,
-                        style: reservationText(
+                        style: bookedText(
                           15,
                           weight: FontWeight.w600,
                           color: Colors.white,
@@ -175,15 +166,13 @@ class ReviewChangesPage extends StatelessWidget {
                     child: TextButton(
                       onPressed: () => Navigator.pop(context, false),
                       style: TextButton.styleFrom(
-                        backgroundColor: kReservationSoft,
-                        foregroundColor: kReservationInk,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
+                        backgroundColor: RiderLook.softButton,
+                        foregroundColor: RiderLook.ink,
+                        shape: const StadiumBorder(),
                       ),
                       child: Text(
                         context.l10n.resKeepCurrent,
-                        style: reservationText(15, weight: FontWeight.w600),
+                        style: bookedText(15, weight: FontWeight.w600),
                       ),
                     ),
                   ),
@@ -224,40 +213,47 @@ class _CompareCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
-        color: highlight ? const Color(0xFFF7FAFC) : Colors.white,
+        color: highlight ? Colors.white : RiderLook.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: highlight
-              ? kReservationAccent.withValues(alpha: 0.35)
-              : kReservationLine,
-        ),
+        // The line of the updated one is drawn 2 wide without moving words.
+        border: Border.all(color: highlight ? RiderLook.blue : RiderLook.card),
+        boxShadow: highlight
+            ? const [
+                BoxShadow(color: RiderLook.blue, spreadRadius: 1),
+                BoxShadow(
+                  color: RiderLook.cardShadow,
+                  offset: Offset(0, 5),
+                  blurRadius: 16,
+                ),
+              ]
+            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title.toUpperCase(),
-            style: reservationText(
+            style: bookedText(
               11,
               weight: FontWeight.w600,
-              color: kReservationMuted,
+              color: highlight ? RiderLook.ink : kBookedMuted,
               letterSpacing: 1.1,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             '${rideNameFor(category)}  ·  ${ReservationFormat.kr(price, currency)}',
-            style: reservationText(15, weight: FontWeight.w700),
+            style: bookedText(15, weight: FontWeight.w700),
           ),
           const SizedBox(height: 4),
           Text(
             '${ReservationFormat.longDate(when)}  ·  ${ReservationFormat.time(when)}',
-            style: reservationText(13.5, color: kReservationMuted),
+            style: bookedText(13.5, color: kBookedMuted),
           ),
           const SizedBox(height: 4),
           Text(
             '$pickup  →  $destination',
-            style: reservationText(13.5, weight: FontWeight.w500, height: 1.35),
+            style: bookedText(13.5, weight: FontWeight.w500, height: 1.35),
           ),
         ],
       ),
@@ -285,14 +281,14 @@ class _PriceLine extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: reservationText(
+              style: bookedText(
                 13.5,
-                color: kReservationMuted,
+                color: kBookedMuted,
                 weight: strong ? FontWeight.w600 : FontWeight.w400,
               ),
             ),
           ),
-          Text(value, style: reservationText(13.5, weight: FontWeight.w700)),
+          Text(value, style: bookedText(13.5, weight: FontWeight.w700)),
         ],
       ),
     );

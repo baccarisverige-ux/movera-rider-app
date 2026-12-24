@@ -6,6 +6,7 @@ import 'package:movera_rider/features/safety/presentation/safety_marks.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/height_share.dart';
 
 /// rider-u203: runs a safety setting change and, when it failed, shows the
@@ -276,26 +277,26 @@ class SafetyPinCadre extends StatelessWidget {
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: SafetyUi.ink.withValues(alpha: 0.16)),
+        border: Border.all(color: RiderLook.cardFrame),
       ),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 26),
         decoration: BoxDecoration(
-          color: SafetyUi.card,
+          color: RiderLook.card,
           borderRadius: BorderRadius.circular(27),
-          border: Border.all(color: SafetyUi.ink.withValues(alpha: 0.22)),
+          border: Border.all(color: RiderLook.card),
         ),
         child: Column(
           children: [
-            const SafetyMark(SafetyMarks.pin, size: 78),
+            const RiderStickerIcon(RiderSticker.lock, size: 78),
             const SizedBox(height: 14),
             Text(
               context.l10n.yourPinCaps,
               style: SafetyUi.text(
                 11,
                 weight: FontWeight.w600,
-                color: SafetyUi.muted,
+                color: const Color(0xFF5C656C),
                 letterSpacing: 2.4,
               ),
             ),
@@ -318,7 +319,11 @@ class SafetyPinCadre extends StatelessWidget {
             Text(
               caption,
               textAlign: TextAlign.center,
-              style: SafetyUi.text(13, color: SafetyUi.muted, height: 1.45),
+              style: SafetyUi.text(
+                13,
+                color: const Color(0xFF5C656C),
+                height: 1.45,
+              ),
             ),
           ],
         ),
@@ -337,9 +342,9 @@ class _PinDigit extends StatelessWidget {
       width: 56,
       height: 66,
       decoration: BoxDecoration(
-        color: SafetyUi.well,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: SafetyUi.ink.withValues(alpha: 0.12)),
+        border: Border.all(color: RiderLook.fieldFrame),
       ),
       alignment: Alignment.center,
       child: Text(

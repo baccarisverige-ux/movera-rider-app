@@ -6,9 +6,10 @@ import 'package:movera_rider/features/finding_driver/presentation/cancel_reason_
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/scheduled_ride_rules.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
-import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
+import 'package:movera_rider/features/reservations/presentation/booked_look.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// Asks the rider to confirm cancelling [ride], showing what it costs
 /// ([terms]) before they confirm.
@@ -19,10 +20,14 @@ Future<CancelOutcome> showCancelReservationFlow(
 }) async {
   final confirmed = await MoveraSheet.show<bool>(
     context: context,
-    radius: CancelSheetLook.sheetRadius,
+    // The look of the sheet that follows it ("Cancel booked ride?").
+    barrierColor: CancelSheetLook.shade,
+    radius: CancelSheetLook.roundRadius,
     builder: (sheetContext) {
       final inset = MediaQuery.paddingOf(sheetContext).bottom;
-      return Padding(
+      return Container(
+        // The sheet itself keeps its corners.
+        decoration: riderSheetGround(radius: 0),
         padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + inset),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -33,7 +38,7 @@ Future<CancelOutcome> showCancelReservationFlow(
                 width: 38,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: kReservationLine,
+                  color: CancelSheetLook.grab,
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
@@ -41,7 +46,7 @@ Future<CancelOutcome> showCancelReservationFlow(
             const SizedBox(height: 16),
             Text(
               context.l10n.resCancelQ,
-              style: reservationText(20, weight: FontWeight.w700),
+              style: bookedText(20, weight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Text(
@@ -49,11 +54,7 @@ Future<CancelOutcome> showCancelReservationFlow(
                 ReservationFormat.weekdayDate(ride.pickupWallTime),
                 ReservationFormat.time(ride.pickupWallTime),
               ),
-              style: reservationText(
-                14,
-                color: kReservationMuted,
-                height: 1.45,
-              ),
+              style: bookedText(14, color: kBookedMuted, height: 1.45),
             ),
             const SizedBox(height: 14),
             ReservationCancelTermsNote(terms: terms),
@@ -65,18 +66,15 @@ Future<CancelOutcome> showCancelReservationFlow(
                 key: const ValueKey('reservation-cancel-confirm'),
                 onPressed: () => Navigator.pop(sheetContext, true),
                 style: TextButton.styleFrom(
-                  backgroundColor: const Color(0xFFF4F5F6),
-                  foregroundColor: const Color(0xFFB42318),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+                  foregroundColor: CancelSheetLook.red,
+                  shape: const StadiumBorder(),
                 ),
                 child: Text(
                   context.l10n.cancelReservation,
-                  style: reservationText(
+                  style: bookedText(
                     15,
                     weight: FontWeight.w600,
-                    color: const Color(0xFFB42318),
+                    color: CancelSheetLook.red,
                   ),
                 ),
               ),
@@ -88,14 +86,12 @@ Future<CancelOutcome> showCancelReservationFlow(
               child: FilledButton(
                 onPressed: () => Navigator.pop(sheetContext, false),
                 style: FilledButton.styleFrom(
-                  backgroundColor: kReservationCta,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
-                  ),
+                  backgroundColor: RiderLook.ink,
+                  shape: const StadiumBorder(),
                 ),
                 child: Text(
                   context.l10n.resKeep,
-                  style: reservationText(
+                  style: bookedText(
                     16,
                     weight: FontWeight.w600,
                     color: Colors.white,
@@ -122,7 +118,7 @@ class ReservationCancelTermsNote extends StatelessWidget {
 
   static const _feeTone = Color(0xFFFFF4E5);
   static const _feeInk = Color(0xFF8A4B00);
-  static const _freeTone = Color(0xFFEAF2F8);
+  static const _freeTone = RiderLook.card;
 
   @override
   Widget build(BuildContext context) {
@@ -142,7 +138,7 @@ class ReservationCancelTermsNote extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
         color: free ? _freeTone : _feeTone,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -157,9 +153,9 @@ class ReservationCancelTermsNote extends StatelessWidget {
                   : Icons.receipt_long_rounded,
               size: 20,
               color: unknown
-                  ? kReservationMuted
+                  ? kBookedMuted
                   : free
-                  ? kReservationAccent
+                  ? RiderLook.blueText
                   : _feeInk,
             ),
           ),
@@ -170,21 +166,17 @@ class ReservationCancelTermsNote extends StatelessWidget {
               children: [
                 Text(
                   ReservationFormat.cancelTermsTitle(terms),
-                  style: reservationText(
+                  style: bookedText(
                     14.5,
                     weight: FontWeight.w700,
-                    color: free ? kReservationInk : _feeInk,
+                    color: free ? RiderLook.ink : _feeInk,
                   ),
                 ),
                 if (body != null) ...[
                   const SizedBox(height: 2),
                   Text(
                     body,
-                    style: reservationText(
-                      13,
-                      color: kReservationMuted,
-                      height: 1.4,
-                    ),
+                    style: bookedText(13, color: kBookedMuted, height: 1.4),
                   ),
                 ],
               ],

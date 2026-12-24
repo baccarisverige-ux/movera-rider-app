@@ -543,8 +543,8 @@ void main() {
     final driverBubble = find.byKey(const ValueKey('chat-bubble-m1'));
     BoxDecoration deco(Finder f) =>
         tester.widget<Container>(f).decoration! as BoxDecoration;
-    expect(deco(rider).color, const Color(0xFF061B44));
-    expect(deco(driverBubble).color, const Color(0xFFF1F5F7));
+    expect(deco(rider).color, const Color(0xFF1B1C20));
+    expect(deco(driverBubble).color, const Color(0xFFF1F2F7));
     expect(find.descendant(of: rider, matching: find.text('18:23')), findsOne);
     expect(find.text('Okej!'), findsOneWidget);
     expect(

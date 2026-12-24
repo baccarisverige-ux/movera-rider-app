@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/safety/application/safety_controller.dart';
-import 'package:movera_rider/features/safety/presentation/safety_marks.dart';
+import 'package:movera_rider/features/safety/presentation/safety_look.dart';
 import 'package:movera_rider/features/safety/presentation/safety_ui.dart';
-import 'package:movera_rider/shared/design_system/adaptive_switch_colors.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_safety_picture.dart';
 
 class RideCheckPage extends StatefulWidget {
   const RideCheckPage({super.key, required this.controller});
@@ -37,126 +37,114 @@ class _RideCheckPageState extends State<RideCheckPage> {
     final policy = _ctl.rideCheckPolicy;
     final on = policy.enabled;
     final t = policy.triggers;
-    return SafetyScaffold(
+    return SafetyLookScaffold(
       title: context.l10n.rideCheckTitle,
-      solarBack: true,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-        children: [
-          const Center(child: SafetyMark(SafetyMarks.rideCheck, size: 96)),
-          const SizedBox(height: 16),
-          Text(
-            context.l10n.rcPageIntro,
-            textAlign: TextAlign.center,
-            style: SafetyUi.text(15, color: SafetyUi.muted, height: 1.45),
-          ),
-          const SizedBox(height: 20),
-          // Draft #672 (check 2026-11-20): movera-server keeps no such rider
-          // setting, so live the switch could only fail. Like the PIN
-          // switch it shows only where the setting is served (demo, tests).
-          if (_ctl.serverKeepsSettings) ...[
-            Container(
-              decoration: SafetyUi.cardDecoration(),
-              padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      context.l10n.rcAlertsToggle,
-                      style: SafetyUi.text(15.5, weight: FontWeight.w500),
-                    ),
-                  ),
-                  Switch.adaptive(
-                    value: on,
-                    activeThumbColor: adaptiveSwitchThumbColor(
-                      context,
-                      SafetyUi.accent,
-                    ),
-                    activeTrackColor: adaptiveSwitchTrackColor(
-                      context,
-                      SafetyUi.accent,
-                    ),
-                    onChanged: (value) => runSafetyChange(
-                      context,
-                      _ctl,
-                      () => _ctl.setRideCheck(value),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-          ],
+      children: [
+        const Center(child: RiderSafetyArt(RiderSafetyPicture.route)),
+        const SizedBox(height: 16),
+        Text(
+          context.l10n.rcPageIntro,
+          textAlign: TextAlign.center,
+          style: SafetyLook.text(15, color: SafetyLook.lead, height: 1.45),
+        ),
+        const SizedBox(height: 20),
+        // Draft #672 (check 2026-11-20): movera-server keeps no such rider
+        // setting, so live the switch could only fail. Like the PIN
+        // switch it shows only where the setting is served (demo, tests).
+        if (_ctl.serverKeepsSettings) ...[
           Container(
-            decoration: SafetyUi.cardDecoration(),
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            decoration: SafetyLook.card(),
+            padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
+            child: Row(
               children: [
-                Text(
-                  context.l10n.rcLooksFor,
-                  style: SafetyUi.text(15, weight: FontWeight.w600),
+                Expanded(
+                  child: Text(
+                    context.l10n.rcAlertsToggle,
+                    style: SafetyLook.text(15.5, weight: FontWeight.w500),
+                  ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  context.l10n.rcSetByMovera,
-                  style: SafetyUi.text(12.5, color: SafetyUi.muted),
+                Switch.adaptive(
+                  value: on,
+                  onChanged: (value) => runSafetyChange(
+                    context,
+                    _ctl,
+                    () => _ctl.setRideCheck(value),
+                  ),
                 ),
-                const SizedBox(height: 6),
-                _TriggerLine(
-                  title: context.l10n.rcFinishedFarTitle,
-                  body: context.l10n.rcInfoFinishedFar,
-                  on: t.droppedFarEnabled,
-                ),
-                _TriggerLine(
-                  title: context.l10n.rcTriggerLongStop,
-                  body: context.l10n.rcInfoLongStop,
-                  on: t.longStopEnabled,
-                ),
-                _TriggerLine(
-                  title: context.l10n.rcTriggerOffRoute,
-                  body: context.l10n.rcInfoOffRoute,
-                  on: t.offRouteEnabled,
-                ),
-                // Contract 0.18.233 (crashCheckOn): no text promises a crash
-                // check, so rcCrashBody is not shown.
               ],
             ),
           ),
           const SizedBox(height: 18),
-          Container(
-            decoration: SafetyUi.cardDecoration(),
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.l10n.rcWhatHappens,
-                  style: SafetyUi.text(15, weight: FontWeight.w600),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  context.l10n.rcWhatHappensBody1,
-                  style: SafetyUi.text(
-                    13.5,
-                    color: SafetyUi.muted,
-                    height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  context.l10n.rcWhatHappensBody2,
-                  style: SafetyUi.text(
-                    13.5,
-                    color: SafetyUi.muted,
-                    height: 1.45,
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
-      ),
+        Container(
+          decoration: SafetyLook.card(),
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.l10n.rcLooksFor,
+                style: SafetyLook.text(15, weight: FontWeight.w600),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                context.l10n.rcSetByMovera,
+                style: SafetyLook.text(12.5, color: SafetyLook.muted),
+              ),
+              const SizedBox(height: 6),
+              _TriggerLine(
+                title: context.l10n.rcFinishedFarTitle,
+                body: context.l10n.rcInfoFinishedFar,
+                on: t.droppedFarEnabled,
+              ),
+              _TriggerLine(
+                title: context.l10n.rcTriggerLongStop,
+                body: context.l10n.rcInfoLongStop,
+                on: t.longStopEnabled,
+              ),
+              _TriggerLine(
+                title: context.l10n.rcTriggerOffRoute,
+                body: context.l10n.rcInfoOffRoute,
+                on: t.offRouteEnabled,
+              ),
+              // Contract 0.18.233 (crashCheckOn): no text promises a crash
+              // check, so rcCrashBody is not shown.
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        Container(
+          decoration: SafetyLook.card(),
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.l10n.rcWhatHappens,
+                style: SafetyLook.text(15, weight: FontWeight.w600),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                context.l10n.rcWhatHappensBody1,
+                style: SafetyLook.text(
+                  13.5,
+                  color: SafetyLook.muted,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                context.l10n.rcWhatHappensBody2,
+                style: SafetyLook.text(
+                  13.5,
+                  color: SafetyLook.muted,
+                  height: 1.45,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -183,11 +171,18 @@ class _TriggerLine extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: SafetyUi.text(14, weight: FontWeight.w600)),
+                Text(
+                  title,
+                  style: SafetyLook.text(14, weight: FontWeight.w600),
+                ),
                 const SizedBox(height: 2),
                 Text(
                   body,
-                  style: SafetyUi.text(13, color: SafetyUi.muted, height: 1.4),
+                  style: SafetyLook.text(
+                    13,
+                    color: SafetyLook.muted,
+                    height: 1.4,
+                  ),
                 ),
               ],
             ),
@@ -195,10 +190,10 @@ class _TriggerLine extends StatelessWidget {
           const SizedBox(width: 12),
           Text(
             on ? context.l10n.on : context.l10n.off,
-            style: SafetyUi.text(
+            style: SafetyLook.text(
               13,
               weight: FontWeight.w600,
-              color: on ? SafetyUi.accent : SafetyUi.muted,
+              color: on ? SafetyLook.ink : SafetyLook.muted,
             ),
           ),
         ],

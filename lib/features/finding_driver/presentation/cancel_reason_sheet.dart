@@ -31,7 +31,7 @@ Future<CancelOutcome> showCancelReasonSheet(
   final result = await MoveraSheet.show<CancelOutcome>(
     context: context,
     barrierColor: CancelSheetLook.shade,
-    radius: CancelSheetLook.sheetRadius,
+    radius: CancelSheetLook.roundRadius,
     lightPull: true,
     builder: (_) => CancelReasonSheet(
       phase: phase,
@@ -130,7 +130,7 @@ class _CancelReasonSheetState extends State<CancelReasonSheet> {
     Widget change(String title, String key, CancelOutcome outcome) =>
         CancelSheetBox(
           key: ValueKey('$key-offer'),
-          icon: CancelReasonIcon(_selected!, detail: false),
+          icon: CancelReasonIcon(_selected!, inBox: true),
           title: title,
           line: l10n.cancelBoxKeep,
           action: l10n.change,

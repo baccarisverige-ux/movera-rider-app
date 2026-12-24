@@ -4,14 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/features/safety/application/safety_controller.dart';
 import 'package:movera_rider/features/safety/domain/emergency_contact.dart';
 import 'package:movera_rider/features/safety/domain/phone_e164.dart';
-import 'package:movera_rider/features/safety/presentation/safety_marks.dart';
+import 'package:movera_rider/features/safety/presentation/safety_look.dart';
 import 'package:movera_rider/features/safety/presentation/safety_ui.dart';
-import 'package:movera_rider/shared/design_system/adaptive_switch_colors.dart';
 import 'package:movera_rider/shared/design_system/movera_confirm_sheet.dart';
-import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_empty_state.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_safety_picture.dart';
 import 'package:movera_rider/shared/widgets/keyboard_anchor.dart';
 
 class EmergencyContactsPage extends StatefulWidget {
@@ -83,7 +84,7 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
   @override
   Widget build(BuildContext context) {
     final items = _ctl.contacts;
-    return SafetyScaffold(
+    return SafetyLookScaffold(
       title: context.l10n.safetyContactsTitle,
       footer: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -93,17 +94,15 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
           child: ElevatedButton(
             onPressed: _edit,
             style: ElevatedButton.styleFrom(
-              backgroundColor: SafetyUi.ink,
+              backgroundColor: SafetyLook.ink,
               foregroundColor: Colors.white,
               disabledBackgroundColor: const Color(0xFFD8DEE3),
               elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
+              shape: const StadiumBorder(),
             ),
             child: Text(
               context.l10n.contactAdd,
-              style: SafetyUi.text(
+              style: SafetyLook.text(
                 15.5,
                 weight: FontWeight.w600,
                 color: Colors.white,
@@ -112,46 +111,43 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
           ),
         ),
       ),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-        children: [
-          const Center(child: SafetyMark(SafetyMarks.contacts, size: 96)),
-          const SizedBox(height: 16),
-          Text(
-            context.l10n.contactsIntro,
-            textAlign: TextAlign.center,
-            style: SafetyUi.text(15, color: SafetyUi.muted, height: 1.45),
-          ),
-          const SizedBox(height: 20),
-          if (items.isEmpty)
-            MoveraEmptyState(
-              icon: Icons.group_outlined,
-              title: context.l10n.contactsEmptyTitle,
-              message: context.l10n.contactsEmptyBody,
-              compact: true,
-            )
-          else
-            Container(
-              decoration: SafetyUi.cardDecoration(),
-              // The rows' ink needs a Material above the card's colour.
-              child: Material(
-                type: MaterialType.transparency,
-                child: Column(
-                  children: [
-                    for (var i = 0; i < items.length; i++)
-                      _ContactTile(
-                        contact: items[i],
-                        showDivider: i != items.length - 1,
-                        onEdit: () => _edit(items[i]),
-                        onDelete: () => _delete(items[i]),
-                        onPrimary: () => _makePrimary(items[i]),
-                      ),
-                  ],
-                ),
+      children: [
+        const Center(child: RiderSafetyArt(RiderSafetyPicture.people)),
+        const SizedBox(height: 16),
+        Text(
+          context.l10n.contactsIntro,
+          textAlign: TextAlign.center,
+          style: SafetyLook.text(15, color: SafetyLook.lead, height: 1.45),
+        ),
+        const SizedBox(height: 20),
+        if (items.isEmpty)
+          RiderEmptyState(
+            compact: true,
+            sticker: RiderSticker.person,
+            title: context.l10n.contactsEmptyTitle,
+            message: context.l10n.contactsEmptyBody,
+          )
+        else
+          Container(
+            decoration: SafetyLook.card(),
+            // The rows' ink needs a Material above the card's colour.
+            child: Material(
+              type: MaterialType.transparency,
+              child: Column(
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    _ContactTile(
+                      contact: items[i],
+                      showDivider: i != items.length - 1,
+                      onEdit: () => _edit(items[i]),
+                      onDelete: () => _delete(items[i]),
+                      onPrimary: () => _makePrimary(items[i]),
+                    ),
+                ],
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
@@ -179,7 +175,7 @@ class _ContactTile extends StatelessWidget {
           contentPadding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
           title: Text(
             contact.name,
-            style: SafetyUi.text(16, weight: FontWeight.w500),
+            style: SafetyLook.text(16, weight: FontWeight.w500),
           ),
           subtitle: Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -190,11 +186,12 @@ class _ContactTile extends StatelessWidget {
                 if (contact.isPrimary) context.l10n.contactPrimary,
                 if (contact.shareTrips) context.l10n.contactTripSharing,
               ].join(' · '),
-              style: SafetyUi.text(12.5, color: SafetyUi.muted),
+              style: SafetyLook.text(12.5, color: SafetyLook.muted),
             ),
           ),
           onTap: onEdit,
           trailing: PopupMenuButton<String>(
+            iconColor: SafetyLook.ink,
             onSelected: (value) {
               if (value == 'edit') onEdit();
               if (value == 'primary') onPrimary();
@@ -214,7 +211,7 @@ class _ContactTile extends StatelessWidget {
         if (showDivider)
           const Padding(
             padding: EdgeInsets.only(left: 18),
-            child: Divider(height: 1, color: SafetyUi.line),
+            child: Divider(height: 1, color: SafetyLook.line),
           ),
       ],
     );
@@ -295,7 +292,7 @@ class _ContactEditorState extends State<_ContactEditor> {
   @override
   Widget build(BuildContext context) {
     // rider-u210: MoveraSheet already lifts the sheet above the keyboard.
-    return Padding(
+    return SafetySheetLook(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
       child: SingleChildScrollView(
         child: Column(
@@ -307,7 +304,7 @@ class _ContactEditorState extends State<_ContactEditor> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: SafetyUi.line,
+                  color: RiderLook.handle,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -317,7 +314,7 @@ class _ContactEditorState extends State<_ContactEditor> {
               widget.existing == null
                   ? context.l10n.contactAdd
                   : context.l10n.contactEdit,
-              style: SafetyUi.text(20, weight: FontWeight.w700),
+              style: SafetyLook.text(20, weight: FontWeight.w700),
             ),
             const SizedBox(height: 16),
             TextField(
@@ -359,17 +356,9 @@ class _ContactEditorState extends State<_ContactEditor> {
               contentPadding: EdgeInsets.zero,
               title: Text(
                 context.l10n.contactShareTrips,
-                style: SafetyUi.text(14.5),
+                style: SafetyLook.text(14.5),
               ),
               value: _share,
-              activeThumbColor: adaptiveSwitchThumbColor(
-                context,
-                SafetyUi.accent,
-              ),
-              activeTrackColor: adaptiveSwitchTrackColor(
-                context,
-                SafetyUi.accent,
-              ),
               onChanged: (value) => setState(() => _share = value),
             ),
             if (widget.existing != null)
@@ -377,17 +366,9 @@ class _ContactEditorState extends State<_ContactEditor> {
                 contentPadding: EdgeInsets.zero,
                 title: Text(
                   context.l10n.contactEnabled,
-                  style: SafetyUi.text(14.5),
+                  style: SafetyLook.text(14.5),
                 ),
                 value: _enabled,
-                activeThumbColor: adaptiveSwitchThumbColor(
-                  context,
-                  SafetyUi.accent,
-                ),
-                activeTrackColor: adaptiveSwitchTrackColor(
-                  context,
-                  SafetyUi.accent,
-                ),
                 onChanged: (value) => setState(() => _enabled = value),
               ),
             if (_error != null)
@@ -395,7 +376,7 @@ class _ContactEditorState extends State<_ContactEditor> {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
                   _error!,
-                  style: SafetyUi.text(13, color: SafetyUi.danger),
+                  style: SafetyLook.text(13, color: SafetyUi.danger),
                 ),
               ),
             KeyboardAnchor(
@@ -405,16 +386,14 @@ class _ContactEditorState extends State<_ContactEditor> {
                 child: ElevatedButton(
                   onPressed: _saving ? null : _save,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: SafetyUi.ink,
+                    backgroundColor: SafetyLook.ink,
                     foregroundColor: Colors.white,
                     elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    shape: const StadiumBorder(),
                   ),
                   child: Text(
                     _saving ? context.l10n.saving : context.l10n.save,
-                    style: SafetyUi.text(
+                    style: SafetyLook.text(
                       15.5,
                       weight: FontWeight.w600,
                       color: Colors.white,

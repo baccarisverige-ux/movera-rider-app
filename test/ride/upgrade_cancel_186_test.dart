@@ -272,7 +272,7 @@ void main() {
         ),
       );
       // Decision 303: the red of the approved picture.
-      expect(avboka.style!.color, const Color(0xFFC9211E));
+      expect(avboka.style!.color, const Color(0xFFD93A2F));
       await tester.ensureVisible(
         find.byKey(const ValueKey('cancel-reason-wait_too_long')),
       );

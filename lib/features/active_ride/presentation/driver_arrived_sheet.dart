@@ -8,11 +8,12 @@ import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
-const Color _ink = Color(0xFF1D252C);
-const Color _muted = Color(0xFF5C656C);
+const Color _ink = RiderLook.ink;
+const Color _muted = RiderLook.sheetSubtitle;
 
 /// Announced once, when the driver reaches the pickup point.
 ///
@@ -98,7 +99,7 @@ class DriverArrivedSheet extends StatelessWidget {
       key: const ValueKey('driver-arrived-on-way'),
       onPressed: () => _sendOnWayAndClose(context),
       style: FilledButton.styleFrom(
-        backgroundColor: const Color(0xFF111111),
+        backgroundColor: _ink,
         shape: const StadiumBorder(),
       ),
       child: Text(
@@ -125,7 +126,9 @@ class DriverArrivedSheet extends StatelessWidget {
     // subtitle 13, the white plate badge + car, the grey PIN row with the
     // white PIN badge, a black 46 px "Jag är på väg".
     return PointerInterceptor(
-      child: Padding(
+      // The sheet itself keeps its corners and its size.
+      child: Container(
+        decoration: riderSheetGround(radius: 0),
         padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + inset),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -227,9 +230,9 @@ class DriverArrivedSheet extends StatelessWidget {
   }
 }
 
-/// Owner 2026-11-30: a 42 px white ringer with a 2 px black border and a
-/// black bell swinging left and right (no pulse rings). Still with reduce
-/// motion.
+/// Owner 2026-11-30: a bell swinging left and right (no pulse rings), still
+/// with reduce motion. 2026-12-24: the yellow bell of the new look, in the
+/// 42 px of the ringer before it.
 class SwingingBell extends StatefulWidget {
   const SwingingBell({super.key});
 
@@ -264,16 +267,9 @@ class _SwingingBellState extends State<SwingingBell>
   }
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => SizedBox.square(
     key: const ValueKey('arrived-pin'),
-    width: 42,
-    height: 42,
-    decoration: BoxDecoration(
-      color: Colors.white,
-      shape: BoxShape.circle,
-      border: Border.all(color: const Color(0xFF111111), width: 2),
-    ),
-    alignment: Alignment.center,
+    dimension: 42,
     child: AnimatedBuilder(
       animation: _swing,
       builder: (context, child) => Transform.rotate(
@@ -281,11 +277,16 @@ class _SwingingBellState extends State<SwingingBell>
         angle: (Curves.easeInOut.transform(_swing.value) - 0.5) * 0.6,
         child: child,
       ),
-      child: const Icon(
-        Icons.notifications_rounded,
-        key: ValueKey('arrived-bell'),
-        size: 20,
-        color: Color(0xFF111111),
+      // The drawing has air around the bell: 53 points of it show a bell as
+      // big as the old ring, in the same place.
+      child: const OverflowBox(
+        maxWidth: 53,
+        maxHeight: 53,
+        child: RiderStickerIcon(
+          RiderSticker.bell,
+          key: ValueKey('arrived-bell'),
+          size: 53,
+        ),
       ),
     ),
   );

@@ -24,7 +24,7 @@ class TripPinCard extends StatelessWidget {
       style: moveraFont(
         fontSize: compact ? 12.5 : 13.5,
         fontWeight: FontWeight.w500,
-        color: RiderLook.pageSubtitle,
+        color: compact ? RiderLook.ink : RiderLook.pageSubtitle,
       ),
     );
     return Semantics(
@@ -40,7 +40,7 @@ class TripPinCard extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: RiderLook.card,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(compact ? 18 : 14),
         ),
         // M1 (large text, from 1.6): the sentence stands above the PIN;
         // beside it, it was squeezed to a letter per line. Below 1.6
@@ -54,7 +54,11 @@ class TripPinCard extends StatelessWidget {
             if (large) const SizedBox(height: 8) else const SizedBox(width: 10),
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: PinBadge(pin: pin, size: compact ? 17 : 20),
+              child: PinBadge(
+                pin: pin,
+                size: compact ? 17 : 20,
+                line: compact ? RiderLook.fieldFrame : const Color(0xFF111111),
+              ),
             ),
           ],
         ),
@@ -63,12 +67,18 @@ class TripPinCard extends StatelessWidget {
   }
 }
 
-/// White PIN badge, thin black border, "PIN" + the spaced digits.
+/// White PIN badge, thin border (black, or grey on the arrived sheet), "PIN" + the spaced digits.
 class PinBadge extends StatelessWidget {
-  const PinBadge({super.key, required this.pin, this.size = 20});
+  const PinBadge({
+    super.key,
+    required this.pin,
+    this.size = 20,
+    this.line = const Color(0xFF111111),
+  });
 
   final String pin;
   final double size;
+  final Color line;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -77,7 +87,7 @@ class PinBadge extends StatelessWidget {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(9),
-      border: Border.all(color: const Color(0xFF111111), width: 1.4),
+      border: Border.all(color: line, width: 1.4),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,

@@ -5,8 +5,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 void main() {
+  Finder drawing(String asset) =>
+      find.byWidgetPredicate((w) => w is RiderIconSpot && w.asset == asset);
+  final cash = drawing(RiderSticker.cash.asset);
+  final card = drawing(RiderDrawing.cardFront.asset);
+
   Future<void> mark(WidgetTester t, String method, {String? brand}) =>
       t.pumpWidget(
         MaterialApp(
@@ -19,7 +26,7 @@ void main() {
   for (final name in ['Pay in car', 'Betala i bilen', 'Payer à bord']) {
     testWidgets('"$name" shows the pay-in-car mark', (t) async {
       await mark(t, name);
-      expect(find.byIcon(Icons.payments_outlined), findsOneWidget);
+      expect(cash, findsOneWidget);
       expect(find.byType(Image), findsNothing);
     });
   }
@@ -34,14 +41,8 @@ void main() {
       t,
     ) async {
       await mark(t, name, brand: brand);
-      expect(
-        find.byIcon(Icons.payments_outlined),
-        inCar ? findsOneWidget : findsNothing,
-      );
-      expect(
-        find.byIcon(Icons.credit_card_rounded),
-        inCar ? findsNothing : findsOneWidget,
-      );
+      expect(cash, inCar ? findsOneWidget : findsNothing);
+      expect(card, inCar ? findsNothing : findsOneWidget);
     });
   }
 
@@ -49,8 +50,8 @@ void main() {
     t,
   ) async {
     await mark(t, 'Google Pay', brand: 'google_pay');
-    expect(find.byIcon(Icons.credit_card_rounded), findsNothing);
-    expect(find.byIcon(Icons.payments_outlined), findsNothing);
+    expect(card, findsNothing);
+    expect(cash, findsNothing);
     expect(find.byType(Image), findsOneWidget);
   });
 }

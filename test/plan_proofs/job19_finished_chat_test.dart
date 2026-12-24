@@ -85,7 +85,7 @@ void main() {
           .descendant(of: find.byType(Card), matching: find.byType(Material))
           .first,
     );
-    expect(card.color, const Color(0xFFF4F6F8));
+    expect(card.color, const Color(0xFFF1F2F7));
 
     for (var i = 0; i < 20; i++) {
       server.say('tkt_1', 'Answer number $i');

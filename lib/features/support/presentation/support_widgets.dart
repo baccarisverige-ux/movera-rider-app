@@ -16,7 +16,7 @@ class _Bubble extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         constraints: const BoxConstraints(maxWidth: 280),
         decoration: BoxDecoration(
-          color: SupportHome.ink,
+          color: RiderLook.ink,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Text(
@@ -43,57 +43,62 @@ class _SupportScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 3B job 3: back, exit and title keep at most a third of a
-            // small phone at the largest text; the page keeps the rest.
-            HeightShare(
-              share: 0.35,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          onPressed: () => Navigator.pop(context),
-                          icon: const Icon(
-                            Icons.arrow_back_rounded,
-                            color: SupportHome.ink,
-                          ),
-                          tooltip: context.l10n.back,
-                        ),
-                        // The exit button takes the free width, on the
-                        // right; its words wrap only when they do not fit.
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: trailing ?? const SizedBox.shrink(),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (title.isNotEmpty)
+      body: RiderBlueTop(
+        // The page's list ends under the title, never at the clock.
+        coverStatusBar: false,
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 3B job 3: back, exit and title keep at most a third of a
+              // small phone at the largest text; the page keeps the rest.
+              HeightShare(
+                share: 0.35,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                      child: Text(
-                        title,
-                        style: SupportHome.text(
-                          28,
-                          weight: FontWeight.w700,
-                          letterSpacing: -0.6,
-                        ),
+                      padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
+                      child: Row(
+                        children: [
+                          IconButton(
+                            onPressed: () => Navigator.pop(context),
+                            icon: const Icon(
+                              Icons.arrow_back_rounded,
+                              color: RiderLook.ink,
+                            ),
+                            tooltip: context.l10n.back,
+                          ),
+                          // The exit button takes the free width, on the
+                          // right; its words wrap only when they do not fit.
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: trailing ?? const SizedBox.shrink(),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                ],
+                    if (title.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                        child: Text(
+                          title,
+                          style: SupportHome.text(
+                            28,
+                            weight: FontWeight.w700,
+                            color: RiderLook.ink,
+                            letterSpacing: -0.6,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            Expanded(child: child),
-          ],
+              Expanded(child: child),
+            ],
+          ),
         ),
       ),
     );
@@ -108,7 +113,7 @@ Widget _exit(BuildContext context) {
       style: SupportHome.text(
         14,
         weight: FontWeight.w600,
-        color: SupportHome.accent,
+        color: RiderLook.blueText,
       ),
     ),
   );
@@ -129,26 +134,20 @@ class _RideCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: SupportHome.line),
+        // In the grey frame of a message the card has no line of its own.
+        border: Border.all(color: compact ? Colors.white : SupportHome.line),
       ),
       child: Row(
         children: [
           Container(
             width: 58,
             height: 58,
-            padding: const EdgeInsets.all(6),
+            alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: SupportHome.soft,
+              color: RiderLook.card,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Image.asset(
-              ride.image,
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => const Icon(
-                Icons.directions_car_filled_rounded,
-                color: SupportHome.muted,
-              ),
-            ),
+            child: const RiderStickerIcon(RiderSticker.car, size: 41),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -259,15 +258,13 @@ class _CompactTrip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: SupportHome.line),
+        color: RiderLook.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: RiderLook.card),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.directions_car_filled_outlined,
-            color: SupportHome.ink,
-          ),
+          RiderIconSpot.sticker(RiderSticker.car, box: 24, size: 34),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -295,11 +292,15 @@ class _EmptyCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.sticker,
   });
 
   final String title;
   final String subtitle;
   final IconData icon;
+
+  /// In place of [icon]: the drawing of the new look.
+  final RiderSticker? sticker;
 
   @override
   Widget build(BuildContext context) {
@@ -307,22 +308,25 @@ class _EmptyCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: SupportHome.soft,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: SupportHome.line),
+        color: RiderLook.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: RiderLook.card),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
+          if (sticker case final drawing?)
+            RiderStickerIcon(drawing, size: 42)
+          else
+            Container(
+              width: 42,
+              height: 42,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: RiderLook.blueText, size: 22),
             ),
-            child: Icon(icon, color: SupportHome.accent, size: 22),
-          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -418,19 +422,24 @@ class _LineItem extends StatelessWidget {
             style: SupportHome.text(
               15.5,
               weight: FontWeight.w500,
-              color: accent ? SupportHome.accent : SupportHome.ink,
+              color: accent ? RiderLook.blueText : RiderLook.ink,
             ),
           ),
-          trailing: Icon(
-            Icons.chevron_right_rounded,
-            color: accent ? SupportHome.accent : SupportHome.muted,
+          trailing: SizedBox.square(
+            dimension: 24,
+            child: Center(
+              child: RiderChevron(
+                size: 16,
+                color: accent ? RiderLook.blueText : RiderLook.ink,
+              ),
+            ),
           ),
         ),
         const Divider(
           height: 1,
           indent: 12,
           endIndent: 12,
-          color: SupportHome.line,
+          color: RiderLook.line,
         ),
       ],
     );
@@ -478,16 +487,22 @@ class _TopicChip extends StatelessWidget {
 }
 
 class _PillButton extends StatelessWidget {
-  const _PillButton({required this.label, required this.onTap, this.icon});
+  const _PillButton({
+    required this.label,
+    required this.onTap,
+    this.icon,
+    this.color = SupportHome.soft,
+  });
 
   final String label;
   final VoidCallback onTap;
   final IconData? icon;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: SupportHome.soft,
+      color: color,
       borderRadius: BorderRadius.circular(22),
       child: InkWell(
         onTap: onTap,
@@ -551,17 +566,8 @@ class _MiraMark extends StatelessWidget {
   const _MiraMark();
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 28,
-      height: 28,
-      decoration: const BoxDecoration(
-        color: Color(0xFF2D5878),
-        shape: BoxShape.circle,
-      ),
-      child: const Icon(Icons.auto_awesome, color: Colors.white, size: 15),
-    );
-  }
+  Widget build(BuildContext context) =>
+      RiderIconSpot.sticker(RiderSticker.carHeadset, box: 28, size: 35);
 }
 
 /// Loads the rider's rides once and builds with them; a short spinner

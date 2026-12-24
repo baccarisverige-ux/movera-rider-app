@@ -14,13 +14,14 @@ import 'package:movera_rider/features/messages/domain/trip_call_transport.dart';
 import 'package:movera_rider/features/messages/presentation/chat_appbar.dart';
 import 'package:movera_rider/features/messages/presentation/chat_extras.dart';
 import 'package:movera_rider/features/messages/presentation/trip_call.dart';
-import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/shared/widgets/custom_text_widget.dart';
 import 'package:movera_rider/shared/widgets/custom_textfield.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:movera_rider/shared/widgets/sizedbox_extention.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_empty_state.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/height_share.dart';
 
 class Chat extends StatefulWidget {
@@ -181,8 +182,11 @@ class _ChatState extends State<Chat> {
   Widget build(BuildContext context) {
     final closed = _chat.isClosed;
     final canSend = _chat.canSendMessages;
+    final phoneBar = MediaQuery.paddingOf(context).top;
     return Scaffold(
       backgroundColor: Colors.white,
+      // The blue of the body goes on behind the bar and the clock.
+      extendBodyBehindAppBar: true,
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(ResSize.h * 75),
         child: ChatAppBar(
@@ -197,196 +201,227 @@ class _ChatState extends State<Chat> {
           ),
         ),
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          HeightShare(
-            share: 0.25,
-            child: ChatHeaderLine(text: _headerLine(context)),
+      body: Builder(
+        builder: (context) => MediaQuery(
+          // In here the chat's own bar counts as the phone's bar; the blue
+          // follows the phone's alone, or it would come down too far.
+          data: MediaQuery.of(context).copyWith(
+            padding: MediaQuery.paddingOf(context).copyWith(top: phoneBar),
           ),
-          Expanded(
-            child: _chat.messages.isEmpty
-                ? Center(
-                    child: MoveraEmptyState(
-                      icon: Icons.chat_bubble_outline_rounded,
-                      title: context.l10n.chatNoMessages,
-                      message: context.l10n.chatEmptyBody,
+          child: RiderBlueTop(
+            // The messages end under the bar, never at the clock.
+            coverStatusBar: false,
+            child: Padding(
+              // As high as the bar: the messages begin where they did.
+              padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    HeightShare(
+                      share: 0.25,
+                      child: ChatHeaderLine(text: _headerLine(context)),
                     ),
-                  )
-                : ListView.builder(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.only(bottom: 8),
-                    itemCount: _chat.messages.length,
-                    itemBuilder: (context, index) {
-                      final message = _chat.messages[index];
-                      if (message.isSystem) {
-                        return SystemMessageBubble(message: message);
-                      }
-                      return message.fromRider
-                          ? RiderMessageBubble(
-                              message: message,
-                              onRetry: () => _chat.retry(message),
+                    Expanded(
+                      child: _chat.messages.isEmpty
+                          ? Center(
+                              child: RiderEmptyState(
+                                sticker: RiderSticker.chat,
+                                title: context.l10n.chatNoMessages,
+                                message: context.l10n.chatEmptyBody,
+                              ),
                             )
-                          : DriverMessageBubble(
-                              message: message,
-                              translated: _chat.translationOf(message),
-                              translating: _chat.isTranslating(message),
-                              onTranslate:
-                                  _chat.options.translation &&
-                                      message.messageId != null
-                                  ? () => _translate(message)
-                                  : null,
-                              onSeeOriginal: () => _chat.showOriginal(message),
-                            );
-                    },
-                  ),
-          ),
-          // 3B job 3: at the largest text the line on top and this box
-          // are taller than a small phone together; each keeps a share of
-          // the height and scrolls inside it.
-          HeightShare(
-            share: 0.45,
-            child: Container(
-              width: double.infinity,
-              color: AppColor.white,
-              padding: EdgeInsets.fromLTRB(
-                screenHorizPadding,
-                10,
-                screenHorizPadding,
-                12,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_callNotice case final notice?) ...[
-                    Container(
-                      key: const ValueKey<String>('chat-call-notice'),
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF252E3A),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        notice,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                    8.height,
-                  ],
-                  if (canSend &&
-                      _chat.options.shownQuickReplies.isNotEmpty) ...[
-                    ChatQuickReplies(
-                      replies: _chat.options.shownQuickReplies,
-                      onTap: _sendQuickReply,
-                    ),
-                    8.height,
-                  ],
-                  if (closed || !canSend) ...[
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 9,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF4F6F7),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        closed
-                            ? context.l10n.chatClosedAfterTrip
-                            : MessagesController.sendUnavailableMessage,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Color(0xFF5C656C),
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                    8.height,
-                  ],
-                  SizedBox(
-                    height: ResSize.h * 48,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          // Test name for the device suite; no visual change.
-                          child: KeyedSubtree(
-                            key: const ValueKey('chat-field'),
-                            child: customTextfield(
-                              // Owner 2026-11-23 (chat v2): white, outlined.
-                              borderColor: const Color(0xFFDDE3E8),
-                              borderWidth: 1,
-                              textColor: AppColor.black,
-                              controller: _messageController,
-                              enabled: !closed,
-                              fontSize: 14,
-                              hint: context.l10n.chatSendHint,
-                              fillColor: Colors.white,
-                              borderRadius: 32,
-                              hintTextColor: const Color(0xff969696),
-                              contentHorizPadding: 14,
-                              contentVertPadding: 14,
-                              textInputAction: MoveraKeyboard.action,
-                              onFieldSubmitted: canSend ? (_) => _send() : null,
-                              // §78 CountryRules.chat.maxLength: the server
-                              // refuses longer text (400 message_too_long).
-                              inputFormatters: [
-                                LengthLimitingTextInputFormatter(
-                                  _chat.options.maxLength,
-                                ),
-                              ],
+                          : ListView.builder(
+                              controller: _scrollController,
+                              padding: const EdgeInsets.only(bottom: 8),
+                              itemCount: _chat.messages.length,
+                              itemBuilder: (context, index) {
+                                final message = _chat.messages[index];
+                                if (message.isSystem) {
+                                  return SystemMessageBubble(message: message);
+                                }
+                                return message.fromRider
+                                    ? RiderMessageBubble(
+                                        message: message,
+                                        onRetry: () => _chat.retry(message),
+                                      )
+                                    : DriverMessageBubble(
+                                        message: message,
+                                        translated: _chat.translationOf(
+                                          message,
+                                        ),
+                                        translating: _chat.isTranslating(
+                                          message,
+                                        ),
+                                        onTranslate:
+                                            _chat.options.translation &&
+                                                message.messageId != null
+                                            ? () => _translate(message)
+                                            : null,
+                                        onSeeOriginal: () =>
+                                            _chat.showOriginal(message),
+                                      );
+                              },
                             ),
-                          ),
+                    ),
+                    // 3B job 3: at the largest text the line on top and this box
+                    // are taller than a small phone together; each keeps a share of
+                    // the height and scrolls inside it.
+                    HeightShare(
+                      share: 0.45,
+                      child: Container(
+                        width: double.infinity,
+                        color: AppColor.white,
+                        padding: EdgeInsets.fromLTRB(
+                          screenHorizPadding,
+                          10,
+                          screenHorizPadding,
+                          12,
                         ),
-                        10.width,
-                        Semantics(
-                          button: true,
-                          enabled: !closed,
-                          label: canSend
-                              ? context.l10n.chatSendSemantics
-                              : context.l10n.chatSendUnavailableSemantics,
-                          child: ExcludeSemantics(
-                            child: Material(
-                              color: canSend
-                                  ? const Color(0xFF111614)
-                                  : const Color(0xFFE7EBEE),
-                              shape: const CircleBorder(),
-                              child: InkWell(
-                                key: const ValueKey('chat-send'),
-                                onTap: canSend ? _send : null,
-                                customBorder: const CircleBorder(),
-                                child: SizedBox(
-                                  height: ResSize.h * 48,
-                                  width: ResSize.w * 48,
-                                  child: Icon(
-                                    Icons.arrow_upward_rounded,
-                                    size: 24,
-                                    color: canSend
-                                        ? Colors.white
-                                        : const Color(0xFF9AA3A9),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_callNotice case final notice?) ...[
+                              Container(
+                                key: const ValueKey<String>('chat-call-notice'),
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: RiderLook.ink,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  notice,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13,
                                   ),
                                 ),
                               ),
+                              8.height,
+                            ],
+                            if (canSend &&
+                                _chat.options.shownQuickReplies.isNotEmpty) ...[
+                              ChatQuickReplies(
+                                replies: _chat.options.shownQuickReplies,
+                                onTap: _sendQuickReply,
+                              ),
+                              8.height,
+                            ],
+                            if (closed || !canSend) ...[
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 9,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: RiderLook.card,
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                child: Text(
+                                  closed
+                                      ? context.l10n.chatClosedAfterTrip
+                                      : MessagesController
+                                            .sendUnavailableMessage,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Color(0xFF5C656C),
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              8.height,
+                            ],
+                            SizedBox(
+                              height: ResSize.h * 48,
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    // Test name for the device suite; no visual change.
+                                    child: KeyedSubtree(
+                                      key: const ValueKey('chat-field'),
+                                      child: customTextfield(
+                                        // Owner 2026-11-23 (chat v2): white, outlined.
+                                        borderColor: RiderLook.fieldFrame,
+                                        borderWidth: 1,
+                                        textColor: AppColor.black,
+                                        controller: _messageController,
+                                        enabled: !closed,
+                                        fontSize: 14,
+                                        hint: context.l10n.chatSendHint,
+                                        fillColor: Colors.white,
+                                        borderRadius: 32,
+                                        hintTextColor: const Color(0xFF8A909B),
+                                        contentHorizPadding: 14,
+                                        contentVertPadding: 14,
+                                        textInputAction: MoveraKeyboard.action,
+                                        onFieldSubmitted: canSend
+                                            ? (_) => _send()
+                                            : null,
+                                        // §78 CountryRules.chat.maxLength: the server
+                                        // refuses longer text (400 message_too_long).
+                                        inputFormatters: [
+                                          LengthLimitingTextInputFormatter(
+                                            _chat.options.maxLength,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  10.width,
+                                  Semantics(
+                                    button: true,
+                                    enabled: !closed,
+                                    label: canSend
+                                        ? context.l10n.chatSendSemantics
+                                        : context
+                                              .l10n
+                                              .chatSendUnavailableSemantics,
+                                    child: ExcludeSemantics(
+                                      child: Material(
+                                        color: canSend
+                                            ? RiderLook.ink
+                                            : RiderLook.softButton,
+                                        shape: const CircleBorder(),
+                                        child: InkWell(
+                                          key: const ValueKey('chat-send'),
+                                          onTap: canSend ? _send : null,
+                                          customBorder: const CircleBorder(),
+                                          child: SizedBox(
+                                            height: ResSize.h * 48,
+                                            width: ResSize.w * 48,
+                                            child: Icon(
+                                              Icons.arrow_upward_rounded,
+                                              size: 24,
+                                              color: canSend
+                                                  ? Colors.white
+                                                  : const Color(0xFF8A909B),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -427,7 +462,7 @@ class RiderMessageBubble extends StatelessWidget {
             child: InkWell(
               onTap: failed ? onRetry : null,
               borderRadius: BorderRadius.circular(14),
-              // Owner 2026-11-23 (chat v2): navy, white text, the time inside.
+              // Owner 2026-11-23 (chat v2): dark, white text, the time inside.
               child: Container(
                 key: ValueKey(
                   'chat-bubble-${message.messageId ?? message.localId}',
@@ -482,9 +517,9 @@ class RiderMessageBubble extends StatelessWidget {
   }
 }
 
-/// Owner 2026-11-23 (chat v2) bubble colours.
-const Color _riderBubble = Color(0xFF061B44);
-const Color _driverBubble = Color(0xFFF1F5F7);
+/// The bubble colours of the new look (owner 2026-12-24).
+const Color _riderBubble = RiderLook.ink;
+const Color _driverBubble = RiderLook.card;
 
 class DriverMessageBubble extends StatelessWidget {
   const DriverMessageBubble({
@@ -552,7 +587,7 @@ class DriverMessageBubble extends StatelessWidget {
                 TextWidget(
                   text: translated ?? message.text,
                   fontSize: 15,
-                  color: AppColor.title,
+                  color: RiderLook.ink,
                   fontWeight: fwNormal,
                 ),
                 if (time != null) ...[
@@ -610,13 +645,13 @@ class SystemMessageBubble extends StatelessWidget {
                 vertical: ResSize.h * 9,
               ),
               decoration: BoxDecoration(
-                color: const Color(0xffECEFF1),
+                color: RiderLook.card,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: TextWidget(
                 text: message.text,
                 fontSize: 12.5,
-                color: AppColor.title,
+                color: RiderLook.ink,
                 fontWeight: fwMedium,
               ),
             ),
