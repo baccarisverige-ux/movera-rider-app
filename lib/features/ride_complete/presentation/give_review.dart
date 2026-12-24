@@ -1,6 +1,6 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
-import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/core/constants/appfontweight.dart';
 import 'package:movera_rider/shared/widgets/custom_text_widget.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
@@ -98,12 +98,12 @@ class _RideCompletedGiveReviewState extends State<RideCompletedGiveReview> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Divider(color: AppColor.border, height: 0, thickness: 0.3),
+        const Divider(color: Colors.transparent, height: 0, thickness: 0.3),
         24.height,
         Center(
           child: TextWidget(
             text: context.l10n.howWasTrip,
-            color: AppColor.title,
+            color: RiderLook.ink,
             fontSize: 20,
             fontWeight: fwSemiBold,
           ),
@@ -131,33 +131,36 @@ class _RideCompletedGiveReviewState extends State<RideCompletedGiveReview> {
                 Center(
                   child: TextWidget(
                     text: context.l10n.rateYourDriver,
-                    color: AppColor.subtitle,
+                    color: RiderLook.muted,
                     fontSize: 14,
                     fontWeight: fwNormal,
                   ),
                 ),
                 8.height,
                 Center(
-                  child: RatingBar.builder(
-                    initialRating: _rating,
-                    minRating: 1,
-                    glow: false,
-                    direction: Axis.horizontal,
-                    // Q38: whole stars only.
-                    allowHalfRating: false,
-                    unratedColor: Color(0xff909090),
-                    itemCount: 5,
-                    itemSize: ResSize.h * 37,
-                    itemPadding: EdgeInsets.symmetric(
-                      horizontal: ResSize.w * 6,
+                  child: _StarsOver(
+                    rating: _rating,
+                    child: RatingBar.builder(
+                      initialRating: _rating,
+                      minRating: 1,
+                      glow: false,
+                      direction: Axis.horizontal,
+                      // Q38: whole stars only.
+                      allowHalfRating: false,
+                      unratedColor: Colors.transparent,
+                      itemCount: 5,
+                      itemSize: ResSize.h * 37,
+                      itemPadding: EdgeInsets.symmetric(
+                        horizontal: ResSize.w * 6,
+                      ),
+                      itemBuilder: (context, i) => Icon(
+                        Icons.star_rounded,
+                        key: ValueKey('rating-star-${i + 1}'),
+                        color: Colors.transparent,
+                      ),
+                      onRatingUpdate: _rate,
+                      updateOnDrag: true,
                     ),
-                    itemBuilder: (context, i) => Icon(
-                      Icons.star_rounded,
-                      key: ValueKey('rating-star-${i + 1}'),
-                      color: Color(0xffF99417),
-                    ),
-                    onRatingUpdate: _rate,
-                    updateOnDrag: true,
                   ),
                 ),
               ],
@@ -177,7 +180,7 @@ class _RideCompletedGiveReviewState extends State<RideCompletedGiveReview> {
               contentPadding: EdgeInsets.zero,
               title: TextWidget(
                 text: context.l10n.dontMatchDriverAgain,
-                color: AppColor.title,
+                color: RiderLook.ink,
                 fontSize: 14,
                 fontWeight: fwNormal,
               ),
@@ -193,7 +196,7 @@ class _RideCompletedGiveReviewState extends State<RideCompletedGiveReview> {
           16.height,
           TextWidget(
             text: context.l10n.ratingTagsTitle,
-            color: AppColor.subtitle,
+            color: RiderLook.muted,
             fontSize: 13,
             fontWeight: fwNormal,
           ),
@@ -213,6 +216,13 @@ class _RideCompletedGiveReviewState extends State<RideCompletedGiveReview> {
                     style: const TextStyle(fontSize: 16),
                   ),
                   showCheckmark: false,
+                  backgroundColor: Colors.white,
+                  selectedColor: RiderLook.blueFill,
+                  side: BorderSide(
+                    color: _tags.contains(tag)
+                        ? RiderLook.blue
+                        : RiderLook.line,
+                  ),
                   label: Text(RatingTags.label(context.l10n, tag)),
                   selected: _tags.contains(tag),
                   onSelected: (_) => _toggle(tag),
@@ -237,6 +247,8 @@ class _RideCompletedGiveReviewState extends State<RideCompletedGiveReview> {
                 labelText: context.l10n.rateReviewLabel,
                 helperText: context.l10n.rateReviewHint,
                 helperMaxLines: 2,
+                filled: true,
+                fillColor: Colors.white,
                 border: const OutlineInputBorder(),
               ),
             ),
@@ -273,12 +285,50 @@ class _RideCompletedGiveReviewState extends State<RideCompletedGiveReview> {
             decoration: InputDecoration(
               labelText: context.l10n.ratingCommentLabel,
               hintText: context.l10n.ratingCommentHint,
+              filled: true,
+              fillColor: Colors.white,
               border: const OutlineInputBorder(),
             ),
           ),
         ],
         24.height,
-        Divider(color: AppColor.border, height: 0, thickness: 0.3),
+        const Divider(color: Colors.transparent, height: 0, thickness: 0.3),
+      ],
+    );
+  }
+}
+
+/// The drawn stars, painted exactly over the bar's own (which stay under
+/// them for the taps): yellow once given, else grey.
+class _StarsOver extends StatelessWidget {
+  const _StarsOver({required this.rating, required this.child});
+
+  final double rating;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = ResSize.h * 37;
+    return Stack(
+      children: [
+        child,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Wrap(
+              children: [
+                for (var i = 0; i < 5; i++)
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: ResSize.w * 6),
+                    child: RiderStickerInRoom(
+                      i < rating ? RiderSticker.star : RiderSticker.starOff,
+                      room: size,
+                      size: size * 1.12,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }

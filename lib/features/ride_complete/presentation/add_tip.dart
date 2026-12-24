@@ -1,9 +1,9 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/keyboard_white_underlay.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/app/di.dart';
-import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/core/constants/appfontweight.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
@@ -172,7 +172,7 @@ class _RideCompletedAddTipState extends State<RideCompletedAddTip> {
             text: _driverName == null
                 ? context.l10n.tipYourDriver
                 : context.l10n.tipName(_driverName),
-            color: AppColor.title,
+            color: RiderLook.ink,
             fontSize: 16,
             fontWeight: fwSemiBold,
           ),
@@ -221,7 +221,7 @@ class _RideCompletedAddTipState extends State<RideCompletedAddTip> {
             text: _selected == null
                 ? context.l10n.tipOptional
                 : context.l10n.tipSelected(formatMoney(_selected!)),
-            color: AppColor.subtitle,
+            color: RiderLook.muted,
             fontSize: 12,
             fontWeight: fwMedium,
           ),
@@ -233,7 +233,7 @@ class _RideCompletedAddTipState extends State<RideCompletedAddTip> {
             text: _selected == null
                 ? context.l10n.tipAllToDriver
                 : context.l10n.tipCashInHand,
-            color: AppColor.subtitle,
+            color: RiderLook.muted,
             fontSize: 12,
             fontWeight: fwMedium,
             textAlign: TextAlign.center,
@@ -263,13 +263,12 @@ class _TipChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const accent = Color(0xFF2D5878);
     return Semantics(
       button: true,
       selected: selected,
       label: label ?? context.l10n.tipAmount(amount),
       child: Material(
-        color: selected ? accent : Colors.white,
+        color: selected ? RiderLook.blueFill : Colors.white,
         borderRadius: BorderRadius.circular(A11y.minTap / 2),
         child: InkWell(
           onTap: onTap,
@@ -286,7 +285,7 @@ class _TipChip extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(A11y.minTap / 2),
               border: Border.all(
-                color: selected ? accent : AppColor.border,
+                color: selected ? RiderLook.blue : RiderLook.line,
                 width: selected ? 2 : 1,
               ),
             ),
@@ -295,7 +294,7 @@ class _TipChip extends StatelessWidget {
               heightFactor: 1,
               child: TextWidget(
                 text: amount,
-                color: selected ? AppColor.whiteText : AppColor.title,
+                color: RiderLook.ink,
                 fontSize: 15,
                 fontWeight: fwSemiBold,
               ),

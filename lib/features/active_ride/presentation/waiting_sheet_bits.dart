@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
@@ -54,7 +55,7 @@ TextStyle waitingText(
   return moveraFont(
     fontSize: size,
     fontWeight: weight,
-    color: color ?? MoveraTokens.ink,
+    color: color ?? RiderLook.ink,
   );
 }
 
@@ -120,7 +121,7 @@ class WaitingShareButton extends StatelessWidget {
       button: true,
       label: context.l10n.shareTrip,
       child: Material(
-        color: const Color(0xFFF6F8FA),
+        color: Colors.white,
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -132,7 +133,7 @@ class WaitingShareButton extends StatelessWidget {
             child: Icon(
               Icons.ios_share_rounded,
               size: 20,
-              color: MoveraTokens.ink,
+              color: RiderLook.blueText,
             ),
           ),
         ),
@@ -174,9 +175,9 @@ class WaitingRideDetailsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        border: Border.all(color: MoveraTokens.line),
+        color: RiderLook.card,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -190,7 +191,7 @@ class WaitingRideDetailsCard extends StatelessWidget {
                   style: waitingText(
                     12,
                     weight: FontWeight.w500,
-                    color: const Color(0xFF5C656C),
+                    color: RiderLook.muted,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -219,7 +220,7 @@ class WaitingRideDetailsCard extends StatelessWidget {
                   style: waitingText(
                     12,
                     weight: FontWeight.w500,
-                    color: MoveraTokens.accent,
+                    color: RiderLook.blueText,
                   ),
                 ),
               ],
@@ -228,7 +229,7 @@ class WaitingRideDetailsCard extends StatelessWidget {
           if (onMore != null)
             IconButton(
               onPressed: onMore,
-              icon: const Icon(Icons.more_horiz_rounded),
+              icon: const Icon(Icons.more_horiz_rounded, color: RiderLook.ink),
               tooltip: context.l10n.rideDetails,
             ),
         ],
@@ -377,7 +378,7 @@ class _WaitingDriverCardState extends State<WaitingDriverCard> {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: MoveraTokens.ink,
+                            color: RiderLook.ink,
                             borderRadius: BorderRadius.circular(99),
                           ),
                           child: Text(
@@ -405,10 +406,7 @@ class _WaitingDriverCardState extends State<WaitingDriverCard> {
                       if (d.tripsLabel != null)
                         Text(
                           context.l10n.driverTripCount(d.tripCount!),
-                          style: waitingText(
-                            12,
-                            color: const Color(0xFF5C656C),
-                          ),
+                          style: waitingText(12, color: RiderLook.muted),
                         ),
                       if (d.vehicleLabel.isNotEmpty)
                         Text(
@@ -418,7 +416,7 @@ class _WaitingDriverCardState extends State<WaitingDriverCard> {
                           style: waitingText(
                             13,
                             weight: FontWeight.w500,
-                            color: const Color(0xFF5C656C),
+                            color: RiderLook.muted,
                           ),
                         ),
                     ],
@@ -444,7 +442,7 @@ class _WaitingDriverCardState extends State<WaitingDriverCard> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF6F8FA),
+                          color: RiderLook.card,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: MoveraTokens.line),
                         ),
@@ -467,7 +465,7 @@ class _WaitingDriverCardState extends State<WaitingDriverCard> {
             children: [
               Expanded(
                 child: Material(
-                  color: const Color(0xFFF6F8FA),
+                  color: RiderLook.card,
                   borderRadius: BorderRadius.circular(14),
                   child: InkWell(
                     key: const ValueKey('waiting-chat'),
@@ -481,7 +479,7 @@ class _WaitingDriverCardState extends State<WaitingDriverCard> {
                           const Icon(
                             Icons.chat_bubble_outline_rounded,
                             size: 18,
-                            color: MoveraTokens.ink,
+                            color: RiderLook.ink,
                           ),
                           const SizedBox(width: 8),
                           // rider-u65: ellipsize rather than run under the
@@ -504,7 +502,7 @@ class _WaitingDriverCardState extends State<WaitingDriverCard> {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: MoveraTokens.accent,
+                                color: RiderLook.blueText,
                                 borderRadius: BorderRadius.circular(99),
                               ),
                               child: Text(
@@ -585,7 +583,7 @@ class WaitingNotesAndPin extends StatelessWidget {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF3F6FB),
+                        color: RiderLook.blueFill,
                         borderRadius: BorderRadius.circular(99),
                       ),
                       child: Text(
@@ -593,7 +591,7 @@ class WaitingNotesAndPin extends StatelessWidget {
                         style: waitingText(
                           12,
                           weight: FontWeight.w600,
-                          color: MoveraTokens.accent,
+                          color: RiderLook.blueText,
                         ),
                       ),
                     ),
@@ -621,7 +619,7 @@ class WaitingNotesAndPin extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             context.l10n.loadingPin,
-            style: waitingText(12, color: const Color(0xFF5C656C)),
+            style: waitingText(12, color: RiderLook.muted),
           ),
         ] else if (
         // R4: on movera-server the ride's PIN is the server's (the PIN
@@ -632,7 +630,7 @@ class WaitingNotesAndPin extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFF6F8FA),
+              color: RiderLook.card,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Column(
@@ -642,7 +640,7 @@ class WaitingNotesAndPin extends StatelessWidget {
                   safety.pin.isAvailable
                       ? context.l10n.showPinToDriver
                       : context.l10n.pinUnavailable,
-                  style: waitingText(12, color: const Color(0xFF5C656C)),
+                  style: waitingText(12, color: RiderLook.muted),
                 ),
                 if (safety.pin.isAvailable)
                   Text(
@@ -678,14 +676,14 @@ class _IconChip extends StatelessWidget {
       button: true,
       label: semanticLabel,
       child: Material(
-        color: const Color(0xFFF6F8FA),
+        color: RiderLook.card,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(14),
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: Icon(icon, size: 20, color: MoveraTokens.ink),
+            child: Icon(icon, size: 20, color: RiderLook.ink),
           ),
         ),
       ),

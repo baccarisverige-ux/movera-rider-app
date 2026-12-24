@@ -225,14 +225,14 @@ void main() {
     final box = tester.widget<DecoratedBox>(sheet).decoration as BoxDecoration;
     expect(
       box.borderRadius,
-      // Owner 2026-12-04 (reference): straight top, small 12 pt curve.
-      const BorderRadius.vertical(top: Radius.circular(12)),
+      // Owner 2026-12-24 (rider look): the sheet's own round corners.
+      const BorderRadius.vertical(top: Radius.circular(21)),
     );
     expect(box.boxShadow!.single.offset.dy, lessThan(0));
   });
 
-  testWidgets('2: B2 card — plain photo, EU plate top right with the model '
-      'under it, round Ring / Chatt / ⋯ with labels, no chevron', (
+  testWidgets('2: driver card (owner 2026-12-24) — the car left and its plate '
+      'right on one strip, Ring and Chatt under it, ⋯ round, no chevron', (
     tester,
   ) async {
     await _pumpWaiting(tester);
@@ -256,14 +256,26 @@ void main() {
     expect(box.border!.top.color, const Color(0xFF111111));
     final model = find.text('Toyota Corolla · Vit');
     expect(tester.getRect(plate).left, greaterThan(195));
+    expect(tester.getRect(model).right, lessThan(tester.getRect(plate).left));
     expect(
-      tester.getRect(model).top,
+      tester.getRect(model).center.dy,
+      closeTo(tester.getRect(plate).center.dy, 1),
+    );
+    final more = tester.getRect(find.byKey(const ValueKey('waiting-more')));
+    expect(more.width, more.height);
+    expect(more.bottom, lessThanOrEqualTo(tester.getRect(plate).top));
+    final call = tester.getRect(find.byKey(const ValueKey('waiting-call')));
+    final chat = tester.getRect(find.byKey(const ValueKey('waiting-chat')));
+    expect(call.size, chat.size);
+    expect(call.top, chat.top);
+    expect(call.right, lessThan(chat.left));
+    for (final button in [more, call, chat]) {
+      expect(button.shortestSide, greaterThanOrEqualTo(48));
+    }
+    expect(
+      tester.getRect(find.text('Ring')).top,
       greaterThanOrEqualTo(tester.getRect(plate).bottom),
     );
-    for (final key in ['waiting-call', 'waiting-chat', 'waiting-more']) {
-      final size = tester.getSize(find.byKey(ValueKey(key)));
-      expect(size.width, size.height, reason: key);
-    }
     expect(find.descendant(of: card, matching: find.text('Ring')), findsOne);
     expect(find.descendant(of: card, matching: find.text('Chatt')), findsOne);
     expect(

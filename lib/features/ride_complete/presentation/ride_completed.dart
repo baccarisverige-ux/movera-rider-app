@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/favourites/favourite_drivers.dart';
 
 import 'dart:async';
@@ -473,169 +474,172 @@ class _RideCompletedState extends State<RideCompleted>
       },
       child: _withRideCheck(
         Scaffold(
-          backgroundColor: const Color(0xFFF6F5F1),
-          body: SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-                  child: Row(
-                    children: [
-                      _CircleAction(
-                        icon: Icons.arrow_back_ios_rounded,
-                        label: context.l10n.back,
-                        onTap: _handleBack,
-                      ),
-                      Expanded(
-                        child: Text(
-                          endedEarly
-                              ? context.l10n.tripSummary
-                              : context.l10n.rideSummary,
-                          textAlign: TextAlign.center,
-                          style: moveraFont(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            color: MoveraTokens.ink,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 48),
-                    ],
-                  ),
-                ),
-                if (widget.showConnectionBanner)
+          backgroundColor: Colors.white,
+          // Blue from the very top edge, behind the clock.
+          body: RiderBlueTop(
+            coverStatusBar: false,
+            child: SafeArea(
+              child: Column(
+                children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: RealtimeConnectionBanner(
-                      connection: AppScope.instance.realtime,
-                    ),
-                  ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                    child: Column(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                    child: Row(
                       children: [
-                        _CompletionHero(
-                          spec: spec,
-                          amount: _heroAmount,
-                          payInCar: _payInCarLine,
+                        _CircleAction(
+                          label: context.l10n.back,
+                          onTap: _handleBack,
                         ),
-                        if (showFeedbackSurface) ...[
-                          const SizedBox(height: 14),
-                          IgnorePointer(
-                            key: const ValueKey('completion-feedback-lock'),
-                            ignoring: !canRate || _leaving,
-                            child: AnimatedOpacity(
-                              key: const ValueKey('completion-feedback'),
-                              duration: const Duration(milliseconds: 160),
-                              curve: Curves.easeOutCubic,
-                              opacity: canRate ? 1 : 0.52,
-                              child: Column(
-                                children: [
-                                  _SurfaceCard(
-                                    child: RideCompletedGiveReview(
-                                      onRatingChanged: (rating) =>
-                                          _rating = rating,
-                                      onFeedbackChanged: (feedback) =>
-                                          _feedback = feedback,
-                                    ),
-                                  ),
-                                  // Owner BL-Q4: mark this driver as a favourite (live).
-                                  if (AppScope.instance.api.contractWire &&
-                                      (widget.rideId?.trim().isNotEmpty ??
-                                          false)) ...[
-                                    const SizedBox(height: 14),
-                                    _SurfaceCard(
-                                      child: FavouriteDriverToggle(
-                                        rideId: widget.rideId!.trim(),
-                                      ),
-                                    ),
-                                  ],
-                                  const SizedBox(height: 14),
-                                  _SurfaceCard(
-                                    child: RideCompletedAddTip(
-                                      rideId: widget.rideId,
-                                      onTipChanged: (amount) =>
-                                          _tipMinor = amount,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            canRate
-                                ? context.l10n.ratingOptional
-                                : context.l10n.ratingAfterPayment,
-                            key: const ValueKey('completion-feedback-status'),
+                        Expanded(
+                          child: Text(
+                            endedEarly
+                                ? context.l10n.tripSummary
+                                : context.l10n.rideSummary,
                             textAlign: TextAlign.center,
                             style: moveraFont(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w500,
-                              color: MoveraTokens.muted,
-                              height: 1.4,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: RiderLook.ink,
                             ),
                           ),
-                        ],
-                        const SizedBox(height: 12),
-                        const _BelongingsReminder(),
-                        const SizedBox(height: 14),
-                        _SurfaceCard(
-                          child: RideCompletedDriverInfo(rideId: widget.rideId),
                         ),
-                        const SizedBox(height: 14),
-                        _SurfaceCard(
-                          child: RideCompletedTripDetail(
-                            controller: _controller,
-                            rideId: widget.rideId,
-                            receiptLoader: widget.receiptLoader,
-                            onServerReceipt: (receipt) {
-                              if (!mounted) return;
-                              setState(() {
-                                _serverTotal = receipt.riderTotal;
-                                _serverReceipt = receipt;
-                              });
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-                        if (_submitError != null)
-                          Text(
-                            _submitError!,
-                            key: const ValueKey('completion-submit-error'),
-                            style: const TextStyle(color: Colors.red),
-                          ),
+                        const SizedBox(width: 48),
                       ],
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: MoveraTokens.buttonHeight,
-                    child: FilledButton(
-                      key: const ValueKey<String>('ride-completed-done'),
-                      onPressed: _leaving ? null : _closeAndHome,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: MoveraTokens.cta,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
-                        ),
+                  if (widget.showConnectionBanner)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: RealtimeConnectionBanner(
+                        connection: AppScope.instance.realtime,
                       ),
-                      child: Text(
-                        context.l10n.done,
-                        style: moveraFont(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                    ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                      child: Column(
+                        children: [
+                          _CompletionHero(
+                            spec: spec,
+                            amount: _heroAmount,
+                            payInCar: _payInCarLine,
+                          ),
+                          if (showFeedbackSurface) ...[
+                            const SizedBox(height: 14),
+                            IgnorePointer(
+                              key: const ValueKey('completion-feedback-lock'),
+                              ignoring: !canRate || _leaving,
+                              child: AnimatedOpacity(
+                                key: const ValueKey('completion-feedback'),
+                                duration: const Duration(milliseconds: 160),
+                                curve: Curves.easeOutCubic,
+                                opacity: canRate ? 1 : 0.52,
+                                child: Column(
+                                  children: [
+                                    _SurfaceCard(
+                                      child: RideCompletedGiveReview(
+                                        onRatingChanged: (rating) =>
+                                            _rating = rating,
+                                        onFeedbackChanged: (feedback) =>
+                                            _feedback = feedback,
+                                      ),
+                                    ),
+                                    // Owner BL-Q4: mark this driver as a favourite (live).
+                                    if (AppScope.instance.api.contractWire &&
+                                        (widget.rideId?.trim().isNotEmpty ??
+                                            false)) ...[
+                                      const SizedBox(height: 14),
+                                      _SurfaceCard(
+                                        child: FavouriteDriverToggle(
+                                          rideId: widget.rideId!.trim(),
+                                        ),
+                                      ),
+                                    ],
+                                    const SizedBox(height: 14),
+                                    _SurfaceCard(
+                                      child: RideCompletedAddTip(
+                                        rideId: widget.rideId,
+                                        onTipChanged: (amount) =>
+                                            _tipMinor = amount,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              canRate
+                                  ? context.l10n.ratingOptional
+                                  : context.l10n.ratingAfterPayment,
+                              key: const ValueKey('completion-feedback-status'),
+                              textAlign: TextAlign.center,
+                              style: moveraFont(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                                color: RiderLook.muted,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+                          const _BelongingsReminder(),
+                          const SizedBox(height: 14),
+                          _SurfaceCard(
+                            child: RideCompletedDriverInfo(
+                              rideId: widget.rideId,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          _SurfaceCard(
+                            child: RideCompletedTripDetail(
+                              controller: _controller,
+                              rideId: widget.rideId,
+                              receiptLoader: widget.receiptLoader,
+                              onServerReceipt: (receipt) {
+                                if (!mounted) return;
+                                setState(() {
+                                  _serverTotal = receipt.riderTotal;
+                                  _serverReceipt = receipt;
+                                });
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          if (_submitError != null)
+                            Text(
+                              _submitError!,
+                              key: const ValueKey('completion-submit-error'),
+                              style: const TextStyle(color: Colors.red),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: MoveraTokens.buttonHeight,
+                      child: FilledButton(
+                        key: const ValueKey<String>('ride-completed-done'),
+                        onPressed: _leaving ? null : _closeAndHome,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: RiderLook.ink,
+                          foregroundColor: Colors.white,
+                          shape: const StadiumBorder(),
+                        ),
+                        child: Text(
+                          context.l10n.done,
+                          style: moveraFont(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -672,16 +676,15 @@ class _CompletionHero extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+      padding: const EdgeInsets.fromLTRB(19, 21, 19, 19),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: MoveraTokens.line),
-        boxShadow: [
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [
           BoxShadow(
-            color: MoveraTokens.ink.withValues(alpha: 0.05),
-            blurRadius: 28,
-            offset: const Offset(0, 12),
+            color: Color(0x243C78BE),
+            blurRadius: 18,
+            offset: Offset(0, 5),
           ),
         ],
       ),
@@ -690,12 +693,12 @@ class _CompletionHero extends StatelessWidget {
           Container(
             width: 58,
             height: 58,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F7),
-              borderRadius: BorderRadius.circular(20),
+            decoration: const BoxDecoration(
+              color: RiderLook.blueFill,
+              shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: Icon(spec.icon, size: 29, color: MoveraTokens.accent),
+            child: RiderStickerIcon(spec.sticker, size: 50),
           ),
           const SizedBox(height: 14),
           Text(
@@ -704,7 +707,7 @@ class _CompletionHero extends StatelessWidget {
             style: moveraFont(
               fontSize: 23,
               fontWeight: FontWeight.w700,
-              color: MoveraTokens.ink,
+              color: RiderLook.ink,
             ),
           ),
           if (amount case final amount?) ...[
@@ -716,7 +719,7 @@ class _CompletionHero extends StatelessWidget {
               style: moveraFont(
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
-                color: MoveraTokens.ink,
+                color: RiderLook.ink,
               ),
             ),
             Text(
@@ -726,7 +729,7 @@ class _CompletionHero extends StatelessWidget {
               style: moveraFont(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
-                color: MoveraTokens.muted,
+                color: RiderLook.muted,
               ),
             ),
           ],
@@ -739,7 +742,7 @@ class _CompletionHero extends StatelessWidget {
               style: moveraFont(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: MoveraTokens.ink,
+                color: RiderLook.ink,
               ),
             ),
           ],
@@ -753,7 +756,7 @@ class _CompletionHero extends StatelessWidget {
                 style: moveraFont(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: MoveraTokens.muted,
+                  color: RiderLook.muted,
                   height: 1.45,
                 ),
               ),
@@ -764,12 +767,12 @@ class _CompletionHero extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFB),
+              color: RiderLook.card,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
               children: [
-                Icon(spec.statusIcon, size: 18, color: MoveraTokens.accent),
+                RiderStickerInRoom(spec.statusSticker, room: 18, size: 27),
                 const SizedBox(width: 9),
                 Expanded(
                   child: Text(
@@ -777,7 +780,7 @@ class _CompletionHero extends StatelessWidget {
                     style: moveraFont(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: MoveraTokens.ink,
+                      color: RiderLook.ink,
                     ),
                   ),
                 ),
@@ -799,7 +802,7 @@ class _BelongingsReminder extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F7),
+        color: RiderLook.card,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
@@ -810,7 +813,7 @@ class _BelongingsReminder extends StatelessWidget {
               style: moveraFont(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: MoveraTokens.ink,
+                color: RiderLook.ink,
               ),
             ),
           ),
@@ -837,11 +840,10 @@ class _SurfaceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 19),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: RiderLook.card,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: MoveraTokens.line),
       ),
       child: child,
     );
@@ -849,13 +851,8 @@ class _SurfaceCard extends StatelessWidget {
 }
 
 class _CircleAction extends StatelessWidget {
-  const _CircleAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
+  const _CircleAction({required this.label, required this.onTap});
 
-  final IconData icon;
   final String label;
   final VoidCallback onTap;
 
@@ -870,15 +867,13 @@ class _CircleAction extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           customBorder: const CircleBorder(),
-          child: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: MoveraTokens.line),
+          child: const SizedBox.square(
+            dimension: 48,
+            child: Icon(
+              Icons.arrow_back_ios_rounded,
+              size: 18,
+              color: RiderLook.ink,
             ),
-            alignment: Alignment.center,
-            child: Icon(icon, size: 18, color: MoveraTokens.ink),
           ),
         ),
       ),
@@ -891,15 +886,15 @@ class _CompletionSpec {
     required this.title,
     required this.message,
     required this.statusLabel,
-    required this.icon,
-    required this.statusIcon,
+    required this.sticker,
+    required this.statusSticker,
   });
 
   final String title;
   final String message;
   final String statusLabel;
-  final IconData icon;
-  final IconData statusIcon;
+  final RiderSticker sticker;
+  final RiderSticker statusSticker;
 
   factory _CompletionSpec.endedEarly(EndedEarlyTrip trip) {
     final charged = trip.charged;
@@ -911,8 +906,8 @@ class _CompletionSpec {
       statusLabel: charged == null
           ? L10n.current.paidByDistance
           : L10n.current.youPayAmount(formatMoney(charged)),
-      icon: Icons.flag_rounded,
-      statusIcon: Icons.receipt_long_rounded,
+      sticker: RiderSticker.flag,
+      statusSticker: RiderSticker.document,
     );
   }
 
@@ -923,32 +918,32 @@ class _CompletionSpec {
           title: L10n.current.termPaymentTitle,
           message: L10n.current.termPaymentNote,
           statusLabel: L10n.current.paymentNotCompleted,
-          icon: Icons.credit_card_off_outlined,
-          statusIcon: Icons.error_outline_rounded,
+          sticker: RiderSticker.card,
+          statusSticker: RiderSticker.info,
         );
       case RideStatus.paymentProcessing:
         return _CompletionSpec(
           title: L10n.current.tripComplete,
           message: L10n.current.completeProcessingBody,
           statusLabel: L10n.current.paymentProcessing,
-          icon: Icons.route_rounded,
-          statusIcon: Icons.hourglass_top_rounded,
+          sticker: RiderSticker.flag,
+          statusSticker: RiderSticker.clock,
         );
       case RideStatus.paymentFinalized:
         return _CompletionSpec(
           title: L10n.current.tripComplete,
           message: L10n.current.completeConfirmedBody,
           statusLabel: L10n.current.paymentConfirmed,
-          icon: Icons.check_rounded,
-          statusIcon: Icons.verified_rounded,
+          sticker: RiderSticker.flag,
+          statusSticker: RiderSticker.check,
         );
       case RideStatus.ratingPending:
         return _CompletionSpec(
           title: L10n.current.tripComplete,
           message: L10n.current.completeRateBody,
           statusLabel: L10n.current.readyForFeedback,
-          icon: Icons.star_outline_rounded,
-          statusIcon: Icons.rate_review_outlined,
+          sticker: RiderSticker.flag,
+          statusSticker: RiderSticker.star,
         );
       case RideStatus.tripCompleted:
       default:
@@ -956,8 +951,8 @@ class _CompletionSpec {
           title: L10n.current.tripComplete,
           message: L10n.current.completeDefaultBody,
           statusLabel: L10n.current.tripCompleted,
-          icon: Icons.flag_rounded,
-          statusIcon: Icons.check_circle_outline_rounded,
+          sticker: RiderSticker.flag,
+          statusSticker: RiderSticker.check,
         );
     }
   }

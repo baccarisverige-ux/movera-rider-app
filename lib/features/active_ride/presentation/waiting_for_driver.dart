@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/ride_booking/application/share_location_memory.dart';
 import 'package:movera_rider/core/realtime/trip_calls_on.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
@@ -880,12 +881,8 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                       // upward shadow (as on the searching screen).
                       child: DecoratedBox(
                         key: const ValueKey<String>('waiting-sheet-card'),
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(12),
-                          ),
-                          boxShadow: [
+                        decoration: riderSheetGround(
+                          shadow: const [
                             BoxShadow(
                               color: Color(0x1F162C36),
                               blurRadius: 24,
@@ -895,9 +892,9 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                         ),
                         child: Material(
                           key: const ValueKey<String>('waiting-panel'),
-                          color: Colors.white,
+                          color: Colors.transparent,
                           borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(12),
+                            top: Radius.circular(RiderLook.sheetRadius),
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: Stack(
@@ -910,7 +907,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                                     child: Center(
                                       child: DecoratedBox(
                                         decoration: BoxDecoration(
-                                          color: Color(0xFFE7EBEE),
+                                          color: RiderLook.handle,
                                           borderRadius: BorderRadius.all(
                                             Radius.circular(99),
                                           ),

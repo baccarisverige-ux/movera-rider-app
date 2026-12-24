@@ -116,7 +116,7 @@ extension _WaitingSheet on _WaitingForDriverState {
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: waitingText(14, color: const Color(0xFF5C656C)),
+                  style: waitingText(14, color: RiderLook.sheetSubtitle),
                 ),
                 const SizedBox(height: 12),
                 SearchProgressLine(value: _stageProgress(_tracking.status)),

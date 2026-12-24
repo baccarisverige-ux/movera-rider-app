@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/guest_booking/presentation/guest_name_line.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
@@ -7,7 +8,6 @@ import 'package:movera_rider/core/realtime/call_events.dart';
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
 import 'package:movera_rider/features/ride_complete/domain/ride_dispute_not_served.dart';
 import 'package:movera_rider/app/di.dart';
-import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/core/constants/appfontweight.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/features/ride_complete/application/ride_complete_controller.dart';
@@ -140,16 +140,17 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
               vertical: ResSize.h * 9,
             ),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              color: const Color(0xffFAFAFA),
-              border: Border.all(color: AppColor.border, width: 0.2),
+              borderRadius: BorderRadius.circular(RiderLook.cardRadius),
+              color: Colors.white,
+              // Layout only (transparent): the box has no line.
+              border: Border.all(color: Colors.transparent, width: 0.2),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 TextWidget(
                   text: context.l10n.tripDetails,
-                  color: AppColor.title,
+                  color: RiderLook.ink,
                   fontSize: 16,
                   fontWeight: fwSemiBold,
                 ),
@@ -369,7 +370,7 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
           flex: 4,
           child: TextWidget(
             text: label,
-            color: AppColor.title,
+            color: RiderLook.ink,
             fontSize: 14,
             fontWeight: fwMedium,
           ),
@@ -379,7 +380,7 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
           flex: 6,
           child: TextWidget(
             text: value,
-            color: AppColor.subtitle,
+            color: RiderLook.muted,
             fontSize: 14,
             fontWeight: fwMedium,
             textAlign: TextAlign.right,

@@ -139,14 +139,18 @@ void main() {
     }
   }
 
-  testWidgets('360 and wider: the plate stays beside the driver', (t) async {
-    for (final width in const [360.0, 393.0]) {
-      await _pump(t, width, name: 'Elin');
-      await _picture(t, '${width.toInt()}');
-      final name = t.getRect(find.text('Elin'));
-      final plate = t.getRect(find.text('MVR 204'));
-      expect(plate.left, greaterThan(name.right));
-      expect(plate.top, lessThan(name.bottom));
-    }
-  });
+  testWidgets(
+    '360 and wider: the plate stands right, on the strip under the driver',
+    (t) async {
+      for (final width in const [360.0, 393.0]) {
+        await _pump(t, width, name: 'Elin');
+        await _picture(t, '${width.toInt()}');
+        final name = t.getRect(find.text('Elin'));
+        final plate = t.getRect(find.text('MVR 204'));
+        expect(plate.left, greaterThan(name.right));
+        // Owner 2026-12-24: the new driver card.
+        expect(plate.top, greaterThan(name.bottom));
+      }
+    },
+  );
 }

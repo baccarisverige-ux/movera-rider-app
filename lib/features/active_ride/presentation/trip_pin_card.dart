@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -23,7 +24,7 @@ class TripPinCard extends StatelessWidget {
       style: moveraFont(
         fontSize: compact ? 12.5 : 13.5,
         fontWeight: FontWeight.w500,
-        color: const Color(0xFF3F4850),
+        color: RiderLook.pageSubtitle,
       ),
     );
     return Semantics(
@@ -38,7 +39,7 @@ class TripPinCard extends StatelessWidget {
           vertical: compact ? 8 : 10,
         ),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F3F5),
+          color: RiderLook.card,
           borderRadius: BorderRadius.circular(14),
         ),
         // M1 (large text, from 1.6): the sentence stands above the PIN;

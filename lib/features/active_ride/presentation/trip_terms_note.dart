@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/trip_terms.dart';
@@ -145,7 +146,7 @@ class TripTermsNote extends StatelessWidget {
                       line,
                       style: waitingText(
                         14,
-                        color: MoveraTokens.muted,
+                        color: RiderLook.muted,
                       ).copyWith(height: 1.4),
                     ),
                   ),
@@ -182,18 +183,17 @@ class TripTermsNote extends StatelessWidget {
         onTap: () => show(context, lines),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          padding: const EdgeInsets.fromLTRB(15, 13, 15, 13),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFB),
+            color: RiderLook.card,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: MoveraTokens.line),
           ),
           child: Row(
             children: [
               const Icon(
                 Icons.info_outline_rounded,
                 size: 18,
-                color: MoveraTokens.ink,
+                color: RiderLook.ink,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -205,7 +205,7 @@ class TripTermsNote extends StatelessWidget {
               const Icon(
                 Icons.chevron_right_rounded,
                 size: 20,
-                color: MoveraTokens.muted,
+                color: RiderLook.muted,
               ),
             ],
           ),

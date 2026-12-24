@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -195,7 +196,7 @@ class _WaitingFeeCounterState extends State<WaitingFeeCounter> {
     // "⏱ Gratis väntetid m:ss" counting down, then "⏱ Väntetid +m:ss ·
     // price/min" counting up; grey while free, green once it counts (no
     // orange). The paused / before-pickup notes stay as a small line.
-    const muted = Color(0xFF5C656C);
+    const muted = RiderLook.muted;
     const green = Color(0xFF16A34A);
     final title = beforePickup
         ? '−${formatWaitClock(since.difference(now) + const Duration(milliseconds: 999))}'
@@ -227,7 +228,7 @@ class _WaitingFeeCounterState extends State<WaitingFeeCounter> {
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
           decoration: BoxDecoration(
-            color: charging ? const Color(0xFFEAF7EF) : const Color(0xFFF1F3F5),
+            color: charging ? const Color(0xFFEAF7EF) : RiderLook.card,
             borderRadius: BorderRadius.circular(14),
           ),
           child: Row(
@@ -247,7 +248,7 @@ class _WaitingFeeCounterState extends State<WaitingFeeCounter> {
                       style: waitingText(
                         14,
                         weight: FontWeight.w600,
-                        color: charging ? green : const Color(0xFF3F4850),
+                        color: charging ? green : RiderLook.pageSubtitle,
                       ),
                     ),
                     if (detail != null)

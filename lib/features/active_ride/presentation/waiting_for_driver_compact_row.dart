@@ -81,7 +81,7 @@ extension _WaitingCompactRow on _WaitingForDriverState {
                               overflow: TextOverflow.ellipsis,
                               style: waitingText(
                                 13,
-                                color: const Color(0xFF5C656C),
+                                color: RiderLook.sheetSubtitle,
                               ),
                             ),
                         ],
@@ -104,7 +104,7 @@ extension _WaitingCompactRow on _WaitingForDriverState {
                           overflow: TextOverflow.ellipsis,
                           style: waitingText(
                             13,
-                            color: const Color(0xFF3F4850),
+                            color: RiderLook.sheetSubtitle,
                           ),
                         ),
                       ),
