@@ -220,6 +220,7 @@ Future<RideSnapshot?> _smallPickupMove(
     await PickupMoveController(
       api: AppScope.instance.api,
       session: AppScope.instance.ride,
+      airportAt: AppScope.instance.airports.at,
     ).move(tripId: id, address: selection.pickup, to: point);
   } on PickupMoveException catch (error) {
     // Reviewer R4: each pickup-move answer keeps its own meaning; too far

@@ -239,12 +239,35 @@ class _PastRideRouteMapState extends State<PastRideRouteMap> {
       west = math.min(west, p.longitude);
       east = math.max(east, p.longitude);
     }
+    // L-RIDES-CARD-MAP-TOO-CLOSE (owner's screenshot 2026-12-23): the same
+    // address at both ends made a box of a few metres, and the fit below
+    // zoomed in until the map was one grey band. The box is at least
+    // [pastRideMinSpanMetres] each way, around its own centre.
+    const metresPerDegree = 111320.0;
+    final midLat = (south + north) / 2;
+    final minLat = pastRideMinSpanMetres / metresPerDegree;
+    final cos = math.cos(midLat * math.pi / 180).abs();
+    final minLng =
+        pastRideMinSpanMetres / (metresPerDegree * math.max(cos, 0.01));
+    if (north - south < minLat) {
+      south = midLat - minLat / 2;
+      north = midLat + minLat / 2;
+    }
+    if (east - west < minLng) {
+      final midLng = (west + east) / 2;
+      west = midLng - minLng / 2;
+      east = midLng + minLng / 2;
+    }
     return LatLngBounds(
       southwest: LatLng(south, west),
       northeast: LatLng(north, east),
     );
   }
 }
+
+/// The small map's lowest width, each way (L-RIDES-CARD-MAP-TOO-CLOSE): a
+/// street or two around the address of a very short ride.
+const double pastRideMinSpanMetres = 300;
 
 /// A zoom that fits the box before the map can measure it; never wider
 /// than [kMapMinZoom] (owner 2026-11-17, max zoom-out).
