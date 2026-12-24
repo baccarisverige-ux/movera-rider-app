@@ -8,6 +8,7 @@ import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/status_words.g.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/application/support_updates.dart';
+import 'package:movera_rider/features/support/presentation/newest_message_scroll.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/features/support/presentation/support_limits.dart';
 import 'package:movera_rider/features/support/presentation/support_rating.dart';
@@ -218,6 +219,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
   bool _concerns(String ticketId) => ticketId == widget.ticketId;
 
   final _reply = TextEditingController();
+  final _scroll = NewestMessageScroll();
   bool _sending = false;
 
   /// Why the last try failed; null: it did not.
@@ -226,6 +228,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
   @override
   void dispose() {
     _reply.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -240,6 +243,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
       final next = await widget.repository.write(widget.ticketId, text);
       if (!mounted) return;
       _reply.clear();
+      _scroll.showNewest();
       setState(() {
         _show(next);
         _sending = false;
@@ -358,72 +362,78 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
                   : const CircularProgressIndicator(),
             );
           }
+          _scroll.opensAtEnd = ticket.messages.length > 1;
           return Column(
             children: [
               Expanded(
-                child: ListView(
+                // SC-14: from the newest message, and it follows a new one.
+                child: SingleChildScrollView(
+                  controller: _scroll,
                   padding: const EdgeInsets.all(16),
-                  children: [
-                    Text(
-                      ticket.subject,
-                      style: moveraFont(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: _dark,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      supportTicketStatus(l, ticket.status),
-                      style: moveraFont(fontSize: 14, color: _dark),
-                    ),
-                    const SizedBox(height: 16),
-                    for (final message in ticket.messages)
-                      Align(
-                        alignment: message.fromSupport
-                            ? Alignment.centerLeft
-                            : Alignment.centerRight,
-                        // Not on the list's own child: the same key on several
-                        // children of a list breaks it when a message comes.
-                        child: Container(
-                          key: ValueKey(
-                            'support-ticket-message-${message.from}',
-                          ),
-                          margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.all(12),
-                          constraints: const BoxConstraints(maxWidth: 300),
-                          decoration: BoxDecoration(
-                            color: message.fromSupport
-                                ? const Color(0xFFEFF5F9)
-                                : _dark,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (message.fromSupport)
-                                Text(
-                                  supportSenderLine(l, message),
-                                  style: moveraFont(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: _dark,
-                                  ),
-                                ),
-                              Text(
-                                message.text,
-                                style: moveraFont(
-                                  fontSize: 14,
-                                  color: message.fromSupport
-                                      ? _dark
-                                      : Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        ticket.subject,
+                        style: moveraFont(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: _dark,
                         ),
                       ),
-                  ],
+                      const SizedBox(height: 4),
+                      Text(
+                        supportTicketStatus(l, ticket.status),
+                        style: moveraFont(fontSize: 14, color: _dark),
+                      ),
+                      const SizedBox(height: 16),
+                      for (final message in ticket.messages)
+                        Align(
+                          alignment: message.fromSupport
+                              ? Alignment.centerLeft
+                              : Alignment.centerRight,
+                          // Not on the column's own child: the same key on several
+                          // children breaks it when a message comes.
+                          child: Container(
+                            key: ValueKey(
+                              'support-ticket-message-${message.from}',
+                            ),
+                            margin: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.all(12),
+                            constraints: const BoxConstraints(maxWidth: 300),
+                            decoration: BoxDecoration(
+                              color: message.fromSupport
+                                  ? const Color(0xFFEFF5F9)
+                                  : _dark,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (message.fromSupport)
+                                  Text(
+                                    supportSenderLine(l, message),
+                                    style: moveraFont(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: _dark,
+                                    ),
+                                  ),
+                                Text(
+                                  message.text,
+                                  style: moveraFont(
+                                    fontSize: 14,
+                                    color: message.fromSupport
+                                        ? _dark
+                                        : Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
               // Owner 2026-11-02 "Can't write": solved and closed tickets take
