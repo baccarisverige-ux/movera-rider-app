@@ -45,6 +45,11 @@ const _driver = ReservationDriver(
   plate: 'ABC 123',
 );
 
+/// The list cards (Ride history, Help) end a two-line summary with "…" by
+/// design, the full text one tap away: their dots are written down for L
+/// (LONG_SHOTS / REPORT-B), not counted.
+const _listSummaries = {'ride-history', 'help'};
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
@@ -132,7 +137,9 @@ void main() {
             }
             for (final f in textFaults(t)) {
               final atFold = f.kind == 'clipped' && f.rect.bottom > 566;
-              if (!atFold) faults.add('$lang: $f');
+              final listDots =
+                  f.kind == 'dots' && _listSummaries.contains(entry.key);
+              if (!atFold && !listDots) faults.add('$lang: $f');
             }
             if (_dir != null) {
               final render =
