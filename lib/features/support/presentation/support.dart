@@ -4,6 +4,7 @@ import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/features/ride_complete/domain/ride_dispute_not_served.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
@@ -20,6 +21,8 @@ import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/height_share.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 part 'support_ride_help.dart';
 part 'support_widgets.dart';
 
@@ -305,27 +308,23 @@ class HowCanWeHelp extends StatelessWidget {
   Widget build(BuildContext context) {
     return _RideHelpPage(
       title: context.l10n.supportHowHelp,
-      child: ListView(
-        children: [
-          _RideHelpRow(
-            drawing: RiderPlainDrawing.car.asset,
-            title: context.l10n.supportHelpWithRide,
-            onTap: () => guardedPush(
-              context,
-              RightToLeftTransition(const SelectSupportRide()),
-            ),
+      children: [
+        RiderLineRow(
+          icon: RiderLineIcon.helpRide,
+          title: context.l10n.supportHelpWithRide,
+          onTap: () => guardedPush(
+            context,
+            RightToLeftTransition(const SelectSupportRide()),
           ),
-          _RideHelpRow(
-            drawing: RiderSticker.chat.asset,
-            title: context.l10n.supportSomethingElse,
-            onTap: () => guardedPush(
-              context,
-              RightToLeftTransition(const SupportChat()),
-            ),
-          ),
-          const SupportTopicLines(),
-        ],
-      ),
+        ),
+        RiderLineRow(
+          icon: RiderLineIcon.helpChat,
+          title: context.l10n.supportSomethingElse,
+          onTap: () =>
+              guardedPush(context, RightToLeftTransition(const SupportChat())),
+        ),
+        const SupportTopicLines(row: _topicLineRow),
+      ],
     );
   }
 }
@@ -340,10 +339,12 @@ class SelectSupportRide extends StatelessWidget {
   Widget build(BuildContext context) {
     return _RideHelpPage(
       title: context.l10n.supportSelectRide,
-      child: _SupportRides(
-        load: loadRides ?? SupportHome.rides,
-        builder: (context, rides) => _list(context, rides),
-      ),
+      children: [
+        _SupportRides(
+          load: loadRides ?? SupportHome.rides,
+          builder: (context, rides) => _list(context, rides),
+        ),
+      ],
     );
   }
 
@@ -352,18 +353,14 @@ class SelectSupportRide extends StatelessWidget {
     for (final ride in rides) {
       grouped.putIfAbsent(ride.monthTitle, () => []).add(ride);
     }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (grouped.isEmpty)
           const _NoRidesCard()
         else
           for (final entry in grouped.entries) ...[
-            Text(
-              entry.key,
-              style: SupportHome.text(16, weight: FontWeight.w700),
-            ),
-            const SizedBox(height: 6),
+            RiderGroupHeading(entry.key, strong: true, top: 8),
             for (final ride in entry.value)
               _SelectRideRow(
                 ride: ride,
@@ -372,7 +369,7 @@ class SelectSupportRide extends StatelessWidget {
                   RightToLeftTransition(SelectIssue(ride: ride)),
                 ),
               ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
           ],
       ],
     );
@@ -614,7 +611,12 @@ class SupportTopicLines extends StatefulWidget {
     this.load,
     this.otherWhenFailed = false,
     this.all = false,
+    this.row,
   });
+
+  /// The approved look of the page that shows the topics.
+  final Widget Function(Key key, String code, String title, VoidCallback onTap)?
+  row;
 
   final SupportRide? ride;
 
@@ -636,6 +638,17 @@ class _SupportTopicLinesState extends State<SupportTopicLines> {
   Future<List<String>> _load() =>
       (widget.load ?? SupportTicketRepository().topics)();
 
+  Widget _topic(String code) {
+    final key = ValueKey('support-topic-$code');
+    final title = supportTopicLabel(context.l10n, code);
+    void open() => guardedPush(
+      context,
+      RightToLeftTransition(SupportChat(ride: widget.ride, topic: code)),
+    );
+    return widget.row?.call(key, code, title, open) ??
+        _LineItem(key: key, title: title, onTap: open);
+  }
+
   @override
   Widget build(BuildContext context) => FutureBuilder<List<String>>(
     future: _topics,
@@ -654,17 +667,7 @@ class _SupportTopicLinesState extends State<SupportTopicLines> {
       return Column(
         key: const ValueKey('support-topic-lines'),
         children: [
-          for (final code in topics)
-            _LineItem(
-              key: ValueKey('support-topic-$code'),
-              title: supportTopicLabel(context.l10n, code),
-              onTap: () => guardedPush(
-                context,
-                RightToLeftTransition(
-                  SupportChat(ride: widget.ride, topic: code),
-                ),
-              ),
-            ),
+          for (final code in topics) _topic(code),
           if (failed)
             TextButton(
               key: const ValueKey('support-topics-retry'),

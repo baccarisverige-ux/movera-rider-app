@@ -7,15 +7,17 @@ import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/wallet/application/rider_refunds_repository.dart';
 import 'package:movera_rider/features/wallet/domain/rider_refund.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/features/wallet/presentation/refund_choice_look.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 
 const Color _ink = Color(0xFF171C1F);
 const Color _muted = Color(0xFF5C656C);
-const Color _line = Color(0xFFE6E8E7);
 const Color _accent = Color(0xFF356879);
-const Color _danger = Color(0xFFB3261E);
 
 TextStyle _style(
   double size, {
@@ -201,54 +203,38 @@ class _RefundChoicePageState extends State<RefundChoicePage> {
     final l = context.l10n;
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          tooltip: l.back,
-          icon: const Icon(Icons.arrow_back_rounded, color: _ink),
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
-      ),
-      body: SafeArea(
-        top: false,
+      body: RiderFixedTopPage(
+        title: l.refundChoiceTitle,
+        backLabel: l.back,
+        onBack: () => Navigator.of(context).maybePop(),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 30),
+          // The page slides under the top.
+          padding: EdgeInsets.only(
+            top: RiderFixedTopPage.over(context) + 23,
+            bottom: 30,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                l.refundChoiceTitle,
-                style: _style(25, weight: FontWeight.w700, height: 1.2),
+              RefundAmountCard(
+                label: l.refundAmount,
+                amount: formatMoneyFull(_refund.amount),
+                amountKey: const ValueKey('refund-choice-amount'),
+                reason: _refund.reason.trim(),
               ),
-              const SizedBox(height: 18),
-              Text(l.refundAmount, style: _style(12, color: _muted)),
-              const SizedBox(height: 2),
-              Text(
-                formatMoneyFull(_refund.amount),
-                key: const ValueKey('refund-choice-amount'),
-                style: _style(30, weight: FontWeight.w700),
-              ),
-              if (_refund.reason.trim().isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  _refund.reason.trim(),
-                  style: _style(12.5, weight: FontWeight.w400, color: _muted),
-                ),
-              ],
-              const SizedBox(height: 22),
+              const SizedBox(height: 34 / 3),
               for (final choice in _refund.choices) ...[
                 _option(choice),
                 if (_choice == choice) _fields(choice),
-                const SizedBox(height: 10),
               ],
               if (_error != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  _error!,
-                  key: const ValueKey('refund-choice-error'),
-                  style: _style(13, color: _danger),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                  child: Text(
+                    _error!,
+                    key: const ValueKey('refund-choice-error'),
+                    style: _style(13, color: RiderPlain.red),
+                  ),
                 ),
               ],
             ],
@@ -266,10 +252,12 @@ class _RefundChoicePageState extends State<RefundChoicePage> {
               key: const ValueKey('refund-choice-send'),
               onPressed: _choice == null || _sending ? null : _send,
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF11181D),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
+                backgroundColor: RiderLook.ink,
+                // Black while it sends, grey until something is chosen.
+                disabledBackgroundColor: _sending
+                    ? RiderLook.ink
+                    : RiderPlain.off,
+                shape: const StadiumBorder(),
               ),
               child: _sending
                   ? const SizedBox(
@@ -285,9 +273,11 @@ class _RefundChoicePageState extends State<RefundChoicePage> {
                           ? l.tryAgain
                           : l.refundChoiceSend,
                       style: _style(
-                        15,
+                        49 / 3,
                         weight: FontWeight.w600,
-                        color: Colors.white,
+                        color: _choice == null
+                            ? RiderPlain.offWords
+                            : Colors.white,
                       ),
                     ),
             ),
@@ -299,22 +289,10 @@ class _RefundChoicePageState extends State<RefundChoicePage> {
 
   Widget _option(RefundChoice choice) {
     final l = context.l10n;
-    final (title, detail, icon) = switch (choice) {
-      RefundChoice.wallet => (
-        l.moveraWallet,
-        l.refundWalletBody,
-        Icons.account_balance_wallet_outlined,
-      ),
-      RefundChoice.swish => (
-        'Swish',
-        l.refundChoiceSwishDetail,
-        Icons.phone_iphone_rounded,
-      ),
-      RefundChoice.bank => (
-        l.refundChoiceBank,
-        l.refundChoiceBankDetail,
-        Icons.account_balance_outlined,
-      ),
+    final (title, detail) = switch (choice) {
+      RefundChoice.wallet => (l.moveraWallet, l.refundWalletBody),
+      RefundChoice.swish => ('Swish', l.refundChoiceSwishDetail),
+      RefundChoice.bank => (l.refundChoiceBank, l.refundChoiceBankDetail),
     };
     final selected = _choice == choice;
     return Semantics(
@@ -322,41 +300,15 @@ class _RefundChoicePageState extends State<RefundChoicePage> {
       button: true,
       child: InkWell(
         key: ValueKey('refund-choice-${choice.wire}'),
-        borderRadius: BorderRadius.circular(18),
         onTap: () => _pick(choice),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: selected ? _accent : _line,
-              width: selected ? 1.6 : 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, color: _ink, size: 24),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: _style(15, weight: FontWeight.w600)),
-                    const SizedBox(height: 2),
-                    Text(
-                      detail,
-                      style: _style(12, weight: FontWeight.w400, color: _muted),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                selected
-                    ? Icons.radio_button_checked_rounded
-                    : Icons.radio_button_off_rounded,
-                color: selected ? _accent : _muted,
-              ),
-            ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: RiderLook.side),
+          child: RefundChoiceRow(
+            choice: choice,
+            title: title,
+            detail: detail,
+            selected: selected,
+            line: !selected || choice == RefundChoice.wallet,
           ),
         ),
       ),
@@ -458,8 +410,13 @@ class _RefundChoicePageState extends State<RefundChoicePage> {
       ],
     };
     if (children.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 2),
+    // The thin line of the choice stands under its fields.
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: RiderLook.side),
+      padding: const EdgeInsets.only(bottom: 16),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: RiderLineRow.line)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: children,

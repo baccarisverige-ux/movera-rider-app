@@ -73,6 +73,7 @@ enum RiderPlainDrawing {
   cup('cup'),
   verified('verified'),
   update('update'),
+  bank('bank'),
 
   /// The wide scene of "Your ride is taking longer" (224 x 82).
   longRide('long_ride');

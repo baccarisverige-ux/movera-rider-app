@@ -227,7 +227,7 @@ class _LongRideSheetState extends State<LongRideSheet> {
           _button(
             key: 'long-ride-end-continue',
             label: l10n.longRideEndContinue,
-            color: _ink,
+            color: const Color(0xFF1A8F3C),
             ink: Colors.white,
             chip: true,
             busy: LongRideChoice.goOn,
