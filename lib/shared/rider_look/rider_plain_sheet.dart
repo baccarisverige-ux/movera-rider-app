@@ -49,7 +49,10 @@ enum RiderPlainDrawing {
   cardDeclined('card_declined'),
   accountBlocked('account_blocked'),
   accountPaused('account_paused'),
-  calendar('calendar');
+  calendar('calendar'),
+
+  /// The blue car on a square field, so that it stays inside its box.
+  car('car_square');
 
   const RiderPlainDrawing(this._file);
 

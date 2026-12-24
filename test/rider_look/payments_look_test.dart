@@ -3,7 +3,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
@@ -11,16 +10,17 @@ import 'package:movera_rider/app/theme/app_theme.dart';
 import 'package:movera_rider/core/legal/rider_legal.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/account_status/presentation/account_status_screens.dart';
+import 'package:movera_rider/features/history/presentation/rides_empty_look.dart';
 import 'package:movera_rider/features/payments/domain/wallet_agreement.dart';
 import 'package:movera_rider/features/payments/presentation/declined/declined_sheet.dart';
 import 'package:movera_rider/features/payments/presentation/wallet_agreement_sheet.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_booking_overlay.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ride_selection/real_fonts.dart';
 import 'look_harness.dart';
+import 'plain_drawings.dart';
 
 /// The approved look of the payment sheets and of the blocked account, one
 /// picture per page, language, large text and narrow phone, on an iPhone
@@ -32,19 +32,6 @@ const _agreement =
     'also when you are not in the app.';
 
 const _map = Color(0xFFE9E7E2);
-
-Future<void> _drawings(WidgetTester tester) async {
-  await precacheDrawings(tester);
-  await tester.runAsync(() async {
-    for (final d in RiderPlainDrawing.values) {
-      final loader = SvgAssetLoader(d.asset);
-      await svg.cache.putIfAbsent(
-        loader.cacheKey(null),
-        () => loader.loadBytes(null),
-      );
-    }
-  });
-}
 
 typedef _Case = ({String name, Locale locale, double width, double scale});
 
@@ -63,6 +50,9 @@ String _title(String page) => switch (page) {
   'declined' => L10n.current.declinedTitle,
   'agreement' => L10n.current.walletAgreementTitle,
   'blocked' => L10n.current.accountBlockedTitle,
+  'no_upcoming' => L10n.current.noUpcomingRides,
+  'no_completed' => L10n.current.noCompletedRides,
+  'no_cancelled' => L10n.current.noCancelledRides,
   _ => L10n.current.accountPausedTitle,
 };
 
@@ -93,7 +83,7 @@ Future<void> _pump(WidgetTester tester, _Case c, Widget page) async {
   // The app's words come from its own language, not from the page's locale.
   L10n.use(c.locale.languageCode);
   addTearDown(() => L10n.use('en'));
-  await _drawings(tester);
+  await precachePlainDrawings(tester);
   await tester.pumpWidget(
     RepaintBoundary(
       key: _shot,
@@ -117,6 +107,11 @@ Future<void> _pump(WidgetTester tester, _Case c, Widget page) async {
   );
   await tester.pumpAndSettle();
 }
+
+Widget _underTop(Widget list) => Scaffold(
+  backgroundColor: Colors.white,
+  body: Padding(padding: const EdgeInsets.only(top: 220), child: list),
+);
 
 Widget _overMap(Widget sheet, {bool dim = true}) => Scaffold(
   backgroundColor: _map,
@@ -214,6 +209,22 @@ void main() {
     'agreement': agreementSheet,
     'blocked': (tester, c) => account(tester, c, paused: false),
     'paused': (tester, c) => account(tester, c, paused: true),
+    // Only the empty lists: the top of the Rides page is another page's test.
+    'no_upcoming': (tester, c) => _pump(
+      tester,
+      c,
+      _underTop(RidesUpcomingEmpty(onHow: () {}, onSchedule: () {})),
+    ),
+    'no_completed': (tester, c) => _pump(
+      tester,
+      c,
+      _underTop(Center(child: RidesPastEmpty(completed: true, onBook: () {}))),
+    ),
+    'no_cancelled': (tester, c) => _pump(
+      tester,
+      c,
+      _underTop(Center(child: RidesPastEmpty(completed: false, onBook: () {}))),
+    ),
   };
 
   for (final MapEntry(key: page, value: open) in pages.entries) {
@@ -244,7 +255,7 @@ void main() {
       expect(colors.toSet(), hasLength(1));
       final top = colors.first;
       expect(top.b, lessThanOrEqualTo(top.r), reason: '$top');
-      if (page == 'blocked' || page == 'paused') expect(top, Colors.white);
+      if (!_sheets.containsKey(page)) expect(top, Colors.white);
     });
   }
 }
