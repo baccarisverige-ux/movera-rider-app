@@ -118,11 +118,12 @@ void main() {
         top: top,
         look: () async {
           final at = await paintedPixels(t);
-          for (final y in const [0.0, 20.0, 58.0]) {
-            expect(at(6, y), isPaint(skyAt(y, 125)), reason: 'y=$y');
+          for (final y in [0.0, 20.0, 50.0, top + 60]) {
+            expect(at(6, y), isPaint(topBlueAt(y, top)), reason: 'y=$y');
           }
-          // White from where the picture is white.
-          expect(at(6, 200), isPaint(Colors.white));
+          // The bottom edge is straight: white in the very corner.
+          final panel = t.getRect(find.byKey(const ValueKey('places-popup')));
+          expect(at(1, panel.bottom - 2), isPaint(Colors.white));
         },
       );
     });

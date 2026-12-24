@@ -18,7 +18,6 @@ const Color _spotGrey = RiderLook.card;
 const Color _spotGreyInk = Color(0xFFA6A6A6);
 const Color _spotText = RiderLook.ink;
 const Color _spotSub = RiderLook.sheetSubtitle;
-const Color _spotBlue = RiderLook.blueText;
 
 final RegExp _spotPostcode = RegExp(r'^\d[\d ]{2,}\s*');
 final RegExp _spotHouseNumber = RegExp(
@@ -523,7 +522,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7),
                     decoration: const ShapeDecoration(
-                      color: RiderLook.blueFill,
+                      color: RiderLook.softButton,
                       shape: StadiumBorder(),
                     ),
                     child: Text(
@@ -532,7 +531,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
                         12.5,
                         20,
                         weight: FontWeight.w500,
-                        color: _spotBlue,
+                        color: _spotText,
                       ),
                     ),
                   ),

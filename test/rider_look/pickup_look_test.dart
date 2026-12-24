@@ -69,7 +69,7 @@ void main() {
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   }
 
-  testWidgets('the sheet is blue from its top edge, the chosen spot has the '
+  testWidgets('the sheet is white from its top edge, the chosen spot has the '
       'blue line, Confirm is black and full round', (tester) async {
     L10n.use('en');
     final stand = SpotStand(tester)..maps = drawn();
@@ -89,7 +89,7 @@ void main() {
       final y = (sheet.top + dy).ceilToDouble();
       expect(
         at(sheet.left + 40, y),
-        isPaint(skyAt(y - sheet.top, 153), within: 2),
+        isPaint(Colors.white),
         reason: '$dy below the edge',
       );
     }

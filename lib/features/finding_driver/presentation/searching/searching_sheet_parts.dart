@@ -9,7 +9,7 @@ import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// Owner 2026-11-30 (approved sheet-v12.png, contract v0.18.192
 /// `contract.json#searchingSheet.sheet`): the search progress line.
-/// Rider look (owner 2026-12-24): the light blue on a white track.
+/// Rider look (owner 2026-12-24): the light blue on a light grey track.
 const searchGreen = RiderLook.blue;
 
 /// The search screen's text style (owner 2026-12-23, decision 298): no wide
@@ -55,7 +55,7 @@ class SearchProgressLine extends StatelessWidget {
     child: LinearProgressIndicator(
       value: value,
       minHeight: 4,
-      backgroundColor: Colors.white,
+      backgroundColor: RiderLook.track,
       color: searchGreen,
     ),
   );
@@ -165,9 +165,9 @@ class RaiseBidRowState extends State<RaiseBidRow> {
       curve: Curves.easeOutCubic,
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       decoration: BoxDecoration(
-        color: RiderLook.card,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: RiderLook.cardLine),
+        border: Border.all(color: RiderLook.cardFrame),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -421,13 +421,11 @@ class SearchAddressCard extends StatelessWidget {
     final l10n = context.l10n;
     return Container(
       key: const ValueKey('search-address-card'),
-      // One point less all round than before: the line is 2 wide, not 1.
-      padding: const EdgeInsets.fromLTRB(13, 11, 11, 11),
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(RiderLook.chosenRadius),
-        border: Border.all(color: RiderLook.blue, width: 2),
-        boxShadow: riderChoiceGround(chosen: true).boxShadow,
+        border: Border.all(color: RiderLook.cardFrame),
       ),
       child: Row(
         children: [
@@ -523,7 +521,7 @@ class SearchAddressCard extends StatelessWidget {
 /// The soft grey of the ••• button.
 const Color searchButtonGrey = RiderLook.card;
 
-/// The "+ Stop" button, design A in the rider look: light blue, no line, 26 pt high, fully
+/// The "+ Stop" button, design A in the rider look: light grey, no line, 26 pt high, fully
 /// round, a drawn 9 pt plus, medium weight.
 class _AddStopChip extends StatelessWidget {
   const _AddStopChip();
@@ -533,7 +531,7 @@ class _AddStopChip extends StatelessWidget {
     constraints: const BoxConstraints(minHeight: 26),
     padding: const EdgeInsets.only(left: 9, right: 11),
     decoration: const ShapeDecoration(
-      color: RiderLook.blueFill,
+      color: RiderLook.softButton,
       shape: StadiumBorder(),
     ),
     child: Row(

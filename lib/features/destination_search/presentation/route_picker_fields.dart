@@ -1,7 +1,7 @@
 part of 'route_picker_page.dart';
 
-/// The box's outline (rider look, owner 2026-12-24; it was green).
-const Color _planLine = RiderLook.blue;
+/// The box's outline: light grey (owner 2026-12-24, ov-search4.png).
+const Color _planLine = RiderLook.fieldFrame;
 
 /// v5: every button beside or above the box is at least 44 x 44.
 const BoxConstraints _tapTarget = BoxConstraints(minWidth: 44, minHeight: 44);

@@ -121,7 +121,7 @@ class WaitingShareButton extends StatelessWidget {
       button: true,
       label: context.l10n.shareTrip,
       child: Material(
-        color: Colors.white,
+        color: RiderLook.softButton,
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),

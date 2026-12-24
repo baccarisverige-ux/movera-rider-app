@@ -19,7 +19,7 @@ class WhereToCard extends StatelessWidget {
   });
 
   /// Owner 2026-12-24 (APPROVED-home-sheet): a white bar with a soft shadow
-  /// on the sheet's blue, no lines; "Later" on the light grey.
+  /// on the white sheet, no lines; "Later" on the light grey.
   static const Color fill = AppColor.white;
   static const Color laterFill = RiderLook.card;
 
@@ -64,7 +64,7 @@ class WhereToCard extends StatelessWidget {
         border: Border.all(color: Colors.transparent, width: 0.8),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x29283C5A),
+            color: RiderLook.cardShadow,
             blurRadius: 40 / 3,
             offset: Offset(0, 4),
           ),

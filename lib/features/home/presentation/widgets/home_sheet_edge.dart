@@ -18,12 +18,11 @@ abstract final class HomeSheetEdge {
   /// The top corner radius below the high stop.
   static const double radius = 22;
 
-  /// Owner 2026-12-24 (APPROVED-home-sheet): the blue at the sheet's top,
-  /// white from here down. At full it stands behind the status bar, up to
-  /// the very edge.
-  static const RiderSky sky = RiderSky(418 / 3);
+  /// Owner 2026-12-24 ("THE BLUE, FINAL RULE"): a sheet over the map is
+  /// white all over.
+  static const RiderSky sky = RiderSky.sheet;
 
-  /// The grab line on that blue.
+  /// The grab line.
   static const Color handle = RiderLook.handle;
 
   /// The surface at [toFull]: 0 at the high stop (and below), 1 at full.

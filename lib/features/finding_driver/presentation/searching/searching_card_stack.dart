@@ -310,7 +310,9 @@ class SearchingCardStackState extends State<SearchingCardStack>
         dy: 14 * (1 - tc),
         scale: 0.94 + 0.06 * tc,
         opacity: n < 2 ? 0 : 1,
-        dim: 0.2 * (1 - tc),
+        // Light: a dark edge under the white card looked dirty (clean look,
+        // owner 2026-12-24).
+        dim: 0.06 * (1 - tc),
         shadow: tc.clamp(0.0, 1.0),
       ),
     ];
@@ -390,7 +392,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
             width: i == active ? 16 : 6,
             height: 6,
             decoration: BoxDecoration(
-              color: i == active ? RiderLook.slate : const Color(0xFFC9CDD5),
+              color: i == active ? RiderLook.ink : const Color(0xFFC9CDD5),
               borderRadius: BorderRadius.circular(3),
             ),
           ),
@@ -411,18 +413,23 @@ class SearchingCardStackState extends State<SearchingCardStack>
         height: h,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(26),
-          color: RiderLook.card,
+          color: Colors.white,
           boxShadow: shadow > 0
               ? [
                   BoxShadow(
                     color: const Color(
-                      0xFF3C78BE,
-                    ).withValues(alpha: .16 * shadow),
+                      0xFF282C38,
+                    ).withValues(alpha: .10 * shadow),
                     blurRadius: 36,
                     offset: const Offset(0, 18),
                   ),
                 ]
               : null,
+        ),
+        // Painted over the picture; it takes no room.
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(color: RiderLook.cardFrame),
         ),
         clipBehavior: Clip.antiAlias,
         child: body,

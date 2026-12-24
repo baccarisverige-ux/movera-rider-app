@@ -69,13 +69,8 @@ extension _SelectRideSheetLayer on _SelectRideState {
                         clipBehavior: Clip.antiAlias,
                         child: NotificationListener<ScrollNotification>(
                           onNotification: (n) => _onSheetScroll(n, media),
-                          // The blue stands still; the list scrolls over it.
                           child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: _promoBandPercent == null
-                                  ? _rideSky
-                                  : _rideSkyUnderPromo,
-                            ),
+                            decoration: BoxDecoration(gradient: _rideSky),
                             child: _sheetBody(media, scroll),
                           ),
                         ),
@@ -424,13 +419,9 @@ extension _SelectRideSheetLayer on _SelectRideState {
   }
 }
 
-/// The blue at the top of the sheet (rider look), and the same blue going on
-/// in the sheet under the promotion row.
-const RiderSky _rideSky = RiderSky(140);
-const RiderSky _rideSkyUnderPromo = RiderSky(
-  140,
-  above: _SelectRideState._promoRowHeight,
-);
+/// The ground of the sheet and of the promotion row on it: white (owner
+/// 2026-12-24, "THE BLUE, FINAL RULE").
+const RiderSky _rideSky = RiderSky.sheet;
 
 /// CHOOSE-RIDE-REDESIGN R-5: how far the promo band shows above the sheet
 /// (32 pt: v38's 28 + 4), and the white sheet's corner radius over it.

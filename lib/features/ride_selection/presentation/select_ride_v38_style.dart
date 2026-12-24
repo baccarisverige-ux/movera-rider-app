@@ -9,7 +9,7 @@ const Color _v38Green = Color(0xFF3B8F5F);
 
 /// The chosen card's line (APPROVED-choose-a-ride-sheet, owner 2026-12-24;
 /// it was pure black).
-const Color _v38Frame = RiderLook.blue;
+const Color _v38Frame = RiderLook.ink;
 
 /// The grey of the meta line, the sub-line and the old price (about 5.1:1
 /// on white).

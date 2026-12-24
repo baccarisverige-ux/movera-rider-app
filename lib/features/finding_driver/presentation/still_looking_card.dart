@@ -23,9 +23,9 @@ class StillLookingCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
-        color: RiderLook.card,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: RiderLook.cardLine),
+        border: Border.all(color: RiderLook.cardFrame),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

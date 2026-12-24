@@ -682,7 +682,7 @@ class _CompletionHero extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x243C78BE),
+            color: RiderLook.cardShadow,
             blurRadius: 18,
             offset: Offset(0, 5),
           ),
@@ -862,7 +862,7 @@ class _CircleAction extends StatelessWidget {
       button: true,
       label: label,
       child: Material(
-        color: Colors.white,
+        color: RiderLook.softButton,
         shape: const CircleBorder(),
         child: InkWell(
           onTap: onTap,

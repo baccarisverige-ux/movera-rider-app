@@ -217,7 +217,7 @@ class _RideCompletedGiveReviewState extends State<RideCompletedGiveReview> {
                   ),
                   showCheckmark: false,
                   backgroundColor: Colors.white,
-                  selectedColor: RiderLook.blueFill,
+                  selectedColor: Colors.white,
                   side: BorderSide(
                     color: _tags.contains(tag)
                         ? RiderLook.blue
@@ -250,6 +250,9 @@ class _RideCompletedGiveReviewState extends State<RideCompletedGiveReview> {
                 filled: true,
                 fillColor: Colors.white,
                 border: const OutlineInputBorder(),
+                enabledBorder: const OutlineInputBorder(
+                  borderSide: BorderSide(color: RiderLook.fieldFrame),
+                ),
               ),
             ),
             Material(
@@ -288,6 +291,9 @@ class _RideCompletedGiveReviewState extends State<RideCompletedGiveReview> {
               filled: true,
               fillColor: Colors.white,
               border: const OutlineInputBorder(),
+              enabledBorder: const OutlineInputBorder(
+                borderSide: BorderSide(color: RiderLook.fieldFrame),
+              ),
             ),
           ),
         ],

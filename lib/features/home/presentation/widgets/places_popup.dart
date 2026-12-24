@@ -75,8 +75,9 @@ class PlacesPopup extends StatelessWidget {
   static const _muted = RiderLook.muted;
   static const _blue = RiderLook.blueText;
 
-  /// Rider look (owner 2026-12-24, rpp3a-pin.png): the blue at the top.
-  static const _sky = RiderSky(125);
+  /// The bottom edge of the panel: straight (owner 2026-12-24,
+  /// rpp4-pin.png; it was 28 round).
+  static const double bottomRadius = 0;
 
   /// Opens the pop-up over [context]; answers the rider's choice or null.
   static Future<PlacesPopupChoice?> open(
@@ -126,11 +127,13 @@ class PlacesPopup extends StatelessWidget {
           color: Colors.white,
           elevation: 12,
           borderRadius: const BorderRadius.vertical(
-            bottom: Radius.circular(28),
+            bottom: Radius.circular(bottomRadius),
           ),
           clipBehavior: Clip.antiAlias,
           child: DecoratedBox(
-            decoration: const BoxDecoration(gradient: _sky),
+            decoration: BoxDecoration(
+              gradient: RiderSky.top(media.padding.top),
+            ),
             child: Material(
               type: MaterialType.transparency,
               child: ConstrainedBox(
@@ -361,7 +364,7 @@ class PlacesPopup extends StatelessWidget {
         borderRadius: BorderRadius.circular(28),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x2E283C5A),
+            color: RiderLook.cardShadow,
             blurRadius: 18,
             offset: Offset(0, 4),
           ),

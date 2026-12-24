@@ -1,6 +1,7 @@
 part of 'select_ride.dart';
 
-/// Rider look (owner 2026-12-24): the grey card under a ride's words. It lies
+/// Rider look (owner 2026-12-24): the white card with a thin grey line under a
+/// ride's words. It lies
 /// under the row and is not a part of its size, so no row is higher, no stop
 /// moves and the push counts as before.
 ///
@@ -28,16 +29,22 @@ class _RowGround extends CustomPainter {
     final top = item == 0 ? _apart : inset(at(item - 1) - at(item));
     final bottom = inset(at(item) - at(item + 1));
     if (size.height <= top + bottom) return;
-    canvas.drawRRect(
-      RRect.fromLTRBR(
-        0,
-        top,
-        size.width,
-        size.height - bottom,
-        const Radius.circular(_v38Radius),
-      ),
-      Paint()..color = RiderLook.card,
+    final card = RRect.fromLTRBR(
+      0,
+      top,
+      size.width,
+      size.height - bottom,
+      const Radius.circular(_v38Radius),
     );
+    canvas
+      ..drawRRect(card, Paint()..color = Colors.white)
+      ..drawRRect(
+        card.deflate(.5),
+        Paint()
+          ..color = RiderLook.cardFrame
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1,
+      );
   }
 
   @override

@@ -334,9 +334,9 @@ extension _FindingDriversMapPanel on _FindingDriversState {
       key: ValueKey('search-step-${step.id}'),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
       decoration: BoxDecoration(
-        color: RiderLook.card,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: RiderLook.cardLine),
+        border: Border.all(color: RiderLook.cardFrame),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

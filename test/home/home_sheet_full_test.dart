@@ -14,11 +14,10 @@ import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_top_actions.dart';
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
-import 'package:movera_rider/features/home/presentation/widgets/home_sheet_edge.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../rider_look/look_harness.dart' show isPaint, skyAt;
+import '../rider_look/look_harness.dart' show isPaint;
 
 /// Home sheet v3e, step 3 (owner-approved 2026-12-04, "it becomes FULL
 /// SCREEN"): at full the sheet is one plain white screen from y = 0, the
@@ -223,8 +222,7 @@ void main() {
         tester.getRect(cardFinder).top,
         closeTo(tester.getRect(capsuleFinder).bottom + 18, 0.5),
       );
-      // Owner 2026-12-24: the sheet's blue behind the status bar, up to the
-      // very edge (it was white).
+      // Owner 2026-12-24: white behind the status bar, up to the very edge.
       final boundary =
           shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final bytes = await tester.runAsync(() async {
@@ -245,8 +243,8 @@ void main() {
             bytes.getUint8(i + 1),
             bytes.getUint8(i + 2),
           ),
-          isPaint(skyAt(p.dy.roundToDouble(), HomeSheetEdge.sky.height)),
-          reason: 'the blue at $p',
+          isPaint(Colors.white),
+          reason: 'white at $p',
         );
       }
       // Tab bar still where it was; the content ends above the fade.

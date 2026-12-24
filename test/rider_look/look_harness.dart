@@ -64,10 +64,6 @@ Color topBlueAt(double y, double inset) {
   return Color.lerp(const Color(0xFFF4F9FF), Colors.white, t)!;
 }
 
-/// The colour of a sky that is [height] points high, at [y].
-Color skyAt(double y, double height, {Color top = RiderLook.sky}) =>
-    Color.lerp(top, Colors.white, (y + .5) / height)!;
-
 Matcher isPaint(Color want, {double within = 1.5}) => predicate<Color>((got) {
   bool near(double a, double b) => (a - b).abs() * 255 <= within;
   return near(got.r, want.r) && near(got.g, want.g) && near(got.b, want.b);

@@ -32,7 +32,7 @@ extension _RoutePickerRows on _RoutePickerPageState {
             style: _t(
               16,
               weight: FontWeight.w700,
-              color: _RoutePickerPageState._accent,
+              color: _RoutePickerPageState._ink,
             ),
           ),
           TextSpan(text: text.substring(end)),
@@ -152,7 +152,7 @@ extension _RoutePickerRows on _RoutePickerPageState {
     width: 36,
     height: 36,
     decoration: const BoxDecoration(
-      color: RiderLook.blueFill,
+      color: RiderLook.softButton,
       shape: BoxShape.circle,
     ),
     child: const Icon(

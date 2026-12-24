@@ -1133,10 +1133,9 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     return rows;
   }
 
-  /// The blue at the top of the page, behind the clock: white again where
-  /// the list begins (rider look, owner 2026-12-24).
+  /// The light blue at the top of the page, behind the clock.
   static RiderSky _sky(BuildContext context) =>
-      RiderSky(MediaQuery.paddingOf(context).top + 174);
+      RiderSky.top(MediaQuery.paddingOf(context).top);
 
   /// Owner 2026-11-17: the route header slides down from above the top.
   Widget _splitHeader(WhereToSplit? split, Widget header) {

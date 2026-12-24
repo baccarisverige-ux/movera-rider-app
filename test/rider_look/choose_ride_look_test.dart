@@ -88,7 +88,7 @@ void main() {
     });
   }
 
-  testWidgets('blue from the sheet top at every stop, and it stands still '
+  testWidgets('white from the sheet top at every stop, also '
       'while the list scrolls', (tester) async {
     await open(tester);
     Future<void> look(String when) async {
@@ -98,7 +98,7 @@ void main() {
         final y = (top + dy).ceilToDouble();
         expect(
           at(60, y),
-          isPaint(skyAt(y - top, 140), within: 3),
+          isPaint(Colors.white),
           reason: '$when, $dy under the edge',
         );
       }

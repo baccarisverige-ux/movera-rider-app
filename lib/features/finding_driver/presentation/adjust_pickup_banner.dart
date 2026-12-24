@@ -30,9 +30,9 @@ class AdjustPickupBanner extends StatelessWidget {
         key: const Key('adjust-pickup-banner'),
         padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
         decoration: BoxDecoration(
-          color: RiderLook.blueFill,
+          color: RiderLook.card,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: RiderLook.blue.withValues(alpha: 0.6)),
+          border: Border.all(color: RiderLook.cardFrame),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,

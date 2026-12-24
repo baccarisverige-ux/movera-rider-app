@@ -9,7 +9,6 @@ import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
-import 'package:movera_rider/features/home/presentation/widgets/home_sheet_edge.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -132,7 +131,7 @@ void main() {
   }
 
   for (final top in [59.0, 0.0]) {
-    testWidgets('full: the blue is at the very top edge, inset $top', (
+    testWidgets('full: the sheet is white to the very top edge, inset $top', (
       t,
     ) async {
       await open(
@@ -146,11 +145,7 @@ void main() {
           final at = await paintedPixels(t);
           for (final x in [2.0, 100.0]) {
             for (final y in [0.0, 20.0, 58.0]) {
-              expect(
-                at(x, y),
-                isPaint(skyAt(y, HomeSheetEdge.sky.height)),
-                reason: 'x $x, y $y',
-              );
+              expect(at(x, y), isPaint(Colors.white), reason: 'x $x, y $y');
             }
           }
         },
@@ -158,7 +153,7 @@ void main() {
     });
   }
 
-  testWidgets('low: the blue starts at the sheet\'s own top edge', (t) async {
+  testWidgets('low: the sheet is white from its own top edge', (t) async {
     await open(
       t,
       lang: 'en',
@@ -171,10 +166,7 @@ void main() {
           find.byKey(const ValueKey('home-sheet-surface')),
         );
         final at = await paintedPixels(t);
-        expect(
-          at(201, sheet.top.ceilToDouble() + 2),
-          isPaint(skyAt(2, HomeSheetEdge.sky.height), within: 3),
-        );
+        expect(at(201, sheet.top.ceilToDouble() + 2), isPaint(Colors.white));
       },
     );
   });

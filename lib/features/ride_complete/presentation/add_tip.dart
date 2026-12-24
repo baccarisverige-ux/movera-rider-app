@@ -268,7 +268,7 @@ class _TipChip extends StatelessWidget {
       selected: selected,
       label: label ?? context.l10n.tipAmount(amount),
       child: Material(
-        color: selected ? RiderLook.blueFill : Colors.white,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(A11y.minTap / 2),
         child: InkWell(
           onTap: onTap,

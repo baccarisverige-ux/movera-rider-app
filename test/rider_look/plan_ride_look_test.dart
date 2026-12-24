@@ -134,15 +134,11 @@ void main() {
     ) async {
       await open(tester, top: top);
       final at = await paintedPixels(tester);
-      for (final y in [0.0, 20.0, 58.0]) {
-        expect(
-          at(3, y),
-          isPaint(skyAt(y, top + 174), within: 2),
-          reason: 'y $y',
-        );
+      for (final y in [0.0, 20.0, 50.0, top + 60]) {
+        expect(at(3, y), isPaint(topBlueAt(y, top)), reason: 'y $y');
       }
       final box = tester.getRect(_key('route-picker-box'));
-      expect(at(box.center.dx, box.top + .5), isPaint(RiderLook.blue));
+      expect(at(box.center.dx, box.top + .5), isPaint(RiderLook.fieldFrame));
       expect(at(box.center.dx, box.top + 6), isPaint(Colors.white));
       expect(at(3, 500), isPaint(Colors.white));
 
@@ -150,7 +146,7 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, -60));
       await tester.pump();
       final after = await paintedPixels(tester);
-      expect(after(3, 0), isPaint(skyAt(0, top + 174), within: 2));
+      expect(after(3, 0), isPaint(topBlueAt(0, top)));
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   }
 }

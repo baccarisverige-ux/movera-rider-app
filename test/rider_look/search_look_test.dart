@@ -244,7 +244,7 @@ void main() {
     });
   }
 
-  testWidgets('blue from the sheet top, also while its content scrolls', (
+  testWidgets('white from the sheet top, also while its content scrolls', (
     t,
   ) async {
     await open(t);
@@ -253,11 +253,7 @@ void main() {
       final at = await paintedPixels(t);
       for (final dy in [2.0, 11.0, 20.0]) {
         final y = (top + dy).ceilToDouble();
-        expect(
-          at(60, y),
-          isPaint(skyAt(y - top, 153), within: 3),
-          reason: when,
-        );
+        expect(at(60, y), isPaint(Colors.white), reason: when);
       }
     }
 

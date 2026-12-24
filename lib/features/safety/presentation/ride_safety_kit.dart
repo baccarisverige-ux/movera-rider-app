@@ -339,9 +339,8 @@ class _RideSafetyKitSheetState extends State<RideSafetyKitSheet> {
     final showsAudio = SafetyAudioOption.enabled || recording;
     return PointerInterceptor(
       child: DecoratedBox(
-        // The blue of the sheet's top; white below it.
         decoration: const BoxDecoration(
-          gradient: RiderSky(137),
+          color: RiderLook.sheetGround,
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(MoveraTokens.radiusSheet),
           ),

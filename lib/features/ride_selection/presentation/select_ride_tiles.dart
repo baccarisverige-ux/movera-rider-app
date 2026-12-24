@@ -523,7 +523,7 @@ extension _SelectRideTiles on _SelectRideState {
               color: selected ? Colors.white : RiderLook.card,
               borderRadius: BorderRadius.circular(RiderLook.chosenRadius),
               border: Border.all(
-                color: selected ? RiderLook.blue : RiderLook.card,
+                color: selected ? _v38Frame : RiderLook.card,
                 width: 2,
               ),
             ),
@@ -817,9 +817,6 @@ extension _SelectRideTiles on _SelectRideState {
                     color: selected ? _v38Frame : Colors.transparent,
                     width: _v38Border,
                   ),
-                  boxShadow: selected
-                      ? riderChoiceGround(chosen: true).boxShadow
-                      : null,
                 ),
                 child: Row(
                   // CHOOSE-RIDE-REDESIGN 3: the car centred in the row.

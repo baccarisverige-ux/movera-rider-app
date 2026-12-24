@@ -17,6 +17,7 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
 import 'package:movera_rider/features/ride_complete/presentation/ride_completed.dart';
 import 'package:movera_rider/features/safety/presentation/ride_safety_kit.dart';
+import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart'
     show GoogleMapsFlutterPlatform;
@@ -294,14 +295,21 @@ void main() {
       for (final y in [0.0, 20.0, 58.0]) {
         expect(
           at(3, y),
-          isNot(isPaint(skyAt(y, 153), within: 6)),
+          isNot(isPaint(topBlueAt(y, 59), within: 6)),
           reason: '$y',
         );
       }
       final sheet = t.getRect(find.byKey(const ValueKey('waiting-sheet-card')));
+      expect(at(40, sheet.top + 1), isPaint(Colors.white));
+      // Clean, on white: the share button and the empty track are grey.
+      final share = t.getRect(find.byType(WaitingShareButton));
+      expect(at(share.left + 6, share.center.dy), isPaint(RiderLook.card));
+      final line = t.getRect(
+        find.byKey(const ValueKey('search-progress-line')),
+      );
       expect(
-        at(40, sheet.top + 1),
-        isPaint(skyAt(1, RiderSky.sheet.height), within: 2),
+        at(line.right - 6, line.center.dy),
+        isPaint(const Color(0xFFE6E8EC)),
       );
       await _leave(t);
     });
@@ -313,10 +321,10 @@ void main() {
       await _pages['summary']!(t, (const Size(402, 874), top, 0), 1, 'en');
       for (var turn = 0; turn < 2; turn++) {
         final at = await paintedPixels(t);
-        for (final y in [0.0, 20.0, 58.0]) {
+        for (final y in [0.0, 20.0, 50.0, top + 60]) {
           expect(
             at(3, y),
-            isPaint(skyAt(y, RiderSky.page.height), within: 2),
+            isPaint(topBlueAt(y, top)),
             reason: 'y $y, turn $turn',
           );
         }

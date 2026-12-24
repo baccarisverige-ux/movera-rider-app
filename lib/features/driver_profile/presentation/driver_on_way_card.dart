@@ -189,7 +189,7 @@ class _DriverOnWayCardState extends State<DriverOnWayCard> {
         borderRadius: BorderRadius.circular(24),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x333C78BE),
+            color: RiderLook.cardShadow,
             blurRadius: 18,
             offset: Offset(0, 5),
           ),

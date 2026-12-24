@@ -14,12 +14,8 @@ class PremiumRouteLocationBadge extends StatelessWidget {
     child: DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(size * 0.25),
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Colors.white, Color(0xFFEAF3FD)],
-        ),
-        border: Border.all(color: const Color(0xFFDCE6F2), width: 0.7),
+        color: Colors.white,
+        border: Border.all(color: RiderLook.fieldFrame, width: 0.7),
         boxShadow: const [
           BoxShadow(
             color: Color(0x1A0D1A20),
