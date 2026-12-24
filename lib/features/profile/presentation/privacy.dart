@@ -4,11 +4,12 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/profile/application/profile_controller.dart';
 import 'package:movera_rider/features/profile/domain/profile.dart';
 import 'package:movera_rider/features/profile/presentation/account_widgets.dart';
-import 'package:movera_rider/shared/design_system/adaptive_switch_colors.dart';
-import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 
 class PrivacyPage extends StatefulWidget {
   const PrivacyPage({super.key, this.controller});
@@ -56,22 +57,27 @@ class _PrivacyPageState extends State<PrivacyPage> {
   @override
   Widget build(BuildContext context) {
     final ride = _profile.profile;
-    return AccountScaffold(
+    return RiderFixedTopPage(
+      title: context.l10n.accountPrivacy,
+      backLabel: context.l10n.back,
+      onBack: () => Navigator.maybePop(context),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
+        padding: EdgeInsets.only(
+          top: RiderFixedTopPage.over(context) + RiderTopCard.over,
+          bottom: RiderPageFrame.end(context),
+        ),
         children: [
-          AccountHeadline(
-            context.l10n.accountPrivacy,
-            body: context.l10n.privacyBody,
+          RiderTopCard(
+            sticker: RiderSticker.lock,
+            text: context.l10n.privacyBody,
           ),
-          const SizedBox(height: 18),
-          AccountGroup(
+          const SizedBox(height: 40 / 3),
+          Column(
             children: [
-              AccountTile(
-                mark: const AccountIcon(Icons.description_outlined),
+              RiderLineRow(
+                icon: RiderLineIcon.info,
                 title: context.l10n.accountPrivacyNotice,
-                body: context.l10n.privacyNoticeBody,
-                showDivider: false,
+                subtitle: context.l10n.privacyNoticeBody,
                 onTap: () {
                   Navigator.push(
                     context,
@@ -83,99 +89,66 @@ class _PrivacyPageState extends State<PrivacyPage> {
               ),
             ],
           ),
-          const SizedBox(height: 18),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 20, 10),
-            child: Text(
-              context.l10n.howWeReachYou,
-              style: accountText(
-                13,
-                weight: FontWeight.w600,
-                color: kAccountMuted,
-              ),
-            ),
-          ),
-          AccountGroup(
+          RiderSectionTitle(context.l10n.howWeReachYou),
+          Column(
             children: [
-              AccountTile(
-                mark: const AccountIcon(Icons.notifications_none_rounded),
-                title: context.l10n.rideUpdates,
-                body: context.l10n.rideUpdatesBody,
-                showDivider: _promoSwitches,
-                trailing: Switch.adaptive(
-                  value: ride.rideUpdates,
-                  activeThumbColor: adaptiveSwitchThumbColor(
-                    context,
-                    kAccountAccent,
+              MergeSemantics(
+                child: RiderLineRow(
+                  icon: RiderLineIcon.bell,
+                  title: context.l10n.rideUpdates,
+                  subtitle: context.l10n.rideUpdatesBody,
+                  trailing: Switch.adaptive(
+                    value: ride.rideUpdates,
+                    activeThumbColor: Colors.white,
+                    activeTrackColor: RiderLook.blue,
+                    onChanged: (on) =>
+                        _save(_profile.profile.copyWith(rideUpdates: on)),
                   ),
-                  activeTrackColor: adaptiveSwitchTrackColor(
-                    context,
-                    kAccountAccent,
-                  ),
-                  onChanged: (on) =>
-                      _save(_profile.profile.copyWith(rideUpdates: on)),
                 ),
               ),
               // Audit M6 / G13 Q-C: nothing sends e-mail updates or offers
               // yet (promotions are hidden until later): demo builds only.
               if (_promoSwitches)
-                AccountTile(
-                  mark: const AccountIcon(Icons.mail_outline_rounded),
-                  title: context.l10n.email,
-                  body: context.l10n.emailBody,
-                  trailing: Switch.adaptive(
-                    value: ride.emailUpdates,
-                    activeThumbColor: adaptiveSwitchThumbColor(
-                      context,
-                      kAccountAccent,
+                MergeSemantics(
+                  child: RiderLineRow(
+                    icon: RiderLineIcon.mail,
+                    title: context.l10n.email,
+                    subtitle: context.l10n.emailBody,
+                    trailing: Switch.adaptive(
+                      value: ride.emailUpdates,
+                      activeThumbColor: Colors.white,
+                      activeTrackColor: RiderLook.blue,
+                      onChanged: (on) =>
+                          _save(_profile.profile.copyWith(emailUpdates: on)),
                     ),
-                    activeTrackColor: adaptiveSwitchTrackColor(
-                      context,
-                      kAccountAccent,
-                    ),
-                    onChanged: (on) =>
-                        _save(_profile.profile.copyWith(emailUpdates: on)),
                   ),
                 ),
               if (_promoSwitches)
-                AccountTile(
-                  mark: const AccountIcon(Icons.local_offer_outlined),
-                  title: context.l10n.offers,
-                  body: context.l10n.offersBody,
-                  showDivider: false,
-                  trailing: Switch.adaptive(
-                    value: ride.promotions,
-                    activeThumbColor: adaptiveSwitchThumbColor(
-                      context,
-                      kAccountAccent,
+                MergeSemantics(
+                  child: RiderLineRow(
+                    icon: RiderLineIcon.offers,
+                    title: context.l10n.offers,
+                    subtitle: context.l10n.offersBody,
+                    trailing: Switch.adaptive(
+                      value: ride.promotions,
+                      activeThumbColor: Colors.white,
+                      activeTrackColor: RiderLook.blue,
+                      onChanged: (on) =>
+                          _save(_profile.profile.copyWith(promotions: on)),
                     ),
-                    activeTrackColor: adaptiveSwitchTrackColor(
-                      context,
-                      kAccountAccent,
-                    ),
-                    onChanged: (on) =>
-                        _save(_profile.profile.copyWith(promotions: on)),
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: 18),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 20, 10),
-            child: Text(
-              context.l10n.appsWithAccess,
-              style: accountText(
-                13,
-                weight: FontWeight.w600,
-                color: kAccountMuted,
+          RiderSectionTitle(context.l10n.appsWithAccess),
+          Column(
+            children: [
+              RiderLineRow(
+                icon: RiderLineIcon.apps,
+                title: context.l10n.noConnectedApps,
+                subtitle: context.l10n.noConnectedAppsBody,
               ),
-            ),
-          ),
-          MoveraEmptyState(
-            icon: Icons.apps_outlined,
-            title: context.l10n.noConnectedApps,
-            message: context.l10n.noConnectedAppsBody,
-            compact: true,
+            ],
           ),
         ],
       ),

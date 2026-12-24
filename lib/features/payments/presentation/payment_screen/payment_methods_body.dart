@@ -1,17 +1,16 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
 import 'package:movera_rider/features/payments/domain/payment_default.dart';
 import 'package:movera_rider/features/payments/presentation/brand_marks/brand_mark.dart';
-import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/movera_balance_section.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_quiet_blocks.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/paying_as_card.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 const Color _ink = Color(0xFF111111);
-const Color _grey = Color(0xFF6E6E73);
-const Color _line = Color(0xFFE5E5EA);
 const Color _red = Color(0xFFD92D20);
 
 TextStyle paymentText(
@@ -49,7 +48,7 @@ class PaymentMethodsBody extends StatelessWidget {
     this.receipts,
     this.top,
     this.refunds = const [],
-    this.padding = const EdgeInsets.fromLTRB(20, 4, 20, 30),
+    this.padding = const EdgeInsets.only(bottom: 30),
     this.picked,
     this.onPick,
     this.lockedBrands = const {},
@@ -64,6 +63,8 @@ class PaymentMethodsBody extends StatelessWidget {
   final Widget? receipts;
   final Widget? top;
   final List<Widget> refunds;
+
+  /// Above and under; the cards keep their own sides.
   final EdgeInsets padding;
 
   /// W2 switch confirm mode (booked ride): the brand the radio is on; null
@@ -103,11 +104,14 @@ class PaymentMethodsBody extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               ?top,
-              if (c.businessAllowed) ...[
-                PayingAsCard(business: c.business, onSwitch: c.switchProfile),
-                const SizedBox(height: 21),
-              ],
               MoveraBalanceSection(
+                // The profile's row stands over the balance in one card.
+                first: c.businessAllowed
+                    ? PayingAsCard(
+                        business: c.business,
+                        onSwitch: c.switchProfile,
+                      )
+                    : null,
                 balance: c.balance,
                 // Job C9: an amount not known yet is a quiet block.
                 amountUnknown: !c.balanceKnown && c.balanceUnknownQuiet,
@@ -118,52 +122,53 @@ class PaymentMethodsBody extends StatelessWidget {
                 // D-V: only where vouchers are on in this zone.
                 onAddVoucher: c.canAddVoucher ? onAddVoucher : null,
               ),
-              const SizedBox(height: 27),
-              Text(
+              RiderGroupHeading(
                 l10n.paymentMethods,
                 key: const ValueKey('payment-methods-heading'),
-                style: paymentSectionHeading,
               ),
               if (savedFor != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 2),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                   child: Text(
                     savedFor == RideProfileKind.business
                         ? l10n.savedDefaultBusiness
                         : l10n.savedDefaultPersonal,
                     key: const ValueKey('payment-saved-default'),
-                    style: paymentText(12.5, color: _grey),
+                    style: paymentText(12.5, color: RiderLook.muted),
                   ),
                 ),
-              const SizedBox(height: 4),
-              for (final row in c.rows) _row(context, row),
+              // D-3: only where a card can be added now (card off: none).
+              if (c.rows.isNotEmpty ||
+                  (onAddPaymentMethod != null && c.canAddCard))
+                RiderRowCard(
+                  children: [
+                    for (final row in c.rows) _row(context, row),
+                    if (onAddPaymentMethod != null && c.canAddCard)
+                      _addButton(context),
+                  ],
+                ),
               // Job C9: methods not known yet keep their room, quiet.
               if (c.rows.isEmpty && !c.loaded && c.balanceUnknownQuiet)
                 for (var i = 0; i < 3; i++)
                   const Padding(
-                    padding: EdgeInsets.only(top: 16),
+                    padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
                     child: PaymentQuietBlock(height: 48),
                   ),
               if (c.saveFailed)
                 Padding(
-                  padding: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                   child: Text(
                     l10n.saveFailed,
                     key: const ValueKey('payment-save-failed'),
                     style: paymentText(13.5, color: _red),
                   ),
                 ),
-              // D-3: only where a card can be added now (card off: none).
-              if (onAddPaymentMethod != null && c.canAddCard) ...[
-                const SizedBox(height: 14),
-                _addButton(context),
-              ],
             ],
           ),
         ),
-        // Receipts keeps its own 20 pt side padding (D-5).
+        // Receipts keeps its own sides (D-5).
         if (c.business && receipts != null) ...[
-          const SizedBox(height: 34),
+          const SizedBox(height: 44 / 3),
           receipts!,
         ],
         SizedBox(height: padding.bottom),
@@ -201,15 +206,12 @@ class PaymentMethodsBody extends StatelessWidget {
         null,
       ),
       PaymentRowKind.cash => (
-        const PayInCarIcon(),
+        const RiderStickerIcon(RiderSticker.cash, size: 30),
         l10n.payCash,
         l10n.payInCarCashOrCard,
       ),
       PaymentRowKind.card when row.card == null => (
-        const SizedBox(
-          width: 30,
-          child: Icon(Icons.credit_card_rounded, size: 24, color: _ink),
-        ),
+        const RiderStickerIcon(RiderSticker.card, size: 30),
         l10n.payCard,
         null,
       ),
@@ -228,6 +230,9 @@ class PaymentMethodsBody extends StatelessWidget {
     // From text 1.6 (the app's large text) the logo sits above the name, so
     // the name has the row's whole width ("Mastercard" stays one word).
     final stacked = scale >= _stackedFrom;
+    final titleStyle = muted
+        ? RiderRow.titleStyle.copyWith(color: RiderLook.muted)
+        : RiderRow.titleStyle;
     return Semantics(
       button: tappable,
       selected: selected,
@@ -240,79 +245,45 @@ class PaymentMethodsBody extends StatelessWidget {
             : () => controller.select(row),
         child: _dimmed(
           locked,
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          RiderFreeRow(
+            leading: stacked
+                ? null
+                : Opacity(opacity: muted ? 0.45 : 1, child: leading),
+            trailing: selected
+                ? const RiderBlueCheck(key: ValueKey('payment-row-selected'))
+                : null,
             children: [
-              ConstrainedBox(
-                // 64 pt rows with the line (pictures 1a / 3a).
-                constraints: const BoxConstraints(minHeight: 63),
-                child: Row(
-                  children: [
-                    if (!stacked) ...[
-                      Opacity(opacity: muted ? 0.45 : 1, child: leading),
-                      const SizedBox(width: 16),
-                    ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (stacked) ...[
-                            const SizedBox(height: 8),
-                            Opacity(opacity: muted ? 0.45 : 1, child: leading),
-                            const SizedBox(height: 4),
-                          ],
-                          Text(
-                            title,
-                            maxLines: large ? null : 1,
-                            overflow: large ? null : TextOverflow.ellipsis,
-                            style: paymentText(15, color: muted ? _grey : _ink),
-                          ),
-                          if (locked && lockedReason != null)
-                            Text(
-                              lockedReason!,
-                              key: ValueKey(
-                                'payment-locked-${row.value.brand}',
-                              ),
-                              maxLines: 3,
-                              style: paymentText(12, color: _grey),
-                            )
-                          else if (row.comingSoon)
-                            Text(
-                              l10n.paymentComingSoon,
-                              style: paymentText(12, color: _grey),
-                            )
-                          else if (row.expired)
-                            Text(
-                              l10n.cardExpiredUpdate,
-                              key: ValueKey(
-                                'payment-expired-${row.value.brand}',
-                              ),
-                              style: paymentText(12, color: _red),
-                            )
-                          else if (subtitle != null)
-                            Text(
-                              subtitle,
-                              maxLines: 2,
-                              style: paymentText(12, color: _grey),
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (selected)
-                      const Icon(
-                        Icons.check_circle_outline_rounded,
-                        key: ValueKey('payment-row-selected'),
-                        size: 22,
-                        color: _ink,
-                      ),
-                  ],
+              if (stacked) ...[
+                const SizedBox(height: 8),
+                Opacity(opacity: muted ? 0.45 : 1, child: leading),
+                const SizedBox(height: 4),
+              ],
+              if (large)
+                RiderWholeWords(title, style: titleStyle)
+              else
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: titleStyle,
                 ),
-              ),
-              // Every row has its line under it (pictures 1a / 3a).
-              const Padding(
-                padding: EdgeInsets.only(left: 46),
-                child: Divider(height: 1, thickness: 1, color: _line),
-              ),
+              if (locked && lockedReason != null)
+                Text(
+                  lockedReason!,
+                  key: ValueKey('payment-locked-${row.value.brand}'),
+                  maxLines: 3,
+                  style: RiderRow.subtitleStyle,
+                )
+              else if (row.comingSoon)
+                Text(l10n.paymentComingSoon, style: RiderRow.subtitleStyle)
+              else if (row.expired)
+                Text(
+                  l10n.cardExpiredUpdate,
+                  key: ValueKey('payment-expired-${row.value.brand}'),
+                  style: RiderRow.subtitleStyle.copyWith(color: _red),
+                )
+              else if (subtitle != null)
+                Text(subtitle, maxLines: 2, style: RiderRow.subtitleStyle),
             ],
           ),
         ),
@@ -328,24 +299,11 @@ class PaymentMethodsBody extends StatelessWidget {
   static Widget _dimmed(bool locked, Widget child) =>
       locked ? Opacity(opacity: 0.5, child: child) : child;
 
-  /// Owner 2026-12-21: a plain row with "+", like "Add voucher code".
-  Widget _addButton(BuildContext context) => InkWell(
+  /// "Add payment method", the last row of the card.
+  Widget _addButton(BuildContext context) => RiderRow(
     key: const ValueKey('payment-add-method'),
+    leading: const RiderStickerIcon(RiderSticker.plus, size: 30),
+    title: context.l10n.addPaymentMethod,
     onTap: onAddPaymentMethod,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 49),
-      child: Row(
-        children: [
-          const SizedBox(
-            width: 30,
-            child: Icon(Icons.add_rounded, size: 22, color: _ink),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Text(context.l10n.addPaymentMethod, style: paymentText(15)),
-          ),
-        ],
-      ),
-    ),
   );
 }

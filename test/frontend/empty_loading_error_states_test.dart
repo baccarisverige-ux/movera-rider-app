@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:movera_rider/features/messages/presentation/chat.dart';
@@ -407,12 +408,15 @@ void main() {
     // v0.18.53 §75: the longer Ride updates text puts the connected-apps
     // section below the first screen of the lazily built list.
     await tester.scrollUntilVisible(
-      find.byType(MoveraEmptyState),
+      find.widgetWithText(RiderLineRow, 'No connected apps'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    expect(find.byType(MoveraEmptyState), findsOneWidget);
+    expect(
+      find.widgetWithText(RiderLineRow, 'No connected apps'),
+      findsOneWidget,
+    );
     expect(find.text('No connected apps'), findsOneWidget);
     expect(
       find.text('No third-party apps can read this Movera account yet.'),

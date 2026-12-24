@@ -10,9 +10,9 @@ import 'package:movera_rider/features/payments/presentation/add_card/card_input_
 const standInComplete = ValueKey('stand-in-card-complete');
 
 Widget standInCardInput(BuildContext context, ValueChanged<bool> onComplete) {
-  const border = BorderSide(color: Color(0xFFD1D1D6));
+  const border = BorderSide(color: Color(0xFFE1E6EE));
   TextStyle hint() =>
-      GoogleFonts.roboto(fontSize: 17, color: const Color(0xFF8E8E93));
+      GoogleFonts.roboto(fontSize: 17, color: const Color(0xFF8A909B));
   final iPhone = defaultTargetPlatform == TargetPlatform.iOS;
   return GestureDetector(
     key: standInComplete,
@@ -23,8 +23,8 @@ Widget standInCardInput(BuildContext context, ValueChanged<bool> onComplete) {
       height: iPhone ? 124 : cardInputHeight(defaultTargetPlatform),
       margin: EdgeInsets.only(bottom: iPhone ? cardInputErrorLine : 0),
       decoration: BoxDecoration(
-        border: Border.fromBorderSide(border),
-        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF5AB2FF), width: 2),
+        borderRadius: BorderRadius.circular(13),
       ),
       child: Column(
         children: [
@@ -69,12 +69,12 @@ Widget standInCardInput(BuildContext context, ValueChanged<bool> onComplete) {
                     Expanded(
                       child: Text(
                         'Sweden',
-                        style: hint().copyWith(color: const Color(0xFF111111)),
+                        style: hint().copyWith(color: const Color(0xFF1B1C20)),
                       ),
                     ),
                     const Icon(
                       Icons.keyboard_arrow_down_rounded,
-                      color: Color(0xFF8E8E93),
+                      color: Color(0xFF8A909B),
                     ),
                   ],
                 ),

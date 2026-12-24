@@ -5,13 +5,14 @@ import 'package:movera_rider/features/saved_places/application/saved_places_cont
 import 'package:movera_rider/features/saved_places/domain/saved_place.dart';
 import 'package:movera_rider/features/home/application/home_places_controller.dart';
 import 'package:movera_rider/features/saved_places/presentation/add_place.dart';
-import 'package:movera_rider/features/saved_places/presentation/place_save_sheet.dart';
-import 'package:movera_rider/features/saved_places/presentation/saved_places_style.dart';
 import 'package:movera_rider/shared/design_system/movera_confirm_sheet.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/shared/widgets/sizedbox_extention.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 
 class SavedPlaces extends StatefulWidget {
   const SavedPlaces({super.key, this.controller});
@@ -108,116 +109,120 @@ class _SavedPlacesState extends State<SavedPlaces> {
     final others = shortcuts
         .where((p) => p.kind != 'home' && p.kind != 'office')
         .toList();
-    // Saved places v4 (owner 2026-11-27): white, FAVORITER (Home, Work),
-    // ANDRA PLATSER (the rest), then "Lägg till plats".
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // UI-11: a 44 px named tap area.
-              SpStyle.back(context, context.l10n.back, () {
-                Navigator.pop(context);
-              }),
+    final l = context.l10n;
+    // Favourites (Home, Work), then the other places and "Add location".
+    return RiderFixedTopPage(
+      title: l.menuSavedPlaces,
+      backLabel: l.back,
+      onBack: () => Navigator.pop(context),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.only(
+          top: RiderFixedTopPage.over(context) + RiderTopCard.over,
+          bottom: RiderPageFrame.end(context),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            RiderTopCard(sticker: RiderSticker.pin, text: l.spQuickTagline),
+            if (_loading) ...[
+              24.height,
+              const Center(
+                child: CircularProgressIndicator(color: RiderLook.blue),
+              ),
+            ] else if (_loadError != null) ...[
+              24.height,
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: SpStyle.side),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    8.height,
-                    SpStyle.title(context.l10n.menuSavedPlaces),
-                    6.height,
-                    Text(
-                      context.l10n.spQuickTagline,
-                      style: SpStyle.text(size: 14, color: SpStyle.muted),
-                    ),
-                    if (_loading) ...[
-                      24.height,
-                      const Center(
-                        child: CircularProgressIndicator(color: SpStyle.ink),
-                      ),
-                    ] else if (_loadError != null) ...[
-                      24.height,
-                      Text(
-                        _loadError!,
-                        style: SpStyle.text(size: 14, color: SpStyle.muted),
-                      ),
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          foregroundColor: SpStyle.ink,
-                        ),
-                        onPressed: () {
-                          setState(() => _loading = true);
-                          _reload();
-                        },
-                        child: Text(context.l10n.tryAgain),
-                      ),
-                    ] else ...[
-                      SpStyle.section(context.l10n.spFavoritesHeader),
-                      home == null
-                          ? _addRow(context.l10n.spAddHome, 'home')
-                          : _savedRow(home),
-                      work == null
-                          ? _addRow(context.l10n.spAddWork, 'office')
-                          : _savedRow(work),
-                      if (others.isNotEmpty) ...[
-                        SpStyle.section(context.l10n.spOtherPlacesHeader),
-                        for (final place in others) _savedRow(place),
-                      ],
-                      SpStyle.row(
-                        key: const ValueKey('saved-places-add'),
-                        icon: Icons.add,
-                        name: context.l10n.spAddLocation,
-                        divider: false,
-                        onTap: _addPlace,
-                      ),
-                    ],
-                  ],
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: Text(_loadError!, style: RiderTextCard.bodyStyle),
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: RiderTextLink(
+                    l.tryAgain,
+                    onPressed: () {
+                      setState(() => _loading = true);
+                      _reload();
+                    },
+                  ),
                 ),
               ),
+            ] else ...[
+              RiderSectionTitle(_heading(l.spFavoritesHeader)),
+              Column(
+                children: [
+                  home == null
+                      ? _addRow(l.spAddHome, 'home')
+                      : _savedRow(home, RiderSticker.home),
+                  work == null
+                      ? _addRow(l.spAddWork, 'office')
+                      : _savedRow(work, RiderSticker.work),
+                ],
+              ),
+              if (others.isNotEmpty)
+                RiderSectionTitle(_heading(l.spOtherPlacesHeader))
+              else
+                const SizedBox(height: 32 / 3),
+              Column(
+                children: [
+                  for (final place in others)
+                    _savedRow(place, RiderSticker.star),
+                  RiderLineRow(
+                    key: const ValueKey('saved-places-add'),
+                    sticker: RiderSticker.plus,
+                    title: l.spAddLocation,
+                    onTap: _addPlace,
+                  ),
+                ],
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _savedRow(PlaceShortcut place) {
-    return SpStyle.row(
-      icon: placeTypeIcon(place.kind),
-      name: place.title,
-      address: place.subtitle,
-      onTap: () => _openEditor(place: place),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            tooltip: context.l10n.spEditPlace(place.title),
-            onPressed: () => _openEditor(place: place),
-            icon: const Icon(Icons.edit_outlined, color: SpStyle.ink, size: 20),
-          ),
-          IconButton(
-            tooltip: context.l10n.spDeletePlace(place.title),
-            onPressed: () => _delete(place),
-            icon: const Icon(
-              Icons.delete_outline,
-              color: SpStyle.ink,
-              size: 20,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  /// "FAVOURITES" of the word list as "Favourites".
+  static String _heading(String words) => words.isEmpty
+      ? words
+      : words[0].toUpperCase() + words.substring(1).toLowerCase();
 
-  Widget _addRow(String title, String kind) {
-    return SpStyle.row(
-      icon: placeTypeIcon(kind),
-      name: title,
-      onTap: () => _openEditor(kind: kind),
-      trailing: const Icon(Icons.chevron_right, color: SpStyle.muted, size: 20),
-    );
-  }
+  static const _tool = Color(0xFF5B616D);
+
+  Widget _savedRow(PlaceShortcut place, RiderSticker sticker) => RiderLineRow(
+    tools: true,
+    sticker: sticker,
+    onTap: () => _openEditor(place: place),
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: context.l10n.spEditPlace(place.title),
+          onPressed: () => _openEditor(place: place),
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          padding: EdgeInsets.zero,
+          icon: const Icon(Icons.edit_outlined, color: _tool, size: 20),
+        ),
+        IconButton(
+          tooltip: context.l10n.spDeletePlace(place.title),
+          onPressed: () => _delete(place),
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          padding: EdgeInsets.zero,
+          icon: const Icon(Icons.delete_outline, color: _tool, size: 20),
+        ),
+      ],
+    ),
+    words: [
+      Text(place.title, style: RiderLineRow.titleStyleOf(FontWeight.w400)),
+      if (place.subtitle.isNotEmpty)
+        Text(place.subtitle, style: RiderRow.subtitleStyle),
+    ],
+  );
+
+  Widget _addRow(String title, String kind) => RiderLineRow(
+    sticker: RiderSticker.plus,
+    title: title,
+    onTap: () => _openEditor(kind: kind),
+  );
 }

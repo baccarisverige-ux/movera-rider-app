@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,8 @@ import 'package:movera_rider/features/auth/application/auth_controller.dart';
 import 'package:movera_rider/features/auth/presentation/auth_navigation.dart';
 import 'package:movera_rider/features/auth/presentation/sign_in.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 
 /// Sign out (FLOW-2, NAV-4): confirm, end the session, wipe this device and
 /// show Sign in at the app root. Shared by the Account page and the menu.
@@ -18,30 +21,17 @@ Future<void> confirmAndSignOut(
   // rider-u76: a second tap while a sign-out runs does nothing.
   if (_signingOut) return;
   final navigator = Navigator.of(context, rootNavigator: true);
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showGeneralDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(
-        context.l10n.signOutQ,
-        style: moveraFont(fontWeight: FontWeight.w700),
-      ),
-      content: Text(
-        context.l10n.signOutQBody,
-        style: moveraFont(fontSize: 13.5),
-      ),
-      actions: [
-        TextButton(
-          key: const ValueKey('sign-out-cancel'),
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: Text(context.l10n.cancel),
-        ),
-        TextButton(
-          key: const ValueKey('sign-out-confirm'),
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(context.l10n.accountSignOut),
-        ),
-      ],
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: const Color(0x73141820),
+    transitionDuration: const Duration(milliseconds: 150),
+    transitionBuilder: (context, animation, _, child) => FadeTransition(
+      opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+      child: child,
     ),
+    pageBuilder: (_, _, _) => const _SignOutSheet(),
   );
   if (confirmed != true || _signingOut) return;
   _signingOut = true;
@@ -65,6 +55,104 @@ Future<void> confirmAndSignOut(
 }
 
 bool _signingOut = false;
+
+/// "Sign out?" as a sheet (approved 2026-12-24). It answers at once, as the
+/// dialog before it did, so "Signing out" shows without a gap.
+class _SignOutSheet extends StatefulWidget {
+  const _SignOutSheet();
+
+  @override
+  State<_SignOutSheet> createState() => _SignOutSheetState();
+}
+
+class _SignOutSheetState extends State<_SignOutSheet> {
+  /// How far a finger has pulled the sheet down.
+  double _pulled = 0;
+
+  void _end(DragEndDetails details) {
+    if (_pulled > 60 || (details.primaryVelocity ?? 0) > 500) {
+      Navigator.of(context).pop(false);
+    } else {
+      setState(() => _pulled = 0);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.bottomCenter,
+    child: GestureDetector(
+      onVerticalDragUpdate: (details) =>
+          setState(() => _pulled = math.max(0, _pulled + details.delta.dy)),
+      onVerticalDragEnd: _end,
+      child: Transform.translate(
+        offset: Offset(0, _pulled),
+        child: Semantics(
+          scopesRoute: true,
+          namesRoute: true,
+          explicitChildNodes: true,
+          label: context.l10n.signOutQ,
+          child: Material(
+            color: Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            clipBehavior: Clip.antiAlias,
+            child: ConstrainedBox(
+              // With large text it scrolls and stays under the clock.
+              constraints: BoxConstraints(
+                maxHeight:
+                    MediaQuery.sizeOf(context).height -
+                    MediaQuery.paddingOf(context).top,
+              ),
+              child: RiderSheetSky(
+                child: SafeArea(top: false, child: _words(context)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _words(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        RiderSheetHead(
+          title: context.l10n.signOutQ,
+          sticker: RiderSticker.signOut,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          context.l10n.signOutQBody,
+          style: moveraFont(
+            fontSize: 44 / 3,
+            height: 64 / 44,
+            letterSpacing: 0,
+            color: const Color(0xFF4F5560),
+          ),
+        ),
+        const SizedBox(height: 16),
+        RiderRoundButton(
+          key: const ValueKey('sign-out-confirm'),
+          label: context.l10n.accountSignOut,
+          height: 50,
+          fontSize: 16,
+          onPressed: () => Navigator.of(context).pop(true),
+        ),
+        const SizedBox(height: 8),
+        RiderRoundButton(
+          key: const ValueKey('sign-out-cancel'),
+          label: context.l10n.cancel,
+          kind: RiderButtonKind.grey,
+          height: 50,
+          fontSize: 16,
+          onPressed: () => Navigator.of(context).pop(false),
+        ),
+      ],
+    ),
+  );
+}
 
 class _SigningOut extends StatelessWidget {
   const _SigningOut();

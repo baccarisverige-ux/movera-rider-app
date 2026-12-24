@@ -1,3 +1,5 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/payments/application/add_card_controller.dart';
@@ -95,10 +97,13 @@ class _CardSetupPageState extends State<CardSetupPage> {
     final l10n = context.l10n;
     final error = _errorText(context);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
-    return Scaffold(
+    return RiderPageFrame(
       key: const ValueKey('add-card-page'),
-      backgroundColor: Colors.white,
-      body: SafeArea(
+      backKey: const ValueKey('add-card-back'),
+      backLabel: l10n.back,
+      onBack: () => Navigator.of(context).maybePop(),
+      child: SafeArea(
+        top: false,
         child: Column(
           children: [
             Expanded(
@@ -118,25 +123,30 @@ class _CardSetupPageState extends State<CardSetupPage> {
                             first: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                AddPageHeader(
+                                RiderPageHead(
                                   title: l10n.addCard,
-                                  backKey: 'add-card-back',
+                                  sticker: RiderSticker.card,
+                                  below: 8,
                                 ),
                                 Padding(
                                   padding: const EdgeInsets.fromLTRB(
                                     20,
-                                    28,
+                                    0,
                                     20,
-                                    10,
+                                    8,
                                   ),
                                   child: Text(
                                     l10n.cardInformation,
-                                    style: paymentText(16, color: addGrey),
+                                    style: RiderRow.subtitleStyle.copyWith(
+                                      fontSize: 43 / 3,
+                                      fontWeight: FontWeight.w500,
+                                      color: RiderLook.heading,
+                                    ),
                                   ),
                                 ),
                                 Padding(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 20,
+                                    horizontal: 16,
                                   ),
                                   child: KeyedSubtree(
                                     key: const ValueKey('add-card-field'),
@@ -150,14 +160,14 @@ class _CardSetupPageState extends State<CardSetupPage> {
                               ],
                             ),
                             second: const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 20),
+                              padding: EdgeInsets.symmetric(horizontal: 16),
                               child: NoMoneyTakenBox(
                                 key: ValueKey('add-card-zero'),
                               ),
                             ),
                           ),
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -166,7 +176,10 @@ class _CardSetupPageState extends State<CardSetupPage> {
                                   // Shown = stored: the server's own text (Q1).
                                   _c.consentText ?? l10n.cardConsentFallback,
                                   key: const ValueKey('add-card-consent'),
-                                  style: paymentText(14.5, color: addGrey),
+                                  style: paymentText(
+                                    14,
+                                    color: RiderLook.pageSubtitle,
+                                  ),
                                 ),
                                 const SizedBox(height: 16),
                                 if (!keyboard) _button(context),
@@ -218,7 +231,7 @@ class _CardSetupPageState extends State<CardSetupPage> {
             // the form scrolls above it.
             if (keyboard)
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
                 child: _button(context),
               ),
           ],
@@ -236,20 +249,9 @@ class _CardSetupPageState extends State<CardSetupPage> {
       child: FilledButton(
         key: const ValueKey('add-card-submit'),
         onPressed: enabled ? _submit : null,
-        style: FilledButton.styleFrom(
-          backgroundColor: addInk,
-          disabledBackgroundColor: addInk.withValues(alpha: 0.35),
-          foregroundColor: Colors.white,
-          disabledForegroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            if (busy)
-              const SizedBox(
+        style: riderRoundButtonStyle(height: 54, busy: busy),
+        child: busy
+            ? const SizedBox(
                 width: 22,
                 height: 22,
                 child: CircularProgressIndicator(
@@ -257,21 +259,19 @@ class _CardSetupPageState extends State<CardSetupPage> {
                   color: Colors.white,
                 ),
               )
-            else
-              Text(
-                _c.isTryAgain ? l10n.tryAgain : l10n.addCard,
-                style: paymentText(
-                  17,
-                  weight: FontWeight.w600,
-                  color: Colors.white,
-                ),
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.lock_rounded, size: 17),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      _c.isTryAgain ? l10n.tryAgain : l10n.addCard,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
               ),
-            const Align(
-              alignment: Alignment.centerRight,
-              child: Icon(Icons.lock_rounded, size: 18, color: Colors.white),
-            ),
-          ],
-        ),
       ),
     );
   }

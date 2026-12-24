@@ -9,6 +9,7 @@ import 'package:movera_rider/features/business_receipts/domain/work_email.dart';
 import 'package:movera_rider/features/business_receipts/presentation/receipts_section.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 import '../ride_selection/real_fonts.dart';
 
@@ -130,7 +131,7 @@ void main() {
       find.text('Add work e-mail to get receipts'),
     );
     expect(hint.style!.color, ReceiptsSection.hint);
-    expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+    expect(find.byType(RiderChevron), findsOneWidget);
   });
 
   testWidgets('9e: the e-mail keyboard on the shared config, Verify and the '
@@ -188,7 +189,12 @@ void main() {
     expect(find.byKey(const ValueKey('receipts-verified')), findsOneWidget);
     expect(find.text(_address), findsOneWidget);
     expect(find.text('Verified'), findsOneWidget);
-    expect(find.byIcon(Icons.mail_outline_rounded), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is RiderStickerIcon && w.sticker == RiderSticker.mail,
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('after 60 s Resend works and asks for a new code', (

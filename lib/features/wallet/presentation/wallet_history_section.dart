@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_history.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 
@@ -22,9 +23,9 @@ class WalletHistorySection extends StatefulWidget {
 }
 
 class _WalletHistorySectionState extends State<WalletHistorySection> {
-  static const _ink = Color(0xFF11181D);
-  static const _muted = Color(0xFF5C656C);
-  static const _line = Color(0xFFE6E8E7);
+  static const _ink = RiderLook.ink;
+  static const _muted = RiderLook.muted;
+  static const _line = RiderLook.line;
 
   final List<WalletHistoryEntry> _items = [];
   String? _next;
@@ -168,6 +169,7 @@ class _WalletHistorySectionState extends State<WalletHistorySection> {
       );
     } else if (_failed) {
       body = MoveraEmptyState(
+        riderLook: true,
         icon: Icons.error_outline_rounded,
         title: l10n.walletHistoryLoadFailed,
         message: l10n.walletHistoryLoadFailedBody,
@@ -177,8 +179,10 @@ class _WalletHistorySectionState extends State<WalletHistorySection> {
       );
     } else if (_items.isEmpty) {
       body = MoveraEmptyState(
+        riderLook: true,
         key: const ValueKey('wallet-history-empty'),
         icon: Icons.receipt_long_outlined,
+        sticker: RiderSticker.document,
         title: l10n.walletHistoryEmpty,
         message: l10n.walletHistoryEmptyBody,
         compact: true,

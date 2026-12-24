@@ -8,6 +8,7 @@
   "menuNotifications": "Aviseringar",
   "menuSavedPlaces": "Sparade platser",
   "menuSupport": "Support",
+  "menuStartChat": "Starta chatt",
   "menuPromoBodyNone": "Erbjudanden du kan använda dras automatiskt av på din resa.",
   "menuNoPromosNow": "Du har inga erbjudanden just nu. Nya erbjudanden visas här.",
   "menuPromoBody": "{percent} % rabatt på dina nästa {rides} resor · {left} kvar. Vi använder det erbjudande som sparar mest åt dig.",

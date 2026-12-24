@@ -1,3 +1,6 @@
+// _ActionCard, _TopicChip and _TeamAvatars: Help before the rider look
+// (2026-12-24), nobody uses them now; they stay (owner's Rule 21).
+// ignore_for_file: unused_element, unused_element_parameter
 part of 'support.dart';
 
 class _Bubble extends StatelessWidget {
@@ -519,7 +522,7 @@ class _TeamAvatars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const colors = [Color(0xFF2D5878), Color(0xFF4A7A96), Color(0xFF1D252C)];
+    const colors = [RiderLook.slate, Color(0xFF2F7FD6), RiderLook.ink];
     return SizedBox(
       width: 86,
       height: 40,
@@ -564,8 +567,10 @@ class _MiraMark extends StatelessWidget {
 /// Loads the rider's rides once and builds with them; a short spinner
 /// while loading, the empty state when the history cannot be read.
 class _SupportRides extends StatefulWidget {
-  const _SupportRides({required this.load, required this.builder});
+  const _SupportRides({required this.load, required this.builder, this.note});
 
+  /// Draws "could not be read" on Help's first page (rider look).
+  final Widget Function(IconData icon, String title, String subtitle)? note;
   final SupportRidesLoader load;
   final Widget Function(BuildContext context, List<SupportRide> rides) builder;
 
@@ -578,6 +583,10 @@ class _SupportRidesState extends State<_SupportRides> {
 
   Future<List<SupportRide>> _load() =>
       widget.load().timeout(const Duration(seconds: 8));
+
+  void _again() => setState(() {
+    _rides = _load();
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -596,19 +605,26 @@ class _SupportRidesState extends State<_SupportRides> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _EmptyCard(
-                icon: Icons.cloud_off_outlined,
-                title: context.l10n.historyLoadFailed,
-                subtitle: context.l10n.historyLoadFailedBody,
-              ),
+              if (widget.note case final note?)
+                note(
+                  Icons.cloud_off_outlined,
+                  context.l10n.historyLoadFailed,
+                  context.l10n.historyLoadFailedBody,
+                )
+              else
+                _EmptyCard(
+                  icon: Icons.cloud_off_outlined,
+                  title: context.l10n.historyLoadFailed,
+                  subtitle: context.l10n.historyLoadFailedBody,
+                ),
               const SizedBox(height: 8),
               Center(
-                child: TextButton(
-                  onPressed: () => setState(() {
-                    _rides = _load();
-                  }),
-                  child: Text(context.l10n.retry),
-                ),
+                child: widget.note != null
+                    ? RiderTextLink(context.l10n.retry, onPressed: _again)
+                    : TextButton(
+                        onPressed: _again,
+                        child: Text(context.l10n.retry),
+                      ),
               ),
             ],
           );

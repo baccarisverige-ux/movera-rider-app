@@ -59,7 +59,7 @@ class _WalletScreenState extends State<WalletScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: widget.embedded ? Colors.transparent : Colors.white,
       body: SafeArea(
         child: Column(
           children: [
@@ -651,14 +651,14 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
         children: [
           _profileOption(
             label: context.l10n.profilePersonal,
-            icon: Icons.person_outline_rounded,
+            icon: RiderSticker.person,
             selected: !_businessProfile,
             onTap: () => _selectProfile(false),
             frame: const EdgeInsets.fromLTRB(4, 4, 0, 4),
           ),
           _profileOption(
             label: context.l10n.profileBusiness,
-            icon: Icons.business_center_outlined,
+            icon: RiderSticker.business,
             selected: _businessProfile,
             onTap: () => _selectProfile(true),
             frame: const EdgeInsets.fromLTRB(0, 4, 4, 4),
@@ -670,7 +670,7 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
 
   Widget _profileOption({
     required String label,
-    required IconData icon,
+    required RiderSticker icon,
     required bool selected,
     required VoidCallback onTap,
     required EdgeInsets frame,
@@ -706,7 +706,7 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, color: selected ? _ink : _muted, size: 16),
+                    RiderSmallMark.sticker(icon, box: 16, size: 24),
                     const SizedBox(width: 7),
                     Flexible(
                       child: Text(
@@ -1118,33 +1118,30 @@ extension _WalletTab on _WalletHomeState {
         ),
       );
     }
-    return ColoredBox(
-      color: Colors.white,
-      child: SingleChildScrollView(
-        key: const ValueKey('wallet-tab-e'),
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            WalletTabHeader(
-              title: l10n.walletTabTitle,
-              subtitle: l10n.walletTabSubtitle,
+    return SingleChildScrollView(
+      key: const ValueKey('wallet-tab-e'),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          WalletTabHeader(
+            title: l10n.walletTabTitle,
+            subtitle: l10n.walletTabSubtitle,
+          ),
+          const SizedBox(height: 21),
+          WalletTabSectionLabel(l10n.moveraBalance),
+          const SizedBox(height: 10),
+          body,
+          const SizedBox(height: 16),
+          WalletProtectedLine(text: l10n.paymentPrefsProtected),
+          if (_wallet.available) ...[
+            const SizedBox(height: 18),
+            WalletHistorySection(
+              key: ValueKey('wallet-history-$_balance'),
+              source: widget.history ?? AppScope.instance.walletHistory,
             ),
-            const SizedBox(height: 21),
-            WalletTabSectionLabel(l10n.moveraBalance),
-            const SizedBox(height: 10),
-            body,
-            const SizedBox(height: 16),
-            WalletProtectedLine(text: l10n.paymentPrefsProtected),
-            if (_wallet.available) ...[
-              const SizedBox(height: 18),
-              WalletHistorySection(
-                key: ValueKey('wallet-history-$_balance'),
-                source: widget.history ?? AppScope.instance.walletHistory,
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }

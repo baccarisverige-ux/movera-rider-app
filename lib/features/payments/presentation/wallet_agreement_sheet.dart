@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/payments/domain/wallet_agreement.dart';
@@ -38,66 +39,69 @@ class WalletAgreementSheet extends StatelessWidget {
       key: const ValueKey('wallet-agreement-sheet'),
       color: Colors.white,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 34,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 20),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE5E5EA),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              Text(
-                l10n.walletAgreementTitle,
-                style: paymentText(22, weight: FontWeight.w600),
-              ),
-              const SizedBox(height: 10),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Text(
-                    agreement.text,
-                    key: const ValueKey('wallet-agreement-text'),
-                    style: paymentText(
-                      15,
-                      color: const Color(0xFF555555),
-                    ).copyWith(height: 1.5),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              ButtonMinHeight(
-                height: 52,
-                child: FilledButton(
-                  key: const ValueKey('wallet-agreement-agree'),
-                  onPressed: onAgree,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.black,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: Text(
-                    l10n.walletAgreementAgree,
-                    style: paymentText(
-                      16,
-                      weight: FontWeight.w600,
-                      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      child: RiderSheetSky(
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 34,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 20),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE5E5EA),
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
-              ),
-            ],
+                Text(
+                  l10n.walletAgreementTitle,
+                  style: paymentText(22, weight: FontWeight.w600),
+                ),
+                const SizedBox(height: 10),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Text(
+                      agreement.text,
+                      key: const ValueKey('wallet-agreement-text'),
+                      style: paymentText(
+                        15,
+                        color: const Color(0xFF555555),
+                      ).copyWith(height: 1.5),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                ButtonMinHeight(
+                  height: 52,
+                  child: FilledButton(
+                    key: const ValueKey('wallet-agreement-agree'),
+                    onPressed: onAgree,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.black,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: Text(
+                      l10n.walletAgreementAgree,
+                      style: paymentText(
+                        16,
+                        weight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -15,6 +15,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'menuNotifications': l.menuNotifications,
   'menuSavedPlaces': l.menuSavedPlaces,
   'menuSupport': l.menuSupport,
+  'menuStartChat': l.menuStartChat,
   'menuPromoBodyNone': l.menuPromoBodyNone,
   'menuNoPromosNow': l.menuNoPromosNow,
   'menuPromoBody': l.menuPromoBody('<percent>', '<rides>', '<left>'),
@@ -2736,6 +2737,8 @@ class _Exhaustive implements AppLocalizations {
   String get menuSavedPlaces => '';
   @override
   String get menuSupport => '';
+  @override
+  String get menuStartChat => '';
   @override
   String get menuPromoBodyNone => '';
   @override

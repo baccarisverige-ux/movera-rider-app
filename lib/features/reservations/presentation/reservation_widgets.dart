@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
+import 'package:movera_rider/features/history/presentation/ride_card_look.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 const Color kReservationInk = Color(0xFF172127);
 // UI-6: was 0xFF7B858B (3.77:1 on white); now ≥ 4.5:1 on kReservationSoft.
@@ -338,67 +340,39 @@ class ReservationHistoryCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        shape: rideCardShape,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: kReservationLine),
-            ),
+          borderRadius: BorderRadius.circular(RiderLook.cardRadius),
+          child: Padding(
+            // 14, and the 1 the line around it took.
+            padding: const EdgeInsets.all(15),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    SizedBox(
-                      width: 54,
-                      height: 36,
-                      child: Image.asset(
-                        ride.categoryImage,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => const Icon(
-                          Icons.directions_car_filled_rounded,
-                          color: kReservationMuted,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        rideNameFor(ride.categoryName),
-                        style: reservationText(15, weight: FontWeight.w700),
-                      ),
-                    ),
-                    Text(
-                      ReservationFormat.price(ride),
-                      style: reservationText(14, weight: FontWeight.w600),
-                    ),
-                  ],
+                RideCardHead(
+                  car: RideCardCar(asset: ride.categoryImage),
+                  name: rideNameFor(ride.categoryName),
+                  price: ReservationFormat.price(ride),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   ReservationFormat.historyWhen(ride),
-                  style: reservationText(13, color: kReservationMuted),
+                  style: rideCardText(13, color: RiderLook.muted),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '${ride.pickup.label} → ${ride.destination.label}',
-                  maxLines: 2,
+                  maxLines: rideCardLarge(context) ? 6 : 2,
                   overflow: TextOverflow.ellipsis,
-                  style: reservationText(
+                  style: rideCardText(
                     13.5,
                     weight: FontWeight.w500,
                     height: 1.35,
                   ),
                 ),
                 const SizedBox(height: 10),
-                if (ReservationFormat.historyStatus(ride) case final status?)
-                  ReservationHistoryStatusChip(label: status)
-                else
-                  ReservationDriverBadge(ride: ride),
+                RideStatusPill(ride: ride),
               ],
             ),
           ),

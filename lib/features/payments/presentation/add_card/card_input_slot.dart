@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// Builds the card field of Add card. [onComplete] gets only whether the
 /// card is complete; nothing else of the card ever leaves the field.
@@ -45,11 +46,11 @@ Widget stripeCardInput(
     enablePostalCode: false,
     style: CardFormStyle(
       backgroundColor: Colors.white,
-      borderColor: const Color(0xFFD1D1D6),
-      borderWidth: 1,
-      borderRadius: 14,
-      textColor: const Color(0xFF111111),
-      placeholderColor: const Color(0xFF8E8E93),
+      borderColor: RiderLook.blue,
+      borderWidth: 2,
+      borderRadius: 13,
+      textColor: RiderLook.ink,
+      placeholderColor: const Color(0xFF8A909B),
       fontSize: 17,
     ),
     onCardChanged: (details) => onComplete(details?.complete ?? false),

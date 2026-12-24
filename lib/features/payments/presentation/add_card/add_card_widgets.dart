@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:movera_rider/core/constants/appassets.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/features/payments/presentation/brand_marks/brand_mark.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 
-const Color addInk = Color(0xFF111111);
-const Color addGrey = Color(0xFF6E6E73);
-const Color addLine = Color(0xFFE5E5EA);
+const Color addInk = RiderLook.ink;
+const Color addGrey = RiderLook.muted;
+const Color addLine = RiderLook.cardLine;
 const Color addRed = Color(0xFFD92D20);
 
 /// Job 15 (owner 2026-12-22, picture job-15-approved.png): "No money is taken
@@ -20,41 +20,22 @@ class NoMoneyTakenBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 34 / 3, vertical: 9),
       decoration: BoxDecoration(
-        color: const Color(0xFFF5F5F6),
-        borderRadius: BorderRadius.circular(14),
+        color: RiderLook.card,
+        borderRadius: BorderRadius.circular(RiderLook.cardRadius),
       ),
       child: Row(
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: const AppIconAsset(
-              AppAssets.solarShieldCheck,
-              size: 20,
-              color: addInk,
-            ),
-          ),
-          const SizedBox(width: 14),
+          const RiderStickerIcon(RiderSticker.shield, size: 30),
+          const SizedBox(width: 34 / 3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  l10n.cardCheckNoMoney,
-                  style: paymentText(15.5, weight: FontWeight.w500),
-                ),
+                Text(l10n.cardCheckNoMoney, style: RiderRow.titleStyle),
                 const SizedBox(height: 1),
-                Text(
-                  l10n.cardCheckOnlyCard,
-                  style: paymentText(13.5, color: addGrey),
-                ),
+                Text(l10n.cardCheckOnlyCard, style: RiderRow.subtitleStyle),
               ],
             ),
           ),
@@ -111,7 +92,8 @@ class AddPageHeader extends StatelessWidget {
 }
 
 /// One row of Add Payment Method / the Add card pop-up / Your cards:
-/// a 30×30 tile, a title, a grey (or red) line and the arrow.
+/// a 30×30 tile, a title, a grey (or red) line and the arrow. It stands in a
+/// [RiderRowCard].
 class AddMethodRow extends StatelessWidget {
   const AddMethodRow({
     super.key,
@@ -120,8 +102,7 @@ class AddMethodRow extends StatelessWidget {
     required this.onTap,
     this.subtitle,
     this.subtitleColor = addGrey,
-    this.divider = true,
-    this.minHeight = 63,
+    this.minHeight = 148 / 3,
   });
 
   final Widget leading;
@@ -129,76 +110,37 @@ class AddMethodRow extends StatelessWidget {
   final String? subtitle;
   final Color subtitleColor;
   final VoidCallback onTap;
-  final bool divider;
 
-  /// 63 pt + the line = the 64 pt rows; the Add card pop-up uses 56.
+  /// The Add card pop-up uses 56.
   final double minHeight;
 
   @override
   Widget build(BuildContext context) {
     final line = subtitle;
-    return InkWell(
+    return RiderFreeRow(
+      leading: leading,
+      minHeight: minHeight,
       onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 16, 0),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: minHeight),
-              child: Row(
-                children: [
-                  leading,
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title, style: paymentText(15)),
-                        if (line != null)
-                          Text(
-                            line,
-                            style: paymentText(12, color: subtitleColor),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    size: 22,
-                    color: addInk,
-                  ),
-                ],
-              ),
-            ),
+      trailing: const RiderChevron(),
+      children: [
+        Text(title, style: RiderRow.titleStyle),
+        if (line != null)
+          Text(
+            line,
+            style: RiderRow.subtitleStyle.copyWith(color: subtitleColor),
           ),
-          if (divider)
-            const Padding(
-              padding: EdgeInsets.only(left: 66),
-              child: Divider(height: 1, thickness: 1, color: addLine),
-            ),
-        ],
-      ),
+      ],
     );
   }
 }
 
-/// The generic card tile of "Credit or debit card" / "International card".
+/// The card drawing of "Credit or debit card" / "International card".
 class CardIconTile extends StatelessWidget {
   const CardIconTile({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 30,
-      height: 30,
-      decoration: BoxDecoration(
-        color: const Color(0xFFF1F1F3),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: const Icon(Icons.credit_card_rounded, size: 20, color: addInk),
-    );
-  }
+  Widget build(BuildContext context) =>
+      const RiderStickerIcon(RiderSticker.card, size: 30);
 }
 
 /// "Powered by Stripe" (Add Payment Method and Add card). The official badge

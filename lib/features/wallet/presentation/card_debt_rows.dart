@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
@@ -224,31 +225,33 @@ Future<SavedCard?> chooseCardForDebt(
   if (cards.length == 1) return cards.single;
   return MoveraSheet.show<SavedCard>(
     context: context,
-    builder: (sheet) => SafeArea(
-      child: Column(
-        key: const ValueKey('card-debt-method-chooser'),
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-            child: Text(
-              l10n.paymentMethod,
-              style: moveraFont(fontSize: 16, fontWeight: FontWeight.w600),
-            ),
-          ),
-          for (final card in cards)
-            ListTile(
-              key: ValueKey('card-debt-method-${card.id}'),
-              leading: const Icon(Icons.credit_card_rounded),
-              title: Text(
-                '${card.brand.toUpperCase()} •••• ${card.last4}',
-                style: moveraFont(fontSize: 13, fontWeight: FontWeight.w600),
+    builder: (sheet) => RiderSheetSky(
+      child: SafeArea(
+        child: Column(
+          key: const ValueKey('card-debt-method-chooser'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+              child: Text(
+                l10n.paymentMethod,
+                style: moveraFont(fontSize: 16, fontWeight: FontWeight.w600),
               ),
-              onTap: () => Navigator.of(sheet).pop(card),
             ),
-          const SizedBox(height: 8),
-        ],
+            for (final card in cards)
+              ListTile(
+                key: ValueKey('card-debt-method-${card.id}'),
+                leading: const Icon(Icons.credit_card_rounded),
+                title: Text(
+                  '${card.brand.toUpperCase()} •••• ${card.last4}',
+                  style: moveraFont(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+                onTap: () => Navigator.of(sheet).pop(card),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     ),
   );

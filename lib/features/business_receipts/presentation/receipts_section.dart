@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:movera_rider/features/auth/application/auth_error_message.dart';
 import 'package:movera_rider/features/business_receipts/application/business_receipt_email_controller.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 
 /// Payment screens D-5 (owner pictures 9a–9g): "Receipts" with the rider's
@@ -31,8 +33,8 @@ class ReceiptsSection extends StatefulWidget {
   State<ReceiptsSection> createState() => _ReceiptsSectionState();
 }
 
-const Color _ink = Color(0xFF111111);
-const Color _grey = Color(0xFF6E6E73);
+const Color _ink = RiderLook.ink;
+const Color _grey = RiderLook.muted;
 const Color _red = Color(0xFFD92D20);
 
 class _ReceiptsSectionState extends State<ReceiptsSection> {
@@ -135,19 +137,19 @@ class _ReceiptsSectionState extends State<ReceiptsSection> {
     final verified = _c.verified;
     return Padding(
       key: const ValueKey('receipts-section'),
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: RiderLook.side),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              l10n.receiptsTitle,
-              style: _t(20, weight: FontWeight.w700),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Semantics(
+              header: true,
+              child: Text(l10n.receiptsTitle, style: RiderGroupHeading.style),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           // Change keeps the verified address shown until the new one is.
           if (verified != null && phase != WorkEmailPhase.verified)
             _verifiedRow(l10n, verified.email, tappable: false),
@@ -184,38 +186,34 @@ class _ReceiptsSectionState extends State<ReceiptsSection> {
     VoidCallback? onTap,
     required Key key,
   }) {
-    final row = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          SizedBox(width: 30, child: Center(child: leading)),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [title, ?subtitle],
-            ),
-          ),
-          ?trailing,
-        ],
+    final row = RiderFreeRow(
+      leading: leading,
+      trailing: trailing,
+      children: [title, ?subtitle],
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: RiderGreyCard(
+        key: onTap == null ? key : null,
+        margin: EdgeInsets.zero,
+        child: onTap == null
+            ? row
+            : InkWell(key: key, onTap: onTap, child: row),
       ),
     );
-    return onTap == null
-        ? KeyedSubtree(key: key, child: row)
-        : InkWell(key: key, onTap: onTap, child: row);
   }
 
   /// 9d.
   Widget _addRow(AppLocalizations l10n) => _rowShell(
     key: const ValueKey('receipts-add'),
     onTap: _c.beginAdd,
-    leading: const Icon(Icons.add_rounded, size: 26, color: _ink),
-    title: Text(l10n.workEmailTitle, style: _t(15)),
+    leading: const RiderStickerIcon(RiderSticker.plus, size: 30),
+    title: Text(l10n.workEmailTitle, style: RiderRow.titleStyle),
     subtitle: Text(
       l10n.workEmailAddHint,
-      style: _t(12, color: ReceiptsSection.hint),
+      style: RiderRow.subtitleStyle.copyWith(color: ReceiptsSection.hint),
     ),
-    trailing: const Icon(Icons.chevron_right_rounded, size: 24, color: _ink),
+    trailing: const RiderChevron(),
   );
 
   /// 9g (and above the field while a new address is checked). Owner
@@ -253,24 +251,20 @@ class _ReceiptsSectionState extends State<ReceiptsSection> {
   ) => _rowShell(
     key: ValueKey(tappable ? 'receipts-verified' : 'receipts-verified-kept'),
     onTap: opensChange ? _c.beginChange : null,
-    leading: const Icon(Icons.mail_outline_rounded, size: 24, color: _ink),
+    leading: const RiderStickerIcon(RiderSticker.mail, size: 30),
     title: Text(
       email,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: _t(15),
+      style: RiderRow.titleStyle,
     ),
-    subtitle: Text(l10n.workEmailVerified, style: _t(12, color: _grey)),
-    trailing: const Icon(
-      Icons.check_circle_outline_rounded,
-      size: 24,
-      color: _ink,
-    ),
+    subtitle: Text(l10n.workEmailVerified, style: RiderRow.subtitleStyle),
+    trailing: const RiderBlueCheck(),
   );
 
   BoxDecoration get _box => BoxDecoration(
-    borderRadius: BorderRadius.circular(14),
-    border: Border.all(color: _ink, width: 1.4),
+    borderRadius: BorderRadius.circular(13),
+    border: Border.all(color: RiderLook.blue, width: 5 / 3),
   );
 
   /// 9e.

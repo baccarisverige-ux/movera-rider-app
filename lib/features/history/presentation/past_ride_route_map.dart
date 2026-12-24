@@ -1,3 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -31,6 +33,7 @@ class PastRideRouteMap extends StatefulWidget {
     required this.pickup,
     required this.destination,
     this.height = 132,
+    this.radius = 18,
     this.loader,
     this.onPath,
   });
@@ -38,6 +41,7 @@ class PastRideRouteMap extends StatefulWidget {
   final String tripId;
   final ReservationPlace pickup;
   final ReservationPlace destination;
+  final double radius;
   final double height;
 
   /// `GET /trips/{tripId}/path` (tests give their own).
@@ -213,14 +217,18 @@ class _PastRideRouteMapState extends State<PastRideRouteMap> {
         Text(
           context.l10n.historyPlannedRoute,
           key: const ValueKey('history-route-planned'),
-          style: const TextStyle(fontSize: 12.5, color: Color(0xFF5C656C)),
+          style: moveraFont(
+            fontSize: 12.5,
+            letterSpacing: 0,
+            color: RiderLook.muted,
+          ),
         ),
       ],
     );
   }
 
   Widget _frame(Widget child) => ClipRRect(
-    borderRadius: BorderRadius.circular(18),
+    borderRadius: BorderRadius.circular(widget.radius),
     child: SizedBox(
       height: widget.height,
       width: double.infinity,
