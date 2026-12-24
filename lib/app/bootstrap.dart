@@ -128,9 +128,23 @@ Future<void> Function(String step)? debugBootStepGate;
 @visibleForTesting
 Future<void> runBootSteps() => _bootSteps();
 
+/// Tests only: when set, a step whose name is not in it is not run (and not
+/// counted as failed); [debugBootStepGate] is still called first.
+@visibleForTesting
+Set<String>? debugBootStepsToRun;
+
+/// The whole start, handed on: what [start] throws is thrown again.
+@visibleForTesting
+Future<void> startAndReport(
+  Future<void> Function() start, {
+  required void Function(Object error, StackTrace stack) record,
+  bool web = kIsWeb,
+}) => start();
+
 Future<void> bootStep(String name, Future<void> Function() step) async {
   try {
     await debugBootStepGate?.call(name);
+    if (debugBootStepsToRun case final run? when !run.contains(name)) return;
     await step();
   } catch (error, stackTrace) {
     // L-RIDER-SAFARI-START (owner 07:44): the step's NAME on the console,
