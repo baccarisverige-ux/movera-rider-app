@@ -16,6 +16,9 @@ abstract final class RiderTripLook {
   /// Grey words on white and on the grey cards.
   static const muted = Color(0xFF5C656C);
 
+  /// The words inside a grey card.
+  static const cardWords = Color(0xFF3A414A);
+
   static const cardRadius = 20.0;
 
   /// The chosen one of several (a chip, a terminal): this with a blue line.
@@ -46,7 +49,14 @@ abstract final class RiderTripLook {
 /// The drawings of these pages that the kit's list does not have.
 enum RiderTripDrawing {
   help('trip_help'),
-  lostItems('lost_items');
+  lostItems('lost_items'),
+  trophy('trophy'),
+  headset('headset'),
+  driverCancelled('driver_cancelled'),
+  paymentFailed('payment_failed'),
+  warning('warning'),
+  gift('gift_box'),
+  telephone('telephone');
 
   const RiderTripDrawing(this._file);
 

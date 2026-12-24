@@ -1,17 +1,20 @@
 // Job 22, second screen "Only top-rated drivers" (owner's picture approved
 // 2026-12-22; its texts 2026-12-23). The row that opens it:
 // top_rated_row_test.dart.
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/features/top_rated/presentation/top_rated_drivers_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 import '../ride_selection/real_fonts.dart';
+import '../rider_look/trips/page_pictures.dart';
 
 const _pictures = [
   'assets/images/top_rated_hero.webp',
@@ -80,6 +83,7 @@ void main() {
         await precacheImage(AssetImage(path), context);
       }
     });
+    await precacheAllDrawings(tester);
     await tester.pumpAndSettle();
   }
 
@@ -129,7 +133,7 @@ void main() {
     expect(find.byType(TopRatedDriversPage), findsNothing);
   });
 
-  testWidgets('the car is the approved car, pixel for pixel', (tester) async {
+  testWidgets('the kept photo file is still the approved car', (tester) async {
     // SHA-256 of the car's pixels in job-22-screen-new-driver.png (Rules
     // repo), at x 90, y 447, in reading order.
     late final ByteData rgba;
@@ -159,49 +163,38 @@ void main() {
     );
   });
 
-  for (final width in [390.0, 393.0, 402.0, 430.0]) {
-    testWidgets('the picture is 1:1 on a 3x phone, $width wide', (
+  // The rider look (approved 2026-12-24, ov-airport.png): the blue Movera
+  // car with a star stands where the photo of the car and the man stood.
+  for (final width in [320.0, 390.0, 393.0, 402.0, 430.0]) {
+    testWidgets('the blue car with the star is whole, $width wide', (
       tester,
     ) async {
-      await open(tester, size: Size(width, 907), dpr: 3);
-      final car = tester.getRect(
-        find.image(const AssetImage('assets/images/top_rated_car.webp')),
+      await open(tester, size: Size(width, 907));
+      Rect drawing(String name) => tester.getRect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is SvgPicture &&
+              w.bytesLoader is SvgAssetLoader &&
+              (w.bytesLoader as SvgAssetLoader).assetName.endsWith(name) &&
+              (w.width ?? 100) > 50,
+        ),
       );
-      // One picture pixel on one screen pixel, on whole screen pixels.
-      expect(car.width * 3, moreOrLessEquals(882, epsilon: .01));
-      expect(car.height * 3, moreOrLessEquals(438, epsilon: .01));
-      for (final edge in [car.left * 3, car.top * 3]) {
-        expect(edge, moreOrLessEquals(edge.roundToDouble(), epsilon: .01));
-      }
-      // And what is drawn on the screen is the approved car itself.
-      final different = await tester.runAsync(() async {
-        final screen = await capture(3);
-        final drawn = (await screen.toByteData())!;
-        final bytes = await rootBundle.load('assets/images/top_rated_car.webp');
-        final codec = await ui.instantiateImageCodec(
-          bytes.buffer.asUint8List(),
+      final car = drawing('/car0.svg'), star = drawing('/star.svg');
+      // Its own shape (140 x 120), as large as the approved picture.
+      expect(car.width / car.height, moreOrLessEquals(140 / 120, epsilon: .01));
+      expect(car.width, moreOrLessEquals(210 * math.min(width / 390, 1)));
+      // The star is at its upper right; both are on the screen.
+      expect(star.center.dx, greaterThan(car.right));
+      expect(star.center.dy, lessThan(car.center.dy));
+      expect(car.left, greaterThan(0));
+      expect(star.right, lessThan(width));
+      expect(car.top, greaterThan(tester.getRect(back).bottom));
+      for (final old in ['hero', 'car']) {
+        expect(
+          find.image(AssetImage('assets/images/top_rated_$old.webp')),
+          findsNothing,
         );
-        final approved = (await codec.getNextFrame()).image;
-        final want = (await approved.toByteData())!;
-        final x0 = (car.left * 3).round(), y0 = (car.top * 3).round();
-        var count = 0;
-        for (var y = 0; y < approved.height; y++) {
-          for (var x = 0; x < approved.width; x++) {
-            final w = (y * approved.width + x) * 4;
-            if (want.getUint8(w + 3) == 0) continue;
-            final d = ((y + y0) * screen.width + x + x0) * 4;
-            for (var c = 0; c < 3; c++) {
-              if (want.getUint8(w + c) != drawn.getUint8(d + c)) {
-                count++;
-                break;
-              }
-            }
-          }
-        }
-        screen.dispose();
-        return count;
-      });
-      expect(different, 0);
+      }
     });
   }
 

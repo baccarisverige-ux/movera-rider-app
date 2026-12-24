@@ -510,13 +510,13 @@ class AirportTerminalPageState extends State<AirportTerminalPage>
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFE3E6E8),
+                color: const Color(0xFFD5D8DF),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
           ),
           const SizedBox(height: 14),
-          Text(a.title, style: airportText(20, w: FontWeight.w500)),
+          Text(a.title, style: airportText(20, w: FontWeight.w600)),
           const SizedBox(height: 2),
           Text(
             context.l10n.airportSubtitle(a.city),
@@ -539,7 +539,7 @@ class AirportTerminalPageState extends State<AirportTerminalPage>
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         boxShadow: [
           BoxShadow(
-            color: Color(0x1A000000),
+            color: Color(0x1F283C5A),
             blurRadius: 24,
             offset: Offset(0, -4),
           ),

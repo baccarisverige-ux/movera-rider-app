@@ -125,7 +125,7 @@ void lookPictures(String folder, Map<String, PicturePage> pages) {
         tester.view.viewPadding = padding;
         addTearDown(tester.view.reset);
         await precacheDrawings(tester);
-        await _precacheAll(tester);
+        await precacheAllDrawings(tester);
         if (_shots != null) debugDisableShadows = false;
         await pumpMoveraScreen(
           tester,
@@ -167,16 +167,17 @@ void lookPictures(String folder, Map<String, PicturePage> pages) {
 }
 
 /// Every drawing of the folder, also those outside the kit's own list.
-Future<void> _precacheAll(WidgetTester tester) => tester.runAsync(() async {
-  for (final file in Directory('assets/images/rider_look').listSync()) {
-    if (!file.path.endsWith('.svg')) continue;
-    final loader = SvgAssetLoader(file.path);
-    await svg.cache.putIfAbsent(
-      loader.cacheKey(null),
-      () => loader.loadBytes(null),
-    );
-  }
-});
+Future<void> precacheAllDrawings(WidgetTester tester) =>
+    tester.runAsync(() async {
+      for (final file in Directory('assets/images/rider_look').listSync()) {
+        if (!file.path.endsWith('.svg')) continue;
+        final loader = SvgAssetLoader(file.path);
+        await svg.cache.putIfAbsent(
+          loader.cacheKey(null),
+          () => loader.loadBytes(null),
+        );
+      }
+    });
 
 Future<void> _expectBlueTop(WidgetTester tester) async {
   final view = tester.binding.renderViews.first;
