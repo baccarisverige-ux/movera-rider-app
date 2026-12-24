@@ -15,8 +15,8 @@ abstract final class RiderPlain {
   static const strong = Color(0xFF3A414A);
 
   /// The loading bars on a grey card and the light that runs over them.
-  static const bar = Color(0xFFDCE6F2);
-  static const barLight = Color(0xFFE9EDF5);
+  static const bar = RiderLook.cardLine;
+  static const barLight = RiderLook.card;
 
   /// A button that cannot be used yet, and its words; a hint in a field.
   static const off = Color(0xFFE9ECF2);
@@ -27,8 +27,9 @@ abstract final class RiderPlain {
   static const red = Color(0xFFD93A2F);
   static const callRed = Color(0xFFE8493F);
 
-  /// The sky inside a drawing; the lighter blue is only for a page's top.
-  static const scene = Color(0xFFD6E8FC);
+  /// The pale grey sky inside a drawing (Cscene.js): no blue ground.
+  static const scene = Color(0xFFEEF1F6);
+  static const sceneEnd = Color(0xFFFBFCFE);
 
   static const top = BorderRadius.vertical(top: Radius.circular(26));
 }
@@ -74,6 +75,9 @@ enum RiderPlainDrawing {
   verified('verified'),
   update('update'),
   bank('bank'),
+
+  /// The town of [RiderPicture.city] in light grey.
+  city('city'),
 
   /// The wide scene of "Your ride is taking longer" (224 x 82).
   longRide('long_ride');
@@ -172,13 +176,13 @@ class RiderTownPicture extends StatelessWidget {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [RiderPlain.scene, Color(0xFFEAF3FD)],
+                        colors: [RiderPlain.scene, RiderPlain.sceneEnd],
                       ),
                     ),
                     child: Align(
                       alignment: Alignment.bottomCenter,
                       child: SvgPicture.asset(
-                        RiderPicture.city.asset,
+                        RiderPlainDrawing.city.asset,
                         width: 282,
                         height: 282 / RiderPicture.city.aspectRatio,
                       ),

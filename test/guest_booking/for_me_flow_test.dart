@@ -265,14 +265,14 @@ void main() {
       expect(addEnabled(t), isFalse);
     });
 
-    testWidgets('the active field has the blue frame', (t) async {
+    testWidgets('the active field has a black frame', (t) async {
       await openAdd(t);
       await t.tap(_key('guest-first'));
       await t.pump();
       final deco =
           t.widget<TextField>(_key('guest-first')).decoration!.focusedBorder!
               as OutlineInputBorder;
-      expect(deco.borderSide.color, RiderLook.blue);
+      expect(deco.borderSide.color, RiderLook.ink);
       expect(deco.borderSide.width, 2);
     });
 

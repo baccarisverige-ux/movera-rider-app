@@ -4,7 +4,6 @@ import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/features/ride_complete/domain/ride_dispute_not_served.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
@@ -309,21 +308,21 @@ class HowCanWeHelp extends StatelessWidget {
     return _RideHelpPage(
       title: context.l10n.supportHowHelp,
       children: [
-        RiderLineRow(
-          icon: RiderLineIcon.helpRide,
+        _RideHelpRow(
+          drawing: RiderPlainDrawing.car.asset,
           title: context.l10n.supportHelpWithRide,
           onTap: () => guardedPush(
             context,
             RightToLeftTransition(const SelectSupportRide()),
           ),
         ),
-        RiderLineRow(
-          icon: RiderLineIcon.helpChat,
+        _RideHelpRow(
+          drawing: RiderSticker.chat.asset,
           title: context.l10n.supportSomethingElse,
           onTap: () =>
               guardedPush(context, RightToLeftTransition(const SupportChat())),
         ),
-        const SupportTopicLines(row: _topicLineRow),
+        const SupportTopicLines(),
       ],
     );
   }
@@ -340,9 +339,12 @@ class SelectSupportRide extends StatelessWidget {
     return _RideHelpPage(
       title: context.l10n.supportSelectRide,
       children: [
-        _SupportRides(
-          load: loadRides ?? SupportHome.rides,
-          builder: (context, rides) => _list(context, rides),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+          child: _SupportRides(
+            load: loadRides ?? SupportHome.rides,
+            builder: (context, rides) => _list(context, rides),
+          ),
         ),
       ],
     );
@@ -360,7 +362,11 @@ class SelectSupportRide extends StatelessWidget {
           const _NoRidesCard()
         else
           for (final entry in grouped.entries) ...[
-            RiderGroupHeading(entry.key, strong: true, top: 8),
+            Text(
+              entry.key,
+              style: SupportHome.text(16, weight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
             for (final ride in entry.value)
               _SelectRideRow(
                 ride: ride,
@@ -369,7 +375,7 @@ class SelectSupportRide extends StatelessWidget {
                   RightToLeftTransition(SelectIssue(ride: ride)),
                 ),
               ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 16),
           ],
       ],
     );
@@ -611,12 +617,7 @@ class SupportTopicLines extends StatefulWidget {
     this.load,
     this.otherWhenFailed = false,
     this.all = false,
-    this.row,
   });
-
-  /// The approved look of the page that shows the topics.
-  final Widget Function(Key key, String code, String title, VoidCallback onTap)?
-  row;
 
   final SupportRide? ride;
 
@@ -638,17 +639,6 @@ class _SupportTopicLinesState extends State<SupportTopicLines> {
   Future<List<String>> _load() =>
       (widget.load ?? SupportTicketRepository().topics)();
 
-  Widget _topic(String code) {
-    final key = ValueKey('support-topic-$code');
-    final title = supportTopicLabel(context.l10n, code);
-    void open() => guardedPush(
-      context,
-      RightToLeftTransition(SupportChat(ride: widget.ride, topic: code)),
-    );
-    return widget.row?.call(key, code, title, open) ??
-        _LineItem(key: key, title: title, onTap: open);
-  }
-
   @override
   Widget build(BuildContext context) => FutureBuilder<List<String>>(
     future: _topics,
@@ -667,7 +657,17 @@ class _SupportTopicLinesState extends State<SupportTopicLines> {
       return Column(
         key: const ValueKey('support-topic-lines'),
         children: [
-          for (final code in topics) _topic(code),
+          for (final code in topics)
+            _LineItem(
+              key: ValueKey('support-topic-$code'),
+              title: supportTopicLabel(context.l10n, code),
+              onTap: () => guardedPush(
+                context,
+                RightToLeftTransition(
+                  SupportChat(ride: widget.ride, topic: code),
+                ),
+              ),
+            ),
           if (failed)
             TextButton(
               key: const ValueKey('support-topics-retry'),

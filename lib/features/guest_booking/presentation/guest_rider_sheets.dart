@@ -122,7 +122,7 @@ class _WhoIsRidingSheetState extends State<_WhoIsRidingSheet> {
           height: 36,
           alignment: Alignment.center,
           decoration: const BoxDecoration(
-            color: RiderLook.blueFill,
+            color: RiderLook.card,
             shape: BoxShape.circle,
           ),
           child: Text(letter, style: _t(13, w: FontWeight.w600)),
@@ -317,7 +317,7 @@ class _AddSomeoneSheetState extends State<_AddSomeoneSheet> {
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(18),
-      borderSide: const BorderSide(color: RiderLook.blue, width: 2),
+      borderSide: const BorderSide(color: RiderLook.ink, width: 2),
     ),
   );
 

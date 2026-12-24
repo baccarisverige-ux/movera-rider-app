@@ -270,7 +270,7 @@ class UpdateRequiredScreen extends StatelessWidget {
                 height: 88,
                 alignment: Alignment.center,
                 decoration: const BoxDecoration(
-                  color: RiderLook.blueFill,
+                  color: RiderLook.card,
                   shape: BoxShape.circle,
                 ),
                 child: RiderPlainDrawing.update.picture(62),

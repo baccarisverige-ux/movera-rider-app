@@ -18,7 +18,6 @@ const dpNavy = Color(0xFF0E1B2C);
 const dpBlue = Color(0xFF1F6FEB);
 const dpGold = Color(0xFFC9A227);
 const dpMuted = Color(0xFF5C656C);
-const dpSoft = Color(0xFFF3F6FB);
 
 // Design A (owner 2026-11-29 chose "A"; Rules plan/screens-2026-11-29/
 // driver-min-profil/mockup/A-preview-sheet.png) in the colours of
@@ -160,7 +159,7 @@ class DriverProfileSheet extends StatelessWidget {
                   child: DriverPhotoAvatar(
                     driver: driver,
                     radius: 50,
-                    backgroundColor: RiderPlain.scene,
+                    backgroundColor: RiderLook.card,
                     fallback: Text(
                       p.firstName.isEmpty ? '?' : p.firstName.characters.first,
                       style: const TextStyle(
@@ -517,7 +516,7 @@ class ComplimentTile extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
     decoration: BoxDecoration(
-      color: selected ? const Color(0xFFE6F0FF) : dpSoft,
+      color: selected ? Colors.white : RiderLook.card,
       borderRadius: BorderRadius.circular(16),
       border: Border.all(
         color: selected ? dpBlue : Colors.transparent,

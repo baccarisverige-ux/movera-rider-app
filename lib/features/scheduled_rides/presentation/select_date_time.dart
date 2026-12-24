@@ -708,7 +708,7 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
     return Row(
       children: [
         Material(
-          color: Colors.white,
+          color: RiderLook.card,
           shape: const CircleBorder(),
           child: InkWell(
             onTap: widget.onBack ?? () => Navigator.maybePop(context),

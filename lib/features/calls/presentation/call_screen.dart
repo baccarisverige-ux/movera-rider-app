@@ -226,8 +226,6 @@ class _TripCallScreenState extends State<TripCallScreen> {
   @override
   Widget build(BuildContext context) {
     return RiderBlueTop(
-      // The blue fades out over the whole page.
-      sky: RiderSky(MediaQuery.sizeOf(context).height),
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: SafeArea(

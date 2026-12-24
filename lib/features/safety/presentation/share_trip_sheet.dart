@@ -283,7 +283,7 @@ class _ShareTripSheetState extends State<ShareTripSheet> {
                   onPressed: _busy ? null : _shareWith,
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(48),
-                    backgroundColor: RiderLook.blueFill,
+                    backgroundColor: RiderLook.card,
                     foregroundColor: _ink,
                     side: BorderSide.none,
                     textStyle: SafetyUi.text(14, weight: FontWeight.w600),
