@@ -324,17 +324,20 @@ void main() {
     // joined with rider main 6d73aec95, hashes recomputed on the merged files.
     // L-SMALL-WORDS (3B, 2026-12-23): two French colons of the app's own
     // words get the no-break space; fr count unchanged, its hash recomputed.
+    // Order 12:38 (3A, 2026-12-24): supportTopicLostItem becomes "Lost or
+    // found item" / "Objet perdu ou trouvé" / "Borttappat eller upphittat";
+    // counts unchanged, the three hashes recomputed.
     const before = {
       'en': (
-        'ffb73d55da4d2a52c9a744ffd2d0e92e7b29b7f01c88b34553e8f38460fc4ec4',
+        '924688008f02288139d78922db0a000e323dfa3de4137fcc3c8ed370431c4e48',
         3227,
       ),
       'fr': (
-        'afad1310913812316fb2a778c967cd6bab503bafc9f7c008ced538a5e0969582',
+        '9a388cd1bb715f4187d683fe3432fb6ceaa102dea9986e6408021c1bb17c7e88',
         2275,
       ),
       'sv': (
-        'cde2cec66ae9286c08abf70a7d7a8fc446ad19aa0a402a2d7855fee1c90af22e',
+        '7d88fe2f921c83c43f06e23f7a54054866b021b8eea3b02ed5364bb956ccb5d1',
         2275,
       ),
     };
