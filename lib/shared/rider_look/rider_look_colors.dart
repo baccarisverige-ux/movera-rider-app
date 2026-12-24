@@ -66,6 +66,10 @@ abstract final class RiderLook {
   static const blueText = Color(0xFF1F6FD6);
   static const blueFill = Color(0xFFE3F0FE);
 
+  /// Small blue text on [softButton]: a little darker, so it can be read
+  /// (4.5 to 1; [blueText] is 4.37 there).
+  static const blueTextOnGrey = Color(0xFF1B69CD);
+
   /// The big card's blue button.
   static const blueButton = Color(0xFF058CFF);
 
