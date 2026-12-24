@@ -275,8 +275,9 @@ void main() {
       expect(UserDataWipe.phoneDataTrusted, isFalse);
     });
 
-    test('(b) the wipe failed and the tokens cannot be cleared: the phone '
-        'data is not trusted in this run', () async {
+    test('(b) the session is another rider\'s, the wipe failed and the '
+        'tokens cannot be cleared: the SESSION is not trusted in this run '
+        '(Sign in, no stored data)', () async {
       final (store, _) = await _killedIn(session: 'rider-b');
       final broken = _BrokenTokens();
       await broken.save(access: _token('rider-b'), refresh: 'r');
@@ -285,13 +286,24 @@ void main() {
 
       await UserDataWipe.guardStoredSession(broken);
 
+      expect(UserDataWipe.sessionTrusted, isFalse);
       expect(UserDataWipe.phoneDataTrusted, isFalse);
+    });
+
+    test('(a) cases never distrust the session itself', () async {
+      await _killedIn(session: 'rider-b');
+      final broken = _BrokenTokens();
+      await broken.save(access: _token('rider-b'), refresh: 'r');
+      broken.readFails = true;
+      await UserDataWipe.guardStoredSession(broken);
+      expect(UserDataWipe.sessionTrusted, isTrue);
     });
 
     test('the same rider, or the wipe finished: trusted', () async {
       final (_, own) = await _killedIn(session: 'rider-a');
       await UserDataWipe.guardStoredSession(own);
       expect(UserDataWipe.phoneDataTrusted, isTrue);
+      expect(UserDataWipe.sessionTrusted, isTrue);
 
       final (_, other) = await _killedIn(session: 'rider-b');
       await UserDataWipe.guardStoredSession(other);

@@ -303,9 +303,19 @@ abstract final class UserDataWipe {
   /// built yet: always true until the repair (after E's start repair).
   static bool get phoneDataTrusted => true;
 
+  /// L-RIDER-SESSION-GUARD-OPEN (boss 09:15, case b): false when the
+  /// stored session is known to be another rider's, the clean-up failed and
+  /// the tokens could not be cleared: Sign in, no stored data, for this run
+  /// only. Not built yet: always true until the repair.
+  static bool get sessionTrusted => true;
+
   /// Tests only: a new run.
   @visibleForTesting
   static void debugResetSessionTrust() {}
+
+  /// Tests only: a run whose phone data is not trusted.
+  @visibleForTesting
+  static void debugDistrustPhoneData() {}
 
   /// At app start: the stored session must be the recorded rider's. A new
   /// rider's tokens are saved before the previous rider's data is wiped, so
