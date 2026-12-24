@@ -43,13 +43,18 @@ class _CountingGeocoder extends AppGeocoding {
   Completer<void>? wait;
   final List<LatLng> reversePoints = [];
 
+  /// The street of a point; null: 'Vasagatan 10' everywhere.
+  String Function(LatLng at)? streetAt;
+
   @override
   Future<String?> reverseGeocodeAddress(double latitude, double longitude) {
     reverseCalls += 1;
-    reversePoints.add(LatLng(latitude, longitude));
+    final at = LatLng(latitude, longitude);
+    reversePoints.add(at);
+    final street = streetAt?.call(at) ?? 'Vasagatan 10';
     final wait = this.wait;
-    if (wait != null) return wait.future.then((_) => 'Vasagatan 10');
-    return Future.value('Vasagatan 10');
+    if (wait != null) return wait.future.then((_) => street);
+    return Future.value(street);
   }
 
   @override
@@ -509,6 +514,51 @@ void main() {
       expect(
         geocoder.reversePoints.last.latitude,
         closeTo(result!.position.latitude, 1e-9),
+      );
+      await close(tester);
+    });
+
+    // Small find 2026-12-23 (supervisor on #915, set_pickup_lock.dart:50):
+    // opened without a known street, left before the lookup answers, then a
+    // spot inside the circle tapped from outside: it carried the street
+    // looked up outside. The street of the spot is asked instead.
+    testWidgets('opened without a known street, a spot inside chosen from '
+        'outside: named with its own street, not the one outside', (
+      tester,
+    ) async {
+      final late = Completer<void>();
+      final home = LatLng(
+        _start.latitude + 200 * _degPerMeter,
+        _start.longitude,
+      );
+      await open(tester, address: 'Current location', wait: late, home: home);
+      geocoder.streetAt = (at) => setPickupCircleMeters(at, _start) > 300
+          ? 'Vasagatan 10'
+          : 'Klockarvägen 37';
+      await movePinNorth(tester, 400);
+      late.complete();
+      await tester.pump(const Duration(milliseconds: 100));
+      geocoder.wait = null;
+      expect(find.text('Vasagatan 10'), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('set-pickup-handle')));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final near = find.byKey(const ValueKey('set-pickup-spot-home'));
+      await tester.ensureVisible(near);
+      await tester.pump();
+      await tester.tap(near);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tapConfirm(tester);
+      expect(result?.address, isNot(contains('Vasagatan')));
+      expect(result?.address, 'Klockarvägen 37 – Near Home');
+      expect(result?.fareQuoteId, 'q-first');
+      expect(
+        setPickupCircleMeters(geocoder.reversePoints.last, home),
+        lessThan(1),
+        reason: 'the street is asked for the spot',
       );
       await close(tester);
     });

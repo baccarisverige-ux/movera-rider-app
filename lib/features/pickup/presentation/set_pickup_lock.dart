@@ -44,14 +44,21 @@ extension _SetPickupLock on _SetPickupPageState {
   }
 
   /// A spot inside the circle, chosen while the pin stands outside: it is
-  /// named with the circle's street, not with the one outside.
-  void _spotBackInCircle(PickupSpot spot) {
+  /// named with the circle's street, not with the one outside. False: the
+  /// circle's street is not known yet (opened without one, left before its
+  /// lookup answered), so the spot's own street must be asked; the street
+  /// outside is never used (small find 2026-12-23, supervisor on #915).
+  bool _spotBackInCircle(PickupSpot spot) {
+    if (!_addressOutside || !_insideCircle(spot.position)) return true;
     final own = _circleAddress;
-    if (own == null || !_addressOutside || !_insideCircle(spot.position)) {
-      return;
+    _addressOutside = false;
+    if (own == null) {
+      _spotStreet = '';
+      _addressIsStale = true;
+      return false;
     }
     _spotStreet = pickupSpotStreet(own);
-    _addressOutside = false;
+    return true;
   }
 
   /// The pin left an airport (where there is no circle): the circle is
