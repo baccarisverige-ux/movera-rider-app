@@ -8,6 +8,7 @@ import 'package:movera_rider/features/auth/application/user_data_wipe.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
+import 'package:shared_preferences_platform_interface/types.dart';
 
 /// Rules audits/impact/rider-wipe-partway.md, Round 2 (supervisor SF-1):
 /// the new rider's tokens are saved before the wipe of the previous rider's
@@ -36,11 +37,41 @@ class _RemoveFails extends InMemorySharedPreferencesStore {
   }
 }
 
+/// A store where writing the owner record fails with an error the wipe
+/// does not expect (not UserDataWipeIncomplete).
+class _OwnerWriteFails extends _RemoveFails {
+  _OwnerWriteFails(super.data);
+
+  bool on = false;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    if (on && key == 'flutter.${UserDataWipe.riderFingerprintKey}') {
+      throw StateError('write refused');
+    }
+    return super.setValue(valueType, key, value);
+  }
+}
+
+/// A browser whose stored settings cannot be read at all (private mode).
+class _Unreadable extends InMemorySharedPreferencesStore {
+  _Unreadable() : super.empty();
+
+  @override
+  Future<Map<String, Object>> getAllWithParameters(
+    GetAllParameters parameters,
+  ) async => throw StateError('storage refused');
+
+  @override
+  Future<Map<String, Object>> getAll() async =>
+      throw StateError('storage refused');
+}
+
 /// Rider A is recorded and A's cards are saved; the stored session is
 /// [session]'s (null: no `sub` in the token).
 Future<(_RemoveFails, MemoryTokenStore)> _killedIn({String? session}) async {
   SharedPreferences.setMockInitialValues({});
-  final store = _RemoveFails(<String, Object>{
+  final store = _OwnerWriteFails(<String, Object>{
     'flutter.$_cards': '[{"id":"c1","last4":"4242"}]',
     'flutter.movera_onboarding_done': true,
   });
@@ -150,5 +181,37 @@ void main() {
     await UserDataWipe.guardStoredSession(tokens);
 
     expect(await PendingRiderName.read(), isNotNull);
+  });
+
+  // L (find 3 of the start read): the guard fails CLOSED. When it breaks in
+  // a way nobody planned for, another rider's session is not kept next to
+  // data it may not own: the session is cleared and the rider signs in.
+  test('another rider\'s session and an unexpected error in the guard: the '
+      'session is cleared, not kept', () async {
+    final (store, tokens) = await _killedIn(session: 'rider-b');
+    (store as _OwnerWriteFails).on = true;
+
+    await UserDataWipe.guardStoredSession(tokens);
+
+    expect(await tokens.readAccess(), isNull);
+    expect(await tokens.readRefresh(), isNull);
+  });
+
+  test('settings that cannot be read at all (private mode): the rider is '
+      'not signed out, at this start or the next', () async {
+    final original = SharedPreferencesStorePlatform.instance;
+    SharedPreferences.resetStatic();
+    SharedPreferencesStorePlatform.instance = _Unreadable();
+    addTearDown(() {
+      SharedPreferencesStorePlatform.instance = original;
+      SharedPreferences.resetStatic();
+    });
+    final tokens = MemoryTokenStore();
+    await tokens.save(access: _token('rider-b'), refresh: 'refresh');
+
+    for (var start = 0; start < 3; start++) {
+      await UserDataWipe.guardStoredSession(tokens);
+      expect(await tokens.readAccess(), isNotNull, reason: 'start $start');
+    }
   });
 }
