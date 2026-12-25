@@ -6,33 +6,31 @@
 //   return_address    engine error + nothing drawn on an address with a query (?code=)     -> no reload
 //   no_storage        engine error + nothing drawn, sessionStorage refused                 -> no reload
 //   touch_first       a touch, then engine error + nothing drawn                           -> no reload
+//   engine_dead       the drawing engine throws at every frame on the first load, the app runs on -> one reload -> drawn
+//   engine_recovers   the drawing engine throws at its first frames, then draws                    -> no reload
 //   empty_twice       engine error + nothing drawn on BOTH loads                           -> exactly one reload, no loop
 // After a reload, window.moveraStartWatchdog must say whether the second start drew (worked true / false).
-// Usage: node check.cjs <base url ending in /> <chromium|webkit>. Exit 1 when a case fails.
+// Usage: node check.cjs <base url ending in /> <chromium|webkit> [case,case]. Exit 1 when a case fails.
 const { chromium, webkit } = require('playwright');
 
 const ENGINE_ERROR_AT_MS = 1500;  // the count saw it at 1.3 to 2.2 s in the empty starts
 const SETTLE_MS = 20000;          // the watchdog's wait, a second start, and its 10 s verdict for the app
 
-// Drawn = Flutter's canvas has many colours in its top 70% (empty pages had 1 to 13 in WebKit, drawn ones 28+).
+// Drawn = the test's own picture of the page has 20+ colours in its top 70% (empty pages had 1 to 13 in WebKit, drawn
+// ones 28+). A picture, not Flutter's canvas read from inside the page: WebKit gives 1 colour there on a drawn page.
+// The HTML loading screen alone is not the app.
 async function drawnColours(page) {
-  return page.evaluate(() => {
-    const all = [];
-    const walk = n => { if (!n) return; if (n.tagName === 'CANVAS') all.push(n); if (n.shadowRoot) walk(n.shadowRoot);
-      for (const c of n.children || []) walk(c); };
-    walk(document.documentElement);
-    let best = 0;
-    for (const cv of all) {
-      if (!cv.width || !cv.height) continue;
-      const t = document.createElement('canvas'); t.width = 32; t.height = 32;
-      const g = t.getContext('2d');
-      try { g.drawImage(cv, 0, 0, 32, 32); } catch (_) { continue; }
-      const d = g.getImageData(0, 0, 32, 22).data, s = new Set();
-      for (let i = 0; i < d.length; i += 4) s.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ',' + d[i + 3]);
-      best = Math.max(best, s.size);
-    }
-    return best;
-  });
+  if (await page.evaluate(() => !!document.getElementById('movera-boot') || !document.querySelector('flutter-view'))) return 0;
+  const shot = (await page.screenshot()).toString('base64');
+  return page.evaluate(async src => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + src; await img.decode();
+    const t = document.createElement('canvas'); t.width = 32; t.height = 32;
+    const g = t.getContext('2d');
+    g.drawImage(img, 0, 0, 32, 32);
+    const d = g.getImageData(0, 0, 32, 22).data, s = new Set();
+    for (let i = 0; i < d.length; i += 4) s.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ',' + d[i + 3]);
+    return s.size;
+  }, shot);
 }
 
 async function run(browserType, base, c) {
@@ -45,13 +43,30 @@ async function run(browserType, base, c) {
       Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('refused', 'SecurityError'); } });
     }
   }, { c });
+  // The engine itself fails, as the count saw it: CanvasKit's flush throws out of its wasm, Flutter's view is there.
+  if (c.deadFirstLoad || c.failFrames) {
+    await context.addInitScript(({ failFrames }) => {
+      const first = !sessionStorage.getItem('test_loads');
+      sessionStorage.setItem('test_loads', '1');
+      if (!first) return;
+      let kit, left = failFrames || Infinity;
+      Object.defineProperty(window, 'flutterCanvasKit', { configurable: true, get: () => kit, set: k => {
+        kit = k;
+        const flush = k.Surface.prototype.flush;
+        k.Surface.prototype.flush = function () {
+          if (left-- > 0) throw new WebAssembly.RuntimeError('Out of bounds memory access');
+          return flush.apply(this, arguments);
+        };
+      } });
+    }, c);
+  }
   const page = await context.newPage();
   let documents = 0, bootstraps = 0, pages = 0;
   // The engine error is thrown by a script of the page itself (same origin), as the real one comes out of
   // main.dart.js: WebKit hands a throw from an injected script to listeners only as a muted 'Script error.'.
   await page.route(u => u.pathname === '/' || u.pathname.endsWith('/index.html'), async route => {
     pages++;
-    const errorNow = c.errorEveryLoad || pages === 1;
+    const errorNow = !c.noForcedError && (c.errorEveryLoad || pages === 1);
     const response = await route.fetch();
     let body = await response.text();
     if (errorNow) {
@@ -87,15 +102,18 @@ const CASES = [
   { name: 'return_address', holdFirstLoad: true, query: '?code=abc', want: r => r.reloads === 0 },
   { name: 'no_storage', holdFirstLoad: true, noStorage: true, want: r => r.reloads === 0 },
   { name: 'touch_first', holdFirstLoad: true, touchAt: 500, want: r => r.reloads === 0 },
+  { name: 'engine_dead', deadFirstLoad: true, noForcedError: true,
+    want: r => r.reloads === 1 && r.drawn && r.report && r.report.worked === true },
+  { name: 'engine_recovers', failFrames: 2, noForcedError: true, want: r => r.reloads === 0 && r.drawn },
   { name: 'empty_twice', holdEveryLoad: true, errorEveryLoad: true,
     want: r => r.reloads === 1 && r.report && r.report.worked === false },
 ];
 
 (async () => {
-  const [base, family] = process.argv.slice(2);
+  const [base, family, only] = process.argv.slice(2);
   const type = family === 'webkit' ? webkit : chromium;
   let failed = 0;
-  for (const c of CASES) {
+  for (const c of CASES.filter(c => !only || only.split(',').includes(c.name))) {
     const r = await run(type, base, c);
     const ok = c.want(r);
     if (!ok) failed++;
