@@ -56,13 +56,6 @@ const _allowed = <String, Set<String>>{
   'never shown; X-Movera-Client header value (v0.18.202)': {
     'MoveraRider/ ( {os == null ? :',
   },
-  // Only matched against the server's subject of an older conversation, where
-  // the topic still has its former name; never the app's own words.
-  'former topic names in older conversations': {
-    'Lost item',
-    'Borttappad sak',
-    'Objet perdu',
-  },
   // v0.18.201 (contract.json#sentryTest): never shown to users; the fixed
   // Sentry test and network-error texts (allow.messages).
   'never shown to users; Sentry test and network errors (v0.18.201)': {

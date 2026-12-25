@@ -410,9 +410,9 @@ void main() {
         }(),
     ];
     expect(names, [
-      'Lost or found item',
-      'Borttappat eller upphittat',
-      'Objet perdu ou trouvé',
+      'Lost item',
+      'Borttappad sak',
+      'Objet perdu',
     ]);
   });
 

@@ -117,7 +117,7 @@ void main() {
           'Problem med en resa',
           'Hjälp med appen',
           // Owner's order 24 Dec: the new name.
-          'Borttappat eller upphittat',
+          'Borttappad sak',
           'Betalning',
           'Konto och dokument',
           'Säkerhet',
