@@ -70,14 +70,7 @@ extension _SelectRideLoadingFrame on _SelectRideState {
         final failed = _zones.failed;
         return Column(
           children: [
-            if (failed)
-              const Icon(
-                Icons.cloud_off_outlined,
-                size: 32,
-                color: RiderLook.ink,
-              )
-            else
-              _sheetLoader,
+            if (failed) RiderPlainDrawing.warning.picture(48) else _sheetLoader,
             const SizedBox(height: 16),
             Text(
               failed ? l10n.checkingYourAreaFailed : l10n.checkingYourArea,

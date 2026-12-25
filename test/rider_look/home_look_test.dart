@@ -2,6 +2,7 @@
 // the LOW stop and at full, and the blue up to the very top edge at full.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
@@ -11,12 +12,26 @@ import 'package:movera_rider/features/finding_driver/application/finding_driver_
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ride_selection/choose_ride_v38_step0_goldens_test.dart'
     show precacheShownImages;
 import '../ride_selection/real_fonts.dart';
 import 'look_harness.dart';
+
+Future<void> precacheMoreDrawings(WidgetTester t) async {
+  await t.runAsync(() async {
+    for (final drawing in RiderDrawing.values) {
+      final loader = SvgAssetLoader(drawing.asset);
+      await svg.cache.putIfAbsent(
+        loader.cacheKey(null),
+        () => loader.loadBytes(null),
+      );
+    }
+  });
+  await t.pump();
+}
 
 void main() {
   setUpAll(() async {
@@ -152,6 +167,37 @@ void main() {
               );
             }
           }
+        },
+      );
+    });
+  }
+
+  // Owner 2026-12-25: this sheet had the old line icons (TestFlight 165).
+  for (final (name, lang, size, text) in const [
+    ('en', 'en', Size(402, 874), 1.0),
+    ('fr_320_large', 'fr', Size(320, 568), 1.6),
+  ]) {
+    testWidgets('What place do you want to save, $name', (t) async {
+      await open(
+        t,
+        lang: lang,
+        size: size,
+        text: text,
+        top: size.height > 600 ? 59 : 0,
+        full: true,
+        look: () async {
+          await t.ensureVisible(find.text(L10n.current.placeAdd).first);
+          await t.pump();
+          await t.tap(find.text(L10n.current.placeAdd).first);
+          for (var i = 0; i < 12; i++) {
+            await t.pump(const Duration(milliseconds: 100));
+          }
+          expect(find.text(L10n.current.homeWhatPlaceToSave), findsOneWidget);
+          await precacheMoreDrawings(t);
+          await expectLater(
+            find.byType(MaterialApp),
+            matchesGoldenFile('goldens/home_what_place_$name.png'),
+          );
         },
       );
     });

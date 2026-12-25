@@ -45,7 +45,7 @@ class RideCompletedDriverInfo extends StatelessWidget {
     final driver = AppScope.instance.rideComplete.driver(rideId: rideId);
     if (driver == null) {
       return MoveraEmptyState(
-        icon: Icons.person_search_outlined,
+        drawing: RiderSticker.person.asset,
         title: context.l10n.driverDetailsUnavailable,
         message: context.l10n.driverDetailsUnavailableReceipt,
         compact: true,

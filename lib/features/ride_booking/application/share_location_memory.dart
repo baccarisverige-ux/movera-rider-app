@@ -18,10 +18,48 @@ abstract final class ShareLocationMemory {
     }
   }
 
-  static Future<void> remember(String tripId) =>
-      _write((prefs) => prefs.setString(key, tripId));
+  static Future<void> remember(String tripId) => _write((prefs) async {
+    await prefs.setString(key, tripId);
+    await prefs.remove(offKey);
+  });
 
+  /// The ride is over, or the search starts again: the "on" goes. The answer
+  /// ([answerKey]) stays, and so does an "off" ([offKey]): when another
+  /// driver takes the same ride it is still off for it.
   static Future<void> forget() => _write((prefs) => prefs.remove(key));
+
+  /// Owner 2026-12-24 ("Ask user only once then it's allways on !"): the
+  /// answer to "Share your location", for every ride. Gone with the sign-out:
+  /// who signs in next is asked themselves.
+  static const answerKey = 'movera_share_location_answer';
+
+  /// The ride it was switched off for by hand; only that ride.
+  static const offKey = 'movera_share_location_off_trip';
+
+  /// True: yes; false: no; null: never asked.
+  static Future<bool?> answer() async => switch (await _read(answerKey)) {
+    'yes' => true,
+    'no' => false,
+    _ => null,
+  };
+
+  static Future<void> rememberAnswer(bool yes) =>
+      _write((prefs) => prefs.setString(answerKey, yes ? 'yes' : 'no'));
+
+  static Future<String?> offTripId() => _read(offKey);
+
+  static Future<void> rememberOff(String tripId) => _write((prefs) async {
+    await prefs.setString(offKey, tripId);
+    await prefs.remove(key);
+  });
+
+  static Future<String?> _read(String key) async {
+    try {
+      return (await PreferencesStore.load()).getString(key);
+    } catch (_) {
+      return null;
+    }
+  }
 
   static Future<void> _write(
     Future<void> Function(PreferencesStore prefs) change,

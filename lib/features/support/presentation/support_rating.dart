@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -23,8 +24,8 @@ class SupportRating extends StatelessWidget {
   final bool sending;
   final VoidCallback onSend;
 
-  static const _dark = Color(0xFF0B2A3C);
-  static const _line = Color(0xFFD5DBE0);
+  static const _dark = RiderLook.ink;
+  static const _line = RiderLook.fieldFrame;
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +90,7 @@ class SupportRating extends StatelessWidget {
           maxLines: 4,
           decoration: InputDecoration(
             hintText: l.supportCommentHint,
-            hintStyle: moveraFont(fontSize: 14, color: const Color(0xFF7A8790)),
+            hintStyle: moveraFont(fontSize: 14, color: RiderLook.muted),
             counterText: '',
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 12,

@@ -157,7 +157,7 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
                 12.height,
                 if (trip == null) ...[
                   MoveraEmptyState(
-                    icon: Icons.receipt_long_outlined,
+                    drawing: RiderSticker.document.asset,
                     title: context.l10n.tripDetailsUnavailable,
                     message: context.l10n.tripDetailsUnavailableBody,
                     compact: true,

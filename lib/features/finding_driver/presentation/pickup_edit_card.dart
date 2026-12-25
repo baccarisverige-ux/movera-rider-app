@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look_colors.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -11,7 +12,6 @@ import 'package:movera_rider/features/pickup/presentation/set_pickup_drawings.da
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart'
     show PickupPin, pickupPinDrop, pickupPinLift, pickupPinTipOffset;
 import 'package:movera_rider/core/constants/appassets.dart';
-import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching_map_marks.dart';
 import 'package:movera_rider/features/payments/presentation/card_hold_notice.dart';
@@ -107,7 +107,7 @@ class PickupEditCard extends StatelessWidget {
                     height: 48,
                     padding: const EdgeInsets.only(left: 14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F7),
+                      color: RiderLook.card,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Row(
@@ -115,7 +115,7 @@ class PickupEditCard extends StatelessWidget {
                         const AppIconAsset(
                           AppAssets.solarMapPoint,
                           size: 20,
-                          color: AppColor.navy,
+                          color: RiderLook.ink,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -161,7 +161,7 @@ class PickupEditCard extends StatelessWidget {
                             text: formatMajor(newPrice!, currency),
                             style: const TextStyle(
                               fontWeight: FontWeight.w700,
-                              color: AppColor.navy,
+                              color: RiderLook.ink,
                             ),
                           ),
                         ],
@@ -352,7 +352,7 @@ class _PickupEditPinState extends State<PickupEditPin>
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColor.navy,
+                    color: RiderLook.ink,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(

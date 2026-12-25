@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/ride_booking/data/driver_repository.dart';
 import 'package:movera_rider/features/ride_complete/application/ride_complete_controller.dart';
 import 'package:movera_rider/features/ride_complete/presentation/trip_detail.dart';
+
+import '../rider_look/find_drawing.dart';
 
 void main() {
   Future<void> pumpTripDetail(
@@ -47,7 +50,7 @@ void main() {
 
     expect(find.text('Trip Details'), findsOneWidget);
     expect(find.text('Trip details unavailable'), findsOneWidget);
-    expect(find.byIcon(Icons.receipt_long_outlined), findsOneWidget);
+    expect(findDrawing(RiderSticker.document.asset), findsOneWidget);
     expect(
       find.textContaining('route, payment method and price'),
       findsOneWidget,

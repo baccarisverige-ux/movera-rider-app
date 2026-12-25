@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
@@ -5,18 +6,18 @@ import 'package:movera_rider/shared/rider_look/rider_look.dart';
 class MoveraEmptyState extends StatelessWidget {
   const MoveraEmptyState({
     super.key,
-    required this.icon,
+    required this.drawing,
     required this.title,
     required this.message,
     this.actionLabel,
     this.onAction,
     this.compact = false,
     this.dense = false,
-    this.riderLook = false,
-    this.sticker,
   });
 
-  final IconData icon;
+  /// From [RiderSticker.asset], [RiderDrawing.asset] or
+  /// [RiderPlainDrawing.asset]; the same look as [RiderEmptyState].
+  final String drawing;
   final String title;
   final String message;
   final String? actionLabel;
@@ -26,17 +27,6 @@ class MoveraEmptyState extends StatelessWidget {
   /// The Wallet tab (Payments type scale, picture 1a): a 40 pt circle and
   /// 14 / 12 pt text. Only with [compact].
   final bool dense;
-
-  /// The colours of the rider look, for a page that has it.
-  final bool riderLook;
-
-  /// A drawing in place of the icon in its circle.
-  final RiderSticker? sticker;
-
-  static const _ink = Color(0xFF1D252C);
-  static const _muted = Color(0xFF5C656C);
-  static const _soft = Color(0xFFF1F5F7);
-  static const _accent = Color(0xFF2D5878);
 
   /// D7 (V39-4b): a title that already ends a sentence (. ! ? … in any
   /// language) gets no extra full stop.
@@ -59,22 +49,19 @@ class MoveraEmptyState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (sticker case final sticker?)
-                RiderStickerIcon(sticker, size: dense ? 50 : 64)
-              else
+              if (compact && !dense)
                 Container(
-                  width: dense ? 40 : (compact ? 48 : 64),
-                  height: dense ? 40 : (compact ? 48 : 64),
-                  decoration: BoxDecoration(
-                    color: riderLook ? RiderLook.card : _soft,
+                  width: 48,
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: RiderLook.card,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
-                    icon,
-                    color: riderLook ? RiderLook.blueText : _accent,
-                    size: dense ? 20 : (compact ? 24 : 30),
-                  ),
-                ),
+                  child: RiderIconSpot(drawing, box: 37),
+                )
+              else
+                RiderIconSpot(drawing, box: dense ? 50 : 64),
               SizedBox(height: dense ? 10 : (compact ? 12 : 18)),
               // rider-j8-16: the container label reads title and message once.
               ExcludeSemantics(
@@ -84,7 +71,7 @@ class MoveraEmptyState extends StatelessWidget {
                   style: moveraFont(
                     fontSize: dense ? 14 : (compact ? 15 : 19),
                     fontWeight: FontWeight.w700,
-                    color: riderLook ? RiderLook.ink : _ink,
+                    color: RiderLook.ink,
                   ),
                 ),
               ),
@@ -96,7 +83,7 @@ class MoveraEmptyState extends StatelessWidget {
                   style: moveraFont(
                     fontSize: compact ? 12 : 13.5,
                     fontWeight: FontWeight.w500,
-                    color: riderLook ? RiderLook.muted : _muted,
+                    color: RiderLook.muted,
                     height: 1.45,
                   ),
                 ),
@@ -106,15 +93,13 @@ class MoveraEmptyState extends StatelessWidget {
                 FilledButton(
                   onPressed: onAction,
                   style: FilledButton.styleFrom(
-                    backgroundColor: riderLook ? RiderLook.ink : _ink,
+                    backgroundColor: RiderLook.ink,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 22,
                       vertical: 13,
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
-                    ),
+                    shape: const StadiumBorder(),
                   ),
                   child: Text(
                     actionLabel!,

@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
@@ -339,7 +340,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
               key: const ValueKey('refund-to-wallet'),
               title: context.l10n.moveraWallet,
               subtitle: context.l10n.refundWalletBody,
-              icon: Icons.account_balance_wallet_outlined,
+              sticker: RiderSticker.wallet,
             ),
           ],
           const SizedBox(height: 8),
@@ -348,7 +349,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
             key: const ValueKey('refund-to-original'),
             title: paymentLabelFor(paymentMethod),
             subtitle: context.l10n.refundOriginalBody,
-            icon: Icons.credit_card_outlined,
+            sticker: RiderSticker.card,
           ),
         ],
       ],
@@ -405,7 +406,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
     required Key key,
     required String title,
     required String subtitle,
-    required IconData icon,
+    required RiderSticker sticker,
   }) {
     final selected = _refundTo == value;
     return Semantics(
@@ -428,7 +429,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
           ),
           child: Row(
             children: [
-              Icon(icon, size: 22, color: _ink),
+              RiderIconSpot.sticker(sticker, box: 22, size: 34),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

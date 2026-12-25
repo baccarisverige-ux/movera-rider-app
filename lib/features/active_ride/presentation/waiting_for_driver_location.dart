@@ -32,12 +32,56 @@ extension _WaitingLocation on _WaitingForDriverState {
           _tracking.terms?.maxPickupMoveMeters ??
           _zoneConfig?.maxPickupMoveMeters,
       driverName: driver?.firstName,
-      settings: _zoneConfig?.liveLocation ?? const LiveLocationSettings(),
+      settings:
+          _liveLocation ??
+          _zoneConfig?.liveLocation ??
+          const LiveLocationSettings(),
       senders: liveLocationSenders(AppScope.instance.api),
       onAdjust: _adjustPickupTo,
       // Contract: no banner once the driver has arrived (pickup fixed).
       bannerAllowed: _pickupEditable,
+      watch: phoneRideFixWatch,
+      ask: _askShareOnce,
+      request: requestRideLocation,
+      preciseOff: () => const LocationRepository().isApproximateOnly(),
+      stillComing: () =>
+          mounted &&
+          _driverComing &&
+          !RiderModeration.current.value.blocksRiding &&
+          GuestNames.instance.of(_rideId) == null,
     );
+  }
+
+  /// Owner 2026-12-24: "Share your location", asked once. Null: not now
+  /// (something else is open), or closed by the ride before he answered.
+  /// Swiped away counts as "Not now": he is never asked again by itself.
+  Future<bool?> _askShareOnce() async {
+    if (!mounted || _leaving || _modalHandoffInProgress || !_routeIsCurrent) {
+      return null;
+    }
+    // The driver stands outside and he was not told yet: that sheet first.
+    if (_tracking.status == RideStatus.driverWaiting && !_arrivalAnnounced) {
+      return null;
+    }
+    _shareAskClosed = false;
+    final answer = await askShareLocation(
+      context,
+      always: true,
+      onRoute: (route) => _shareAskRoute = route,
+    );
+    _shareAskRoute = null;
+    final closed = _shareAskClosed;
+    return closed ? null : answer ?? false;
+  }
+
+  /// The driver arrived, the ride moved on or ended, or another page is
+  /// asked for while the question is open: it goes, unanswered.
+  void _closeShareAsk() {
+    final route = _shareAskRoute;
+    if (route == null) return;
+    _shareAskRoute = null;
+    _shareAskClosed = true;
+    closeRouteByReference(route);
   }
 
   /// The one way this screen moves a pickup (the banner and "Move pickup"):

@@ -22,13 +22,13 @@ Future<void> runSafetyChange(
 }
 
 class SafetyUi {
-  static const ink = Color(0xFF1C2329);
-  static const muted = Color(0xFF6F767C);
-  static const accent = Color(0xFF2D5878);
+  static const ink = RiderLook.ink;
+  static const muted = RiderLook.muted;
+  static const accent = RiderLook.blueText;
   static const canvas = Color(0xFFFFFFFF);
   static const card = Color(0xFFFFFFFF);
-  static const well = Color(0xFFF4F4F4);
-  static const line = Color(0xFFE6E6E6);
+  static const well = RiderLook.card;
+  static const line = RiderLook.line;
   static const danger = Color(0xFFB42318);
 
   static TextStyle text(

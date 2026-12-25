@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/driver_arriving/data/driver_arriving_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/driver_repository.dart';
 import 'package:movera_rider/features/ride_complete/presentation/driver_info.dart';
+
+import '../rider_look/find_drawing.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -48,7 +51,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Driver details unavailable'), findsOneWidget);
-    expect(find.byIcon(Icons.person_search_outlined), findsOneWidget);
+    expect(findDrawing(RiderSticker.person.asset), findsOneWidget);
     expect(find.textContaining('Verified driver and vehicle'), findsOneWidget);
     expect(find.text('Merle Feeney'), findsNothing);
     expect(find.text('L - 2323 F'), findsNothing);

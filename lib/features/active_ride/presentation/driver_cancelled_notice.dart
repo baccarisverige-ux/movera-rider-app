@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look_colors.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -46,7 +47,7 @@ void _show(BuildContext context, Widget content) {
       content: content,
       behavior: SnackBarBehavior.floating,
       duration: driverCancelledNoticeDuration,
-      backgroundColor: const Color(0xFF1D252C),
+      backgroundColor: RiderLook.ink,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
   );

@@ -7,13 +7,15 @@ import 'package:movera_rider/core/location/location_repository.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/active_ride/application/adjust_pickup.dart';
 import 'package:movera_rider/features/active_ride/application/live_location_share.dart';
+import 'package:movera_rider/features/active_ride/application/ride_fix_watch.dart';
 import 'package:movera_rider/features/finding_driver/presentation/adjust_pickup_banner.dart';
+import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/features/ride_booking/application/share_location_memory.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/tokens.dart';
 
-/// One GPS fix: the point and its accuracy (m).
-typedef RideFix = ({GeoPoint point, double? accuracyMeters});
+export 'package:movera_rider/features/active_ride/application/ride_fix_watch.dart'
+    show RideFix;
 
 /// Whether location is allowed now. Never asks.
 Future<bool> rideLocationAllowed([
@@ -23,6 +25,21 @@ Future<bool> rideLocationAllowed([
     final permission = await repo.checkPermission();
     return permission == LocationPermission.always ||
         permission == LocationPermission.whileInUse;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// The phone's own question for the location, when it can still be asked.
+/// True: allowed now.
+Future<bool> requestRideLocation([
+  LocationRepository repo = const LocationRepository(),
+]) async {
+  try {
+    if (await rideLocationAllowed(repo)) return true;
+    final answer = await repo.requestPermission();
+    return answer == LocationPermission.always ||
+        answer == LocationPermission.whileInUse;
   } catch (_) {
     return false;
   }
@@ -61,6 +78,11 @@ Future<RideFix?> currentRideFix([
 /// the ride screen's adjust-pickup banner and, while the driver comes, the
 /// rider's "Share my location" switch. Lives only while the ride screen is
 /// open: the GPS read and the sends stop with it (server CPU, audits/load).
+///
+/// Owner 2026-12-24 ("Ask user only once then it's allways on !"): with a yes
+/// ([ask], once) sharing is on by itself on every ride while the driver
+/// comes, and with a [watch] it goes on with the phone locked or another app
+/// in front. Off by hand is off for that ride.
 class RideLocationTools extends StatefulWidget {
   const RideLocationTools({
     super.key,
@@ -76,7 +98,32 @@ class RideLocationTools extends StatefulWidget {
     this.fix = currentRideFix,
     this.allowed = rideLocationAllowed,
     this.bannerAllowed = true,
+    this.watch,
+    this.ask,
+    this.request,
+    this.stillComing,
+    this.preciseOff,
   });
+
+  /// Whether the phone gives only an approximate place: nothing is sent then,
+  /// and the card says why. It starts by itself once Precise is on.
+  final Future<bool> Function()? preciseOff;
+
+  /// The phone's place that goes on with the app away; null (a browser):
+  /// sharing pauses while the app is away and comes back (decision 274).
+  final RideFixWatch? Function()? watch;
+
+  /// Asks "Share your location", once for all rides. True / false: the
+  /// rider's answer. Null: it could not be asked now; it is tried again.
+  final Future<bool?> Function()? ask;
+
+  /// The phone's own permission question; true: allowed.
+  final Future<bool> Function()? request;
+
+  /// Whether this ride, read NOW, still has its driver on the way to an own,
+  /// not blocked rider. Nothing is drawn while the app is away, so the
+  /// widget's own [phase] can be old then. False: sharing stops.
+  final bool Function()? stillComing;
 
   /// False where the pickup cannot move now (the driver has arrived):
   /// no banner (contract: not at arrived).
@@ -130,6 +177,24 @@ class RideLocationToolsState extends State<RideLocationTools>
   /// it starts again from here.
   String? _wantedFor;
 
+  /// The answer to the once-only question ([ShareLocationMemory.answer]).
+  bool? _answer;
+  bool _memoryRead = false;
+  bool _asking = false;
+  Timer? _askAgain;
+
+  /// The ride it was switched off for by hand.
+  String? _offFor;
+
+  /// The ride the server ended sharing for: not started again by itself.
+  String? _endedFor;
+
+  late final RideFixWatch? _watch = widget.watch?.call();
+  bool get _watching => _watch?.running ?? false;
+
+  /// The one place in the app that shares: never two rides at once.
+  static RideLocationToolsState? _sharer;
+
   /// He used the switch: the saved choice, read later, is old.
   bool _switched = false;
 
@@ -148,10 +213,12 @@ class RideLocationToolsState extends State<RideLocationTools>
   /// Battery: the GPS is read every [_every] while sharing (the sender
   /// reuses that one fix), every 30 s while only the banner can show, and
   /// not at all when neither can.
-  Duration? get _readEvery => _away
+  Duration? get _readEvery => _away && !_watching
       ? null
       : _sharing
       ? _every
+      : _away
+      ? null
       : _bannerPossible
       ? bannerReadEvery
       : null;
@@ -179,14 +246,85 @@ class RideLocationToolsState extends State<RideLocationTools>
     _away = _isAway(WidgetsBinding.instance.lifecycleState);
     _arm();
     // Killed and opened again: the choice for this ride is on the phone.
-    unawaited(
-      ShareLocationMemory.tripId().then((id) {
-        if (!mounted || _switched) return;
-        _wantedFor = id;
-        _comeBack();
-      }),
-    );
+    GuestNames.instance.addListener(_onTripRead);
+    unawaited(_readMemory());
   }
+
+  Future<void> _readMemory() async {
+    final id = await ShareLocationMemory.tripId();
+    final off = await ShareLocationMemory.offTripId();
+    final answer = await ShareLocationMemory.answer();
+    if (!mounted) return;
+    _memoryRead = true;
+    _answer ??= answer;
+    if (!_switched) {
+      _wantedFor = id;
+      _offFor = off;
+    }
+    _comeBack();
+  }
+
+  /// The trip was read back from the server: now it is known whose ride it is.
+  void _onTripRead() {
+    if (mounted) _comeBack();
+  }
+
+  bool get _stillComing => widget.stillComing?.call() ?? true;
+
+  /// Whether sharing may be on for the ride on the screen, apart from what
+  /// the rider chose.
+  bool get _possible =>
+      widget.tripId != null &&
+      !_away &&
+      !_zoneOff &&
+      widget.settings.share &&
+      widget.phase == AdjustPickupPhase.driverComing &&
+      _stillComing;
+
+  /// The question, once in this rider's life on this phone: when a driver
+  /// comes to an own ride, in a zone that shares.
+  Future<void> _maybeAsk() async {
+    final ask = widget.ask;
+    if (ask == null ||
+        _asking ||
+        !_memoryRead ||
+        _answer != null ||
+        !_possible ||
+        !GuestNames.instance.ownRideKnown(widget.tripId)) {
+      return;
+    }
+    _askAgain?.cancel();
+    _asking = true;
+    bool? answer;
+    try {
+      // Never in the middle of a build (this may come from didUpdateWidget).
+      await Future<void>.value();
+      if (mounted && _possible) answer = await ask();
+    } finally {
+      _asking = false;
+    }
+    if (answer == null) {
+      // Another sheet or page is open, or the driver arrived meanwhile.
+      if (mounted) {
+        _askAgain = Timer(askAgainAfter, () => unawaited(_maybeAsk()));
+      }
+      return;
+    }
+    _answer = answer;
+    await ShareLocationMemory.rememberAnswer(answer);
+    if (!mounted) return;
+    if (!answer) {
+      // Switched on just before the question came: the no is the newer word.
+      if (_wantedFor == widget.tripId) _switch(false);
+      return;
+    }
+    await widget.request?.call();
+    if (!mounted) return;
+    _comeBack();
+  }
+
+  @visibleForTesting
+  static const askAgainAfter = Duration(seconds: 2);
 
   static bool _isAway(AppLifecycleState? state) =>
       state == AppLifecycleState.paused ||
@@ -196,17 +334,26 @@ class RideLocationToolsState extends State<RideLocationTools>
   /// Starts sharing again on the ride he had it on for, when all of it still
   /// holds: this ride, the driver comes, the zone allows it, the app is in
   /// front.
-  void _comeBack() {
-    if (_wantedFor == null ||
-        _wantedFor != widget.tripId ||
-        _sharing ||
-        _starting ||
-        _away ||
-        _zoneOff ||
-        !widget.settings.share ||
-        widget.phase != AdjustPickupPhase.driverComing) {
-      return;
-    }
+  ///
+  /// With the once-only yes: on every ride he did not switch it off for.
+  /// [front]: the app has just come back (location may be allowed again).
+  void _comeBack({bool front = false}) {
+    unawaited(_maybeAsk());
+    if (_sharing || _starting || !_possible) return;
+    final id = widget.tripId;
+    final byHand = _wantedFor == id;
+    final byYes =
+        _memoryRead &&
+        (_answer ?? false) &&
+        !_asking &&
+        _offFor != id &&
+        _endedFor != id &&
+        (front || !_notAllowed) &&
+        GuestNames.instance.ownRideKnown(id);
+    if (!byHand && !byYes) return;
+    // Another ride of this phone shares already: this one waits.
+    final other = _sharer;
+    if (other != null && other != this && other._sharing) return;
     unawaited(_setSharing(true));
   }
 
@@ -225,26 +372,49 @@ class RideLocationToolsState extends State<RideLocationTools>
     if (on) {
       _switched = true;
       _wantedFor = id;
+      _offFor = null;
+      _endedFor = null;
       unawaited(ShareLocationMemory.remember(id));
+      unawaited(_askPhoneThenShare());
     } else {
-      _forget();
+      _switched = true;
+      _wantedFor = null;
+      _offFor = id;
+      unawaited(ShareLocationMemory.rememberOff(id));
+      unawaited(_setSharing(false));
     }
-    unawaited(_setSharing(on));
   }
 
-  /// Hidden or paused: no GPS read and no send; sharing turns off. Back in
-  /// front: the banner's reads start again, and sharing if he had it on for
-  /// this ride (decision 274).
+  /// A tap on the switch: the phone's own question when it is still open.
+  Future<void> _askPhoneThenShare() async {
+    final request = widget.request;
+    if (request != null) {
+      _starting = true;
+      await request();
+      if (!mounted) return;
+      _starting = false;
+      if (_wantedFor != widget.tripId) return;
+    }
+    await _setSharing(true);
+  }
+
+  /// Hidden or paused with a running [RideFixWatch]: sharing goes on (owner
+  /// 2026-12-24), the banner's reads stop. Without one (a browser): no GPS
+  /// read and no send; sharing turns off. Back in front: the banner's reads
+  /// start again, and sharing if he had it on for this ride (decision 274).
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final away = _isAway(state);
     if (away == _away && state != AppLifecycleState.resumed) return;
     _away = away;
-    if (away && _sharing) {
+    if (away && _sharing && !_watching) {
       unawaited(_setSharing(false));
     } else {
       _arm();
-      _comeBack();
+      if (!away) {
+        _watch?.back();
+        _comeBack(front: true);
+      }
     }
   }
 
@@ -275,8 +445,12 @@ class RideLocationToolsState extends State<RideLocationTools>
       if (oldWidget.phase == AdjustPickupPhase.driverComing) _forget();
       if (_sharing) unawaited(_setSharing(false));
     } else if (oldWidget.tripId != widget.tripId && _sharing) {
-      // Another ride: never on by itself.
-      unawaited(_setSharing(false));
+      // Another ride: off, and on again only with the once-only yes.
+      unawaited(
+        _setSharing(false).then((_) {
+          if (mounted) _comeBack();
+        }),
+      );
     } else {
       // The zone's settings or the ride's id came later.
       _comeBack();
@@ -286,16 +460,43 @@ class RideLocationToolsState extends State<RideLocationTools>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    GuestNames.instance.removeListener(_onTripRead);
     _timer?.cancel();
+    _askAgain?.cancel();
+    if (_sharer == this) _sharer = null;
     // Ride screen closed (pickup, ride end, cancel): sharing stops.
+    _watch?.stop();
     unawaited(_sender?.stop());
     super.dispose();
   }
 
+  /// The running watch's place, else one read of the phone.
+  Future<RideFix?> _place() async =>
+      (_watching ? await _watch?.latest() : null) ?? await widget.fix();
+
+  /// The ride is not coming any more (read now): sharing stops, also while
+  /// nothing is drawn. True: stopped.
+  bool _stoppedByRide() {
+    if (!_sharing || _stillComing) return false;
+    _forget();
+    unawaited(_setSharing(false));
+    return true;
+  }
+
   Future<void> _read() async {
-    final fix = await widget.fix();
+    if (_stoppedByRide()) return;
+    final fix = await _place();
     if (!mounted) return;
     if (fix == null) {
+      if (_watching && _sharing && !await widget.allowed()) {
+        // The permission was taken away: off, and the card says why.
+        if (!mounted || !_sharing) return;
+        await _setSharing(true);
+        return;
+      }
+      final vague = _sharing && (await widget.preciseOff?.call() ?? false);
+      if (!mounted) return;
+      _preciseOff = vague;
       // setState: a banner built on the old fix hides.
       setState(() => _lastReadFailed = true);
       return;
@@ -305,6 +506,7 @@ class RideLocationToolsState extends State<RideLocationTools>
       _fix = fix;
       _fixAt = DateTime.now();
       _lastReadFailed = false;
+      _preciseOff = false;
     });
     // Indoors a read can fail for a while: the first good one goes out now.
     if (was) unawaited(_sender?.tick());
@@ -353,6 +555,9 @@ class RideLocationToolsState extends State<RideLocationTools>
   /// The last turn-on found location not allowed: the card says so.
   bool _notAllowed = false;
 
+  /// Sharing is on, but Precise Location is off on the phone.
+  bool _preciseOff = false;
+
   /// The live sender (tests).
   @visibleForTesting
   LiveLocationSender? get sender => _sender;
@@ -368,7 +573,20 @@ class RideLocationToolsState extends State<RideLocationTools>
     final gen = ++_shareGen;
     _starting = on;
     if (on) {
-      final first = await widget.fix();
+      // Never two rides at once: the other one stops first.
+      final other = _sharer;
+      if (other != null && other != this) await other._setSharing(false);
+      if (gen != _shareGen || !mounted) return;
+      _sharer = this;
+      // The watch starts now, while the app is in front: the phone can be
+      // locked before the first fix is there.
+      final watch = _watch;
+      if (watch != null && !watch.running && !_away) {
+        final may = await widget.allowed();
+        if (gen != _shareGen || !mounted) return;
+        if (may && !_away) watch.start();
+      }
+      final first = await _place();
       if (gen != _shareGen || !mounted) return;
       // Indoors the first read can take too long: with the permission there it
       // stays on and tries again with every read; nothing is sent until then.
@@ -376,9 +594,14 @@ class RideLocationToolsState extends State<RideLocationTools>
       if (gen != _shareGen || !mounted) return;
       // The screen moved past "driver coming", the app went away, or no
       // location permission: the switch stays off.
-      if (_away || widget.phase != AdjustPickupPhase.driverComing || !allowed) {
+      final gone = _away && !_watching;
+      if (gone ||
+          widget.phase != AdjustPickupPhase.driverComing ||
+          !_stillComing ||
+          !allowed) {
         _starting = false;
-        if (!allowed && !_away) _forget();
+        _watch?.stop();
+        if (!allowed && !gone) _forget();
         final old = _sender;
         _sender = null;
         await old?.stop();
@@ -386,7 +609,7 @@ class RideLocationToolsState extends State<RideLocationTools>
         setState(() {
           _sharing = false;
           // The switch jumped back: say why (only for the permission).
-          _notAllowed = !allowed && !_away;
+          _notAllowed = !allowed && !gone;
         });
         _arm();
         return;
@@ -398,7 +621,7 @@ class RideLocationToolsState extends State<RideLocationTools>
       // Back very soon: the "off" of the going away lands first.
       await _stopping?.timeout(const Duration(seconds: 3), onTimeout: () {});
       if (gen != _shareGen || !mounted) return;
-      if (_away) {
+      if (_away && !_watching) {
         _starting = false;
         return;
       }
@@ -413,12 +636,22 @@ class RideLocationToolsState extends State<RideLocationTools>
       _sender = widget.senders(
         tripId: id,
         every: _every,
-        position: () async => freshPoint,
+        // LOC-6c: nothing goes out until the trip was read back from the
+        // server (after a restart the phone does not know yet whether it
+        // is a guest's ride), and never for a guest's ride.
+        // And never once the driver has picked him up, the ride is over or
+        // the account is blocked, also while nothing is drawn.
+        position: () async =>
+            _stillComing && GuestNames.instance.ownRideKnown(id)
+            ? freshPoint
+            : null,
         // Read with the point (no await between): the same fix.
         accuracyMeters: () => _fix?.accuracyMeters,
         onStopped: (why) {
+          _watch?.stop();
           if (!mounted) return;
           _forget();
+          _endedFor = id;
           setState(() {
             _sharing = false;
             if (why == LiveShareStop.zoneOff) _zoneOff = true;
@@ -430,6 +663,8 @@ class RideLocationToolsState extends State<RideLocationTools>
     } else {
       final sender = _sender;
       _sender = null;
+      _watch?.stop();
+      if (_sharer == this) _sharer = null;
       // Off from now, also while the server is still told: he may be back
       // before that is done.
       _sharing = false;
@@ -467,6 +702,7 @@ class RideLocationToolsState extends State<RideLocationTools>
             on: _sharing,
             driverName: widget.driverName,
             notAllowed: _notAllowed && !_sharing,
+            preciseOff: _preciseOff && _sharing,
             onChanged: _switch,
           ),
           const SizedBox(height: 12),
@@ -484,7 +720,11 @@ class ShareLocationCard extends StatelessWidget {
     required this.onChanged,
     this.driverName,
     this.notAllowed = false,
+    this.preciseOff = false,
   });
+
+  /// On, but the phone gives only an approximate place: one line says so.
+  final bool preciseOff;
 
   final bool on;
   final String? driverName;
@@ -531,10 +771,14 @@ class ShareLocationCard extends StatelessWidget {
                     color: MoveraTokens.subtle,
                   ),
                 ),
-                if (notAllowed)
+                if (notAllowed || preciseOff)
                   Text(
-                    l10n.locOffTitle,
-                    key: const Key('share-location-not-allowed'),
+                    notAllowed ? l10n.locOffTitle : l10n.locPreciseOffTitle,
+                    key: Key(
+                      notAllowed
+                          ? 'share-location-not-allowed'
+                          : 'share-location-precise-off',
+                    ),
                     style: const TextStyle(
                       fontWeight: FontWeight.w600,
                       color: MoveraTokens.ink,

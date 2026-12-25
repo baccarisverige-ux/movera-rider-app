@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
@@ -34,6 +35,8 @@ import 'package:movera_rider/features/wallet/data/wallet_repository.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../rider_look/find_drawing.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -256,7 +259,7 @@ void main() {
     );
     expect(find.byType(MoveraEmptyState), findsOneWidget);
     expect(find.text('Driver details unavailable'), findsOneWidget);
-    expect(find.byIcon(Icons.person_search_outlined), findsOneWidget);
+    expect(findDrawing(RiderSticker.person.asset), findsOneWidget);
     expect(find.textContaining('Merle'), findsNothing);
   });
 

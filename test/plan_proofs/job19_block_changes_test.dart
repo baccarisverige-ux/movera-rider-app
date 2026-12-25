@@ -141,6 +141,8 @@ void main() {
         tripId: 't1',
         every: const Duration(seconds: 10),
         position: () async => const GeoPoint(59.3, 18),
+        // LOC-6c: only a place with a real width goes out.
+        accuracyMeters: () => 5,
         onStopped: (reason) => why = reason,
       )..start();
       async.elapse(const Duration(minutes: 5));

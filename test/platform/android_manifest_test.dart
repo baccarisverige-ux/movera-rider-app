@@ -38,4 +38,23 @@ void main() {
       }
     }
   });
+
+  test('the place goes on with the phone locked while the driver comes: the '
+      'location service, its wake lock and its icon; no background '
+      'permission', () {
+    final xml = manifest();
+    for (final name in [
+      'FOREGROUND_SERVICE',
+      'FOREGROUND_SERVICE_LOCATION',
+      'WAKE_LOCK',
+      'POST_NOTIFICATIONS',
+    ]) {
+      expect(xml, contains('"android.permission.$name"'));
+    }
+    expect(xml, isNot(contains('ACCESS_BACKGROUND_LOCATION')));
+    expect(
+      File('android/app/src/main/res/drawable/ic_stat_share.xml').existsSync(),
+      isTrue,
+    );
+  });
 }

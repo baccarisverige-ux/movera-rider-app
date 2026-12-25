@@ -36,5 +36,17 @@
   "livePrivacyNote": "Your live location is sent only to your driver until pickup and is not saved.",
   "@livePrivacyNote": {
     "description": "Consent / privacy line under the switch (v0.18.144, owner + legal OK pending)."
+  },
+  "liveShareAskBody": "On every ride your driver sees where you are, from accept until pickup, also when your phone is locked. You can turn it off on the ride page.",
+  "@liveShareAskBody": {
+    "description": "Share your location sheet, asked once (owner 2026-12-24, words pending owner + legal OK)."
+  },
+  "liveShareNoticeTitle": "Your driver sees where you are",
+  "@liveShareNoticeTitle": {
+    "description": "Android notice while the driver comes and sharing is on (owner OK pending)."
+  },
+  "liveShareNoticeBody": "Stops at pickup.",
+  "@liveShareNoticeBody": {
+    "description": "Second line of that notice (owner OK pending)."
   }
 }

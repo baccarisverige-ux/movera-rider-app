@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
@@ -98,11 +99,23 @@ class _Phone {
   );
 }
 
+/// LOC-6c: nothing goes out until the app has read the trip from the
+/// server; these tests start with their trips read (an own ride).
+void _tripsReadFromServer() {
+  GuestNames.instance.clearForTest();
+  for (final id in const ['trp_1', 'trp_2', 'trp_old']) {
+    GuestNames.instance.readTrip({'tripId': id});
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final toggle = find.byKey(const Key('share-location-switch'));
 
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    _tripsReadFromServer();
+  });
 
   Future<void> settle(WidgetTester t) async {
     for (var i = 0; i < 8; i++) {
@@ -170,6 +183,13 @@ void main() {
     final phone = await shareOn(t, _Repo(accuracy: 900));
     expect(t.widget<Switch>(toggle).value, isTrue);
     expect(phone.points, isEmpty);
+    await end(t);
+  });
+
+  testWidgets('LOC-6c: a fix that says 0 m (the phone does not know its '
+      'width) is not sent as exact', (t) async {
+    final phone = await shareOn(t, _Repo(accuracy: 0));
+    expect(phone.points, isEmpty, reason: 'sent: ${phone.points}');
     await end(t);
   });
 }

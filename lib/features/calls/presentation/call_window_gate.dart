@@ -1,3 +1,5 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
 
@@ -100,7 +102,13 @@ class _CallDriverAfterTripState extends State<CallDriverAfterTrip> {
         child: OutlinedButton.icon(
           key: const ValueKey<String>('call-driver-after-trip'),
           onPressed: _call,
-          icon: const Icon(Icons.call),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: RiderLook.ink,
+            backgroundColor: RiderLook.card,
+            side: BorderSide.none,
+            shape: const StadiumBorder(),
+          ),
+          icon: RiderIconSpot.sticker(RiderSticker.call, box: 20, size: 30),
           label: Text(context.l10n.callDriver),
         ),
       ),

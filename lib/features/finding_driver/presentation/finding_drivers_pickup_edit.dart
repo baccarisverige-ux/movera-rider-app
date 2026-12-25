@@ -153,9 +153,18 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
   Future<void> _openShareLocation() async {
     if (_shareSheetOpen || _leaving || _editingPickup) return;
     _shareSheetOpen = true;
-    final share = await showShareLocationSheet(context);
+    // Where the zone shares places with drivers, and for an own ride, this is
+    // the once-only question (owner 2026-12-24): its button counts for every
+    // ride, and the ride page does not ask again.
+    final always =
+        (_zoneConfig?.liveLocation.share ?? false) &&
+        GuestNames.instance.ownRideKnown(AppScope.instance.ride.rideId);
+    final share = await askShareLocation(context, always: always);
+    if (always && share != null) {
+      await ShareLocationMemory.rememberAnswer(share);
+    }
     _shareSheetOpen = false;
-    if (share && mounted) {
+    if (share == true && mounted) {
       final fix = await _riderLocation.request();
       if (mounted && fix != null) _setRiderFix(fix);
     }

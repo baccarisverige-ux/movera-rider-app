@@ -159,9 +159,7 @@ class TripTermsNote extends StatelessWidget {
                     style: FilledButton.styleFrom(
                       backgroundColor: MoveraTokens.cta,
                       minimumSize: const Size.fromHeight(50),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+                      shape: const StadiumBorder(),
                     ),
                     child: Text(sheetContext.l10n.close),
                   ),

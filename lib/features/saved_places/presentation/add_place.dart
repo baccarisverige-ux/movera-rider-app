@@ -1,4 +1,5 @@
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
+import 'package:movera_rider/features/saved_places/presentation/place_type_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/saved_places/application/current_address.dart';
@@ -11,7 +12,6 @@ import 'package:movera_rider/features/saved_places/presentation/pickup_location.
 import 'package:movera_rider/features/saved_places/presentation/saved_places_style.dart';
 import 'package:movera_rider/shared/design_system/movera_confirm_sheet.dart';
 import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
-import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
@@ -205,15 +205,7 @@ class _AddPlaceState extends State<AddPlace> {
 
   /// Saved places v4 (owner 2026-11-27): Home's 7 place types
   /// (home_route_flow.dart `_openAddPlacePicker`), in the same order.
-  static const placeTypes = <String>[
-    'gym',
-    'mall',
-    'school',
-    'airport',
-    'family',
-    'restaurant',
-    'other',
-  ];
+  static const placeTypes = PlaceTypeChip.types;
 
   void _pickType(String type) {
     final name = _nameController.text.trim();
@@ -432,57 +424,9 @@ class _AddPlaceState extends State<AddPlace> {
     ),
   );
 
-  static String _drawingOf(String type) => switch (type) {
-    'gym' => RiderDrawing.gym.asset,
-    'mall' => RiderDrawing.mall.asset,
-    'school' => RiderDrawing.school.asset,
-    'airport' => RiderDrawing.airport.asset,
-    'family' => RiderSticker.people.asset,
-    'restaurant' => RiderDrawing.fork.asset,
-    _ => RiderSticker.pin.asset,
-  };
-
-  Widget _chip(String type) {
-    final on = _type == type;
-    return Semantics(
-      selected: on,
-      button: true,
-      child: Material(
-        color: Colors.white,
-        shape: StadiumBorder(
-          side: on
-              ? const BorderSide(color: RiderLook.blue, width: 2)
-              : const BorderSide(color: RiderLook.fieldFrame),
-        ),
-        child: InkWell(
-          key: ValueKey('place-type-$type'),
-          customBorder: const StadiumBorder(),
-          onTap: () => _pickType(type),
-          child: Container(
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                RiderIconSpot(_drawingOf(type), box: 20, size: 27),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    placeLabelFor(type),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: SpStyle.text(
-                      size: 14,
-                      weight: FontWeight.w500,
-                      color: RiderLook.ink,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _chip(String type) => PlaceTypeChip(
+    type: type,
+    chosen: _type == type,
+    onTap: () => _pickType(type),
+  );
 }

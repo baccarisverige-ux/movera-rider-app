@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_look.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
@@ -145,19 +146,19 @@ class ReservationCancelTermsNote extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 1),
-            child: Icon(
-              unknown
-                  ? Icons.info_outline_rounded
-                  : free
-                  ? Icons.event_available_rounded
-                  : Icons.receipt_long_rounded,
-              size: 20,
-              color: unknown
-                  ? kBookedMuted
-                  : free
-                  ? RiderLook.blueText
-                  : _feeInk,
-            ),
+            child: unknown
+                ? const Icon(
+                    Icons.info_outline_rounded,
+                    size: 20,
+                    color: kBookedMuted,
+                  )
+                : RiderIconSpot(
+                    free
+                        ? RiderDrawing.calendar.asset
+                        : RiderSticker.document.asset,
+                    box: 20,
+                    size: 29,
+                  ),
           ),
           const SizedBox(width: 10),
           Expanded(

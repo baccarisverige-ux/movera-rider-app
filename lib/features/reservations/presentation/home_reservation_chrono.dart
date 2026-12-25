@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -47,7 +48,7 @@ class HomeReservationChrono extends StatefulWidget {
   /// ride's map mounts; two maps at once crash the tab on Flutter web.
   final Future<T?> Function<T>(Future<T?> Function() open)? openRoute;
 
-  static const ink = Color(0xFF172127);
+  static const ink = RiderLook.ink;
   static const confirmed = Color(0xFF1F9D5B);
   static const searching = Color(0xFFE08A2A);
   static const noDriver = Color(0xFFD64545);
@@ -478,7 +479,7 @@ class _HomeReservationChronoState extends State<HomeReservationChrono>
                                               style: moveraFont(
                                                 fontSize: 9,
                                                 fontWeight: FontWeight.w600,
-                                                color: const Color(0xFF6B757B),
+                                                color: RiderLook.muted,
                                                 height: 1.1,
                                               ),
                                             ),
@@ -556,7 +557,7 @@ class _NoDriverFoundSheet extends StatelessWidget {
                     : context.l10n.chronoNoDriverCancel,
                 style: moveraFont(
                   fontSize: 13,
-                  color: const Color(0xFF6B757B),
+                  color: RiderLook.muted,
                   height: 1.35,
                 ),
               ),

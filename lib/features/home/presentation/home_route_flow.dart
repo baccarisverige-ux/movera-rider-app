@@ -1210,15 +1210,6 @@ extension _HomeRouteFlow on _HomeState {
       ).showSnackBar(SnackBar(content: Text(context.l10n.homeMaxCustomPlaces)));
       return;
     }
-    const placeTypes = <String>[
-      'gym',
-      'mall',
-      'school',
-      'airport',
-      'family',
-      'restaurant',
-      'other',
-    ];
     final type = await MoveraSheet.show<String>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -1233,66 +1224,45 @@ extension _HomeRouteFlow on _HomeState {
               ResSize.h * 24,
             ),
             decoration: riderSheetGround(radius: 30),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: ResSize.w * 42,
-                  height: ResSize.h * 4,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFCED4D8),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                18.height,
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextWidget(
-                    text: context.l10n.homeWhatPlaceToSave,
-                    color: _HomeState._premiumInk,
-                    fontSize: 17,
-                    fontWeight: fwBold,
-                  ),
-                ),
-                16.height,
-                Wrap(
-                  spacing: ResSize.w * 9,
-                  runSpacing: ResSize.h * 9,
-                  children: placeTypes.map((placeType) {
-                    return Material(
-                      color: const Color(0xFFF5F7F7),
-                      borderRadius: BorderRadius.circular(16),
-                      child: InkWell(
-                        onTap: () => Navigator.pop(sheetContext, placeType),
-                        borderRadius: BorderRadius.circular(16),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: ResSize.w * 13,
-                            vertical: ResSize.h * 11,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                _placeIcon(placeType),
-                                size: ResSize.h * 18,
-                                color: _HomeState._premiumAccent,
-                              ),
-                              7.width,
-                              TextWidget(
-                                text: _placeLabel(placeType),
-                                color: _HomeState._premiumInk,
-                                fontSize: 11,
-                                fontWeight: fwSemiBold,
-                              ),
-                            ],
-                          ),
-                        ),
+            // Large text on a small phone scrolls.
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Center(
+                    child: Container(
+                      width: ResSize.w * 42,
+                      height: ResSize.h * 4,
+                      decoration: BoxDecoration(
+                        color: RiderLook.handle,
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                    );
-                  }).toList(),
-                ),
-              ],
+                    ),
+                  ),
+                  18.height,
+                  Text(
+                    context.l10n.homeWhatPlaceToSave,
+                    style: moveraFont(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: RiderLook.ink,
+                    ),
+                  ),
+                  16.height,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final type in PlaceTypeChip.types)
+                        PlaceTypeChip(
+                          type: type,
+                          onTap: () => Navigator.pop(sheetContext, type),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -1330,7 +1300,7 @@ class _PlaceReadsLoader extends StatelessWidget {
                 height: 28,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.4,
-                  color: Color(0xFF2D5878),
+                  color: RiderLook.blue,
                 ),
               ),
             ),

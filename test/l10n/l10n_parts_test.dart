@@ -332,18 +332,21 @@ void main() {
     // words get the no-break space; fr count unchanged, its hash recomputed.
     // Rider look 2026-12-24 (the menu's Support card, approved picture): +
     // menuStartChat: en 3314 -> 3315, fr and sv 2317 -> 2318; hashes recomputed.
+    // Share my location, asked once (owner 2026-12-24): + liveShareAskBody,
+    // liveShareNoticeTitle, liveShareNoticeBody (live_location area): en 3315
+    // -> 3321 with their @ notes, fr and sv 2318 -> 2321; hashes recomputed.
     const before = {
       'en': (
-        '58a75582e62c8172dc88787783ae5ea9caf7ba39fd2aefc578fcf4e5f0082216',
-        3315,
+        '3798a9fedba25b216f15e23e456d24a1fedd9fda0c2ea874740544debc02825d',
+        3321,
       ),
       'fr': (
-        '412a99bf9e723ef77f136c494c2a1744e171a09abd5a7cc048afc4dd18a84b15',
-        2318,
+        '3a86960c695b357c1ad4b24f682db48ef19341ca78c4d94954dbea098b0a4236',
+        2321,
       ),
       'sv': (
-        '3cf43c19d7a6dda3e85dcdedd5142f46aff22c1cc12e814eefb97fb4858ba205',
-        2318,
+        'fba0b554d3f8aff536e214945cceba7d1c2154bb90f985a2c2dff218989ec8ca',
+        2321,
       ),
     };
     for (final lang in _langs) {

@@ -12,6 +12,16 @@ export 'package:movera_rider/core/realtime/live_location_frames.dart';
 /// (src/trips/routes.ts LiveLocationBody).
 const double maxShareAccuracyMeters = 100;
 
+/// LOC-6c (L's find on 2998f58a): whether [accuracy] is a real width the
+/// rider's place may go out with: a number above 0 and at most
+/// [maxShareAccuracyMeters]. A phone that does not know the width says 0
+/// (or a negative number, or nothing); such a place could be anywhere.
+bool isShareableAccuracy(double? accuracy) =>
+    accuracy != null &&
+    accuracy.isFinite &&
+    accuracy > 0 &&
+    accuracy <= maxShareAccuracyMeters;
+
 enum LiveShareStop {
   /// `409 live_location_off`: the zone's switch is off.
   zoneOff,
@@ -21,7 +31,7 @@ enum LiveShareStop {
 }
 
 /// Sends this phone's point while the rider's "Share my location" switch is
-/// on: `PUT /trips/{tripId}/live-location` every [every] (5–10 s, the
+/// on (on the phone also with the app away, owner 2026-12-24): `PUT /trips/{tripId}/live-location` every [every] (5–10 s, the
 /// zone's `liveLocation.sendEverySeconds`), only while the ride screen is
 /// open (the screen calls [start] / [stop]). Server CPU is the launch
 /// bottleneck, so never faster; a 429 just waits for the next tick.
@@ -43,8 +53,10 @@ class LiveLocationSender {
   final Future<GeoPoint?> Function() position;
 
   /// The accuracy (m) of the point [position] just gave, read right after
-  /// it. Sent as `accuracyM`; over [maxShareAccuracyMeters] the tick sends
-  /// nothing. Null (or a null answer): no accuracy is known, none is sent.
+  /// it. Sent as `accuracyM`. LOC-6c: a tick sends nothing unless it is a
+  /// real width ([isShareableAccuracy]): none (no reader, null), 0 (the
+  /// phone does not know it), negative, not a number, or over
+  /// [maxShareAccuracyMeters].
   final double? Function()? accuracyMeters;
   final void Function(LiveShareStop why)? onStopped;
 
@@ -84,14 +96,16 @@ class LiveLocationSender {
       final at = await position();
       if (at == null || _timer == null) return;
       final accuracy = accuracyMeters?.call();
-      if (accuracy != null && accuracy > maxShareAccuracyMeters) return;
+      // LOC-6c: only a real width goes out; without one the place could be
+      // wider than 100 m and would read as exact.
+      if (!isShareableAccuracy(accuracy)) return;
       await _api.put(
         _path,
         body: {
           'sharing': true,
           'lat': at.latitude,
           'lng': at.longitude,
-          if (accuracy != null && accuracy >= 0) 'accuracyM': accuracy,
+          'accuracyM': accuracy,
         },
       );
     } on ApiError catch (error) {
@@ -100,6 +114,9 @@ class LiveLocationSender {
         // Job 19: a blocked rider; the ride's own calls are closed.
         'live_location_not_active' ||
         'account_suspended' => LiveShareStop.rideOver,
+        // The refresh was refused too: the session is over, no try again
+        // every few seconds. (No network is not a 401.)
+        _ when error.isUnauthorized => LiveShareStop.rideOver,
         _ => null,
       };
       if (stop != null) {

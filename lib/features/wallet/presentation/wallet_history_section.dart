@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/contracts/money.dart';
@@ -169,8 +170,7 @@ class _WalletHistorySectionState extends State<WalletHistorySection> {
       );
     } else if (_failed) {
       body = MoveraEmptyState(
-        riderLook: true,
-        icon: Icons.error_outline_rounded,
+        drawing: RiderPlainDrawing.warning.asset,
         title: l10n.walletHistoryLoadFailed,
         message: l10n.walletHistoryLoadFailedBody,
         actionLabel: l10n.retry,
@@ -179,10 +179,8 @@ class _WalletHistorySectionState extends State<WalletHistorySection> {
       );
     } else if (_items.isEmpty) {
       body = MoveraEmptyState(
-        riderLook: true,
         key: const ValueKey('wallet-history-empty'),
-        icon: Icons.receipt_long_outlined,
-        sticker: RiderSticker.document,
+        drawing: RiderSticker.document.asset,
         title: l10n.walletHistoryEmpty,
         message: l10n.walletHistoryEmptyBody,
         compact: true,
