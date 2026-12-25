@@ -307,6 +307,27 @@ void main() {
     expect(asked, ['trp_1']);
   });
 
+  testWidgets('a ride whose payment is not settled yet: the page says that '
+      'its receipt is not ready, never an empty page', (tester) async {
+    // The server answers 409 receipt_not_ready; the ride itself is read.
+    final source = FakeSource(
+      tripJson: {'tripId': 'trp_1', 'status': 'completed'},
+    );
+    await _pump(
+      tester,
+      RideReceiptPage(tripId: 'trp_1', ride: _rides.first, source: source),
+    );
+    expect(
+      find.text('Your receipt is not ready yet. Try again in a few minutes.'),
+      findsOneWidget,
+    );
+    expect(find.byType(TripReceiptScreen), findsNothing);
+    source.receipt = receiptJson('trp_1');
+    await tester.tap(find.text('Retry'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(TripReceiptScreen), findsOneWidget);
+  });
+
   testWidgets('a receipt that cannot be read says so; Retry reads it', (
     tester,
   ) async {
