@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/payments/application/card_checked_send.dart';
+import 'package:movera_rider/features/payments/application/wallet_ride_approval.dart';
 import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
@@ -50,10 +51,12 @@ class ApiReservationRepository
     this.cardName,
     DateTime Function()? now,
     CardActionConfirmer? confirmer,
+    WalletRideApproval? walletApproval,
   }) : _api = api,
        _policy = policy,
        _now = now ?? DateTime.now,
-       _confirmer = confirmer;
+       _confirmer = confirmer,
+       _walletApproval = walletApproval;
 
   static const listPath = '/api/v1/rider/trips?kind=scheduled&limit=100';
   static const quotesPath = '/api/v1/quotes';
@@ -65,6 +68,10 @@ class ApiReservationRepository
   /// The bank's check of a dearer change (bookLater.rider.changeCardHold);
   /// tests set their own. Null: Stripe's own sheet.
   final CardActionConfirmer? _confirmer;
+
+  /// The Apple Pay / Google Pay sheet of a dearer change (the app's own when
+  /// null).
+  final WalletRideApproval? _walletApproval;
   final DateTime Function() _now;
 
   /// The saved card's own name ("Visa •••• 4242") of a `card:<id>` brand;

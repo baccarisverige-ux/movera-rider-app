@@ -7,6 +7,7 @@ import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/application/card_checked_send.dart';
+import 'package:movera_rider/features/payments/application/wallet_ride_approval.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/payments/domain/wallet_agreement.dart';
 import 'package:movera_rider/features/promotions/data/trip_discount_refresh.dart';
@@ -233,8 +234,10 @@ class RouteChangeController {
     bool zoneAllows = false,
     int? maxStops,
     CardActionConfirmer? confirmer,
+    WalletRideApproval? walletApproval,
   }) : _api = api,
        _confirmer = confirmer,
+       _walletApproval = walletApproval,
        _geocoding = geocoding,
        _session = session,
        _zoneAllows = zoneAllows,
@@ -252,6 +255,10 @@ class RouteChangeController {
 
   /// The bank's check (the app's own when null).
   final CardActionConfirmer? _confirmer;
+
+  /// The Apple Pay / Google Pay sheet of a dearer change (the app's own when
+  /// null).
+  final WalletRideApproval? _walletApproval;
   final GeocodingRepository _geocoding;
 
   /// R-O2: where the trip's projection version comes from (and goes to).
