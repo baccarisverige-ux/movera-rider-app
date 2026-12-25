@@ -89,7 +89,14 @@ void main() {
     await tester.enterText(comment, 'Thank you');
     server.status = 'open';
     await wait(tester);
-    expect(tester.widget<TextField>(reply).controller!.text, 'Thank you');
+    // The comment has its own field: it is not put into a message to Support,
+    // and it is there again when the conversation is closed.
+    expect(tester.widget<TextField>(reply).controller!.text, isEmpty);
+    server.status = 'closed';
+    await wait(tester);
+    await tester.tap(key('support-ticket-star-5'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(comment).controller!.text, 'Thank you');
   });
 
   testWidgets('left: no more reads', (tester) async {
