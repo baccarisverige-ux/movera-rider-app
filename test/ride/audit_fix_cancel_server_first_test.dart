@@ -176,6 +176,20 @@ void main() {
     controller.dispose();
   });
 
+  test('an unknown reason never stops the cancel', () async {
+    final ride = RideSession()..rideId = 'sf-unknown';
+    final controller = await start('sf-unknown', ride);
+    expect(
+      await controller.cancelSearch(reasonId: 'not_a_code'),
+      SearchCancelResult.confirmed,
+    );
+    expect(
+      (server.rides['sf-unknown']!['cancellation'] as Map)['reasonCode'],
+      'something_else',
+    );
+    controller.dispose();
+  });
+
   test(
     'the reason sent afterwards updates History and the server once',
     () async {

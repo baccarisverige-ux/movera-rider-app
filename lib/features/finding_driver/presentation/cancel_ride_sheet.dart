@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/finding_driver/domain/cancellation_reason.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_look.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_reason_icons.dart';
@@ -91,7 +90,7 @@ Future<CancelOutcome> showCancelRideSheet(
 /// driver, Close, or a driver match arriving before the rider confirmed
 /// ([driverMatched] turning true, RIDE-15) close the sheet with false, so the
 /// rider never cancels an accepted ride with "still searching" wording. The
-/// optional why-sheet is shown by the caller afterwards, as feedback only.
+/// optional reason is in [reasonOut] before [commit] runs.
 Future<bool> showCancelSearchSheet(
   BuildContext context, {
   required bool takingLonger,
@@ -246,7 +245,7 @@ class _CancelRideSheetState extends State<CancelRideSheet> {
   }
 
   /// v0.18.186 (contract.json#cancelScreens): the optional reason picked on
-  /// the searching sheet (sent after the cancel as feedback).
+  /// the searching sheet (sent with the cancel, A 6b).
   String? _reason;
 
   Future<void> _confirmWithReason() async {
@@ -297,9 +296,6 @@ class _CancelRideSheetState extends State<CancelRideSheet> {
     final phase = widget.phase;
     final inTrip = phase == CancelPhase.inTrip;
     final searching = phase == CancelPhase.searching;
-    // L-CANCEL-REASON-BLOCKED: while searching the reason goes after the
-    // cancel, and then the server refuses a blocked rider: not asked.
-    final asksReason = searching && !RiderModeration.noRideChanges;
     // Only a cancel that costs nothing is called free; else the server's own
     // fee sentence, or no word about money while it has not said one.
     final line = switch (phase) {
@@ -307,7 +303,7 @@ class _CancelRideSheetState extends State<CancelRideSheet> {
       CancelPhase.matched => l10n.cancelBodyMatched,
       _ when widget.feeNote != null => null,
       _ when !widget.free => l10n.cancelBodySearching,
-      _ when asksReason => l10n.cancelFreeTellWhy,
+      _ when searching => l10n.cancelFreeTellWhy,
       _ => l10n.scCancelSearchingSub,
     };
     return CancelSheetFrame(
@@ -323,7 +319,7 @@ class _CancelRideSheetState extends State<CancelRideSheet> {
         CancelSheetMiddle(
           box: searching ? _box(l10n) : null,
           reasons: [
-            if (asksReason)
+            if (searching)
               for (final r in CancellationReason.forPhase(
                 CancelPhase.searching,
                 published: widget.publishedReasons,
