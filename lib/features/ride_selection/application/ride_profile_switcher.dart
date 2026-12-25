@@ -17,13 +17,11 @@ class RideProfileSwitcher extends ChangeNotifier {
     required Future<bool> Function() loadBusiness,
     required Future<void> Function(bool business) saveBusiness,
     required Future<String?> Function(bool business) methodOf,
-    required String? Function() chosenMethod,
     required void Function(String? method) useMethod,
     required bool Function() maySwitch,
   }) : _loadBusiness = loadBusiness,
        _saveBusiness = saveBusiness,
        _methodOf = debugMethodOf ?? methodOf,
-       _chosenMethod = chosenMethod,
        _useMethod = useMethod,
        _maySwitch = maySwitch;
 
@@ -36,9 +34,6 @@ class RideProfileSwitcher extends ChangeNotifier {
 
   /// A profile's default method (its brand); null: not known.
   final Future<String?> Function(bool business) _methodOf;
-
-  /// The ride's method now; null while its default is still being read.
-  final String? Function() _chosenMethod;
 
   /// Takes a method for the ride; null or one the ride does not offer: the
   /// ride keeps its own.
@@ -58,14 +53,14 @@ class RideProfileSwitcher extends ChangeNotifier {
   bool _waiting = false;
   bool get waiting => _waiting;
 
-  /// The method each profile gets when it is switched to: its default, or
-  /// the one it had on this ride before.
+  /// The method each profile gets when it is switched to: its default, as
+  /// the Payment page gives it.
   final Map<bool, String?> _methods = {};
   int _reads = 0;
   int _touches = 0;
   bool _disposed = false;
 
-  /// Reads the profile, and the other one's method for a later touch. Also
+  /// Reads the profile, and both default methods for a later touch. Also
   /// after the Payment page: everything may have changed there.
   Future<void> read() async {
     cancelWaiting();
@@ -78,7 +73,9 @@ class RideProfileSwitcher extends ChangeNotifier {
       _business = business;
       notifyListeners();
     }
+    // Both, so that a quick way back does not wait either.
     unawaited(_learn(!business));
+    unawaited(_learn(business));
   }
 
   Future<String?> _learn(bool business) async {
@@ -114,8 +111,6 @@ class RideProfileSwitcher extends ChangeNotifier {
       _waiting = false;
       if (!_maySwitch()) return notifyListeners();
     }
-    final left = _chosenMethod();
-    if (left != null) _methods[_business] = left;
     _business = to;
     _turns++;
     unawaited(
@@ -125,7 +120,7 @@ class RideProfileSwitcher extends ChangeNotifier {
     );
     _useMethod(method);
     notifyListeners();
-    if (left == null) unawaited(_learn(!to));
+    if (_methods[!to] == null) unawaited(_learn(!to));
   }
 
   /// The order goes with what is shown: a switch still waiting is dropped.

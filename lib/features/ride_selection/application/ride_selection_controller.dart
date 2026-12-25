@@ -1264,9 +1264,6 @@ class RideSelectionController {
   /// How often the rider chose a method here.
   int _choices = 0;
 
-  /// The method is the rider's: chosen here, or the default that was read.
-  bool get paymentKnown => _choices > 0 || (_defaultRead && _wanted == null);
-
   void selectPayment(int index) {
     final list = payments();
     if (list.isEmpty) return;

@@ -13,7 +13,6 @@ void main() {
   late Map<bool, Completer<String?>> defaults;
   late List<bool> saved;
   late String method;
-  late bool known;
   late bool sending;
   late List<(bool, String)> shown;
   late RideProfileSwitcher switcher;
@@ -22,14 +21,12 @@ void main() {
     defaults = {true: Completer(), false: Completer()};
     saved = [];
     method = 'cash';
-    known = true;
     sending = false;
     shown = [];
     switcher = RideProfileSwitcher(
       loadBusiness: () async => false,
       saveBusiness: (business) async => saved.add(business),
       methodOf: (business) => defaults[business]!.future,
-      chosenMethod: () => known ? method : null,
       useMethod: (brand) {
         if (offered.contains(brand)) method = brand!;
       },
@@ -69,6 +66,7 @@ void main() {
     create();
     await switcher.read();
     defaults[true]!.complete('card:1');
+    defaults[false]!.complete('cash');
     await pumpEventQueue();
     for (var i = 0; i < 5; i++) {
       unawaited(switcher.touch());
@@ -137,33 +135,34 @@ void main() {
     },
   );
 
-  test('there and back: the method chosen for this ride is back', () async {
+  test("there and back: each time the profile's own default", () async {
+    create();
+    await switcher.read();
+    defaults[true]!.complete('card:1');
+    defaults[false]!.complete('cash');
+    await pumpEventQueue();
+    // Another method was picked for this ride only.
+    method = 'apple';
+    await switcher.touch();
+    expect((switcher.business, method), (true, 'card:1'));
+    await pumpEventQueue();
+    await switcher.touch();
+    expect((switcher.business, method), (false, 'cash'));
+  });
+
+  test('back at once, the first default not read yet: it waits', () async {
     create();
     await switcher.read();
     defaults[true]!.complete('card:1');
     await pumpEventQueue();
-    method = 'apple';
     await switcher.touch();
-    await switcher.touch();
-    expect((switcher.business, method), (false, 'apple'));
+    unawaited(switcher.touch());
+    expect(switcher.waiting, isTrue);
+    expect((switcher.business, method), (true, 'card:1'));
+    defaults[false]!.complete('cash');
+    await pumpEventQueue();
+    expect((switcher.business, method), (false, 'cash'));
   });
-
-  test(
-    "before the ride's default is read: back gives the profile's own",
-    () async {
-      create();
-      known = false;
-      await switcher.read();
-      defaults[true]!.complete('card:1');
-      defaults[false]!.complete('apple');
-      await pumpEventQueue();
-      await switcher.touch();
-      known = true;
-      await pumpEventQueue();
-      await switcher.touch();
-      expect((switcher.business, method), (false, 'apple'));
-    },
-  );
 
   group('the order carries the profile shown', () {
     setUp(() {
