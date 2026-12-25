@@ -539,6 +539,11 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
   void _show(SupportTicketView next) {
     if (!next.isClosed) {
       _closedWhileWriting = false;
+      // Open again: the comment box goes, so its words become his reply.
+      if ((_shown?.isClosed ?? false) && _reply.text.isEmpty) {
+        _reply.text = _comment.text;
+        _comment.clear();
+      }
     } else if (_shown?.isClosed != true && _reply.text.trim().isNotEmpty) {
       _closedWhileWriting = true;
     }
