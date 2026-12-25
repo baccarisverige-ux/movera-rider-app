@@ -28,6 +28,9 @@ enum LiveShareStop {
 
   /// `409 live_location_not_active`: the ride is over (or not accepted).
   rideOver,
+
+  /// The sign-in is over (the refresh was refused too).
+  signedOut,
 }
 
 /// Sends this phone's point while the rider's "Share my location" switch is
@@ -116,7 +119,7 @@ class LiveLocationSender {
         'account_suspended' => LiveShareStop.rideOver,
         // The refresh was refused too: the session is over, no try again
         // every few seconds. (No network is not a 401.)
-        _ when error.isUnauthorized => LiveShareStop.rideOver,
+        _ when error.isUnauthorized => LiveShareStop.signedOut,
         _ => null,
       };
       if (stop != null) {

@@ -54,7 +54,7 @@ extension _WaitingLocation on _WaitingForDriverState {
 
   /// Owner 2026-12-24: "Share your location", asked once. Null: not now
   /// (something else is open), or closed by the ride before he answered.
-  /// Swiped away counts as "Not now": he is never asked again by itself.
+  /// Only its two buttons answer it: a swipe is never taken for a no.
   Future<bool?> _askShareOnce() async {
     if (!mounted || _leaving || _modalHandoffInProgress || !_routeIsCurrent) {
       return null;
@@ -67,11 +67,11 @@ extension _WaitingLocation on _WaitingForDriverState {
     final answer = await askShareLocation(
       context,
       always: true,
+      mustAnswer: true,
       onRoute: (route) => _shareAskRoute = route,
     );
     _shareAskRoute = null;
-    final closed = _shareAskClosed;
-    return closed ? null : answer ?? false;
+    return _shareAskClosed ? null : answer;
   }
 
   /// The driver arrived, the ride moved on or ended, or another page is

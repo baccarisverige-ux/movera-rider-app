@@ -45,7 +45,8 @@ class _Watch implements RideFixWatch {
   @override
   void back() {}
   @override
-  Future<RideFix?> latest() async => running && phone.fixOk && phone.allowed
+  Future<RideFix?> latest() async =>
+      running && phone.finding == null && phone.fixOk && phone.allowed
       ? (point: GeoPoint(phone.lat, 18.06), accuracyMeters: 5.0)
       : null;
 }
@@ -62,6 +63,7 @@ class _Phone {
   int phoneAsked = 0;
   bool? says = true;
   Completer<void>? thinking;
+  Completer<void>? finding;
   double lat = 59.3310;
   int status = 200;
   String reason = '';
@@ -114,6 +116,7 @@ class _Phone {
     },
     fix: () async {
       oneShots++;
+      await finding?.future;
       // The phone gives no one-time place in the background.
       if (!fixOk || !allowed || away) return null;
       return (point: GeoPoint(lat, 18.06), accuracyMeters: 5.0);
@@ -414,16 +417,21 @@ void main() {
       await end(t);
     });
 
-    testWidgets('the server says the ride is over: stops, and does not start '
-        'again by itself', (t) async {
+    testWidgets('the server keeps saying the ride is over: tried three times, '
+        'then nothing runs any more', (t) async {
       await show(t);
       go(t, leave);
+      final before = phone.points.length;
       phone
         ..status = 409
         ..reason = 'live_location_not_active';
-      await wait(t, 9);
+      await wait(t, 40);
       expect(phone.watching, isFalse);
+      expect(phone.points, hasLength(before + 3));
       final sent = phone.bodies.length;
+      await wait(t, 60);
+      expect(phone.bodies, hasLength(sent));
+      phone.coming = false;
       go(t, back);
       await show(t);
       await wait(t, 60);
@@ -568,6 +576,195 @@ void main() {
       await settle(t);
       expect(on(t), isTrue);
       expect(await ShareLocationMemory.offTripId(), isNull);
+      await end(t);
+    });
+  });
+
+  // Owner 2026-12-25 ("Share location allways on by default"): off is only
+  // right after his own touch, his own no, a missing permission or a guest.
+  group('never off by itself on an own ride', () {
+    testWidgets('indoors, the first place takes long: the switch is on from '
+        'the start, and a tap turns it off', (t) async {
+      answered('yes');
+      phone.finding = Completer<void>();
+      await show(t);
+      expect(on(t), isTrue);
+      expect(phone.points, isEmpty);
+      await t.tap(toggle);
+      await settle(t);
+      expect(on(t), isFalse);
+      phone.finding!.complete();
+      await wait(t, 20);
+      expect(on(t), isFalse);
+      expect(phone.points, isEmpty);
+      await end(t);
+    });
+
+    testWidgets('after a restart, before the trip is read: on, but nothing '
+        'goes out; a guest\'s ride then has none', (t) async {
+      answered('yes');
+      GuestNames.instance.clearForTest();
+      await show(t);
+      expect(on(t), isTrue);
+      await wait(t, 20);
+      expect(phone.watching, isFalse);
+      expect(phone.bodies, isEmpty);
+      read('trp_1');
+      await wait(t, 9);
+      expect(on(t), isTrue);
+      expect(phone.points, isNotEmpty);
+      await end(t);
+    });
+
+    testWidgets('one "not active" from the server while the driver still '
+        'comes (another driver took the ride): on again by itself', (t) async {
+      answered('yes');
+      await show(t);
+      phone
+        ..status = 409
+        ..reason = 'live_location_not_active';
+      await wait(t, 9);
+      phone.status = 200;
+      final sent = phone.points.length;
+      expect(on(t), isTrue);
+      await wait(t, 20);
+      expect(on(t), isTrue);
+      expect(phone.points.length, greaterThan(sent));
+      await end(t);
+    });
+
+    testWidgets('the same with the phone locked', (t) async {
+      answered('yes');
+      await show(t);
+      go(t, leave);
+      phone
+        ..status = 409
+        ..reason = 'live_location_not_active';
+      await wait(t, 9);
+      phone.status = 200;
+      final sent = phone.points.length;
+      await wait(t, 30);
+      expect(phone.watching, isTrue);
+      expect(phone.points.length, greaterThan(sent));
+      expect(phone.watches.any((w) => w.startedAway), isFalse);
+      await end(t);
+    });
+
+    testWidgets('locked, one refusal now and then: never counted together', (
+      t,
+    ) async {
+      answered('yes');
+      await show(t);
+      go(t, leave);
+      for (var i = 0; i < 4; i++) {
+        phone
+          ..status = 409
+          ..reason = 'live_location_not_active';
+        await wait(t, 9);
+        phone.status = 200;
+        await wait(t, 30);
+      }
+      expect(phone.watching, isTrue);
+      await end(t);
+    });
+
+    testWidgets('switched off right after a "not active": stays off', (
+      t,
+    ) async {
+      answered('yes');
+      await show(t);
+      phone
+        ..status = 409
+        ..reason = 'live_location_not_active';
+      await wait(t, 9);
+      phone.status = 200;
+      await t.tap(toggle);
+      await settle(t);
+      final sent = phone.points.length;
+      await wait(t, 40);
+      expect(on(t), isFalse);
+      expect(phone.points, hasLength(sent));
+      await end(t);
+    });
+
+    testWidgets('the zone said off once: there again when the app is opened', (
+      t,
+    ) async {
+      answered('yes');
+      await show(t);
+      phone
+        ..status = 409
+        ..reason = 'live_location_off';
+      await wait(t, 9);
+      expect(toggle, findsNothing);
+      phone.status = 200;
+      go(t, leave);
+      go(t, back);
+      await wait(t, 9);
+      expect(on(t), isTrue);
+      expect(phone.watching, isTrue);
+      await end(t);
+    });
+
+    testWidgets('a second page for the same ride: it takes over at once, one '
+        'sender; the first one goes on when it closes', (t) async {
+      answered('yes');
+      await show(t, phone.app(key: const Key('a')));
+      await show(
+        t,
+        phone.app(
+          key: const Key('a'),
+          more: [phone.tools(key: const Key('b'))],
+        ),
+      );
+      expect(t.widget<Switch>(toggle.last).value, isTrue);
+      expect(phone.watches.last.running, isTrue);
+      await wait(t, 20);
+      expect(phone.watches.where((w) => w.running), hasLength(1));
+      expect(phone.watches.last.running, isTrue);
+      // Both are built again and again: the page on top keeps it.
+      final starts = phone.watches.fold(0, (n, w) => n + w.starts);
+      for (var i = 0; i < 3; i++) {
+        await show(
+          t,
+          phone.app(
+            key: const Key('a'),
+            more: [phone.tools(key: const Key('b'))],
+          ),
+        );
+      }
+      expect(phone.watches.last.running, isTrue);
+      expect(phone.watches.fold(0, (n, w) => n + w.starts), starts);
+      await show(t, phone.app(key: const Key('a')));
+      await wait(t, 9);
+      expect(on(t), isTrue);
+      expect(phone.watches.where((w) => w.running), hasLength(1));
+      await end(t);
+    });
+
+    testWidgets('put away and opened many times, also very fast: on', (
+      t,
+    ) async {
+      answered('yes');
+      await show(t);
+      for (var i = 0; i < 5; i++) {
+        go(t, leave);
+        if (i.isOdd) await wait(t, 3);
+        go(t, back);
+        if (i > 2) await wait(t, 2);
+      }
+      await wait(t, 9);
+      expect(on(t), isTrue);
+      expect(phone.watches.where((w) => w.running), hasLength(1));
+      await end(t);
+    });
+
+    testWidgets('a "no" kept by the version that also took a swipe for a no: '
+        'asked once more', (t) async {
+      answered('no');
+      await show(t);
+      expect(phone.asked, 1);
+      expect(on(t), isTrue);
       await end(t);
     });
   });

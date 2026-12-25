@@ -195,6 +195,30 @@ class RideLocationToolsState extends State<RideLocationTools>
   /// The one place in the app that shares: never two rides at once.
   static RideLocationToolsState? _sharer;
 
+  /// Every switch on the phone, the newest last: when the one that shares
+  /// goes, a waiting one takes over.
+  static final List<RideLocationToolsState> _all = [];
+
+  static void _letAnotherShare(RideLocationToolsState gone) {
+    for (final other in _all.reversed.toList()) {
+      if (other == gone) continue;
+      scheduleMicrotask(() {
+        if (other.mounted) other._comeBack();
+      });
+    }
+  }
+
+  /// "Not active" from the server while this phone still sees the driver
+  /// coming (another driver took the ride, or one side is a moment ahead):
+  /// tried again. With the app away only [_refusalsAway] times in a row, so
+  /// the phone's stream never outlives the ride.
+  Timer? _tryAgain;
+  int _refusals = 0;
+  static const _refusalsAway = 3;
+
+  @visibleForTesting
+  static const tryAgainAfter = Duration(seconds: 10);
+
   /// He used the switch: the saved choice, read later, is old.
   bool _switched = false;
 
@@ -243,6 +267,7 @@ class RideLocationToolsState extends State<RideLocationTools>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _all.add(this);
     _away = _isAway(WidgetsBinding.instance.lifecycleState);
     _arm();
     // Killed and opened again: the choice for this ride is on the phone.
@@ -261,6 +286,7 @@ class RideLocationToolsState extends State<RideLocationTools>
       _wantedFor = id;
       _offFor = off;
     }
+    if (_shownOn) setState(() {});
     _comeBack();
   }
 
@@ -310,7 +336,7 @@ class RideLocationToolsState extends State<RideLocationTools>
       }
       return;
     }
-    _answer = answer;
+    if (mounted) setState(() => _answer = answer);
     await ShareLocationMemory.rememberAnswer(answer);
     if (!mounted) return;
     if (!answer) {
@@ -343,23 +369,43 @@ class RideLocationToolsState extends State<RideLocationTools>
     final id = widget.tripId;
     final byHand = _wantedFor == id;
     final byYes =
-        _memoryRead &&
-        (_answer ?? false) &&
-        !_asking &&
-        _offFor != id &&
-        _endedFor != id &&
+        _yesHolds &&
         (front || !_notAllowed) &&
         GuestNames.instance.ownRideKnown(id);
     if (!byHand && !byYes) return;
-    // Another ride of this phone shares already: this one waits.
-    final other = _sharer;
-    if (other != null && other != this && other._sharing) return;
+    if (_mustWait) return;
     unawaited(_setSharing(true));
   }
+
+  /// His yes counts for the ride on the screen: not switched off for it, and
+  /// the server did not end it.
+  bool get _yesHolds =>
+      _memoryRead &&
+      (_answer ?? false) &&
+      !_asking &&
+      _offFor != widget.tripId &&
+      _endedFor != widget.tripId;
+
+  /// Another switch of this phone shares already: this one waits. Not when
+  /// it is an older page of the same ride: the page on top takes over.
+  bool get _mustWait {
+    final other = _sharer;
+    if (other == null || other == this) return false;
+    if (!other._sharing && !other._starting) return false;
+    return other.widget.tripId != widget.tripId ||
+        _all.indexOf(other) > _all.indexOf(this);
+  }
+
+  /// What the switch shows. With his yes: on also while the phone still looks
+  /// for its first place or the trip is still being read (nothing goes out
+  /// until then).
+  bool get _shownOn =>
+      _sharing || (!_notAllowed && _possible && !_mustWait && _yesHolds);
 
   /// Sharing does not come back by itself any more.
   void _forget() {
     _switched = true;
+    _tryAgain?.cancel();
     if (_wantedFor == null) return;
     _wantedFor = null;
     unawaited(ShareLocationMemory.forget());
@@ -379,7 +425,7 @@ class RideLocationToolsState extends State<RideLocationTools>
     } else {
       _switched = true;
       _wantedFor = null;
-      _offFor = id;
+      setState(() => _offFor = id);
       unawaited(ShareLocationMemory.rememberOff(id));
       unawaited(_setSharing(false));
     }
@@ -413,6 +459,10 @@ class RideLocationToolsState extends State<RideLocationTools>
       _arm();
       if (!away) {
         _watch?.back();
+        // Opened again: what the server refused before is tried once more.
+        _endedFor = null;
+        _zoneOff = false;
+        _refusals = 0;
         _comeBack(front: true);
       }
     }
@@ -463,7 +513,10 @@ class RideLocationToolsState extends State<RideLocationTools>
     GuestNames.instance.removeListener(_onTripRead);
     _timer?.cancel();
     _askAgain?.cancel();
+    _tryAgain?.cancel();
+    _all.remove(this);
     if (_sharer == this) _sharer = null;
+    _letAnotherShare(this);
     // Ride screen closed (pickup, ride end, cancel): sharing stops.
     _watch?.stop();
     unawaited(_sender?.stop());
@@ -575,9 +628,9 @@ class RideLocationToolsState extends State<RideLocationTools>
     if (on) {
       // Never two rides at once: the other one stops first.
       final other = _sharer;
+      _sharer = this;
       if (other != null && other != this) await other._setSharing(false);
       if (gen != _shareGen || !mounted) return;
-      _sharer = this;
       // The watch starts now, while the app is in front: the phone can be
       // locked before the first fix is there.
       final watch = _watch;
@@ -648,6 +701,7 @@ class RideLocationToolsState extends State<RideLocationTools>
         // Read with the point (no await between): the same fix.
         accuracyMeters: () => _fix?.accuracyMeters,
         onStopped: (why) {
+          if (_goesOnAfter(why)) return;
           _watch?.stop();
           if (!mounted) return;
           _forget();
@@ -671,9 +725,32 @@ class RideLocationToolsState extends State<RideLocationTools>
       if (sender != null) _stopping = sender.stop();
       await _stopping;
       if (gen != _shareGen) return;
+      _letAnotherShare(this);
     }
     if (mounted) setState(() => _sharing = on);
     _arm();
+  }
+
+  /// The sender stopped on [why], but the driver still comes as far as this
+  /// phone knows: it starts again in a moment. True: it does.
+  bool _goesOnAfter(LiveShareStop why) {
+    if (why != LiveShareStop.rideOver ||
+        !mounted ||
+        !_stillComing ||
+        !_yesHolds) {
+      return false;
+    }
+    if (_away && ++_refusals >= _refusalsAway) return false;
+    final stopped = _sender;
+    _tryAgain?.cancel();
+    _tryAgain = Timer(tryAgainAfter, () {
+      if (!mounted || !_sharing || _sender != stopped) return;
+      if (_stoppedByRide()) return;
+      stopped?.start();
+      // Not refused again: the count starts anew.
+      _tryAgain = Timer(tryAgainAfter, () => _refusals = 0);
+    });
+    return true;
   }
 
   @override
@@ -699,7 +776,7 @@ class RideLocationToolsState extends State<RideLocationTools>
         ],
         if (showShare) ...[
           ShareLocationCard(
-            on: _sharing,
+            on: _shownOn,
             driverName: widget.driverName,
             notAllowed: _notAllowed && !_sharing,
             preciseOff: _preciseOff && _sharing,

@@ -54,6 +54,18 @@ class _Gps extends GeolocatorPlatform {
   }
 }
 
+class _FailsFirst implements RiderConfigRepository {
+  _FailsFirst(this.good);
+  final RiderConfigRepository good;
+  bool works = false;
+  @override
+  Future<RiderAppConfig> current() => works ? good.current() : _no();
+  @override
+  Future<RiderAppConfig> forZone(String zoneId) =>
+      works ? good.forZone(zoneId) : _no();
+  Future<RiderAppConfig> _no() async => throw StateError('no network');
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final sheet = find.byType(ShareLocationSheet);
@@ -101,6 +113,8 @@ void main() {
     String? guest,
     bool read = true,
     List<AppLifecycleState> before = const [],
+    RideStatus status = RideStatus.driverAssigned,
+    bool overlay = false,
   }) async {
     if (read) {
       GuestNames.instance.readTrip({'tripId': trip, 'guestName': ?guest});
@@ -110,7 +124,7 @@ void main() {
       ..rideId = null
       ..suppressRestore = false
       ..restoreFromBackend(RideStatus.idle)
-      ..restoreFromBackend(RideStatus.driverAssigned, id: trip);
+      ..restoreFromBackend(status, id: trip);
     nav = GlobalKey<NavigatorState>();
     await t.pumpWidget(MaterialApp(navigatorKey: nav, home: const Scaffold()));
     for (final s in before) {
@@ -132,7 +146,15 @@ void main() {
       ),
     );
     await t.pump();
-    live().emit(RideStatus.driverAssigned);
+    if (overlay) {
+      unawaited(
+        showModalBottomSheet<void>(
+          context: nav.currentContext!,
+          builder: (_) => const Text('chat'),
+        ),
+      );
+    }
+    live().emit(status);
     await settle(t);
   }
 
@@ -161,28 +183,90 @@ void main() {
     await end(t);
   });
 
-  for (final how in ['Not now', 'swiped away']) {
-    testWidgets('$how: never asked again by itself, nothing runs', (t) async {
-      gps.allowed = false;
-      await ride(t, 'no-$how-1');
-      if (how == 'Not now') {
-        await t.tap(no);
-      } else {
-        nav.currentState!.pop();
-      }
+  testWidgets('Not now: never asked again by itself, nothing runs', (t) async {
+    gps.allowed = false;
+    await ride(t, 'no-1');
+    await t.tap(no);
+    await settle(t);
+    await t.pump(const Duration(seconds: 5));
+    await settle(t);
+    expect(sheet, findsNothing);
+    await end(t);
+    await ride(t, 'no-2');
+    expect(sheet, findsNothing);
+    expect(t.widget<Switch>(toggle).value, isFalse);
+    expect(gps.asked, 0);
+    expect(gps.opened, 0);
+    await end(t);
+  });
+
+  testWidgets('a tap beside the question, a pull down or the back button is no '
+      'answer: it stays open', (t) async {
+    await ride(t, 'swipe-1');
+    await t.tapAt(const Offset(20, 20));
+    await settle(t);
+    expect(sheet, findsOneWidget);
+    await t.fling(sheet, const Offset(0, 500), 2000);
+    await settle(t);
+    expect(sheet, findsOneWidget);
+    await t.binding.handlePopRoute();
+    await settle(t);
+    expect(sheet, findsOneWidget);
+    await t.tap(yes);
+    await settle(t);
+    expect(t.widget<Switch>(toggle).value, isTrue);
+    await end(t);
+  });
+
+  testWidgets('another sheet is open when the driver accepts (chat, call): '
+      'the question comes when it closes; yes = on', (t) async {
+    await ride(t, 'busy-1', overlay: true);
+    expect(sheet, findsNothing);
+    nav.currentState!.pop();
+    await settle(t);
+    await t.pump(const Duration(seconds: 3));
+    await settle(t);
+    expect(sheet, findsOneWidget);
+    await t.tap(yes);
+    await settle(t);
+    expect(t.widget<Switch>(toggle).value, isTrue);
+    await end(t);
+  });
+
+  testWidgets('the app is updated in the middle of a ride, the driver already '
+      'waits: asked; yes = on', (t) async {
+    await ride(t, 'late-1', status: RideStatus.driverWaiting);
+    await settle(t);
+    if (sheet.evaluate().isEmpty) {
+      nav.currentState!.pop();
       await settle(t);
-      await t.pump(const Duration(seconds: 5));
+      await t.pump(const Duration(seconds: 3));
       await settle(t);
-      expect(sheet, findsNothing);
-      await end(t);
-      await ride(t, 'no-$how-2');
-      expect(sheet, findsNothing);
-      expect(t.widget<Switch>(toggle).value, isFalse);
-      expect(gps.asked, 0);
-      expect(gps.opened, 0);
-      await end(t);
+    }
+    expect(sheet, findsOneWidget);
+    await t.tap(yes);
+    await settle(t);
+    expect(t.widget<Switch>(toggle).value, isTrue);
+    await end(t);
+  });
+
+  testWidgets('the zone\'s settings cannot be read when the page opens: read '
+      'again by itself, then on', (t) async {
+    SharedPreferences.setMockInitialValues({
+      ShareLocationMemory.answerKey: 'yes',
     });
-  }
+    final good = AppScope.instance.riderConfig;
+    final flaky = _FailsFirst(good);
+    AppScope.instance.riderConfig = flaky;
+    await ride(t, 'zone-1');
+    expect(toggle, findsNothing);
+    flaky.works = true;
+    await t.pump(const Duration(seconds: 11));
+    await settle(t);
+    expect(t.widget<Switch>(toggle).value, isTrue);
+    expect(RidePositionStream.running, isNotNull);
+    await end(t);
+  });
 
   testWidgets('yes without the phone\'s permission: the phone asks once', (
     t,

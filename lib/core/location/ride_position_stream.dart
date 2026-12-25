@@ -70,11 +70,14 @@ abstract final class RidePositionStream {
 
   /// Location switched off, the permission gone, a phone without it: the
   /// native stream is let go. [reopen] starts it again when the app is back.
+  /// On the iPhone it is kept: an error there (no network for a moment) does
+  /// not end the updates, and a new one could not start with the app away.
   static void _failed(Object error) {
     AppLog.warning(
       'ride.share_location.stream_failed',
       extra: {'error': error.runtimeType.toString()},
     );
+    if (defaultTargetPlatform == TargetPlatform.iOS) return;
     unawaited(_native?.cancel());
     _native = null;
   }

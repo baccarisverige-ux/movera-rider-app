@@ -36,15 +36,17 @@ abstract final class ShareLocationMemory {
   /// The ride it was switched off for by hand; only that ride.
   static const offKey = 'movera_share_location_off_trip';
 
-  /// True: yes; false: no; null: never asked.
+  /// True: yes; false: no; null: never asked. The word 'no' of build 166 also
+  /// stood for a sheet that was only swiped away: it does not count, so that
+  /// rider is asked once more.
   static Future<bool?> answer() async => switch (await _read(answerKey)) {
     'yes' => true,
-    'no' => false,
+    'not_now' => false,
     _ => null,
   };
 
   static Future<void> rememberAnswer(bool yes) =>
-      _write((prefs) => prefs.setString(answerKey, yes ? 'yes' : 'no'));
+      _write((prefs) => prefs.setString(answerKey, yes ? 'yes' : 'not_now'));
 
   static Future<String?> offTripId() => _read(offKey);
 
