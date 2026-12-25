@@ -231,7 +231,7 @@ extension _SelectRideBookScheduled on _SelectRideState {
 
         // The card, as a ride now: one bank check per booking, one wallet
         // sheet per price.
-        final cardRefusal = CardBookingRefusal();
+        var cardRefusal = CardBookingRefusal();
         final wallet = walletWireOf(payment.brand);
         String? cardCheck;
         ({String id, Money amount})? sheet;
@@ -429,6 +429,11 @@ extension _SelectRideBookScheduled on _SelectRideState {
                 // One more car: a new price and a new key (the repository
                 // quotes and keys each booking of its own).
                 anotherCar = true;
+                // The second car is a payment of its own: its own Apple Pay /
+                // Google Pay sheet and its own bank check.
+                sheet = null;
+                cardCheck = null;
+                cardRefusal = CardBookingRefusal();
                 continue;
               case SameRideBookedChoice.oneMore:
               case null:

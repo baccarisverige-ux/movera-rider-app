@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/core/contracts/server_clock.dart';
+import 'package:movera_rider/core/contracts/wire_time.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
 import 'package:movera_rider/features/payments/application/profile_payment_default_controller.dart';
 import 'package:movera_rider/features/payments/domain/card_hold.dart';
@@ -113,6 +115,19 @@ class RidePaymentMethod extends ValueNotifier<String> {
   /// is held); the app shows no amount then and never works one out.
   Money? switchCardHold;
 
+  /// `TripProjection.payInCarUntil` of the last read, on the phone's clock
+  /// (contract 0.18.277 `cardPayments.bookedToPayInCar`): a ride booked for
+  /// later by card, Apple Pay or Google Pay may be changed to pay in the car
+  /// until then. Null: Pay in car stays locked on a card ride.
+  DateTime? payInCarUntil;
+
+  /// Whether Pay in car is locked while the ride is paid with [brand].
+  bool locksPayInCar(String brand, {DateTime? now}) {
+    if (!isCardRide(brand)) return false;
+    final until = payInCarUntil;
+    return until == null || !(now ?? DateTime.now()).isBefore(until);
+  }
+
   /// The brand of a server projection (`paymentMethod` +
   /// `paymentMethodId`), null when the answer does not say.
   static String? brandOf(Object? response) {
@@ -188,12 +203,22 @@ class RidePaymentMethod extends ValueNotifier<String> {
     // L-METHOD-NEWS-CASH: a ride paid by card, Apple Pay or Google Pay never
     // goes back to Pay in the car on news (news without a version passes
     // the order check); the read of the ride ([reread]) stays the truth.
+    // Contract 0.18.277: a booked card ride may be changed to pay in the car
+    // (on her other phone): news with a NEWER version than the known one.
     if (isCardRide(value) &&
         brandOf(payment) == 'cash' &&
-        !movedToPayInCar(payment)) {
+        !movedToPayInCar(payment) &&
+        !_newerThanKnown(payment)) {
       return;
     }
     observeProjection(payment);
+  }
+
+  bool _newerThanKnown(Map<Object?, Object?> payment) {
+    final (version, known) = (versionOf(payment), _version);
+    if (version == null || known == null || version <= known) return false;
+    final ride = rideOf(payment);
+    return ride == null || ride == _versionRide;
   }
 
   /// Decision 122 (contract 0.18.252 `cardPayments.renewalRefused`): the
@@ -228,6 +253,10 @@ class RidePaymentMethod extends ValueNotifier<String> {
       switchCardHold = ride is Map
           ? CardHold.fromWire(ride['switchCardHold'])
           : null;
+      final until = ride is Map
+          ? WireTime.tryParse(ride['payInCarUntil'])
+          : null;
+      payInCarUntil = until == null ? null : ServerClock.toDevice(until);
       observeProjection(response);
       return true;
     } catch (_) {

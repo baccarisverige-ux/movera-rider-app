@@ -108,8 +108,8 @@ void main() {
     // Fable 1, 2026-12-22: the app claims its copy (0.18.245; 0.18.253 since
     // row L-RIDER-CLAIM-250). Klarna, Revolut
     // Pay and Link stay locked in the app until K5b.
-    expect(_contract['version'], '0.18.258');
-    expect(version, '0.18.258');
+    expect(_contract['version'], '0.18.277');
+    expect(version, '0.18.277');
     final parts = version!.split('.').map(int.parse).toList();
     expect(parts[1] > 18 || (parts[1] == 18 && parts[2] >= 84), isTrue);
     expect(

@@ -58,12 +58,14 @@ extension _FindingDriverRaise on FindingDriverController {
       // its own command, with the trip version the rider last saw; the
       // server answers the TripProjection with the new fare. The demo's
       // mock keeps the pre-v0.5 PATCH.
+      String? walletId;
       Future<Map<String, dynamic>> raise() => api.contractWire
           ? api.post(
               '/api/v1/trips/${Uri.encodeComponent(id)}/raise-price',
               body: {
                 'increase': increase.toJson(),
                 'expectedVersion': ?version,
+                'paymentMethodId': ?walletId,
               },
               idempotencyKey: key,
             )
@@ -110,16 +112,36 @@ extension _FindingDriverRaise on FindingDriverController {
         return raise();
       }
 
+      bool stillOpen() =>
+          !_appliedEditDropped(editToken) && !_assigned && !_assignmentPending;
+      // A ride booked for later by Apple Pay / Google Pay: a new sheet for
+      // the dearer price first (contract bookedDearerWallet).
+      final wallet = DearerWallet(
+        paidWith: snapshot.paymentMethodId ?? snapshot.paymentMethod,
+        currency: currency,
+        pickupLat: snapshot.pickupLat,
+        pickupLng: snapshot.pickupLng,
+        open: _walletSheet ?? appDearerWalletOpener(api),
+        isOpen: stillOpen,
+      );
+      Future<Map<String, dynamic>> paid() => wallet.send((id) {
+        if (id != walletId) {
+          // Another body is another request, with its own key.
+          walletId = id;
+          _priceMutation.reset();
+          key = _priceMutation.keyFor(intent);
+          version = _priceMutation.versionFor(intent, version);
+        }
+        return send();
+      });
+
       // The extra hold of a raise on a card ride: the bank's check opens
       // once, then the same raise goes again; the server finds its own hold
       // by the ride and the new price.
       final sent = await CardCheckedSend(
         _confirmer ?? StripeCardActionConfirmer(api: api),
-        isOpen: () =>
-            !_appliedEditDropped(editToken) &&
-            !_assigned &&
-            !_assignmentPending,
-      ).send(send);
+        isOpen: stillOpen,
+      ).send(paid);
       final Map<String, dynamic> response;
       switch (sent) {
         case CardSendDone(:final value):

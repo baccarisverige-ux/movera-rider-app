@@ -37,9 +37,13 @@ void main() {
     expect(onDisk, listed, reason: 'files added or removed without a re-sync');
   });
 
-  test('the copy is contract v0.18.258 and the app claims 0.18.258', () {
+  test('the copy is contract v0.18.277 and the app claims 0.18.277', () {
     expect(contract['contract'], 'movera');
-    expect(contract['version'], '0.18.258');
+    expect(contract['version'], '0.18.277');
+    // 0.18.277 on 2026-12-24 (branch claude/later-cards-contract, copied as
+    // its scripts/sync.sh writes it): payInCarUntil and bookedDearerWallet
+    // are read by the app. movera-server has no answer that depends on a
+    // claim above 0.18.247, so the claim changes nothing it does.
     // 0.18.258 on 2026-12-23 (tag v0.18.258), copied by tool/sync_contract.sh
     // (L-REFUND-SAME-METHOD H4: RiderRefund.paymentMethod, the method named
     // on the Wallet refund row). Session D searched the whole contract: the
@@ -70,7 +74,7 @@ void main() {
     // purpose. The app claims 0.18.229 (and so is served Klarna, Revolut Pay
     // and Link) only in K5b, when it can list AND book them. Main's claim
     // moved to 0.18.228 (debtWallet) in #822.
-    expect(TripStateMachine.contractVersion, '0.18.258');
+    expect(TripStateMachine.contractVersion, '0.18.277');
     expect(kAppMethodsOpen, isFalse);
   });
 

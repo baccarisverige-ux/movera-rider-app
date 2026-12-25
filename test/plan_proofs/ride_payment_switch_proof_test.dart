@@ -25,6 +25,7 @@ import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
 import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../payments/payment_screen_fakes.dart';
@@ -349,6 +350,135 @@ void main() {
         {'amountMinor': 26040, 'currency': 'SEK'},
         {'amountMinor': 26040, 'currency': 'SEK'},
       ]);
+    });
+  });
+
+  // Contract 0.18.277 cardPayments.bookedToPayInCar (owner 2026-12-24).
+  group('a ride booked for later by card, Apple Pay or Google Pay may be '
+      'changed to pay in the car until the time the server names', () {
+    final locked = find.byKey(const ValueKey('payment-locked-cash'));
+    Map<String, Object?> ride({Duration? until, String method = 'card'}) => {
+      'tripId': 'trp_1',
+      'version': 4,
+      'paymentMethod': method,
+      if (method == 'card') 'paymentMethodId': 'pm_visa',
+      if (until != null)
+        'payInCarUntil': DateTime.now().toUtc().add(until).toIso8601String(),
+    };
+    Future<void> pickCash(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('payment-row-cash')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('payment-switch-confirm')));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+    }
+
+    for (final (label, brand, method) in const [
+      ('Visa', 'card:pm_visa', 'card'),
+      ('Apple Pay', 'apple', 'apple_pay'),
+    ]) {
+      testWidgets('$label: Pay in car is not locked; one change is sent and '
+          'the ride is paid in the car', (tester) async {
+        final server = _Server(
+          ride(until: const Duration(hours: 5), method: method),
+        );
+        server.patch = (_) => (
+          200,
+          {
+            'projection': {
+              'tripId': 'trp_1',
+              'version': 5,
+              'paymentMethod': 'cash',
+            },
+          },
+        );
+        final chosen = RidePaymentMethod(label: label, id: brand);
+        final page = await open(tester, server, chosen);
+        expect(locked, findsNothing);
+        await pickCash(tester);
+        await page.done;
+        expect(server.patches.single, {
+          'expectedVersion': 4,
+          'paymentMethod': 'cash',
+        });
+        expect(chosen.paidInCar, isTrue);
+      });
+    }
+
+    for (final (name, until) in const [
+      ('names no time (a ride now, or an older server)', null),
+      ('named a time that has passed', Duration(minutes: -1)),
+    ]) {
+      testWidgets('the server $name: Pay in car is locked', (tester) async {
+        final server = _Server(ride(until: until));
+        final page = await open(
+          tester,
+          server,
+          RidePaymentMethod(label: 'Visa', id: 'card:pm_visa'),
+        );
+        expect(locked, findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('payment-screen-close')));
+        await tester.pumpAndSettle();
+        await page.done;
+        expect(server.patches, isEmpty);
+      });
+    }
+
+    testWidgets('she owes too much: the words of a booking, the card stays', (
+      tester,
+    ) async {
+      final server = _Server(ride(until: const Duration(hours: 5)));
+      server.patch = (_) => (
+        409,
+        {
+          'code': 'conflict',
+          'message': 'm',
+          'reason': 'rider_debt_above_max',
+          'details': ['debt:31000 SEK', 'max:30000 SEK'],
+        },
+      );
+      final chosen = RidePaymentMethod(label: 'Visa', id: 'card:pm_visa');
+      final page = await open(tester, server, chosen);
+      await tester.tap(find.byKey(const ValueKey('payment-row-cash')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('payment-switch-confirm')));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(
+        find.text(
+          L10n.current.riderDebtAboveMax(
+            formatMoney(const Money(31000, 'SEK')),
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(chosen.value, 'card:pm_visa');
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('payment-screen-close')));
+      await tester.pumpAndSettle();
+      await page.done;
+    });
+
+    test('changed on her other phone: newer news "cash" is taken, news of '
+        'the same or an older version is not', () {
+      final method = RidePaymentMethod(label: 'Visa', id: 'card:pm_visa')
+        ..observeProjection(ride());
+      for (final version in [3, 4]) {
+        method.observeLive({
+          'tripId': 'trp_1',
+          'paymentMethod': 'cash',
+          'version': version,
+        });
+        expect(method.value, 'card:pm_visa');
+      }
+      method.observeLive({
+        'tripId': 'trp_1',
+        'paymentMethod': 'cash',
+        'version': 5,
+      });
+      expect(method.value, 'cash');
     });
   });
 }

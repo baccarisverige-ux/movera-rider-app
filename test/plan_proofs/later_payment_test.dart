@@ -237,7 +237,11 @@ class _Booking extends BookingController {
   WalletSheetOpener get walletSheet =>
       ({required Money amount, required String label}) async {
         _server.sheets.add(amount);
-        return (paymentMethodId: 'pm_sheet', cancelled: false);
+        final n = _server.sheets.length;
+        return (
+          paymentMethodId: n == 1 ? 'pm_sheet' : 'pm_sheet$n',
+          cancelled: false,
+        );
       };
 }
 
@@ -540,6 +544,30 @@ void main() {
     expect(find.text(L10n.current.laterSameBookedOneMoreNote), findsOneWidget);
     await shot(tester, 'later-same-booked');
     await close(tester);
+  });
+
+  // Later cards, gap 1 (2026-12-24): a pm_ of the wallet sheet is used once.
+  testWidgets('Book one more car with Apple Pay: the second car has its own '
+      'sheet and its own payment method', (tester) async {
+    await _onPhone(TargetPlatform.iOS, () async {
+      final (_, server) = await later(
+        tester,
+        'apple',
+        before: (s) => s.sameBooked = true,
+      );
+      expect(server.sheets, hasLength(1));
+      await tester.tap(
+        find.byKey(const ValueKey('later-same-booked-one-more')),
+      );
+      await settle(tester, 30);
+      await close(tester);
+      expect(server.sheets, hasLength(2));
+      expect(server.tripBodies.map((b) => b['paymentMethodId']), [
+        'pm_sheet',
+        'pm_sheet2',
+      ]);
+      expect(server.tripBodies[1]['anotherCar'], isTrue);
+    });
   });
 
   testWidgets('Book one more car: exactly one more, with anotherCar', (

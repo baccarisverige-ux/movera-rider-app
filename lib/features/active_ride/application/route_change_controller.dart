@@ -7,6 +7,7 @@ import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/application/card_checked_send.dart';
+import 'package:movera_rider/features/payments/application/dearer_wallet_sheet.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/payments/domain/wallet_agreement.dart';
 import 'package:movera_rider/features/promotions/data/trip_discount_refresh.dart';
@@ -233,8 +234,10 @@ class RouteChangeController {
     bool zoneAllows = false,
     int? maxStops,
     CardActionConfirmer? confirmer,
+    DearerWalletOpener? walletSheet,
   }) : _api = api,
        _confirmer = confirmer,
+       _walletSheet = walletSheet ?? appDearerWalletOpener(api),
        _geocoding = geocoding,
        _session = session,
        _zoneAllows = zoneAllows,
@@ -252,6 +255,9 @@ class RouteChangeController {
 
   /// The bank's check (the app's own when null).
   final CardActionConfirmer? _confirmer;
+
+  /// The new wallet sheet of a dearer booked ride (bookedDearerWallet).
+  final DearerWalletOpener _walletSheet;
   final GeocodingRepository _geocoding;
 
   /// R-O2: where the trip's projection version comes from (and goes to).
@@ -481,7 +487,7 @@ class RouteChangeController {
   /// A repeat after the bank's check whose answer was lost: the next try of
   /// the same quote is that same request (same body, same key). In memory
   /// only: nothing is kept over a restart.
-  ({String quoteId, String intentId, int? version})? _kept;
+  ({String quoteId, String intentId, int? version, String? walletId})? _kept;
 
   /// [call], once more when its answer was lost.
   static Future<T> _onceMoreIfLost<T>(Future<T> Function() call) async {
@@ -513,23 +519,46 @@ class RouteChangeController {
     final version = kept == null
         ? _session?.projectionVersionOf(id) ?? quote.expectedVersion
         : kept.version;
-    Future<Map<String, dynamic>> patch([String? checked]) => _api.patch(
+    final paidWith = ride.paymentMethodId ?? ride.paymentMethod;
+    final wallet = DearerWallet(
+      paidWith: paidWith,
+      currency: ride.currency,
+      pickupLat: ride.pickupLat,
+      pickupLng: ride.pickupLng,
+      open: _walletSheet,
+    );
+    Future<Map<String, dynamic>> patch({
+      String? checked,
+      String? walletId,
+    }) => _api.patch(
       '/api/v1/trips/${Uri.encodeComponent(id)}',
       body: {
         'expectedVersion': ?version,
         'routeQuoteId': quoteId,
         // contract.json#cardPayments.routeChangeHold: the checked hold.
         'paymentIntentId': ?checked,
+        // contract.json#cardPayments.bookedDearerWallet: the new sheet.
+        'paymentMethodId': ?walletId,
       },
       // Another body is another request, with its own key.
-      idempotencyKey: checked == null
-          ? stableIdempotencyKey('route-change', quoteId)
-          : stableIdempotencyKey('route-change-checked', '$quoteId:$checked'),
+      idempotencyKey: checked != null
+          ? stableIdempotencyKey('route-change-checked', '$quoteId:$checked')
+          : walletId != null
+          ? stableIdempotencyKey('route-change-wallet', '$quoteId:$walletId')
+          : stableIdempotencyKey('route-change', quoteId),
     );
     Future<Map<String, dynamic>> repeat(String checked) async {
-      _kept = (quoteId: quoteId, intentId: checked, version: version);
+      final walletId = kept?.walletId ?? wallet.paymentMethodId;
+      _kept = (
+        quoteId: quoteId,
+        intentId: checked,
+        version: version,
+        walletId: walletId,
+      );
       try {
-        final answer = await _onceMoreIfLost(() => patch(checked));
+        final answer = await _onceMoreIfLost(
+          () => patch(checked: checked, walletId: walletId),
+        );
         _kept = null;
         return answer;
       } on ApiError catch (error) {
@@ -544,10 +573,12 @@ class RouteChangeController {
     final sent = await _send(
       () => CardCheckedSend(_confirmer ?? StripeCardActionConfirmer(api: _api))
           .send(
-            kept == null ? patch : () => repeat(kept.intentId),
+            kept == null
+                ? () => wallet.send((id) => patch(walletId: id))
+                : () => repeat(kept.intentId),
             repeat: repeat,
           ),
-      paidWith: ride.paymentMethodId ?? ride.paymentMethod,
+      paidWith: paidWith,
     );
     final response = switch (sent) {
       CardSendDone(:final value) => value,

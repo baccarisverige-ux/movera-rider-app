@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/payments/application/card_checked_send.dart';
+import 'package:movera_rider/features/payments/application/dearer_wallet_sheet.dart';
 import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/core/api/api_client.dart';
@@ -49,10 +50,12 @@ class ApiReservationRepository
     this.cardName,
     DateTime Function()? now,
     CardActionConfirmer? confirmer,
+    DearerWalletOpener? walletSheet,
   }) : _api = api,
        _policy = policy,
        _now = now ?? DateTime.now,
-       _confirmer = confirmer;
+       _confirmer = confirmer,
+       _walletSheet = walletSheet ?? appDearerWalletOpener(api);
 
   static const listPath = '/api/v1/rider/trips?kind=scheduled&limit=100';
   static const quotesPath = '/api/v1/quotes';
@@ -64,6 +67,9 @@ class ApiReservationRepository
   /// The bank's check of a dearer change (bookLater.rider.changeCardHold);
   /// tests set their own. Null: Stripe's own sheet.
   final CardActionConfirmer? _confirmer;
+
+  /// The new wallet sheet of a dearer change (bookedDearerWallet).
+  final DearerWalletOpener _walletSheet;
   final DateTime Function() _now;
 
   /// The saved card's own name ("Visa •••• 4242") of a `card:<id>` brand;
@@ -454,7 +460,7 @@ class ApiReservationRepository
     // change of its own replaces it (the trip's version guards the order).
     if (earlier != null && earlier.attempt.intentKey == intent) {
       final trip = await _refusals(
-        () => _cardChecked(() => _sendChange(reservationId, earlier)),
+        () => _paid(reservationId, earlier, _byId[reservationId]),
       );
       _changes.remove(reservationId);
       final version = trip['version'];
@@ -494,12 +500,49 @@ class ApiReservationRepository
         ...priceChangeAskBody(patch.agreedQuoteId, patch.priceAccepted),
       },
     );
-    final trip = await _refusals(
-      () => _cardChecked(() => _sendChange(reservationId, change)),
-    );
+    final trip = await _refusals(() => _paid(reservationId, change, current));
     final kept = _keep(trip, signIn: signIn);
     _changes.remove(reservationId);
     return kept;
+  }
+
+  /// [change] of [ride] with what its payment asks: a new wallet sheet for a
+  /// dearer Apple Pay / Google Pay ride (bookedDearerWallet), then the
+  /// bank's check. A new payment method is a new request with its own key,
+  /// kept until the server answered it.
+  Future<Map<String, dynamic>> _paid(
+    String reservationId,
+    _Sent change,
+    Reservation? ride,
+  ) {
+    final wallet = DearerWallet(
+      paidWith: ride?.paymentBrand,
+      currency: ride?.currency ?? Money.defaultCurrency,
+      pickupLat: ride?.pickup.lat,
+      pickupLng: ride?.pickup.lng,
+      open: _walletSheet,
+    );
+    _Sent? withSheet;
+    return _cardChecked(
+      () => wallet.send((id) async {
+        if (id == null) return _sendChange(reservationId, change);
+        final sent = withSheet ??= _Sent(
+          attempt: BookingAttempt(
+            intentKey: change.attempt.intentKey,
+            startedAt: _now(),
+          ),
+          account: change.account,
+          path: change.path,
+          signIn: change.signIn,
+          body: {
+            ...change.body,
+            'expectedVersion': _versions[reservationId] ?? 1,
+            'paymentMethodId': id,
+          },
+        );
+        return _sendChange(reservationId, sent);
+      }),
+    );
   }
 
   /// 0.18.252 (bookLater.rider.changeCardHold): a change to a dearer ride

@@ -8,6 +8,7 @@ import 'package:movera_rider/features/payments/data/platform_pay_sheet.dart';
 import 'package:movera_rider/features/payments/domain/card_hold.dart';
 import 'package:movera_rider/features/payments/domain/payment_default.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
+import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// Why a switch of the ride's payment method was refused. On every one the
@@ -36,6 +37,10 @@ enum PaymentSwitchFailure {
   /// than she saw; nothing is held.
   holdChanged,
 
+  /// 409 `rider_debt_above_max` (contract `debtModel.maxRiderDebt`): a booked
+  /// card ride cannot move to pay in the car while she owes too much.
+  debtAboveMax,
+
   /// 409 `trip_ended` / `invalid_transition`: the ride has ended.
   ended,
 
@@ -58,6 +63,7 @@ class PaymentSwitchException implements Exception {
     this.failure, {
     this.paymentIntentId,
     this.holdMinor,
+    this.words,
   });
 
   final PaymentSwitchFailure failure;
@@ -67,6 +73,9 @@ class PaymentSwitchException implements Exception {
 
   /// With [PaymentSwitchFailure.holdChanged]: the new hold, minor units.
   final int? holdMinor;
+
+  /// With [PaymentSwitchFailure.debtAboveMax]: the booking's own words.
+  final String? words;
 
   /// The words shown on the list (contract `errorTexts`). [keepsMethod]
   /// false: a card renewal's confirm, where a refusal can move the ride to
@@ -85,6 +94,7 @@ class PaymentSwitchException implements Exception {
         PaymentSwitchFailure.bankCheck => l10n.paymentSwitchBankCheck,
         PaymentSwitchFailure.limit => l10n.paymentSwitchLimit,
         PaymentSwitchFailure.holdChanged => l10n.cardHoldChanged,
+        PaymentSwitchFailure.debtAboveMax => words ?? l10n.tryAgain,
         PaymentSwitchFailure.ended => l10n.notificationRideEnded,
         PaymentSwitchFailure.stale ||
         PaymentSwitchFailure.cancelled ||
@@ -280,6 +290,7 @@ class PaymentSwitchController {
       'payment_action_required' => PaymentSwitchFailure.bankCheck,
       'payment_switch_limit' => PaymentSwitchFailure.limit,
       'card_hold_changed' => PaymentSwitchFailure.holdChanged,
+      RiderDebtRefusal.reason => PaymentSwitchFailure.debtAboveMax,
       'trip_ended' || 'invalid_transition' => PaymentSwitchFailure.ended,
       _ => PaymentSwitchFailure.unknown,
     };
@@ -308,6 +319,7 @@ class PaymentSwitchController {
       failure,
       paymentIntentId: intent,
       holdMinor: hold,
+      words: RiderDebtRefusal.messageOf(error),
     );
   }
 }

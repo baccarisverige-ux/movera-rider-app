@@ -35,6 +35,7 @@ import 'package:movera_rider/core/realtime/realtime_connection.dart';
 import 'package:movera_rider/core/realtime/realtime_gate.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/payments/application/card_checked_send.dart';
+import 'package:movera_rider/features/payments/application/dearer_wallet_sheet.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/payments/domain/wallet_agreement.dart';
 import 'package:movera_rider/features/finding_driver/data/finding_driver_repository.dart';
@@ -109,8 +110,10 @@ class FindingDriverController {
     this.serverCheckEvery = const Duration(seconds: 15),
     DateTime Function()? now,
     CardActionConfirmer? confirmer,
+    DearerWalletOpener? walletSheet,
   }) : _now = now ?? DateTime.now,
        _confirmer = confirmer,
+       _walletSheet = walletSheet,
        priceBumpAfter =
            priceBumpAfter ??
            (AppScope.instance.environment.allowsMockTransport
@@ -126,6 +129,10 @@ class FindingDriverController {
 
   /// The bank's check of a raise (the app's own when null).
   final CardActionConfirmer? _confirmer;
+
+  /// The new wallet sheet of a raise on a ride booked for later
+  /// (contract bookedDearerWallet; the app's own when null).
+  final DearerWalletOpener? _walletSheet;
 
   final FindingDriverRepository _store;
   final RideRealtime _realtime;

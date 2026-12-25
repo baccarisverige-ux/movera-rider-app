@@ -17,7 +17,8 @@ import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 /// ride's Payment row (searching, driver on the way, in trip). Opens
 /// [PaymentScreenPage] in confirm mode (not `PayWithPage`, which stays,
 /// Rule 21) with the ride's own methods, Pay in car locked on a card /
-/// Apple Pay / Google Pay ride. Answers the new brand after the server took
+/// Apple Pay / Google Pay ride (contract 0.18.277: not on a ride booked for
+/// later until 2 hours before pickup). Answers the new brand after the server took
 /// the switch, null when nothing changed.
 ///
 /// - [current]: the ride's method now (app brand: `cash`, `card:<pm>`,
@@ -30,6 +31,11 @@ abstract final class RidePaymentSwitch {
       brand == 'apple_pay' ||
       brand == 'google_pay' ||
       brand.startsWith('card');
+
+  /// Pay in car is locked on a card ride, but not on one booked for later
+  /// that may still be changed to it (`TripProjection.payInCarUntil`).
+  static bool _locksCash(String brand, RidePaymentMethod? live) =>
+      _isCardRide(brand) && (live?.locksPayInCar(brand) ?? true);
 
   static Future<String?> open(
     BuildContext context, {
@@ -58,10 +64,10 @@ abstract final class RidePaymentSwitch {
       controller: sheet,
       confirm: ridePaymentConfirm(
         current: current,
-        cashLocked: cashLocked ?? _isCardRide(current),
+        cashLocked: cashLocked ?? _locksCash(current, live),
         cardDebt: cardDebt,
         live: live,
-        locksCash: _isCardRide,
+        locksCash: (brand) => _locksCash(brand, live),
         holdFor: (brand) => CardHold.shownFor(brand, live?.switchCardHold),
         onConfirm: (brand) async {
           try {
