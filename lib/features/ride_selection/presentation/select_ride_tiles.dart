@@ -42,7 +42,8 @@ extension _SelectRideTiles on _SelectRideState {
     // The swap reads the items' order after this frame's layout.
     // The last item is the top-rated row (job 22): it goes with the cars over
     // it, like a heading.
-    final topRated = items.isNotEmpty;
+    // Contract v0.18.257 topRatedRow: the zone may switch the row off.
+    final topRated = items.isNotEmpty && (_zoneConfig?.topRatedRowOn ?? true);
     _r5.swapItems = [for (final e in items) e.ride?.id, if (topRated) null];
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _r5GlideSelected();
