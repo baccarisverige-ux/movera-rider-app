@@ -366,3 +366,39 @@ class SupportBubble extends StatelessWidget {
     );
   }
 }
+
+/// Contract 0.18.305 `supportDesk.joinedLine` (approved picture
+/// admin-support-chat-5): the server's sentence in the middle, no bubble;
+/// the first name in it is darker.
+class SupportJoinedLine extends StatelessWidget {
+  const SupportJoinedLine({super.key, required this.text, this.name});
+
+  final String text;
+  final String? name;
+
+  @override
+  Widget build(BuildContext context) {
+    final who = name?.trim() ?? '';
+    final at = who.isEmpty ? -1 : text.indexOf(who);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 16),
+      child: Text.rich(
+        key: const ValueKey('support-joined-line'),
+        TextSpan(
+          children: at < 0
+              ? [TextSpan(text: text)]
+              : [
+                  TextSpan(text: text.substring(0, at)),
+                  TextSpan(
+                    text: who,
+                    style: SupportLook.text(13, weight: FontWeight.w600),
+                  ),
+                  TextSpan(text: text.substring(at + who.length)),
+                ],
+        ),
+        textAlign: TextAlign.center,
+        style: SupportLook.text(13, color: SupportLook.muted),
+      ),
+    );
+  }
+}

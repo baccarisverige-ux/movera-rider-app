@@ -8,6 +8,7 @@ import 'package:movera_rider/features/support/application/support_ticket_reposit
 import 'package:movera_rider/features/support/domain/support.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/features/support/presentation/support_tickets.dart';
+import 'package:movera_rider/l10n/l10n.dart';
 
 import '../support/support_screens_server.dart';
 import 'look_pictures.dart';
@@ -51,6 +52,28 @@ Widget _thread({String status = 'open'}) {
   );
 }
 
+/// Two of the staff, one after the other (picture admin-support-chat-5).
+Widget _joined() {
+  final server = RideTicketServer()..write(supportFirstText);
+  for (final (name, words) in [
+    ('Anna', 'Hello, I look at your ride.'),
+    ('Muhammad', 'Hello, I go on with you.'),
+  ]) {
+    server
+      ..auto('tkt_1', 'support_joined', switch (L10n.code) {
+        'sv' => '$name har gått med i konversationen',
+        'fr' => '$name a rejoint la conversation',
+        _ => '$name has joined the conversation',
+      }, name: name)
+      ..auto('tkt_1', 'later_kind', words, name: name);
+  }
+  server.install();
+  return SupportTicketThread(
+    ticketId: 'tkt_1',
+    repository: SupportTicketRepository(),
+  );
+}
+
 Widget _select({List<SupportRide>? rides, String topic = 'lost_item'}) =>
     SelectSupportRide(
       topic: topic,
@@ -84,6 +107,7 @@ void main() {
     {
       'support_list': _list,
       'support_thread': _thread,
+      'support_thread_joined': _joined,
       'support_thread_closed': () => _thread(status: 'resolved'),
       'support_select': _select,
       'support_select_none': () => _select(rides: const []),

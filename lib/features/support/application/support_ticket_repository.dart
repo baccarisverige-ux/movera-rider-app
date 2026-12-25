@@ -87,6 +87,10 @@ class SupportTicketView {
   /// null from an older server.
   final SupportTicketMessage? lastMessage;
 
+  /// What the two wrote: [messages] without the lines of who joined.
+  Iterable<SupportTicketMessage> get spoken =>
+      messages.where((m) => !m.isJoinedLine);
+
   /// Whether the chat ends with the automatic "finished" message.
   bool get saysFinished => messages.any((m) => m.auto == 'finished');
 

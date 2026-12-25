@@ -177,10 +177,8 @@ class SupportRideDetails {
   SupportTicketView ticket,
   SupportRide? known,
 ) {
-  final messages = ticket.messages;
-  final first = messages.isEmpty || messages.first.fromSupport
-      ? null
-      : messages.first.text;
+  final opening = ticket.spoken.firstOrNull;
+  final first = opening == null || opening.fromSupport ? null : opening.text;
   final read = first == null ? null : SupportRideDetails.read(first);
   final full = known?.reservation;
   if (read == null || (full != null && !read.ride.tellsOf(full))) {

@@ -625,7 +625,8 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
     final l = context.l10n;
     final subject = supportSubject(ticket.subject);
     final (:ride, :first) = supportFirstMessage(ticket, _ride);
-    _scroll.opensAtEnd = ticket.messages.length > 1;
+    final opening = ticket.spoken.firstOrNull;
+    _scroll.opensAtEnd = ticket.spoken.length > 1;
     // SC-14: from the newest message, and it follows a new one.
     return SingleChildScrollView(
       controller: _scroll,
@@ -645,8 +646,10 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
             ride: ride,
           ),
           const SizedBox(height: 18),
-          for (final (i, message) in ticket.messages.indexed)
-            if (i > 0 || first == null || first.isNotEmpty)
+          for (final message in ticket.messages)
+            if (message.isJoinedLine)
+              SupportJoinedLine(text: message.text, name: message.supportName)
+            else if (message != opening || first == null || first.isNotEmpty)
               // Not on the list's own child: the same key on several children
               // of a list breaks it when a message comes.
               Align(
@@ -655,7 +658,9 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
                     : Alignment.centerRight,
                 child: SupportBubble(
                   key: ValueKey('support-ticket-message-${message.from}'),
-                  text: i == 0 ? first ?? message.text : message.text,
+                  text: message == opening
+                      ? first ?? message.text
+                      : message.text,
                   mine: !message.fromSupport,
                   below: _underMessage(l, message),
                 ),
