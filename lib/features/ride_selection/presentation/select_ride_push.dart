@@ -5,7 +5,8 @@ part of 'select_ride.dart';
 /// The push (the owner's words are in [PushChain]): the list goes down with
 /// the sheet in one piece; the chosen ride's frame is stuck when it reaches
 /// the payment line, and the cards over it go under the sheet's top, a little
-/// hold and a light tick each. Opening is the same way back. A tap on a ride moves nothing.
+/// hold and a light tick each. Opening is the same way back. A tap on a ride
+/// moves nothing.
 ///
 /// ONE place holds both positions: below the full stop the list's own scroll
 /// is always 0 and [PushChain.lift] says how far the rows are drawn over their
