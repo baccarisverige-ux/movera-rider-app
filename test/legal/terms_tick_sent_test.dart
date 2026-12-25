@@ -39,7 +39,7 @@ class _World {
   int? reacceptFrom;
   bool legalDown = false;
 
-  /// 204, 503 or 409 (`terms_version_not_current`).
+  /// 204, 503, 400 or 409 (`terms_version_not_current`).
   int acceptStatus = 204;
   String rider = 'rider-a';
 
@@ -110,7 +110,12 @@ class _World {
           'message': 'x',
           'reason': 'terms_version_not_current',
         }),
-        _ => json(400, {'code': 'validation_failed', 'message': 'x'}),
+        400 => json(400, {
+          'code': 'invalid_request',
+          'message': 'x',
+          'reason': 'invalid_body',
+        }),
+        _ => json(503, {'code': 'unavailable', 'message': 'x'}),
       };
     }
     return json(404, {'code': 'not_found', 'message': 'x'});
@@ -255,7 +260,7 @@ void main() {
     final world = _World();
     await done(tester, world.legal.load(start: true));
     await done(tester, TermsTickStore.ticked(world.legal.tickNow()));
-    world.acceptStatus = 400;
+    world.acceptStatus = 503;
     await done(tester, world.enterCode());
     expect(world.accepts, hasLength(1));
     await tester.pump(const Duration(seconds: 15));
@@ -270,6 +275,53 @@ void main() {
     world.legal.dispose();
   });
 
+  testWidgets('only drafts to open (version 0): no yes is kept or sent', (
+    tester,
+  ) async {
+    final world = _World()..version = 0;
+    await done(tester, world.legal.load(start: true));
+    await fillAndTick(tester, world);
+    await goOn(tester);
+    await done(tester, world.enterCode());
+    await done(tester, world.restart());
+    await done(tester, world.legal.sendTick());
+    await tester.pump(const Duration(minutes: 30));
+    expect(world.accepts, isEmpty);
+    expect(world.legal.mustAccept, isFalse);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(TermsTickStore.tickedKey), isNull);
+    expect(prefs.getString(TermsTickStore.keptKey), isNull);
+    // Published later: the next sign-in's yes is sent as always.
+    await done(tester, world.signOut());
+    world.version = 1;
+    await done(tester, world.legal.load());
+    await done(tester, TermsTickStore.ticked(world.legal.tickNow()));
+    await done(tester, world.enterCode());
+    expect(world.accepts, [
+      {'country': 'SE', 'version': 1},
+    ]);
+    await tester.pumpWidget(const SizedBox());
+    world.legal.dispose();
+  });
+
+  testWidgets('refused for good (400): sent once, then never again', (
+    tester,
+  ) async {
+    final world = _World()..acceptStatus = 400;
+    await done(tester, world.legal.load(start: true));
+    await done(tester, TermsTickStore.ticked(world.legal.tickNow()));
+    await done(tester, world.enterCode());
+    expect(world.accepts, hasLength(1));
+    await tester.pump(const Duration(minutes: 30));
+    // The app comes back; the app starts again.
+    await done(tester, world.legal.sendTick());
+    await done(tester, world.restart());
+    await tester.pump(const Duration(minutes: 30));
+    expect(world.accepts, hasLength(1));
+    expect(world.legal.mustAccept, isFalse);
+    world.legal.dispose();
+  });
+
   group('kept until the server has it', () {
     late _World world;
     setUp(() async {
@@ -280,7 +332,7 @@ void main() {
     tearDown(() => world.legal.dispose());
 
     test('a failed call is sent again at the next start, then never', () async {
-      world.acceptStatus = 400;
+      world.acceptStatus = 503;
       await world.enterCode();
       expect(world.accepts, hasLength(1));
       // New terms meanwhile: the kept record still says what was ticked.
@@ -296,7 +348,7 @@ void main() {
     });
 
     test('a failed call is sent again when the app is online again', () async {
-      world.acceptStatus = 400;
+      world.acceptStatus = 503;
       await world.enterCode();
       world.acceptStatus = 204;
       await world.legal.sendTick();
@@ -338,7 +390,7 @@ void main() {
     });
 
     test('an unsent record waits for its own account', () async {
-      world.acceptStatus = 400;
+      world.acceptStatus = 503;
       await world.enterCode();
       await world.signOut();
       world.acceptStatus = 204;
@@ -348,7 +400,7 @@ void main() {
     });
 
     test('another account never sends it, and it is gone', () async {
-      world.acceptStatus = 400;
+      world.acceptStatus = 503;
       await world.enterCode();
       await world.signOut();
       world
