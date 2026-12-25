@@ -402,6 +402,10 @@ Future<void> _bootSteps() async {
       // content) from the same stream.
       config.eventTaps.add(AppScope.instance.content.onConfigEvent);
       config.eventTaps.add(AppScope.instance.zones.onConfigEvent);
+      // Online again: a terms tick the server does not have yet.
+      config.reconnectTaps.add(
+        () => unawaited(AppScope.instance.legal.sendTick()),
+      );
       wireTripWatch(config, RiderTripWatch.instance);
     }
   }, loud: true);

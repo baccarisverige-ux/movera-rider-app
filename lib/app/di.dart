@@ -59,6 +59,7 @@ import 'package:movera_rider/core/realtime/realtime_connection.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/core/sockets/socket_client.dart';
 import 'package:movera_rider/features/auth/application/auth_controller.dart';
+import 'package:movera_rider/features/auth/application/user_data_wipe.dart';
 import 'package:movera_rider/features/booking/application/booking_coordinator.dart';
 import 'package:movera_rider/features/destination/application/destination_controller.dart';
 import 'package:movera_rider/features/destination/application/destination_session.dart';
@@ -624,6 +625,7 @@ class AppScope {
     onTrip: RideSnapshotStore.rideLive,
     country: riderLegalCountry,
     zoneId: riderLegalZoneId,
+    account: () => UserDataWipe.sessionRider(tokens),
   );
 
   /// Saved cards (the demo: one fixed fake card, [DemoSavedCardsStore]).

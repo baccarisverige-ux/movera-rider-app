@@ -71,6 +71,8 @@ class SignedInLoads {
 Future<void> startServerReads() async {
   // v0.18.5 legal: the terms of the rider's country; re-accept may show.
   AppScope.instance.legal.signedIn();
+  // The terms box ticked at sign-in, until the server has it.
+  unawaited(AppScope.instance.legal.sendTick(first: true));
   unawaited(AppScope.instance.legal.load());
   unawaited(AppScope.instance.zones.refresh());
   // Owner 2026-10-27: new rider settings reach an open app at once
