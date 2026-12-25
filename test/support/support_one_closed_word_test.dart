@@ -15,10 +15,25 @@ import '../plan_proofs/job19_support_server.dart';
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
-  for (final (code, closed, solved) in [
-    ('en', 'Closed', 'Solved'),
-    ('sv', 'Stängt', 'Löst'),
-    ('fr', 'Fermé', 'Résolu'),
+  for (final (code, closed, solved, foot) in [
+    (
+      'en',
+      'Closed',
+      'Solved',
+      'This conversation is closed. To write again, go to Support.',
+    ),
+    (
+      'sv',
+      'Stängt',
+      'Löst',
+      'Den här konversationen är stängd. Gå till Support om du vill skriva igen.',
+    ),
+    (
+      'fr',
+      'Fermé',
+      'Résolu',
+      'Cette conversation est fermée. Pour écrire à nouveau, allez dans Support.',
+    ),
   ]) {
     for (final status in ['resolved', 'closed']) {
       testWidgets('$code, $status: in the list and in the conversation', (
@@ -46,7 +61,7 @@ void main() {
         expect(find.text(closed), findsOneWidget);
         expect(find.text(solved), findsNothing);
         // The same foot and the stars for both.
-        expect(find.text(L10n.current.supportTicketClosedNote), findsOneWidget);
+        expect(find.text(foot), findsOneWidget);
         expect(find.byType(SupportRating), findsOneWidget);
       });
     }

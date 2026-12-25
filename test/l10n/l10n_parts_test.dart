@@ -346,17 +346,19 @@ void main() {
     // Support list, the last words (2026-12-25): + supportYouWrote,
     // supportMoveraWrote, as the driver app has them: en 3341 -> 3345 with
     // their @ notes, fr and sv 2331 -> 2333; hashes recomputed.
+    // The foot of an ended conversation says closed (owner 2026-12-25): sv
+    // stängd, fr fermée; counts unchanged, their hashes recomputed.
     const before = {
       'en': (
         'dace14f21d9a0e4a25691dcfe9ac82a0b31f45c20e497bfe765d80f2ccc3ee49',
         3345,
       ),
       'fr': (
-        '4e59cf50c61c779ab3c7adc1ea0ab45adac0a39106cd0f060f20837c4e10c5d9',
+        'b39d0a310ae5f6d1c4b56ed81080a927fbd58bb8885864e3b9055cba9bc770ad',
         2333,
       ),
       'sv': (
-        '4f664201ee0d9fee75cc6a08e4b2b609224d77178dbdec020cecc1346bd14d33',
+        '9092610515b328c153bdef26a80f4769ab23be631f554734dcc6a8460423da59',
         2333,
       ),
     };
