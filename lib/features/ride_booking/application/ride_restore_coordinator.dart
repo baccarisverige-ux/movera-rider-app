@@ -529,7 +529,9 @@ class RideRestoreCoordinator {
     final pickup = LatLng(snapshot.pickupLat, snapshot.pickupLng);
     final drop = LatLng(snapshot.destinationLat, snapshot.destinationLng);
     final realtime = AppScope.instance.rideRealtime;
-    if (surface == RestoredSurface.complete && realtime is MockRideRealtime) {
+    if (surface == RestoredSurface.complete &&
+        AppEnv.demoBinary &&
+        realtime is MockRideRealtime) {
       // rider-u173: the demo goes on from the stored post-trip stage; with
       // nothing primed it searched for and drove the finished trip again.
       realtime.primeResume(
@@ -544,7 +546,9 @@ class RideRestoreCoordinator {
       // never goes through pageFor), so priming happens here rather than in
       // WaitingForDriver itself, which cannot tell a real restore apart from
       // a screen mounting fresh mid-session with an already-matched status.
-      if (realtime is MockRideRealtime && snapshot.status.isMatched) {
+      if (AppEnv.demoBinary &&
+          realtime is MockRideRealtime &&
+          snapshot.status.isMatched) {
         realtime.primeResume(
           status: snapshot.status,
           driver: snapshot.driver,

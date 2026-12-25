@@ -1,3 +1,4 @@
+import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_split.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
@@ -482,7 +483,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _readZoneCash();
     SafetyController.shared.load();
     final realtime = _realtime;
-    if (realtime is MockRideRealtime) {
+    if (AppEnv.demoBinary && realtime is MockRideRealtime) {
       realtime.destinationLat = _destinationPosition.latitude;
       realtime.destinationLng = _destinationPosition.longitude;
     }

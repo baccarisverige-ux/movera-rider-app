@@ -1,3 +1,4 @@
+import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/contracts/cancel_preview.dart';
 import 'package:movera_rider/core/contracts/search_step.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
@@ -675,11 +676,15 @@ class FindingDriverController {
     installMatchingQaHooks(
       hold: () {
         final realtime = _realtime;
-        if (realtime is MockRideRealtime) realtime.holdAssignment();
+        if (AppEnv.demoBinary && realtime is MockRideRealtime) {
+          realtime.holdAssignment();
+        }
       },
       assign: () {
         final realtime = _realtime;
-        if (realtime is MockRideRealtime) realtime.assignNow();
+        if (AppEnv.demoBinary && realtime is MockRideRealtime) {
+          realtime.assignNow();
+        }
       },
       advance: debugAdvance,
     );

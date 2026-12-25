@@ -89,7 +89,7 @@ extension _WaitingTrip on _WaitingForDriverState {
       ..destinationLat = _destinationPosition.latitude
       ..destinationLng = _destinationPosition.longitude;
     final realtime = _realtime;
-    if (realtime is MockRideRealtime) {
+    if (AppEnv.demoBinary && realtime is MockRideRealtime) {
       realtime.destinationLat = _destinationPosition.latitude;
       realtime.destinationLng = _destinationPosition.longitude;
       realtime.movePickup(_pickupPosition.latitude, _pickupPosition.longitude);

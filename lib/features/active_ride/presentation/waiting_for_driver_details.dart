@@ -191,7 +191,9 @@ extension _WaitingDetails on _WaitingForDriverState {
       ..pickupLat = lat
       ..pickupLng = lng;
     final realtime = _realtime;
-    if (realtime is MockRideRealtime) realtime.movePickup(lat, lng);
+    if (AppEnv.demoBinary && realtime is MockRideRealtime) {
+      realtime.movePickup(lat, lng);
+    }
     final rideId = _rideId?.trim();
     if (rideId != null && rideId.isNotEmpty) {
       RideCheckController.shared.replan(rideId, _rideCheckPlan());

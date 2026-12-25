@@ -356,7 +356,8 @@ class AppScope {
     quotes = ApiQuoteRepository(api: api);
     // R-O2: the transports report the trip's projection version, which
     // the rider's commands send back as `expectedVersion`.
-    rideRealtime = environment.allowsMockTransport
+    // The constant first, or the demo's feed stays in a release build.
+    rideRealtime = AppEnv.demoBinary && environment.allowsMockTransport
         ? MockRideRealtime(
             api: api,
             connection: realtime,
