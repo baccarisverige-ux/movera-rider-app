@@ -30,6 +30,7 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/safety/application/safety_controller.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/safety_notice.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../fixtures/set_pickup_spot_stand.dart';
@@ -253,6 +254,9 @@ class HereStand {
       FlutterSecureStorage.setMockInitialValues({});
       RideSnapshotStore.epoch = 0;
       MessagesRepository.clearAllSessions();
+      // "Driver changed" of an earlier test holds back the waiting messages
+      // for six real seconds: a fast machine is here before they are over.
+      SafetyNotice.reset();
       L10n.use('en');
       AppScope.instance.ride
         ..rideId = null
