@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:movera_rider/core/api/api_error.dart';
+import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/storage/preferences_store.dart';
 import 'package:movera_rider/features/support/domain/support.dart';
 
@@ -87,10 +88,29 @@ abstract final class SupportDraft {
   }
 
   /// The words kept for [chat]; empty when none.
-  static Future<String> read(String chat) async => (await _load())[chat] ?? '';
+  static Future<String> read(String chat) async {
+    try {
+      return (await _load())[chat] ?? '';
+    } catch (error) {
+      _failed(error);
+      return '';
+    }
+  }
+
+  /// The phone's store does not answer: writing and sending go on.
+  static void _failed(Object error) =>
+      AppLog.warning('support.draft_store_failed', extra: {'error': '$error'});
 
   /// Keeps [text] for [chat]; an empty text forgets the chat.
   static Future<void> write(String chat, String text) async {
+    try {
+      await _write(chat, text);
+    } catch (error) {
+      _failed(error);
+    }
+  }
+
+  static Future<void> _write(String chat, String text) async {
     final chats = await _load();
     if (text.trim().isEmpty) {
       if (chats.remove(chat) == null) return;

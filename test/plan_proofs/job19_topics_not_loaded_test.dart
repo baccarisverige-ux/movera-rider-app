@@ -80,6 +80,11 @@ void main() {
       tester,
       RideHelpScreen(ride: completedRides.first, initialChoice: 'payment'),
     );
+    await tester.enterText(
+      find.byKey(const ValueKey('ride-help-message')),
+      'The price is wrong',
+    );
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('ride-help-send')));
     await tester.pumpAndSettle();
     expect(server.posts, isEmpty);

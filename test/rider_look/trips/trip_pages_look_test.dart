@@ -207,10 +207,31 @@ void main() {
       enOnly: true,
       blueTop: true,
     ),
+    'help_keyboard': PicturePage(
+      _help,
+      act: (t) async {
+        await _tap(t, 'ride-help-choice-payment');
+        await t.enterText(
+          find.byKey(const ValueKey('ride-help-message')),
+          'The price is wrong',
+        );
+        t.view.viewInsets = FakeViewPadding(
+          bottom: 336 * t.view.devicePixelRatio,
+        );
+        addTearDown(t.view.resetViewInsets);
+        await frames(t, 6);
+      },
+      blueTop: true,
+    ),
     'help_sent': PicturePage(
       _help,
       act: (t) async {
         await _tap(t, 'ride-help-choice-payment');
+        await t.enterText(
+          find.byKey(const ValueKey('ride-help-message')),
+          'The price is wrong',
+        );
+        await t.pump();
         await _tap(t, 'ride-help-send');
       },
       height: 1000,

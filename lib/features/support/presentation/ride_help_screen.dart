@@ -1,5 +1,11 @@
+import 'dart:async';
+
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
+import 'package:movera_rider/core/api/api_error.dart';
+import 'package:movera_rider/features/support/domain/support.dart';
+import 'package:movera_rider/features/support/presentation/support_ride_card.dart';
+import 'package:movera_rider/features/support/presentation/support_ride_details.dart';
 import 'package:movera_rider/features/support/presentation/support_limits.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
@@ -13,9 +19,7 @@ import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
-import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
-import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 
 /// Opens a support ticket (`POST /support/tickets`).
@@ -28,9 +32,13 @@ typedef RideHelpSender =
     });
 
 /// RIDES-EXPAND (owner 2026-12-10): "Get help" on a ride card. The ride on
-/// top, what it is about (the server's support topics), a message already
-/// holding the ride's details, then "Send to Movera support": a support
-/// ticket on the trip, listed afterwards in Support messages.
+/// top, what it is about (the server's support topics), then his own words: a
+/// support ticket on the trip, listed afterwards in Support messages.
+///
+/// Owner 2026-12-25 (get-help-ride-1.png, "I approve that design. Start right
+/// now."): the look of the conversation. The ride's details are no longer
+/// written in the rider's box; they go to support before his words, as from
+/// Help.
 class RideHelpScreen extends StatefulWidget {
   const RideHelpScreen({
     super.key,
@@ -95,9 +103,7 @@ class RideHelpScreen extends StatefulWidget {
 }
 
 class _RideHelpScreenState extends State<RideHelpScreen> {
-  late final TextEditingController _message = TextEditingController(
-    text: RideHelpScreen.prefill(L10n.current, widget.ride),
-  );
+  final TextEditingController _message = TextEditingController();
 
   /// Job 19, N3: one for the screen, so a second try keeps its key.
   final SupportTicketRepository _tickets = SupportTicketRepository();
@@ -121,26 +127,71 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
   final Set<String> _closedTopics = {};
   bool _sending = false;
   bool _sent = false;
+  String? _sentWords;
   String? _error;
 
   String get _tripId => widget.ride.reservationId.replaceFirst('ondemand-', '');
 
+  late final SupportRide _row = SupportController.rideFor(widget.ride);
+
+  /// SC-9: where the words are kept on the phone when the page closes.
+  late final String _draftChat = SupportDraft.newChat('ride-help', _tripId);
+  bool _draftRead = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _message.addListener(_onWords);
+    unawaited(_readDraft());
+  }
+
+  Future<void> _readDraft() async {
+    final kept = await SupportDraft.read(_draftChat);
+    if (!mounted) return;
+    _draftRead = true;
+    if (kept.isNotEmpty && _message.text.isEmpty) {
+      _message.text = kept;
+    } else {
+      _keepDraft();
+    }
+  }
+
+  void _keepDraft() {
+    if (_draftRead) {
+      unawaited(SupportDraft.write(_draftChat, _message.text));
+    }
+  }
+
+  void _onWords() {
+    _keepDraft();
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
-    _message.dispose();
+    _message
+      ..removeListener(_onWords)
+      ..dispose();
     super.dispose();
   }
 
-  Future<void> _sendTicket() async {
-    final choice = _choice;
-    final text = _message.text.trim();
-    if (choice == null || text.isEmpty || _sending || _sent) return;
+  bool get _canSend =>
+      _choice != null && _message.text.trim().isNotEmpty && !_sending && !_sent;
+
+  /// The ticket carries the trip id, and its text the ride's six lines before
+  /// the rider's words, as a message from Help ([SupportChat]).
+  Future<Object?> _send(String choice, String words) async {
     final l10n = context.l10n;
     final subject = SupportTicketRepository.subjectOf(
       '${RideHelpScreen.choiceLabel(l10n, choice)} · '
       '${rideNameFor(widget.ride.categoryName)} · '
       '${ReservationFormat.historyWhen(widget.ride)}',
       fallback: l10n.getHelpWithRide,
+    );
+    final text = SupportRideDetails.message(
+      widget.ride,
+      SupportRideDetails.priceOf(_row),
+      words,
     );
     final send =
         widget.send ??
@@ -155,30 +206,49 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
           subject: subject,
           text: text,
         );
-    setState(() {
-      _sending = true;
-      _error = null;
-    });
     try {
-      final ticket = await send(
+      return await send(
         tripId: _tripId,
         category: choice,
         subject: subject,
         text: text,
       );
+    } on ApiError catch (error) {
+      // As from Help: a ride the server does not know never stops a message.
+      if (error.detail != 'trip_not_found') rethrow;
+      return send(category: choice, subject: subject, text: text);
+    }
+  }
+
+  Future<void> _sendTicket() async {
+    final choice = _choice;
+    if (choice == null || !_canSend) return;
+    final l10n = context.l10n;
+    final words = _message.text.trim();
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      final ticket = await _send(choice, words);
+      // Sent: the kept words go, also when the rider left meanwhile.
+      unawaited(SupportDraft.write(_draftChat, ''));
       if (!mounted) return;
+      _sent = true;
+      _message.clear();
       if (ticket is SupportTicketView && ticket.id.isNotEmpty) {
         openSupportConversation(
           context,
-          ticket.withFirstMessage(text),
+          ticket.withFirstMessage(words),
           repository: _tickets,
-          ride: SupportController.rideFor(widget.ride),
+          ride: _row,
         );
         return;
       }
+      // The older way without a ticket: the page says that it was sent.
       setState(() {
         _sending = false;
-        _sent = true;
+        _sentWords = words;
       });
     } catch (error) {
       if (!mounted) return;
@@ -200,6 +270,7 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final details = SupportRideDetails.of(_row);
     return RiderFixedTopPage(
       title: l10n.getHelpWithRide,
       backLabel: l10n.back,
@@ -207,129 +278,107 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
       child: SafeArea(
         top: false,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: ListView(
                 padding: EdgeInsets.fromLTRB(
-                  20,
-                  RiderFixedTopPage.over(context) + 24,
-                  20,
-                  24,
+                  SupportLook.side,
+                  RiderFixedTopPage.over(context) + 16,
+                  SupportLook.side,
+                  12,
                 ),
                 children: [
-                  _RideSummary(ride: widget.ride),
-                  const SizedBox(height: 22),
-                  Text(
-                    l10n.rideHelpWhatAbout,
-                    style: RiderTripLook.text(17, weight: FontWeight.w700),
+                  SupportRideCard(
+                    key: const ValueKey('ride-help-ride'),
+                    title: details?.type ?? _row.title,
+                    ride: details,
+                    when: details?.when,
                   ),
-                  const SizedBox(height: 10),
-                  _choices(l10n),
-                  const SizedBox(height: 20),
-                  Text(
-                    l10n.rideHelpMessage,
-                    style: RiderTripLook.text(17, weight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    keyboardAppearance: MoveraKeyboard.appearance,
-                    autocorrect: MoveraKeyboard.autocorrect,
-                    enableSuggestions: MoveraKeyboard.enableSuggestions,
-                    textInputAction: MoveraKeyboard.action,
-                    key: const ValueKey('ride-help-message'),
-                    controller: _message,
-                    enabled: !_sent,
-                    // The line being written stays clear of the top.
-                    scrollPadding: EdgeInsets.fromLTRB(
-                      20,
-                      RiderFixedTopPage.over(context) + 20,
-                      20,
-                      20,
-                    ),
-                    minLines: 8,
-                    maxLines: 14,
-                    style: RiderTripLook.text(14, height: 1.45),
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: RiderLook.card,
-                      contentPadding: const EdgeInsets.all(14),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(
-                          RiderTripLook.cardRadius,
-                        ),
-                        borderSide: BorderSide.none,
+                  const SizedBox(height: 23),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 2),
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        l10n.rideHelpWhatAbout,
+                        style: SupportLook.text(16.5, weight: FontWeight.w600),
                       ),
                     ),
                   ),
-                  if (_error case final error?) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      error,
-                      key: const ValueKey('ride-help-error'),
-                      style: RiderTripLook.text(13, color: Colors.red.shade700),
-                    ),
-                  ],
-                  if (_sent) ...[
-                    const SizedBox(height: 14),
+                  const SizedBox(height: 5),
+                  _choices(l10n),
+                  if (_sentWords case final words?) ...[
+                    const SizedBox(height: 18),
+                    SupportBubble(text: words),
+                    const SizedBox(height: 6),
                     Text(
                       l10n.rideHelpSent,
                       key: const ValueKey('ride-help-sent'),
-                      style: RiderTripLook.text(14, weight: FontWeight.w600),
+                      style: SupportLook.text(15, height: 1.45),
                     ),
                   ],
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: ButtonMinHeight(
-                width: double.infinity,
-                height: 54,
-                child: ElevatedButton(
-                  key: const ValueKey('ride-help-send'),
-                  onPressed: _sent
-                      ? () => Navigator.of(context).pushReplacement(
-                          RightToLeftTransition(const SupportMessages()),
-                        )
-                      : (_choice == null || _sending ? null : _sendTicket),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: RiderLook.ink,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: _sending
-                        ? RiderLook.ink
-                        : RiderTripLook.closed,
-                    disabledForegroundColor: RiderTripLook.closedWords,
-                    elevation: 0,
-                    shape: const StadiumBorder(),
+            if (_error case final error?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    error,
+                    key: const ValueKey('ride-help-error'),
+                    style: SupportLook.text(13, color: const Color(0xFFB42318)),
                   ),
-                  child: _sending
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(
-                          _sent ? l10n.rideHelpOpenMessages : l10n.rideHelpSend,
-                          textAlign: TextAlign.center,
-                          style: RiderTripLook.text(
-                            15,
-                            weight: FontWeight.w600,
-                            color: _sent || _choice != null
-                                ? Colors.white
-                                : RiderTripLook.closedWords,
-                          ),
-                        ),
                 ),
               ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: _sent ? _openMessages(l10n) : _composer(l10n),
             ),
           ],
         ),
       ),
     );
   }
+
+  Widget _composer(AppLocalizations l10n) => SupportWriteField(
+    fieldKey: const ValueKey('ride-help-message'),
+    sendKey: const ValueKey('ride-help-send'),
+    controller: _message,
+    hint: l10n.supportTellWhatHappened,
+    sendLabel: l10n.supportSendToMovera,
+    enabled: !_sending,
+    sending: _sending,
+    onSend: _canSend ? _sendTicket : null,
+    onDone: () {
+      if (_canSend) unawaited(_sendTicket());
+    },
+  );
+
+  Widget _openMessages(AppLocalizations l10n) => ButtonMinHeight(
+    width: double.infinity,
+    height: 52,
+    child: FilledButton(
+      key: const ValueKey('ride-help-open-messages'),
+      onPressed: () => Navigator.of(
+        context,
+      ).pushReplacement(RightToLeftTransition(const SupportMessages())),
+      style: FilledButton.styleFrom(
+        backgroundColor: RiderLook.ink,
+        shape: const StadiumBorder(),
+      ),
+      child: Text(
+        l10n.rideHelpOpenMessages,
+        textAlign: TextAlign.center,
+        style: SupportLook.text(
+          15.5,
+          weight: FontWeight.w600,
+          color: Colors.white,
+        ),
+      ),
+    ),
+  );
 
   Widget _choices(AppLocalizations l10n) => FutureBuilder<List<String>>(
     future: _topics,
@@ -342,32 +391,28 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
               !_closedTopics.contains(code))
             code,
       ];
-      return Wrap(
-        spacing: 8,
-        runSpacing: 8,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final code in codes)
-            ChoiceChip(
-              key: ValueKey('ride-help-choice-$code'),
-              label: Text(RideHelpScreen.choiceLabel(l10n, code)),
-              selected: _choice == code,
-              onSelected: _sent ? null : (_) => setState(() => _choice = code),
-              showCheckmark: false,
-              labelStyle: RiderTripLook.text(
-                14,
-                weight: FontWeight.w600,
-                color: RiderLook.ink,
+          // Two and two, as in the approved picture; a long name wraps.
+          for (var i = 0; i < codes.length; i += 2)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 1),
+              child: Wrap(
+                spacing: 8.7,
+                runSpacing: 1,
+                children: [
+                  for (final code in codes.skip(i).take(2))
+                    _TopicChip(
+                      key: ValueKey('ride-help-choice-$code'),
+                      label: RideHelpScreen.choiceLabel(l10n, code),
+                      on: _choice == code,
+                      onTap: _sent || _sending
+                          ? null
+                          : () => setState(() => _choice = code),
+                    ),
+                ],
               ),
-              selectedColor: RiderTripLook.chosen,
-              backgroundColor: RiderLook.card,
-              side: BorderSide(
-                color: _choice == code ? RiderLook.blue : RiderLook.card,
-                width: _choice == code ? 2 : 1,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
             ),
           if (failed)
             TextButton(
@@ -375,7 +420,15 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
               onPressed: () => setState(() {
                 _topics = _loadTopics();
               }),
-              child: Text(l10n.tryAgain),
+              style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+              child: Text(
+                l10n.tryAgain,
+                style: SupportLook.text(
+                  14,
+                  weight: FontWeight.w600,
+                  color: RiderLook.blue,
+                ),
+              ),
             ),
         ],
       );
@@ -383,60 +436,63 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
   );
 }
 
-/// The ride on top of Get help: car, name, price, time and the route.
-class _RideSummary extends StatelessWidget {
-  const _RideSummary({required this.ride});
+/// One topic: the chosen one black, the others grey, as the filters of
+/// Select a ride.
+class _TopicChip extends StatelessWidget {
+  const _TopicChip({
+    super.key,
+    required this.label,
+    required this.on,
+    required this.onTap,
+  });
 
-  final Reservation ride;
+  final String label;
+  final bool on;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const ValueKey('ride-help-ride'),
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: RiderLook.card,
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              RiderDrawingSpot(
-                RiderSticker.car.asset,
-                box: const Size(54, 36),
-                size: 44,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  rideNameFor(ride.categoryName),
-                  style: RiderTripLook.text(15, weight: FontWeight.w700),
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      button: true,
+      inMutuallyExclusiveGroup: true,
+      selected: on,
+      enabled: onTap != null,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const StadiumBorder(),
+        // 36.5 high to the eye, 44 to the finger.
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3.75),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: on ? RiderLook.ink : RiderLook.card,
+              borderRadius: BorderRadius.circular(18.25),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 36.5, minWidth: 44),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14.5,
+                  vertical: 8,
+                ),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: SupportLook.text(
+                      14,
+                      weight: FontWeight.w500,
+                      color: on ? Colors.white : RiderLook.ink,
+                    ),
+                  ),
                 ),
               ),
-              Text(
-                ReservationFormat.price(ride),
-                style: RiderTripLook.text(14, weight: FontWeight.w600),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            ReservationFormat.historyWhen(ride),
-            style: RiderTripLook.text(13, color: RiderTripLook.muted),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '${ride.pickup.label} → ${ride.destination.label}',
-            style: RiderTripLook.text(
-              13.5,
-              weight: FontWeight.w500,
-              height: 1.35,
             ),
           ),
-        ],
+        ),
       ),
-    );
-  }
+    ),
+  );
 }

@@ -38,6 +38,7 @@ class SupportRideCard extends StatelessWidget {
     super.key,
     required this.title,
     this.below,
+    this.when,
     this.status,
     this.ride,
     this.money,
@@ -47,6 +48,9 @@ class SupportRideCard extends StatelessWidget {
 
   /// The line under the title; the ride's own when there is a [ride].
   final String? below;
+
+  /// In place of the ride's own line, where [title] is its name already.
+  final String? when;
   final String? status;
   final SupportRideDetails? ride;
 
@@ -57,7 +61,7 @@ class SupportRideCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final trip = ride;
-    final under = trip?.below ?? below;
+    final under = when ?? trip?.below ?? below;
     final paid = trip?.money ?? money;
     final state = status == null
         ? null
