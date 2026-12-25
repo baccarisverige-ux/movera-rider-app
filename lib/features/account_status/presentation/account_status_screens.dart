@@ -13,6 +13,10 @@ import 'package:movera_rider/features/account_status/domain/rider_moderation.dar
 import 'package:movera_rider/features/account_status/presentation/blocked_ride_check.dart';
 import 'package:movera_rider/features/auth/presentation/sign_out_flow.dart';
 import 'package:movera_rider/features/content/presentation/content_gate.dart';
+import 'package:movera_rider/features/reservations/domain/reservation.dart';
+import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
+import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
+import 'package:movera_rider/features/reservations/presentation/upcoming_reservation.dart';
 import 'package:movera_rider/features/safety/application/emergency_call_service.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/features/support/presentation/support_contact_lines.dart';
@@ -29,11 +33,19 @@ class AccountStatusScreen extends StatelessWidget {
     required this.moderation,
     required this.onContactSupport,
     required this.onSignOut,
+    this.bookedRides = const [],
+    this.onViewBooked,
   });
 
   final RiderModeration moderation;
   final VoidCallback onContactSupport;
   final VoidCallback onSignOut;
+
+  /// L-BOOKED-BLOCKED-RESTART (contract 0.18.246
+  /// limitedSession.bookedRide): the rider's own booked rides that have not
+  /// started, one line each with "View booked ride".
+  final List<Reservation> bookedRides;
+  final ValueChanged<Reservation>? onViewBooked;
 
   @override
   Widget build(BuildContext context) {
@@ -130,6 +142,39 @@ class AccountStatusScreen extends StatelessWidget {
                             color: RiderPlain.words,
                           ),
                         ),
+                        for (final ride in bookedRides) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            l10n.accountStatusBookedLine(
+                              ReservationFormat.weekdayDate(
+                                ride.pickupWallTime,
+                              ),
+                              ReservationFormat.time(ride.pickupWallTime),
+                            ),
+                            key: ValueKey(
+                              'account-status-booked-${ride.reservationId}',
+                            ),
+                            textAlign: TextAlign.center,
+                            style: moveraFont(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: RiderLook.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton(
+                            key: ValueKey(
+                              'account-status-view-${ride.reservationId}',
+                            ),
+                            style: riderGreyButtonStyle(fontSize: 15),
+                            onPressed: onViewBooked == null
+                                ? null
+                                : () => onViewBooked!(ride),
+                            child: Text(l10n.accountStatusViewBooked),
+                          ),
+                        ],
+                        // The booked rides never touch the button below.
+                        if (bookedRides.isNotEmpty) const SizedBox(height: 24),
                         const Spacer(),
                         FilledButton(
                           key: const ValueKey('account-status-support'),
@@ -294,19 +339,59 @@ class ModerationGate extends StatefulWidget {
 }
 
 /// The paused / blocked screen with the level as it is now.
-class _LevelPage extends StatelessWidget {
+class _LevelPage extends StatefulWidget {
   const _LevelPage();
+
+  @override
+  State<_LevelPage> createState() => _LevelPageState();
+}
+
+class _LevelPageState extends State<_LevelPage> {
+  @override
+  void initState() {
+    super.initState();
+    // L-BOOKED-BLOCKED-RESTART: the own booked rides are read again when
+    // the screen shows (contract 0.18.246: GET /rider/trips?kind=scheduled
+    // stays open to a blocked rider).
+    unawaited(AppScope.instance.reservations.refresh(now: true));
+  }
 
   Future<void> _signOut() async {
     RiderModeration.current.value = RiderModeration.none;
     await signOutAndShowSignIn(navigator: moveraNavigatorKey.currentState);
   }
 
+  /// Booked and not started: booked, a driver searched for, or accepted.
+  /// A ride whose driver is on the way or there is going, not booked
+  /// (server limitedSession.ts RIDE_GOING; 3B's read of ecccafad4).
+  static const _notStarted = {
+    ReservationStatus.scheduled,
+    ReservationStatus.driverAssignmentPending,
+    ReservationStatus.driverAssigned,
+  };
+
+  static List<Reservation> _booked() => [
+    for (final ride in AppScope.instance.reservations.upcoming())
+      if (_notStarted.contains(ride.status)) ride,
+  ];
+
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<RiderModeration>(
-    valueListenable: RiderModeration.current,
-    builder: (context, moderation, _) => AccountStatusScreen(
-      moderation: moderation,
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([
+      RiderModeration.current,
+      AppScope.instance.reservations,
+    ]),
+    builder: (context, _) => AccountStatusScreen(
+      moderation: RiderModeration.current.value,
+      bookedRides: _booked(),
+      onViewBooked: (ride) => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          // Read and cancel only: the page hides every change for a
+          // blocked rider (L-BLOCKED-SHARE, resPausedCancel).
+          builder: (_) =>
+              UpcomingReservationPage(reservationId: ride.reservationId),
+        ),
+      ),
       onContactSupport: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
           // Job 19, F2 (owner "Yes, he can do that"): he may write too, on

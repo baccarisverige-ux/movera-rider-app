@@ -83,8 +83,12 @@ void main() {
         _ride(ReservationStatus.scheduled),
         // A ride that ended is not a booked ride.
         _ride(ReservationStatus.completed, id: 'trp_done'),
+        // Nor one whose driver is on the way or there: the server counts
+        // it as going (limitedSession.ts RIDE_GOING), not "not started".
+        _ride(ReservationStatus.driverEnRoute, id: 'trp_on_way'),
+        _ride(ReservationStatus.driverArrived, id: 'trp_there'),
       ]);
-      expect(AppScope.instance.reservations.upcoming(), hasLength(1));
+      expect(AppScope.instance.reservations.upcoming(), hasLength(3));
       RiderModeration.current.value = RiderModeration.fromJson({
         'level': level,
         'reason': 'Unpaid fees',
@@ -106,4 +110,54 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  // The new look: three booked rides (the server's most) on the smallest
+  // phone with the largest text push nothing out of reach.
+  testWidgets('small phone, large text, three booked rides: every button can '
+      'be reached and is named', (tester) async {
+    final handle = tester.ensureSemantics();
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(() {
+      tester.view.reset();
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+    });
+    await tester.pumpWidget(
+      MoveraScreenUtilInit(
+        builder: (_, _) => MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AccountStatusScreen(
+            moderation: RiderModeration.fromJson({
+              'level': 'banned',
+              'reason': 'Unpaid fees',
+            }),
+            bookedRides: [
+              for (final id in ['a', 'b', 'c'])
+                _ride(ReservationStatus.driverAssigned, id: id),
+            ],
+            onViewBooked: (_) {},
+            onContactSupport: () {},
+            onSignOut: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('View booked ride'), findsNWidgets(3));
+    for (final key in ['view-a', 'view-b', 'view-c', 'support', 'sign-out']) {
+      final button = find.byKey(ValueKey('account-status-$key'));
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      expect(button.hitTestable(), findsOneWidget, reason: key);
+      expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+    }
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    expect(tester.takeException(), isNull);
+    handle.dispose();
+  });
 }

@@ -214,6 +214,8 @@
   "accountStatusBody": "Vous ne pouvez pas réserver de course pour le moment. Contactez le support si vous avez des questions.",
   "accountStatusContactSupport": "Contacter le support",
   "accountStatusSignOut": "Se déconnecter",
+  "accountStatusBookedLine": "Vous avez une course programmée le {date} à {time}.",
+  "accountStatusViewBooked": "Voir la course programmée",
   "receiptsTitle": "Reçus",
   "workEmailTitle": "E-mail professionnel",
   "workEmailAddHint": "Ajoutez un e-mail professionnel pour recevoir les reçus",

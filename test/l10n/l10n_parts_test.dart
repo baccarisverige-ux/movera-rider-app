@@ -338,18 +338,21 @@ void main() {
     // SPEC-DRIVER-HERE.md (owner 2026-12-25): + the words of the driver sheet
     // (driver_here area): en 3321 -> 3329 with their @ notes, fr and sv 2321 -> 2325;
     // hashes recomputed.
+    // A blocked rider's own booked ride (blocked_pairs area): + 2 texts: en
+    // 3329 -> 3333 with their @ notes, fr and sv 2325 -> 2327; hashes
+    // recomputed.
     const before = {
       'en': (
-        'c9f137e3bdff7bbd683a9e06f74a53c2a8101064e0bf0118ba1c93ed98076f84',
-        3329,
+        'a346e8110991c6c99980b7fa5bb9066a281d1a3888433c1c5ab9418d23e1afb2',
+        3333,
       ),
       'fr': (
-        '3a2e0d6f2a37cfee29e5a1cd17d563ec3248520f8b05b80bc61cd843dbbf3020',
-        2325,
+        '56235d01da5af617a079682073ace019a29e99ef4aff7e801adc5cd776640c33',
+        2327,
       ),
       'sv': (
-        '0af79683a74aaf25267272ae5f06a390b11cceaa948fb067b4f631dca3739841',
-        2325,
+        'f88245acff6b0fd04006ff5f4da1ecc8609d5e85409de164a106aa4342feb7b0',
+        2327,
       ),
     };
     for (final lang in _langs) {
