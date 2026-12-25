@@ -22,7 +22,6 @@ import 'package:movera_rider/features/finding_driver/presentation/finding_driver
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -231,12 +230,8 @@ void main() {
         );
         expect(
           (drawing.bytesLoader as SvgAssetLoader).assetName,
-          [
-            RiderPicture.yourSafety,
-            RiderPicture.payInTheCar,
-            RiderPicture.saveYourPlaces,
-            RiderPicture.moveraRace,
-          ][i].asset,
+          // Owner 2026-12-25 (SPEC-DRIVER-HERE.md point 16).
+          'assets/images/searching/card_$id.svg',
         );
         await shot(t, 'card_${id}_$language');
         await t.timedDragFrom(

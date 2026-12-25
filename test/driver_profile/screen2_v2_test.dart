@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:movera_rider/features/active_ride/presentation/driver_here_parts.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:movera_rider/app/di.dart';
@@ -231,8 +232,8 @@ void main() {
     expect(box.boxShadow!.single.offset.dy, lessThan(0));
   });
 
-  testWidgets('2: driver card (owner 2026-12-24) — the car left and its plate '
-      'right on one strip, Ring and Chatt under it, ⋯ round, no chevron', (
+  testWidgets('2: driver card (owner 2026-12-25) — the car left and its plate '
+      'right, round Ring and Chatt under it, ⋯ round above, no chevron', (
     tester,
   ) async {
     await _pumpWaiting(tester);
@@ -249,17 +250,26 @@ void main() {
       ),
       findsNothing,
     );
-    // Owner 2026-11-30: the plate is a white badge with a black border.
+    // Owner 2026-11-30: the plate is a white badge with a black border
+    // (2026-12-25: the sheet's own black).
     final plate = find.byKey(const ValueKey('swedish-plate'));
     final box = tester.widget<Container>(plate).decoration! as BoxDecoration;
     expect(box.color, Colors.white);
-    expect(box.border!.top.color, const Color(0xFF111111));
+    expect(box.border!.top.color, HereLook.ink);
     final model = find.text('Toyota Corolla · Vit');
     expect(tester.getRect(plate).left, greaterThan(195));
     expect(tester.getRect(model).right, lessThan(tester.getRect(plate).left));
+    // The plate stands in the middle of the card, the car on its last line.
+    expect(
+      tester.getRect(plate).center.dy,
+      closeTo(tester.getRect(card).center.dy, 1),
+    );
     expect(
       tester.getRect(model).center.dy,
-      closeTo(tester.getRect(plate).center.dy, 1),
+      inInclusiveRange(
+        tester.getRect(plate).top,
+        tester.getRect(plate).bottom + 10,
+      ),
     );
     final more = tester.getRect(find.byKey(const ValueKey('waiting-more')));
     expect(more.width, more.height);
@@ -272,12 +282,11 @@ void main() {
     for (final button in [more, call, chat]) {
       expect(button.shortestSide, greaterThanOrEqualTo(48));
     }
-    expect(
-      tester.getRect(find.text('Ring')).top,
-      greaterThanOrEqualTo(tester.getRect(plate).bottom),
-    );
-    expect(find.descendant(of: card, matching: find.text('Ring')), findsOne);
-    expect(find.descendant(of: card, matching: find.text('Chatt')), findsOne);
+    // Under the card, round, their words for a screen reader only.
+    expect(call.top, greaterThanOrEqualTo(tester.getRect(card).bottom));
+    expect(call.width, call.height);
+    expect(find.bySemanticsLabel('Ring föraren'), findsOne);
+    expect(find.bySemanticsLabel(RegExp('Chatt|Meddelande')), findsWidgets);
     expect(
       find.descendant(
         of: card,
@@ -410,7 +419,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('swedish-plate')), findsOneWidget);
-    expect(find.text('Vit Toyota Corolla'), findsOneWidget);
+    expect(find.text('Toyota Corolla · Vit'), findsOneWidget);
     expect(find.byKey(const ValueKey('arrived-bell')), findsOneWidget);
     expect(find.byKey(const ValueKey('arrived-photo')), findsNothing);
     expect(find.text('Jag är på väg'), findsOneWidget);

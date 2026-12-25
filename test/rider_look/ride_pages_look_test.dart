@@ -9,6 +9,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/core/contracts/matched_driver.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
+import 'package:movera_rider/features/active_ride/presentation/driver_here_parts.dart';
 import 'package:movera_rider/features/active_ride/presentation/driver_arrived_sheet.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
@@ -283,9 +284,12 @@ void main() {
         'no blue at the top of the map page', (t) async {
       await _pages[page]!(t, _iphone, 1, 'en');
       expect(t.takeException(), isNull);
+      // Owner 2026-12-25 (SPEC-DRIVER-HERE.md): until the pickup the driver
+      // card, the head and the Share button are those of the new sheet.
+      final here = page == 'driver_found';
       final card = t.getSize(find.byKey(const ValueKey('driver-on-way-card')));
-      expect(card.width, 362);
-      expect(card.height, closeTo(185, 1));
+      expect(card.width, here ? 370 : 362);
+      expect(card.height, closeTo(here ? 82 : 185, 1));
       for (final key in ['waiting-call', 'waiting-chat', 'waiting-more']) {
         final size = t.getSize(find.byKey(ValueKey(key)));
         expect(size.height, greaterThanOrEqualTo(48), reason: key);
@@ -300,12 +304,20 @@ void main() {
         );
       }
       final sheet = t.getRect(find.byKey(const ValueKey('waiting-sheet-card')));
-      expect(at(40, sheet.top + 1), isPaint(sheetTopBlueAt(1)));
+      expect(
+        at(40, sheet.top + 1),
+        isPaint(here ? Colors.white : sheetTopBlueAt(1)),
+      );
       // Clean: the share button and the empty track are grey.
       final share = t.getRect(find.byType(WaitingShareButton));
-      expect(at(share.left + 6, share.center.dy), isPaint(RiderLook.card));
+      expect(
+        at(share.left + 6, share.center.dy),
+        isPaint(here ? HereLook.button : RiderLook.card),
+      );
       final line = t.getRect(
-        find.byKey(const ValueKey('search-progress-line')),
+        here
+            ? find.byType(HereProgress)
+            : find.byKey(const ValueKey('search-progress-line')),
       );
       expect(
         at(line.right - 6, line.center.dy),
