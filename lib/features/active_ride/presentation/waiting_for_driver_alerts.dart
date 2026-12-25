@@ -54,8 +54,9 @@ extension _WaitingAlerts on _WaitingForDriverState {
     final life = WidgetsBinding.instance.lifecycleState;
     if (life != null && life != AppLifecycleState.resumed) return;
     // "Your driver is here" lies over the place of these messages: they wait
-    // until the rider closed it.
+    // until the rider closed it, also when both come with the same news.
     if (_arrivedSheetShowing ||
+        !_arrivalAnnounced ||
         SafetyNotice.isUp ||
         (RideCheckController.existing?.blocks(_rideId) ?? false)) {
       _alertTimer = Timer(const Duration(seconds: 1), _pumpWaitingAlerts);

@@ -523,6 +523,29 @@ void main() {
         await s.close();
       });
 
+      testWidgets('$kind waits until "Your driver is here" is closed', (
+        t,
+      ) async {
+        final s = HereStand(t);
+        await s.open();
+        await s.arrive(
+          closePopup: false,
+          payload: {
+            ...hereWaiting(waited: 700),
+            waitingAlertsKey: [
+              {'kind': kind, 'at': DateTime.now().toUtc().toIso8601String()},
+            ],
+          },
+        );
+        expect(s.popup, findsOneWidget);
+        // The rider reads the window longer than a message stands.
+        await s.frames(60);
+        expect(key('waiting-alert-$kind'), findsNothing);
+        await s.closePopup();
+        expect(key('waiting-alert-$kind'), findsOneWidget);
+        await s.close();
+      });
+
       testWidgets('$kind goes by itself, and with a swipe', (t) async {
         for (final swipe in [false, true]) {
           final s = HereStand(t);
