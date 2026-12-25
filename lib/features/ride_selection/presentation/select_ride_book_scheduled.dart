@@ -160,6 +160,9 @@ extension _SelectRideBookScheduled on _SelectRideState {
         if (!mounted) return;
         Reservation? created;
         Future<void> failed(Object error, StackTrace stack) async {
+          // The Apple Pay / Google Pay sheet of a dearer change was closed:
+          // the booked ride stays as it was, nothing is said.
+          if (error is WalletApprovalClosed) return;
           final action = widget.editingReservationId == null
               ? ReservationAction.book
               : ReservationAction.edit;

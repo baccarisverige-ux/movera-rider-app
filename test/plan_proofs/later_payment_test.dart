@@ -184,6 +184,15 @@ class _Server {
     if (request.method == 'POST' && path.endsWith('/reschedule')) {
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       rescheduleBodies.add(body);
+      if (booked['paymentMethod'] == 'apple_pay' &&
+          body['walletPaymentMethodId'] == null) {
+        // Contract 0.18.311: more must be held, the rider approves first.
+        return _json({
+          'code': 'conflict',
+          'message': 'm',
+          'reason': 'wallet_no_higher_price',
+        }, 402);
+      }
       // The real one keeps the ride's own payment method (service.ts:593).
       return _json({
         ...booked,
@@ -784,6 +793,67 @@ void main() {
       expect(reservations.byId('trp_9')!.paymentMethod, 'Visa •••• 4242');
     });
   });
+
+  for (final closed in [true, false]) {
+    testWidgets(
+      'a booked Apple Pay ride made dearer on the real screen: the '
+      'sheet ${closed ? 'closed, the ride stays and nothing is said' : 'approved, the ride is changed'}',
+      (tester) async {
+        await _onPhone(TargetPlatform.iOS, () async {
+          final server = _Server()..booked = _Server._booked('apple_pay');
+          final sheets = <(String, Money)>[];
+          final reservations = ReservationController(
+            store: ApiReservationRepository(
+              api: ApiClient(client: server.client, env: _staging),
+              walletApproval:
+                  ({
+                    required method,
+                    required total,
+                    pickupLat,
+                    pickupLng,
+                  }) async {
+                    sheets.add((method, total));
+                    return (
+                      paymentMethodId: closed ? null : 'pm_new',
+                      cancelled: closed,
+                    );
+                  },
+            ),
+          );
+          await tester.runAsync(reservations.hydrate);
+          final app = await _pumpSelect(
+            tester,
+            server,
+            scheduledFor: tomorrow().add(const Duration(hours: 1)),
+            reservations: reservations,
+            editingReservationId: 'trp_9',
+            pickupConfirmed: true,
+          );
+          app.selection.setZonePaymentMethods(_zone);
+          await settle(tester, 5);
+          await tester.tap(find.text(L10n.current.ctaSchedule('Movera')));
+          await settle(tester, 30);
+          await tester.tap(find.text(L10n.current.resConfirmChanges));
+          await settle(tester, 20);
+          expect(sheets, [('apple_pay', const Money(first, 'EUR'))]);
+          expect(
+            server.rescheduleBodies.map((b) => b['walletPaymentMethodId']),
+            closed ? [null] : [null, 'pm_new'],
+          );
+          if (closed) {
+            expect(
+              find.text(L10n.current.walletNoHigherPrice('Apple Pay')),
+              findsNothing,
+            );
+            expect(find.text(L10n.current.resErrEditUnknown), findsNothing);
+            expect(find.text(L10n.current.resErrEditRefused), findsNothing);
+          }
+          await settle(tester, 40);
+          await close(tester);
+        });
+      },
+    );
+  }
 
   testWidgets('the bank wants a check: checked, sent once more with the '
       'checked hold, booked once', (tester) async {

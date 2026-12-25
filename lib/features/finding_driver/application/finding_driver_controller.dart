@@ -36,6 +36,7 @@ import 'package:movera_rider/core/realtime/realtime_connection.dart';
 import 'package:movera_rider/core/realtime/realtime_gate.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/payments/application/card_checked_send.dart';
+import 'package:movera_rider/features/payments/application/wallet_ride_approval.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/payments/domain/wallet_agreement.dart';
 import 'package:movera_rider/features/finding_driver/data/finding_driver_repository.dart';
@@ -110,8 +111,10 @@ class FindingDriverController {
     this.serverCheckEvery = const Duration(seconds: 15),
     DateTime Function()? now,
     CardActionConfirmer? confirmer,
+    WalletRideApproval? walletApproval,
   }) : _now = now ?? DateTime.now,
        _confirmer = confirmer,
+       _walletApproval = walletApproval,
        priceBumpAfter =
            priceBumpAfter ??
            (AppScope.instance.environment.allowsMockTransport
@@ -127,6 +130,10 @@ class FindingDriverController {
 
   /// The bank's check of a raise (the app's own when null).
   final CardActionConfirmer? _confirmer;
+
+  /// The Apple Pay / Google Pay sheet of a dearer change (the app's own when
+  /// null).
+  final WalletRideApproval? _walletApproval;
 
   final FindingDriverRepository _store;
   final RideRealtime _realtime;
@@ -151,6 +158,10 @@ class FindingDriverController {
   final Duration serverCheckEvery;
   final MutationAttempt _pickupMutation = MutationAttempt('ride-pickup');
   final MutationAttempt _priceMutation = MutationAttempt('ride-price');
+
+  /// The rider's Apple Pay / Google Pay approval of the raise sent under
+  /// [key]: sent again with it when its answer was lost.
+  ({String key, String approved})? _raiseApproval;
   final MutationAttempt _reasonMutation = MutationAttempt('ride-cancel-reason');
   Timer? _tick;
   StreamSubscription<RideRealtimeEvent>? _sub;
