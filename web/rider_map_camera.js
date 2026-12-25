@@ -514,6 +514,7 @@
     const park = () => {
       if (parked) return;
       parked = true;
+      unseen.delete(state);
       stopWatching();
       if (states.get(state.id) === state) states.delete(state.id);
       state.callbacks.clear();
@@ -525,27 +526,38 @@
         tiltFollowsZoom: true});
       poolMap(state);
     };
-    const parkOnceRemoved = () => {
+    // Never in the page yet: Flutter puts the element there with its next
+    // frame, and on a slow page (or a hidden tab) that is long after this
+    // pause. Taken back by the clock, Home stood without a map after a
+    // cancelled ride. So such a map is left whole; only another screen that
+    // needs one gets it (a map mounted and gone within a frame, see watch).
+    let seen = false;
+    state.park = park;
+    const parkOnceRemoved = asked => {
       if (parked || state.div.isConnected) return;
       // Maps may still be finishing a frame for this element: a short
       // pause, then a last check that Flutter has not put it back.
       const div = state.div;
       setTimeout(() => {
-        if (!parked && state.div === div && !div.isConnected) park();
+        if (parked || state.div !== div || div.isConnected) return;
+        if (seen || asked) park(); else unseen.add(state);
       }, 250);
     };
     const watch = () => {
       stopWatching();
+      seen = div_isConnected(state.div);
       // Any DOM change while the element is out of the document counts: a
       // map mounted and parked again within a frame (Home between Plan
       // your ride and the categories screen) is never seen connected by a
       // callback.
       observer = new MutationObserver(() => {
-        if (!state.div.isConnected) parkOnceRemoved();
+        if (!state.div.isConnected) { parkOnceRemoved(false); return; }
+        seen = true;
+        unseen.delete(state);
       });
       observer.observe(document.body, {childList: true, subtree: true});
     };
-    state.release = parkOnceRemoved;
+    state.release = () => parkOnceRemoved(true);
     // A pooled map is given to the next plugin element: same Map, same
     // container and gesture listeners, a new element around it and a new id.
     state.reattach = (nextDiv, nextId) => {
@@ -569,6 +581,8 @@
   // the same Map with its container moved inside, as Google itself advises
   // (create a map once, reuse it). Beyond the pool a map is gutted instead.
   const pool = [];
+  // Maps given to an element that has not been in the page yet.
+  const unseen = new Set();
   // Diagnostic test switch (owner decision 2026-11-06, grey band): a page
   // opened with ?mappool=0 keeps no map for reuse, so every screen makes a
   // fresh Map (a removed map is still gutted below). It is kept in
@@ -930,6 +944,13 @@
         const match = /^plugins\.flutter\.io\/google_maps_(\d+)$/.exec(div?.id || '');
         if (!match) return Reflect.construct(target, args);
         const id = Number(match[1]);
+        if (!pool.length && POOL_MAX) {
+          for (const state of unseen) {
+            if (div_isConnected(state.div)) continue;
+            state.park();
+            break;
+          }
+        }
         while (pool.length) {
           const state = pool.pop();
           try {
