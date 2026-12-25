@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/payments/application/card_checked_send.dart';
+import 'package:movera_rider/features/payments/application/wallet_ride_approval.dart';
 import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
@@ -50,10 +51,12 @@ class ApiReservationRepository
     this.cardName,
     DateTime Function()? now,
     CardActionConfirmer? confirmer,
+    WalletRideApproval? walletApproval,
   }) : _api = api,
        _policy = policy,
        _now = now ?? DateTime.now,
-       _confirmer = confirmer;
+       _confirmer = confirmer,
+       _walletApproval = walletApproval;
 
   static const listPath = '/api/v1/rider/trips?kind=scheduled&limit=100';
   static const quotesPath = '/api/v1/quotes';
@@ -65,6 +68,10 @@ class ApiReservationRepository
   /// The bank's check of a dearer change (bookLater.rider.changeCardHold);
   /// tests set their own. Null: Stripe's own sheet.
   final CardActionConfirmer? _confirmer;
+
+  /// The Apple Pay / Google Pay sheet of a dearer change (the app's own when
+  /// null).
+  final WalletRideApproval? _walletApproval;
   final DateTime Function() _now;
 
   /// The saved card's own name ("Visa •••• 4242") of a `card:<id>` brand;
@@ -455,7 +462,7 @@ class ApiReservationRepository
     // change of its own replaces it (the trip's version guards the order).
     if (earlier != null && earlier.attempt.intentKey == intent) {
       final trip = await _refusals(
-        () => _cardChecked(() => _sendChange(reservationId, earlier)),
+        () => _changeApproved(reservationId, patch, earlier),
       );
       _changes.remove(reservationId);
       final version = trip['version'];
@@ -496,11 +503,61 @@ class ApiReservationRepository
       },
     );
     final trip = await _refusals(
-      () => _cardChecked(() => _sendChange(reservationId, change)),
+      () => _changeApproved(reservationId, patch, change),
     );
     final kept = _keep(trip, signIn: signIn);
     _changes.remove(reservationId);
     return kept;
+  }
+
+  /// [first] is sent. An Apple Pay / Google Pay ride: when more must be held
+  /// the rider approves the new price in the sheet, and the approved change
+  /// goes as a request of its own
+  /// (contract.json#cardPayments.walletRiderApproval).
+  Future<Map<String, dynamic>> _changeApproved(
+    String reservationId,
+    ReservationPatch patch,
+    _Sent first,
+  ) {
+    final current = _byId[reservationId];
+    final pickup = patch.pickup ?? current?.pickup;
+    final approved = first.body['walletPaymentMethodId'];
+    var sending = first;
+    late final WalletApprovedSend wallet;
+    wallet = WalletApprovedSend(
+      brand: current?.paymentBrand,
+      total: TripDiscount.less(
+        Money.fromLegacyMajor(
+          patch.price ?? current?.price ?? 0,
+          patch.currency ?? current?.currency ?? Money.defaultCurrency,
+        ),
+        patch.price == null
+            ? current?.moveraDiscountMinor ?? 0
+            : patch.moveraDiscountMinor ?? 0,
+      ),
+      pickupLat: pickup?.lat,
+      pickupLng: pickup?.lng,
+      approval: _walletApproval,
+      approved: approved is String ? approved : null,
+      onApproved: () => sending = _Sent(
+        attempt: BookingAttempt(
+          intentKey: first.attempt.intentKey,
+          startedAt: _now(),
+        ),
+        account: first.account,
+        path: first.path,
+        signIn: first.signIn,
+        body: {
+          ...first.body,
+          'expectedVersion':
+              _versions[reservationId] ?? first.body['expectedVersion'],
+          'walletPaymentMethodId': wallet.approved,
+        },
+      ),
+    );
+    return _cardChecked(
+      () => wallet.send(() => _sendChange(reservationId, sending)),
+    );
   }
 
   /// 0.18.252 (bookLater.rider.changeCardHold): a change to a dearer ride

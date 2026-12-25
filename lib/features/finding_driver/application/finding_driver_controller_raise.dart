@@ -54,6 +54,40 @@ extension _FindingDriverRaise on FindingDriverController {
         ride.projectionVersionOf(id),
       );
       var key = _priceMutation.keyFor(intent);
+      bool stillSearching() =>
+          !_appliedEditDropped(editToken) && !_assigned && !_assignmentPending;
+      // An Apple Pay / Google Pay ride: the rider approves the new total in
+      // the sheet when more must be held. The approved raise is another
+      // body, so it has its own key.
+      late final WalletApprovedSend wallet;
+      void approvedUnder(String next) {
+        key = next;
+        if (wallet.approved case final pm?) {
+          _raiseApproval = (key: next, approved: pm);
+        }
+      }
+
+      wallet = WalletApprovedSend(
+        brand: snapshot.paymentMethodId ?? snapshot.paymentMethod,
+        total: TripDiscount.less(
+          Money(snapshot.fare.amountMinor + increase.amountMinor, currency),
+          snapshot.moveraDiscountMinor,
+        ),
+        pickupLat: snapshot.pickupLat,
+        pickupLng: snapshot.pickupLng,
+        approval: _walletApproval,
+        approved: _raiseApproval?.key == key ? _raiseApproval?.approved : null,
+        isOpen: stillSearching,
+        onApproved: () {
+          _priceMutation.reset();
+          final next = _priceMutation.keyFor(intent);
+          version = _priceMutation.versionFor(
+            intent,
+            ride.projectionVersionOf(id) ?? version,
+          );
+          approvedUnder(next);
+        },
+      );
       // Contract v0.5.5 (owner decision 25): on the live wire the raise is
       // its own command, with the trip version the rider last saw; the
       // server answers the TripProjection with the new fare. The demo's
@@ -64,6 +98,8 @@ extension _FindingDriverRaise on FindingDriverController {
               body: {
                 'increase': increase.toJson(),
                 'expectedVersion': ?version,
+                // contract.json#cardPayments.walletRiderApproval.
+                'walletPaymentMethodId': ?wallet.approved,
               },
               idempotencyKey: key,
             )
@@ -98,7 +134,7 @@ extension _FindingDriverRaise on FindingDriverController {
             if (!error.isRetryable) rethrow;
           } else {
             _priceMutation.reset();
-            key = _priceMutation.keyFor(intent);
+            approvedUnder(_priceMutation.keyFor(intent));
             version = _priceMutation.versionFor(intent, fresh.toInt());
           }
         } catch (_) {
@@ -115,11 +151,8 @@ extension _FindingDriverRaise on FindingDriverController {
       // by the ride and the new price.
       final sent = await CardCheckedSend(
         _confirmer ?? StripeCardActionConfirmer(api: api),
-        isOpen: () =>
-            !_appliedEditDropped(editToken) &&
-            !_assigned &&
-            !_assignmentPending,
-      ).send(send);
+        isOpen: stillSearching,
+      ).send(() => wallet.send(send));
       final Map<String, dynamic> response;
       switch (sent) {
         case CardSendDone(:final value):
@@ -127,12 +160,7 @@ extension _FindingDriverRaise on FindingDriverController {
         case CardSendClosed():
           // A driver came during the check, else the rider closed it: the
           // old offer stands and nothing is said (an empty text).
-          _priceMutation.reset();
-          return _raiseStopped(
-            _assigned || _assignmentPending
-                ? L10n.current.editOfferTooLate
-                : '',
-          );
+          return _raiseClosed();
         case CardSendCouldNotStart():
           _priceMutation.reset();
           return _raiseStopped(L10n.current.paymentSwitchBankCheck);
@@ -211,6 +239,10 @@ extension _FindingDriverRaise on FindingDriverController {
       return true;
     } on _RaiseDropped {
       return false;
+    } on WalletApprovalClosed {
+      return _appliedEditDropped(editToken) && !_assigned && !_assignmentPending
+          ? false
+          : _raiseClosed();
     } catch (error) {
       if (_driverTook(error)) {
         _priceMutation.reset();
@@ -250,6 +282,15 @@ extension _FindingDriverRaise on FindingDriverController {
     } finally {
       _finishEdit(editToken);
     }
+  }
+
+  /// The bank's check or the wallet's sheet was closed, by the rider or
+  /// because a driver came.
+  bool _raiseClosed() {
+    _priceMutation.reset();
+    return _raiseStopped(
+      _assigned || _assignmentPending ? L10n.current.editOfferTooLate : '',
+    );
   }
 
   /// Nothing was raised; the rider reads [text] (empty: nothing).
