@@ -10,6 +10,8 @@ abstract final class AppRoutes {
   static const waitingForDriver = '/ride/waiting';
   static const rideCompleted = '/ride/completed';
   static const notifications = '/notifications';
+  static const rides = '/rides';
+  static const receipt = '/rides/receipt';
   static const reservationScheduled = '/reservation/scheduled';
   static const reservationUpcoming = '/reservation/upcoming';
   static const reservationLive = '/reservation/live';

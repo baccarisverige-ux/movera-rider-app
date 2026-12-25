@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/app/di.dart';
@@ -7,6 +9,7 @@ import 'package:movera_rider/core/notifications/push_permission_gate.dart';
 import 'package:movera_rider/features/notifications/application/notification_navigation.dart';
 import 'package:movera_rider/features/notifications/application/notifications_controller.dart';
 import 'package:movera_rider/features/notifications/domain/notifications.dart';
+import 'package:movera_rider/features/history/application/on_demand_history_controller.dart';
 import 'package:movera_rider/features/history/presentation/ride_receipt_page.dart';
 import 'package:movera_rider/features/notifications/application/receipts_feed.dart';
 import 'package:movera_rider/features/notifications/domain/notice_rows.dart';
@@ -71,6 +74,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
   late final NotificationsController _notices =
       widget.controller ?? NotificationsController(fetch: _serverFetch());
   late final _receipts = ReceiptsFeed(read: widget.readRides);
+  late final StreamSubscription<void> _rideEnded;
   NoticeSection _section = NoticeSection.all;
   bool _loading = true;
   bool _failed = false;
@@ -80,11 +84,15 @@ class _NotificationScreenState extends State<NotificationScreen> {
     super.initState();
     _receipts.addListener(_changed);
     _receipts.load();
+    _rideEnded = const OnDemandHistoryController().changes.listen(
+      (_) => _receipts.readNew(),
+    );
     _load();
   }
 
   @override
   void dispose() {
+    _rideEnded.cancel();
     _receipts.dispose();
     super.dispose();
   }
@@ -226,7 +234,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
             ? row.notice!.subtitle
             : l10n.noticeReceiptBody(
                 _notices.dayOf(ride.scheduledPickupAt),
-                ReservationFormat.price(ride),
+                switch (NoticeRows.cancellationFee(ride)) {
+                  final fee? => ReservationFormat.money(fee),
+                  _ => ReservationFormat.price(ride),
+                },
               ),
         time: at == null ? '' : _notices.dayLabel(at),
         // A receipt is nothing to have read: no dot.

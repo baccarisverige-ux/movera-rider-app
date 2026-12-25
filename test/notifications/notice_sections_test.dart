@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/screen_scale.dart';
+import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/notifications/push_payload.dart';
 import 'package:movera_rider/core/notifications/push_permission_gate.dart';
 import 'package:movera_rider/core/notifications/push_service.dart';
+import 'package:movera_rider/features/history/data/on_demand_ride_history_store.dart';
 import 'package:movera_rider/features/history/domain/ride_history_repository.dart';
 import 'package:movera_rider/features/history/presentation/ride_receipt_page.dart';
 import 'package:movera_rider/features/history/presentation/trip_receipt_screen.dart';
@@ -51,6 +53,8 @@ Reservation _ride(
   DateTime ended, {
   ReservationStatus status = ReservationStatus.completed,
   bool paymentFailed = false,
+  int fee = 0,
+  bool noShowReversed = false,
 }) => Reservation(
   reservationId: 'ondemand-$id',
   createdAt: ended,
@@ -64,6 +68,8 @@ Reservation _ride(
   paymentMethod: 'Cash',
   status: status,
   paymentFailed: paymentFailed,
+  cancellationFee: fee == 0 ? null : Money(fee),
+  noShowReversed: noShowReversed,
 );
 
 final _notices = [
@@ -373,6 +379,75 @@ void main() {
     }
     expect(asked, [null, '1', '2']);
     expect(find.text(_receipt('26 Oct')), findsOneWidget);
+  });
+
+  testWidgets('a cancelled ride with a fee has its receipt, with the fee; '
+      'without a fee, or paid back, none', (tester) async {
+    const off = ReservationStatus.cancelled;
+    final rides = [
+      _ride('fee', DateTime(2026, 12, 24), status: off, fee: 6500),
+      _ride('free', DateTime(2026, 12, 23), status: off),
+      _ride(
+        'back',
+        DateTime(2026, 12, 22),
+        status: off,
+        fee: 6500,
+        noShowReversed: true,
+      ),
+      _ride(
+        'owed',
+        DateTime(2026, 12, 21),
+        status: off,
+        fee: 6500,
+        paymentFailed: true,
+      ),
+    ];
+    expect(
+      [for (final row in NoticeRows.receipts(const [], rides)) row.tripId],
+      ['fee'],
+    );
+    await _pump(
+      tester,
+      NotificationScreen(
+        controller: _controller((_) async => {'items': const []}),
+        readRides: (_) async => RideHistoryPage(rides),
+      ),
+    );
+    await _choose(tester, NoticeSection.receipts);
+    expect(find.text('Your receipt'), findsOneWidget);
+    final body = tester
+        .widgetList<Text>(find.byType(Text))
+        .map((t) => t.data ?? '')
+        .singleWhere((t) => t.startsWith('The receipt for your trip'));
+    expect(body, contains('65'));
+    expect(body, isNot(contains('259')));
+  });
+
+  testWidgets('a ride that ends while the page is open shows its receipt at '
+      'once; what is read already stays', (tester) async {
+    var ended = false;
+    await _pump(
+      tester,
+      NotificationScreen(
+        controller: _controller((_) async => {'items': const []}),
+        readRides: (cursor) async => RideHistoryPage([
+          if (cursor == null) ...[
+            if (ended) _ride('new', DateTime(2026, 12, 25, 11)),
+            _ride('trp_1', DateTime(2026, 12, 24, 18)),
+          ] else
+            _ride('old', DateTime(2026, 11, 2)),
+        ], nextCursor: cursor == null ? 'more' : null),
+      ),
+    );
+    await _choose(tester, NoticeSection.receipts);
+    expect(find.text('Your receipt'), findsNWidgets(2));
+    ended = true;
+    // What the app does when a ride ends: it keeps the ride.
+    await OnDemandRideHistoryStore.clear();
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Your receipt'), findsNWidgets(3));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
   testWidgets('the receipts fail: the notices stay, Retry reads them', (

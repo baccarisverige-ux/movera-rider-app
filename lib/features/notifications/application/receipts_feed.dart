@@ -51,6 +51,23 @@ class ReceiptsFeed extends ChangeNotifier {
     _notify();
   }
 
+  /// A ride ended while the page is open: the newest page once more, and
+  /// what is new or changed goes on top. Nothing is shown to wait for, and a
+  /// failure keeps the page as it is.
+  Future<void> readNew() async {
+    try {
+      final page = await _read(null);
+      final fresh = {for (final ride in page.items) ride.reservationId};
+      rides = [
+        ...page.items,
+        ...rides.where((ride) => !fresh.contains(ride.reservationId)),
+      ];
+      _notify();
+    } catch (error) {
+      AppLog.warning('notifications.receipts_read', extra: {'error': '$error'});
+    }
+  }
+
   void _notify() {
     if (!_disposed) notifyListeners();
   }

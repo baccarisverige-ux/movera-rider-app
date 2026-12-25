@@ -1,3 +1,4 @@
+import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/notifications/push_payload.dart';
 import 'package:movera_rider/features/notifications/domain/notifications.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
@@ -5,7 +6,7 @@ import 'package:movera_rider/features/reservations/domain/reservation.dart';
 /// The four sections of the Notification page (owner 2026-12-25).
 enum NoticeSection { all, messages, receipts, promotions }
 
-/// One row of the page: a notice, or the receipt of a finished ride.
+/// One row of the page: a notice, or the receipt of a ride.
 class NoticeRow {
   const NoticeRow.notice(AppNotification this.notice) : ride = null;
 
@@ -43,7 +44,7 @@ abstract final class NoticeRows {
   static int unreadMessages(List<AppNotification> notices) =>
       notices.where((notice) => _isMessage(notice) && !notice.read).length;
 
-  /// One row for every finished ride, newest first. A receipt staff sent
+  /// One row for every ride with a receipt, newest first. A receipt staff sent
   /// again takes the place of its ride's row.
   static List<NoticeRow> receipts(
     List<AppNotification> notices,
@@ -58,12 +59,28 @@ abstract final class NoticeRows {
                 (known.add(row.tripId ?? '') || row.tripId == null))
           row,
       for (final ride in rides)
-        // No receipt exists while the payment has failed.
-        if (ride.status.isCompleted && !ride.paymentFailed)
+        if (_hasReceipt(ride))
           if (NoticeRow.ride(ride) case final row when known.add(row.tripId!))
             row,
     ]);
   }
+
+  /// A finished ride, and a cancelled one with a fee that stands. None exists
+  /// while the payment has failed.
+  static bool _hasReceipt(Reservation ride) =>
+      !ride.paymentFailed &&
+      (ride.status.isCompleted || cancellationFee(ride) != null);
+
+  /// The fee of a cancelled ride; null without one, or when it was paid back.
+  static Money? cancellationFee(Reservation ride) =>
+      switch (ride.cancellationFee) {
+        final fee?
+            when ride.status.isCancelled &&
+                fee.isPositive &&
+                !ride.noShowReversed =>
+          fee,
+        _ => null,
+      };
 
   /// Everything but the messages, by time.
   static List<NoticeRow> all(

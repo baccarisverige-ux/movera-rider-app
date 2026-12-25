@@ -24,6 +24,7 @@ class PushCoordinator {
     required PushService push,
     required RidePushOpener openRide,
     required NotificationsPushOpener openNotifications,
+    RidePushOpener? openReceipt,
     SupportPushOpener? openSupport,
     RefundPushOpener? openRefund,
     Future<bool> Function()? openWallet,
@@ -32,6 +33,7 @@ class PushCoordinator {
   }) : _push = push,
        _openFaceId = openFaceId,
        _openRide = openRide,
+       _openReceipt = openReceipt ?? openRide,
        _openSupport = openSupport,
        _openRefund = openRefund,
        _openWallet = openWallet,
@@ -40,6 +42,9 @@ class PushCoordinator {
 
   final PushService _push;
   final RidePushOpener _openRide;
+
+  /// Opens the receipt of a trip (kind receipt); without it, its ride.
+  final RidePushOpener _openReceipt;
   final SupportPushOpener? _openSupport;
   final RefundPushOpener? _openRefund;
 
@@ -131,7 +136,9 @@ class PushCoordinator {
     final rideId = payload.routedRideId;
     if (payload.destination == PushDestination.ride && rideId != null) {
       try {
-        final handled = await _openRide(rideId);
+        final handled = payload.isReceipt
+            ? await _openReceipt(rideId)
+            : await _openRide(rideId);
         if (handled) return;
       } catch (error, stack) {
         AppLog.error(

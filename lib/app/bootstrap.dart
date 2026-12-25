@@ -442,7 +442,8 @@ void _showFirstScreen() {
     runApp(const MoveraApp());
     _pushCoordinator ??= PushCoordinator(
       push: AppScope.instance.push,
-      openRide: openRideFromNotification,
+      openRide: openRideFromPush,
+      openReceipt: openReceiptFromPush,
       openSupport: openSupportTicketFromNotification,
       openRefund: openRefundFromNotification,
       // v0.18.228 (debtWallet.notices): card debt notices open the Wallet.
