@@ -683,11 +683,7 @@ void main() {
         // once (it opened the Payment screen before).
         await tester.tap(chip);
         await v38Frames(tester, 10);
-        expect(
-          await RideProfileChoice.load(),
-          !business,
-          reason: 'switched',
-        );
+        expect(await RideProfileChoice.load(), !business, reason: 'switched');
         await v38Close(tester);
       }
     });
