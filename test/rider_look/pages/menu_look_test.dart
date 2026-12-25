@@ -8,7 +8,7 @@ import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 import 'page_look.dart';
 
-Future<void> _rider() async {
+Future<void> menuRider() async {
   // As the real app: no demo cards.
   DemoFeatures.debugOverride = false;
   addTearDown(() => DemoFeatures.debugOverride = null);
@@ -31,7 +31,7 @@ void main() {
     final handle = tester.ensureSemantics();
     await pumpLook(
       tester,
-      LookPage('menu', () => const RiderMenuPage(), before: _rider),
+      LookPage('menu', () => const RiderMenuPage(), before: menuRider),
     );
     for (final (title, line) in [
       ('Personal info', 'Name, phone, email, language'),
@@ -50,7 +50,7 @@ void main() {
     LookPage(
       'menu',
       () => const RiderMenuPage(),
-      before: _rider,
+      before: menuRider,
       sky: RiderSky.menuPage,
       height: 1210,
     ),

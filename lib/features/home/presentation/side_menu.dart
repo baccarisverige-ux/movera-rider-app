@@ -137,12 +137,13 @@ class RiderMenuPage extends StatelessWidget {
                   ),
                   SizedBox(height: RiderPageFrame.end(context, 28)),
                 ],
+                back: MenuBack(onTap: () => Navigator.of(context).maybePop()),
+                // Where to and Later leave the menu and go on on Home.
+                field: MenuWhereTo(
+                  onWhereTo: () => leave(onStartBooking),
+                  onLater: () => leave(onSchedule),
+                ),
                 children: [
-                  // Where to and Later leave the menu and go on on Home.
-                  MenuWhereTo(
-                    onWhereTo: () => leave(onStartBooking),
-                    onLater: () => leave(onSchedule),
-                  ),
                   const SizedBox(height: 14),
                   _walletCard(context),
                   const SizedBox(height: menuGap),
@@ -156,7 +157,7 @@ class RiderMenuPage extends StatelessWidget {
     );
   }
 
-  /// Back, the rider's name and the round photo or initials.
+  /// The rider's name and the round photo or initials, under the arrow.
   Widget _head(BuildContext context) {
     final controller = AppScope.instance.profile;
     final profile = controller.profile;
@@ -168,10 +169,8 @@ class RiderMenuPage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsetsDirectional.only(start: 3, top: 4),
-          child: MenuBack(onTap: () => Navigator.of(context).maybePop()),
-        ),
+        // The back arrow's room.
+        const SizedBox(height: 48),
         Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(18, 1, 20, 0),
           child: Row(

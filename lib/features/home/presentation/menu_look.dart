@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
+import 'package:movera_rider/features/home/presentation/menu_fixed_search.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
@@ -18,17 +19,22 @@ const double menuGap = 28 / 3;
 bool menuLargeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(1) > 1.35;
 
-/// The menu: [head] on the blue, the city with the car, and [children] on
-/// white, the first of them (Where to) half over the road.
+/// The menu: [head] on the blue, the city with the car, Where to ([field])
+/// half over the road and [children] on white. [field] and [back] stay at the
+/// top while the page scrolls ([MenuFixedSearch]).
 class MenuCityBody extends StatelessWidget {
   const MenuCityBody({
     super.key,
     required this.head,
+    required this.back,
+    required this.field,
     required this.rows,
     required this.children,
   });
 
   final Widget head;
+  final Widget back;
+  final Widget field;
   final List<Widget> children;
 
   /// Under [children], over the whole width.
@@ -37,16 +43,28 @@ class MenuCityBody extends StatelessWidget {
   /// How far Where to reaches up over the road.
   static const _over = 52 / 3;
 
+  static double _share(double wide) => math.min(wide / 402, 1.6);
+  static double _city(double wide) => 400 / 3 * _share(wide);
+  static double _fieldTop(double wide) => _city(wide) - _over;
+
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) => MenuFixedSearch(
+    inset: MediaQuery.paddingOf(context).top,
+    restInBody: _fieldTop,
+    head: head,
+    back: back,
+    field: field,
+    body: _body(),
+  );
+
+  Widget _body() => LayoutBuilder(
     builder: (context, box) {
       final wide = box.maxWidth;
-      final share = math.min(wide / 402, 1.6);
-      final city = 400 / 3 * share;
+      final share = _share(wide);
+      final city = _city(wide);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          head,
           Stack(
             children: [
               Positioned(
@@ -82,7 +100,9 @@ class MenuCityBody extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: EdgeInsets.only(top: city - _over),
+                padding: EdgeInsets.only(
+                  top: _fieldTop(wide) + MenuFixedSearch.restHeight,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -141,7 +161,7 @@ class MenuWhereTo extends StatelessWidget {
         child: InkWell(
           onTap: onWhereTo,
           child: SizedBox(
-            height: 176 / 3,
+            height: MenuFixedSearch.restHeight,
             // UI-10: the Later chip may take what the label leaves free, so
             // large text shrinks it instead of overflowing.
             child: LayoutBuilder(
@@ -509,22 +529,25 @@ class MenuHalves extends StatelessWidget {
   );
 }
 
-/// The back arrow, in its 44 pt round.
+/// The back arrow, in its 44 pt round; it takes a touch on 48.
 class MenuBack extends StatelessWidget {
   const MenuBack({super.key, required this.onTap});
 
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
+  Widget build(BuildContext context) => MoveraHitArea(
     label: context.l10n.back,
+    onTap: onTap,
+    minWidth: 48,
+    minHeight: 48,
     child: Material(
       color: Colors.transparent,
       shape: const CircleBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
+        excludeFromSemantics: true,
         child: const SizedBox(
           key: ValueKey('menu-back'),
           width: 44,
