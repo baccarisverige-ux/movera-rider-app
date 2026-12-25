@@ -85,7 +85,8 @@ class MenuFixedSearch
 }
 
 class RenderMenuFixedSearch extends RenderBox
-    with SlottedContainerRenderObjectMixin<MenuSlot, RenderBox> {
+    with SlottedContainerRenderObjectMixin<MenuSlot, RenderBox>
+    implements RenderAbstractViewport {
   RenderMenuFixedSearch({
     required ScrollPosition? position,
     required double inset,
@@ -323,6 +324,71 @@ class RenderMenuFixedSearch extends RenderBox
       if (hit) return true;
     }
     return false;
+  }
+
+  bool _staysAtTop(RenderObject target) {
+    final fixed = [childForSlot(MenuSlot.field), childForSlot(MenuSlot.back)];
+    for (RenderObject? o = target; o != null && o != this; o = o.parent) {
+      if (fixed.contains(o)) return true;
+    }
+    return false;
+  }
+
+  /// What is asked into view (a screen reader, the keyboard) comes to stand
+  /// under the light top, never behind it.
+  @override
+  RevealedOffset getOffsetToReveal(
+    RenderObject target,
+    double alignment, {
+    Rect? rect,
+    Axis? axis,
+  }) {
+    final page = RenderAbstractViewport.of(
+      parent,
+    ).getOffsetToReveal(target, alignment, rect: rect, axis: axis);
+    if (_staysAtTop(target)) {
+      final now = _position?.pixels ?? 0;
+      return RevealedOffset(
+        offset: now,
+        rect: page.rect.shift(Offset(0, page.offset - now)),
+      );
+    }
+    final covered =
+        (_inset + MenuFixedSearch.lightEnd) *
+        (1 - clampDouble(alignment, 0, 1));
+    return RevealedOffset(
+      offset: page.offset - covered,
+      rect: page.rect.shift(Offset(0, covered)),
+    );
+  }
+
+  @override
+  void showOnScreen({
+    RenderObject? descendant,
+    Rect? rect,
+    Duration duration = Duration.zero,
+    Curve curve = Curves.ease,
+  }) {
+    final position = _position;
+    if (descendant != null && position != null) {
+      if (_staysAtTop(descendant)) return;
+      // The menu fills the screen: nothing around it has to move too.
+      RenderViewportBase.showInViewport(
+        descendant: descendant,
+        viewport: this,
+        offset: position,
+        rect: rect,
+        duration: duration,
+        curve: curve,
+      );
+      return;
+    }
+    super.showOnScreen(
+      descendant: descendant,
+      rect: rect,
+      duration: duration,
+      curve: curve,
+    );
   }
 
   @override

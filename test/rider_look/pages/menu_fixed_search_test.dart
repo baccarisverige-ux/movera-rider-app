@@ -1,6 +1,8 @@
 // Owner 2026-12-25 ("Where to stay fix while scroll", film
 // menu-search-fixed-1.mp4): on the menu page the Where to field goes up with
 // the page, stops beside the back arrow and stays there.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -184,6 +186,32 @@ void main() {
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     expect(find.byType(RiderMenuPage), findsNothing);
+  });
+
+  testWidgets('a card a screen reader or the keyboard asks for comes to '
+      'stand under the light top, not behind it', (t) async {
+    await pumpLook(t, page);
+    for (final ask in <void Function(Finder)>[
+      (card) => unawaited(Scrollable.ensureVisible(t.element(card))),
+      (card) => t.renderObject(card).showOnScreen(),
+    ]) {
+      for (final title in ['Wallet', 'Ride History', 'Support']) {
+        await to(t, scroll(t).maxScrollExtent);
+        final card = find.text(title);
+        ask(card);
+        await t.pumpAndSettle();
+        expect(
+          t.getRect(card).top,
+          greaterThanOrEqualTo(126 - .01),
+          reason: title,
+        );
+      }
+    }
+    // The field stands there already: nothing moves for it.
+    await to(t, 330);
+    t.renderObject(field).showOnScreen();
+    await t.pumpAndSettle();
+    expect(scroll(t).pixels, 330);
   });
 
   testWidgets('a tall phone where the page hardly scrolls: the field goes '
