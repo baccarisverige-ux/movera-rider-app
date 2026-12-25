@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/storage/preferences_store.dart';
 import 'package:movera_rider/features/home/data/home_repository.dart';
+import 'package:movera_rider/features/saved_places/data/waiting_places.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// BASE B13 (contract v0.18.26 §47, `contract.json#phoneDataToServer`;
@@ -20,10 +22,26 @@ import 'package:movera_rider/l10n/l10n.dart';
 /// - Every later change of the phone copy (Home or Saved Places) is sent as
 ///   the difference to what the server last said: POST a new place, PUT a
 ///   changed one, DELETE a removed one. Home and Work are one slot each.
+/// - R11.1: a change that did not reach the server waits. What the server
+///   last said is kept on the phone beside the copy, so the difference is
+///   known after a restart too. A read puts the waiting changes on top of
+///   the server's list and sends them; it never overwrites them. While one
+///   waits the app tries again by itself ([retryAfter]).
 class ServerSavedPlaces {
-  ServerSavedPlaces({required ApiClient api, HomeAddressRepository? store})
-    : _api = api,
-      _store = store ?? HomeAddressRepository();
+  ServerSavedPlaces({
+    required ApiClient api,
+    HomeAddressRepository? store,
+    this.retryAfter = const [
+      Duration(seconds: 10),
+      Duration(seconds: 30),
+      Duration(minutes: 1),
+    ],
+  }) : _api = api,
+       _store = store ?? HomeAddressRepository();
+
+  /// How long to wait before a failed send is tried again; the last one
+  /// repeats until it is sent.
+  final List<Duration> retryAfter;
 
   final ApiClient _api;
   final HomeAddressRepository _store;
@@ -37,8 +55,24 @@ class ServerSavedPlaces {
   /// app, see `AppScope`).
   static void Function() onTooMany = () {};
 
-  /// What the server holds, by placeId; null until the first read.
+  /// R11.1: the server refused a change for good, so its own value shows
+  /// again. [removed] is the place's name when a removal was refused, else
+  /// null (wired by the app, see `AppScope`).
+  static void Function({String? removed}) onRefused = ({removed}) {};
+
+  /// What the server last said, by placeId; null until the first read ever
+  /// on this account (kept on the phone under [serverCopyKey]).
   Map<String, ServerPlace>? _known;
+
+  /// R11.1: what the server last said (a `movera_` key, so sign-out removes
+  /// it with the rest). What differs from it on the phone has not been sent.
+  static const serverCopyKey = 'movera_saved_places_server';
+
+  /// The last send did not come through: it may or may not have reached the
+  /// server, so the server's list is read before anything is sent again.
+  bool _unsure = false;
+  Timer? _retry;
+  int _tries = 0;
 
   /// The first contract version whose server answers
   /// `SavedPlace.preferredCategoryId`.
@@ -73,21 +107,101 @@ class ServerSavedPlaces {
   void reset() {
     _signIn++;
     _known = null;
+    _unsure = false;
+    _stopRetry();
     _serverContract = null;
     unawaited(_watch?.cancel());
     _watch = null;
   }
 
   Future<void> _enqueue(Future<void> Function() step) {
-    final next = _queue.then((_) => step()).catchError((Object error) {
-      // Offline or refused: the phone copy stays; the next sync tries again.
+    final signIn = _signIn;
+    final next = _queue.then((_) => step()).catchError((Object error) async {
+      // Not sent or not read: the phone copy stays and what waits in it is
+      // tried again.
       AppLog.warning(
         'saved_places.sync_failed',
         extra: {'error': error.runtimeType.toString()},
       );
+      if (_mayPass(error) && await _somethingWaits() && signIn == _signIn) {
+        _retryLater();
+      }
     });
     _queue = next;
     return next;
+  }
+
+  void _stopRetry() {
+    _retry?.cancel();
+    _retry = null;
+    _tries = 0;
+  }
+
+  void _retryLater() {
+    if (retryAfter.isEmpty) return;
+    final wait = _tries < retryAfter.length
+        ? retryAfter[_tries]
+        : retryAfter.last;
+    _tries++;
+    _retry?.cancel();
+    _retry = Timer(wait, () => _enqueue(_pull));
+  }
+
+  Future<bool> _somethingWaits() async {
+    final known = _known;
+    if (known == null) return false;
+    final from = known.values.toList();
+    return !_changesSince(from, await _store.load()).isEmpty;
+  }
+
+  /// No network, no answer, a busy server: worth trying again by itself.
+  static bool _mayPass(Object error) => error is! ApiError || error.isRetryable;
+
+  /// The server read the change and said no; asking again gives the same.
+  /// Signed out, blocked, or an app too old (401, 403, 426) say nothing
+  /// about the place: the change waits.
+  static bool _isRefusal(ApiError error) {
+    final status = error.statusCode ?? 0;
+    return status >= 400 &&
+        status < 500 &&
+        !error.isRetryable &&
+        !error.isAuthenticationFailure &&
+        status != 426;
+  }
+
+  /// The phone's changes since the server said [from].
+  PlacePlan _changesSince(List<ServerPlace> from, HomeAddressSnapshot local) =>
+      planChanges(
+        from,
+        local,
+        // A category the phone kept while the server knew none is not a
+        // change by the rider.
+        sendCategory:
+            supportsPreferredCategory &&
+            (from.isEmpty || from.any((p) => p.hasCategoryField)),
+      );
+
+  /// What the server last said, from the phone after a restart.
+  Future<void> _recall(PreferencesStore prefs, int signIn) async {
+    if (_known != null) return;
+    final raw = prefs.getString(serverCopyKey);
+    if (raw == null) return;
+    try {
+      final places = ServerPlace.listFrom({'items': jsonDecode(raw)});
+      if (signIn == _signIn) _known = {for (final p in places) p.placeId: p};
+    } on FormatException {
+      // Unreadable: as on an account not read yet.
+    }
+  }
+
+  Future<void> _remember(int signIn) async {
+    final prefs = await PreferencesStore.load();
+    final known = _known;
+    if (signIn != _signIn || known == null) return;
+    await prefs.setString(
+      serverCopyKey,
+      jsonEncode([for (final p in known.values) p.toJson()]),
+    );
   }
 
   Future<void> _readServerContract() async {
@@ -108,8 +222,11 @@ class ServerSavedPlaces {
 
   Future<void> _pull() async {
     final signIn = _signIn;
-    await _readServerContract();
     final prefs = await PreferencesStore.load();
+    if (signIn != _signIn) return;
+    // Before the first request: a change made while it fails is known too.
+    await _recall(prefs, signIn);
+    await _readServerContract();
     Map<String, dynamic> answer;
     if (signIn != _signIn) return;
     if (prefs.getString(uploadedKey) != '1') {
@@ -128,11 +245,23 @@ class ServerSavedPlaces {
     }
     if (signIn != _signIn) return;
     final places = ServerPlace.listFrom(answer);
-    _known = {for (final p in places) p.placeId: p};
     final local = await _store.load();
     // H: a sign-out during that phone read stores nothing either.
     if (signIn != _signIn) return;
-    await _store.save(snapshotFor(places, recent: local.recent));
+    // R11.1: what still waits goes on top of the server's list.
+    final before = _known?.values.toList();
+    final waiting = before == null
+        ? const PlacePlan()
+        : _changesSince(before, local);
+    _known = {for (final p in places) p.placeId: p};
+    _unsure = false;
+    await _store.save(
+      withWaiting(places, waiting, local, before: before ?? const []),
+    );
+    // After the phone copy: a stop in between keeps the changes waiting.
+    await _remember(signIn);
+    if (!waiting.isEmpty) await _push();
+    if (signIn == _signIn) _stopRetry();
   }
 
   /// L-PLACES-PUSH-GAP: a push notes the sign-in it began under; after a
@@ -141,59 +270,119 @@ class ServerSavedPlaces {
   Future<void> _push() async {
     final signIn = _signIn;
     bool signedOut() => signIn != _signIn;
+    // Read first: a change whose answer was lost may be there already. The
+    // read sends what waits.
+    if (_unsure) return _pull();
     final known = _known;
     if (known == null) return;
     final local = await _store.load();
     if (signedOut()) return;
-    final plan = planChanges(
-      known.values.toList(),
-      local,
-      sendCategory: supportsPreferredCategory,
-    );
+    final plan = _changesSince(known.values.toList(), local);
     if (plan.isEmpty) return;
-    for (final id in plan.deletes) {
-      if (signedOut()) return;
-      await _api.delete('$_path/${Uri.encodeComponent(id)}');
-      known.remove(id);
-    }
-    for (final change in plan.updates) {
-      if (signedOut()) return;
-      final saved = ServerPlace.from(
-        await _api.put(
-          '$_path/${Uri.encodeComponent(change.placeId)}',
-          body: change.body,
-        ),
-      );
-      if (saved != null) known[saved.placeId] = saved;
-    }
-    var newIds = false;
-    var refused = false;
-    for (final create in plan.creates) {
-      if (signedOut()) return;
+    final refused = <Object>{};
+    final newIds = <PlaceCreate, String>{};
+    var tooMany = false;
+    String? notRemoved;
+    var notSaved = false;
+    Object? failed;
+    StackTrace? failedAt;
+
+    Future<void> create(PlaceCreate create) async {
       final Map<String, dynamic> answer;
       try {
         answer = await _api.post(_path, body: create.body);
       } on ApiError catch (error) {
-        if (error.reason != 'too_many_places') rethrow;
-        refused = true;
-        continue;
+        if (!_isRefusal(error)) rethrow;
+        refused.add(create);
+        if (error.reason == 'too_many_places') {
+          tooMany = true;
+        } else {
+          notSaved = true;
+        }
+        return;
       }
+      if (signedOut()) return;
       final saved = ServerPlace.from(answer);
-      if (saved == null) continue;
+      if (saved == null) return;
       known.removeWhere((_, p) => p.kind != 'other' && p.kind == saved.kind);
       known[saved.placeId] = saved;
-      if (saved.kind == 'other') newIds = true;
+      if (saved.kind == 'other') newIds[create] = saved.placeId;
+      await _remember(signIn);
+    }
+
+    try {
+      for (final id in plan.deletes) {
+        if (signedOut()) return;
+        try {
+          await _api.delete('$_path/${Uri.encodeComponent(id)}');
+        } on ApiError catch (error) {
+          // Gone already (removed on another phone): that is what was asked.
+          if (error.statusCode != 404) {
+            if (!_isRefusal(error)) rethrow;
+            refused.add(id);
+            notRemoved = known[id]?.label ?? '';
+            continue;
+          }
+        }
+        if (signedOut()) return;
+        known.remove(id);
+        await _remember(signIn);
+      }
+      for (final change in plan.updates) {
+        if (signedOut()) return;
+        final Map<String, dynamic> answer;
+        try {
+          answer = await _api.put(
+            '$_path/${Uri.encodeComponent(change.placeId)}',
+            body: change.body,
+          );
+        } on ApiError catch (error) {
+          if (error.statusCode == 404) {
+            // Removed on another phone: the rider's edit saves it again.
+            known.remove(change.placeId);
+            await create(PlaceCreate(change.body, localId: change.placeId));
+            continue;
+          }
+          if (!_isRefusal(error)) rethrow;
+          refused.add(change);
+          notSaved = true;
+          continue;
+        }
+        if (signedOut()) return;
+        final saved = ServerPlace.from(answer);
+        if (saved != null) known[saved.placeId] = saved;
+        await _remember(signIn);
+      }
+      for (final change in plan.creates) {
+        if (signedOut()) return;
+        await create(change);
+      }
+    } catch (error, stack) {
+      failed = error;
+      failedAt = stack;
+      _unsure = true;
     }
     // A new custom place takes the server's id on the phone too, so the
-    // next change of it is a PUT, not a second place. A refused place goes
-    // from the phone too: it was not saved, and would be asked for again.
+    // next change of it is a PUT, not a second place. A refused change goes
+    // back to the server's value: it was not saved, and would be asked for
+    // again. What was not sent, or changed meanwhile, stays.
     if (signedOut()) return;
-    if (newIds || refused) {
-      await _store.save(
-        snapshotFor(known.values.toList(), recent: local.recent),
-      );
+    if (newIds.isNotEmpty || refused.isNotEmpty) {
+      final now = withServerIds(await _store.load(), newIds);
+      if (signedOut()) return;
+      final server = known.values.toList();
+      final left = _changesSince(server, now).without(refused);
+      await _store.save(withWaiting(server, left, now, before: server));
     }
-    if (refused) onTooMany();
+    if (signedOut()) return;
+    if (tooMany) onTooMany();
+    if (notRemoved != null) {
+      onRefused(removed: notRemoved);
+    } else if (notSaved) {
+      onRefused();
+    }
+    if (failed != null) Error.throwWithStackTrace(failed, failedAt!);
+    _stopRetry();
   }
 }
 
@@ -264,6 +453,16 @@ class ServerPlace {
       hasCategoryField: json.containsKey('preferredCategoryId'),
     );
   }
+
+  /// As the server sends it, for the copy kept on the phone.
+  Map<String, dynamic> toJson() => {
+    'placeId': placeId,
+    'kind': kind,
+    'label': label,
+    'type': ?type,
+    'place': {'address': address},
+    if (hasCategoryField) 'preferredCategoryId': preferredCategoryId,
+  };
 
   static List<ServerPlace> listFrom(Map<String, dynamic> page) {
     final items = page['items'];
@@ -375,6 +574,38 @@ class PlacePlan {
   final List<PlaceUpdate> updates;
   final List<String> deletes;
   bool get isEmpty => creates.isEmpty && updates.isEmpty && deletes.isEmpty;
+
+  /// This plan without the changes the server [refused]: a placeId for a
+  /// removal, else the create or update that was sent. One the rider has
+  /// changed since is another change and stays.
+  PlacePlan without(Set<Object> refused) {
+    if (refused.isEmpty) return this;
+    // A new place is the same one with or without its category in the body.
+    String asSent(PlaceCreate c) => jsonEncode([
+      c.localId,
+      {...c.body}..remove('preferredCategoryId'),
+    ]);
+    final bodies = {
+      for (final r in refused)
+        if (r is PlaceCreate) asSent(r),
+      for (final r in refused)
+        if (r is PlaceUpdate) jsonEncode([r.placeId, r.body]),
+    };
+    return PlacePlan(
+      creates: [
+        for (final c in creates)
+          if (!bodies.contains(asSent(c))) c,
+      ],
+      updates: [
+        for (final u in updates)
+          if (!bodies.contains(jsonEncode([u.placeId, u.body]))) u,
+      ],
+      deletes: [
+        for (final id in deletes)
+          if (!refused.contains(id)) id,
+      ],
+    );
+  }
 }
 
 /// What to send so the server matches the phone copy [local], given what the

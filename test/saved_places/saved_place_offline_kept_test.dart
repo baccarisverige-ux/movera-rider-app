@@ -32,6 +32,9 @@ void main() {
   int? writesLeft;
   var next = 0;
 
+  /// The answer to every write, instead of doing it.
+  http.Response? refusal;
+
   Map<String, dynamic> row(
     String id,
     String kind,
@@ -55,8 +58,9 @@ void main() {
   );
 
   /// The app as it starts: a new object, the same phone storage.
-  ServerSavedPlaces app() {
+  ServerSavedPlaces app({List<Duration> retryAfter = const []}) {
     final places = ServerSavedPlaces(
+      retryAfter: retryAfter,
       api: ApiClient(
         env: env,
         client: MockClient((r) async {
@@ -70,6 +74,7 @@ void main() {
           if (r.method == 'GET') {
             return json({'items': server, 'nextCursor': null});
           }
+          if (refusal != null) return refusal!;
           if (writesLeft != null) writesLeft = writesLeft! - 1;
           final id = r.url.path.split('/').last;
           http.Response answer;
@@ -111,6 +116,7 @@ void main() {
     answersLost = false;
     writesLeft = null;
     next = 0;
+    refusal = null;
     SharedPreferences.setMockInitialValues({
       ServerSavedPlaces.uploadedKey: '1',
     });
@@ -290,5 +296,149 @@ void main() {
     await settle(second);
     expect(onServer(), ['Cafe: Cafe street 1', 'Pool: Pool street 1']);
     expect(await onPhone(), ['Cafe: Cafe street 1', 'Pool: Pool street 1']);
+  });
+
+  test('the network comes back while the app is open: sent by itself, '
+      'once', () async {
+    final places = app(retryAfter: const [Duration(milliseconds: 20)]);
+    await places.sync();
+    await settle(places);
+    offline = true;
+    await change(places, home: 'New street 2');
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await settle(places);
+    expect(server, isEmpty);
+    offline = false;
+    calls.clear();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    await settle(places);
+    expect(onServer(), ['Home: New street 2']);
+    expect(calls, ['GET', 'POST']);
+  });
+
+  test('nothing waits: a failed read is not tried again by itself', () async {
+    final places = app(retryAfter: const [Duration(milliseconds: 10)]);
+    await places.sync();
+    await settle(places);
+    offline = true;
+    calls.clear();
+    await places.sync();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(calls, ['GET offline']);
+  });
+
+  test('sign-out while a change waits: it is not sent any more', () async {
+    final places = app(retryAfter: const [Duration(milliseconds: 20)]);
+    await places.sync();
+    await settle(places);
+    offline = true;
+    await change(places, home: 'New street 2');
+    places.reset();
+    offline = false;
+    calls.clear();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(calls, isEmpty);
+  });
+
+  group('the server refuses for good:', () {
+    late List<String?> told;
+
+    setUp(() {
+      told = [];
+      final before = ServerSavedPlaces.onRefused;
+      ServerSavedPlaces.onRefused = ({removed}) => told.add(removed);
+      addTearDown(() => ServerSavedPlaces.onRefused = before);
+      server.addAll([
+        row('plc_h', 'home', 'Home', 'Home street 1'),
+        row('plc_1', 'other', 'Gym', 'Gym street 1', type: 'gym'),
+      ]);
+    });
+
+    const asBefore = ['Gym: Gym street 1', 'Home: Home street 1'];
+
+    Future<void> refused({
+      String? home = 'Home street 1',
+      required List<Map<String, String>> others,
+      required String? saying,
+    }) async {
+      final first = app();
+      await first.sync();
+      await settle(first);
+      offline = true;
+      await change(first, home: home, others: others);
+      first.reset();
+      offline = false;
+      refusal = json({'code': 'invalid_request', 'message': 'no'}, 400);
+      final second = app();
+      await second.sync();
+      await settle(second);
+      expect(told, [saying]);
+      expect(await onPhone(), asBefore);
+      expect(onServer(), asBefore);
+      calls.clear();
+      await second.sync();
+      await settle(second);
+      expect(calls, ['GET'], reason: 'not asked for again');
+    }
+
+    test('a changed home', () async {
+      await refused(
+        home: 'New street 2',
+        others: [other('plc_1', 'Gym', 'Gym street 1')],
+        saying: null,
+      );
+    });
+
+    test('an edited place and a new one', () async {
+      await refused(
+        others: [
+          other('plc_1', 'Gym', 'Gym street 9'),
+          other('place_new', 'Cafe', 'Cafe street 1'),
+        ],
+        saying: null,
+      );
+    });
+
+    test('a removal, with the name of the place', () async {
+      await refused(others: const [], saying: 'Gym');
+    });
+  });
+
+  test('not allowed right now (403): the change waits, nobody is told '
+      'it failed', () async {
+    var told = 0;
+    final before = ServerSavedPlaces.onRefused;
+    ServerSavedPlaces.onRefused = ({removed}) => told++;
+    addTearDown(() => ServerSavedPlaces.onRefused = before);
+    final places = app();
+    await places.sync();
+    await settle(places);
+    refusal = json({'code': 'forbidden', 'message': 'no'}, 403);
+    await change(places, home: 'New street 2');
+    expect(told, 0);
+    expect((await store.load()).home, 'New street 2');
+    refusal = null;
+    await places.sync();
+    await settle(places);
+    expect(onServer(), ['Home: New street 2']);
+  });
+
+  test('edited here, removed on another phone meanwhile: saved again '
+      'and shown once', () async {
+    server.add(row('plc_1', 'other', 'Gym', 'Gym street 1', type: 'gym'));
+    final first = app();
+    await first.sync();
+    await settle(first);
+    offline = true;
+    await change(first, others: [other('plc_1', 'Gym', 'Gym street 9')]);
+    first.reset();
+    server.clear();
+    offline = false;
+    final second = app();
+    await second.sync();
+    await settle(second);
+    expect(onServer(), ['Gym: Gym street 9']);
+    expect(await onPhone(), ['Gym: Gym street 9']);
+    expect((await store.load()).places.single['id'], startsWith('plc_new'));
   });
 }

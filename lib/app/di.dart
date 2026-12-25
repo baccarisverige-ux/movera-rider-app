@@ -152,6 +152,7 @@ class AppScope {
     LocationRepository.mayAsk = () =>
         !RiderModeration.current.value.blocksRiding;
     ServerSavedPlaces.onTooMany = showPlaceLimitNotice;
+    ServerSavedPlaces.onRefused = showPlaceRefusedNotice;
     AccountRefusals.blocked = () => RiderModeration.current.value.blocksRiding;
     api = ApiClient(
       env: environment,
