@@ -181,8 +181,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('support-ticket-tkt_1')));
     await tester.pumpAndSettle();
     expect(find.text('We found it, call us.'), findsOneWidget);
-    // v0.18.15 (owner QO-2): first name · Movera Support.
-    expect(find.text('Nora · Movera Support'), findsOneWidget);
+    // Picture admin-support-chat-5: the first name and the time.
+    expect(find.textContaining(RegExp(r'^Nora · \d\d:\d\d$')), findsOneWidget);
   });
 
   testWidgets('v0.18.15 (owner QO-1): the rider answers in the ticket', (

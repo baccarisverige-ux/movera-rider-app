@@ -129,8 +129,9 @@ void main() {
       ..auto('tkt_1', 'person_wrote', 'Thank you for your message.')
       ..auto('tkt_1', 'support_took', 'I will help you.', name: 'Kim');
     await thread(tester);
-    expect(find.text('Movera Support'), findsOneWidget);
-    expect(find.text('Kim · Movera Support'), findsOneWidget);
+    // Picture admin-support-chat-5: under the bubble, with the time.
+    expect(find.textContaining('Movera Support · '), findsOneWidget);
+    expect(find.textContaining('Kim · '), findsOneWidget);
   });
 
   group('a finished chat', () {
@@ -170,16 +171,16 @@ void main() {
       expect(find.text(L10n.current.supportRatingThanks), findsOneWidget);
     });
 
-    testWidgets('as the picture: Solved, and no New ticket', (tester) async {
+    testWidgets('reads Closed, and no New ticket', (tester) async {
       await thread(tester);
-      expect(find.text('Solved'), findsOneWidget);
+      expect(find.text('Closed'), findsOneWidget);
       final again = find.byKey(const ValueKey('support-ticket-new'));
       expect(again, findsNothing);
       await tester.enterText(comment, 'Great');
       await tester.pump();
       expect(again, findsNothing);
       await pump(tester, const SupportMessages());
-      expect(find.text('Solved'), findsOneWidget);
+      expect(find.text('Closed'), findsOneWidget);
     });
 
     testWidgets('words he had not sent are no comment on the support', (

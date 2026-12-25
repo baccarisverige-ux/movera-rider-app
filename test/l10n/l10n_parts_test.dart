@@ -352,18 +352,24 @@ void main() {
     // The Personal / Business button (owner 2026-12-25): + switchToProfile:
     // en 3329 -> 3331 with its @ note, fr and sv 2325 -> 2326; hashes
     // recomputed.
+    // Support list, the last words (2026-12-25): + supportYouWrote,
+    // supportMoveraWrote, as the driver app has them: en 3341 -> 3345 with
+    // their @ notes, fr and sv 2331 -> 2333; hashes recomputed.
+    // The foot of an ended conversation says closed (owner 2026-12-25): sv
+    // stängd, fr fermée; counts unchanged, their hashes recomputed.
+    // Both joined for build 169: counts and hashes recomputed.
     const before = {
       'en': (
-        '3212dbd97f6d15daf4617e27f49d41ca6f29e1b03561159e301e015b72ba4036',
-        3373,
+        'a5ad6424cd92a9ff32139493e4f9ad3fdc8262aeba43f05ed6c275e5b6a372b9',
+        3377,
       ),
       'fr': (
-        'f315db6e52ee97c5d1d85f56989b3b97b7626cd8db01487d6714e50d305c5929',
-        2347,
+        'f1bb244dc2b2823ae9730057ca19d0b191c087988ec04c08759e177ead0ce3de',
+        2349,
       ),
       'sv': (
-        '01f07bd9aff84c633707ca7bff60a1d6700de0b3bef4ceb2bd6f49bdded17b21',
-        2347,
+        '35afa7ac6ad742bde32047ae511c827192a4facab2e46b07dfdc315de250e737',
+        2349,
       ),
     };
     for (final lang in _langs) {

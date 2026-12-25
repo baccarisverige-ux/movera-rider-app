@@ -249,7 +249,8 @@ void main() {
       expect(find.text('I lost my phone'), findsOneWidget);
       // Only the first message carries the ride.
       expect(find.text(supportFirstText), findsOneWidget);
-      expect(find.text('Movera Support'), findsOneWidget);
+      // Under the bubble, with the time.
+      expect(find.textContaining('Movera Support · '), findsOneWidget);
     });
 
     testWidgets('clock and battery are dark on the light top', (tester) async {
@@ -282,18 +283,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(_key('support-ticket-reply'), findsNothing);
       expect(_key('support-ticket-closed'), findsOneWidget);
-      expect(find.text('Solved'), findsOneWidget);
+      expect(find.text('Closed'), findsOneWidget);
       expect(find.text('half a sen'), findsOneWidget);
       expect(_key('support-ticket-new'), findsOneWidget);
-      // Closed: no more reads.
+      // Support can open it again: still read every 20 seconds.
       final reads = server.requests.length;
-      await tester.pump(const Duration(minutes: 2));
-      expect(server.requests.length, reads);
+      await tester.pump(const Duration(seconds: 21));
+      expect(server.requests.length, reads + 1);
     });
 
     for (final (reason, status) in [
       ('ticket_closed', 'Closed'),
-      ('ticket_solved', 'Solved'),
+      ('ticket_solved', 'Closed'),
     ]) {
       testWidgets('$reason while he sends: the words stay', (tester) async {
         await thread(tester);

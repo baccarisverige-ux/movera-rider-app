@@ -308,58 +308,104 @@ InputDecoration supportFieldLook(String hint) {
   );
 }
 
-/// One message: the rider's black at the right, Movera's grey at the left
-/// under [sender].
+/// One message: the rider's black at the right, Movera's grey at the left;
+/// [below] is who wrote it and when.
 class SupportBubble extends StatelessWidget {
-  const SupportBubble({super.key, required this.text, this.sender});
+  const SupportBubble({
+    super.key,
+    required this.text,
+    this.mine = true,
+    this.below,
+  });
 
   final String text;
 
-  /// Null: the rider wrote it.
-  final String? sender;
+  /// The rider wrote it.
+  final bool mine;
+  final String? below;
 
   static const _round = Radius.circular(18);
   static const _corner = Radius.circular(5);
 
   @override
   Widget build(BuildContext context) {
-    final from = sender;
-    final mine = from == null;
+    final line = below;
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        constraints: const BoxConstraints(maxWidth: 290),
-        decoration: BoxDecoration(
-          color: mine ? RiderLook.ink : RiderLook.card,
-          borderRadius: BorderRadius.only(
-            topLeft: _round,
-            topRight: _round,
-            bottomLeft: mine ? _round : _corner,
-            bottomRight: mine ? _corner : _round,
-          ),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: mine
+              ? CrossAxisAlignment.end
+              : CrossAxisAlignment.start,
           children: [
-            if (from != null) ...[
-              Text(
-                from,
-                style: SupportLook.text(11.5, color: SupportLook.muted),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              constraints: const BoxConstraints(maxWidth: 290),
+              decoration: BoxDecoration(
+                color: mine ? RiderLook.ink : RiderLook.card,
+                borderRadius: BorderRadius.only(
+                  topLeft: _round,
+                  topRight: _round,
+                  bottomLeft: mine ? _round : _corner,
+                  bottomRight: mine ? _corner : _round,
+                ),
               ),
-              const SizedBox(height: 2),
-            ],
-            Text(
-              text,
-              style: SupportLook.text(
-                14.5,
-                height: 1.3,
-                color: mine ? Colors.white : RiderLook.ink,
+              child: Text(
+                text,
+                style: SupportLook.text(
+                  14.5,
+                  height: 1.3,
+                  color: mine ? Colors.white : RiderLook.ink,
+                ),
               ),
             ),
+            if (line != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+                child: Text(
+                  line,
+                  style: SupportLook.text(11.5, color: SupportLook.muted),
+                ),
+              ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Contract 0.18.305 `supportDesk.joinedLine` (approved picture
+/// admin-support-chat-5): the server's sentence in the middle, no bubble;
+/// the first name in it is darker.
+class SupportJoinedLine extends StatelessWidget {
+  const SupportJoinedLine({super.key, required this.text, this.name});
+
+  final String text;
+  final String? name;
+
+  @override
+  Widget build(BuildContext context) {
+    final who = name?.trim() ?? '';
+    final at = who.isEmpty ? -1 : text.indexOf(who);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 16),
+      child: Text.rich(
+        key: const ValueKey('support-joined-line'),
+        TextSpan(
+          children: at < 0
+              ? [TextSpan(text: text)]
+              : [
+                  TextSpan(text: text.substring(0, at)),
+                  TextSpan(
+                    text: who,
+                    style: SupportLook.text(13, weight: FontWeight.w600),
+                  ),
+                  TextSpan(text: text.substring(at + who.length)),
+                ],
+        ),
+        textAlign: TextAlign.center,
+        style: SupportLook.text(13, color: SupportLook.muted),
       ),
     );
   }

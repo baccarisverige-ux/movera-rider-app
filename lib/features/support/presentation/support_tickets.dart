@@ -4,6 +4,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/api/api_error.dart';
+import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/core/contracts/status_words.g.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/support/application/support_controller.dart';
@@ -36,12 +37,11 @@ class SupportTicketList extends StatefulWidget {
 }
 
 /// v0.10.4: the contract word for the ticket status (statusWords
-/// ticketStatus); an unknown code reads as open. Job 19: `resolved` reads
-/// "Solved", as in the approved picture.
+/// ticketStatus); an unknown code reads as open. Owner 2026-12-25 "keep only
+/// Fermé": `resolved` reads "Closed" too.
 String supportTicketStatus(AppLocalizations l, String status) =>
-    status == 'resolved'
-    ? l.supportStatusSolved
-    : statusWord(l, 'ticketStatus', status) ?? l.swTicketStatusOpen;
+    statusWord(l, 'ticketStatus', status == 'resolved' ? 'closed' : status) ??
+    l.swTicketStatusOpen;
 
 /// Job 19, N6: reads the server when the page opens, when Movera answers (a
 /// push) and when the rider comes back to the app. What is shown stays until
@@ -165,8 +165,32 @@ class _SupportTicketListState extends State<SupportTicketList>
   }
 }
 
+/// "21 Dec · 21:52" on this phone's clock; the year only when it is not this
+/// year's.
+String _messageWhen(DateTime at) {
+  final local = at.toLocal();
+  final thisYear = local.year == ServerClock.now().year;
+  final day = L10n.formatDate(local, thisYear ? 'd MMM' : 'd MMM yyyy');
+  return '$day · ${L10n.formatTime(local)}';
+}
+
+/// "You: …" or "Movera Support: …"; without the ride's lines under the
+/// rider's own words. Null when there are none.
+String? _lastWords(AppLocalizations l, SupportTicketMessage? last) {
+  if (last == null || last.isJoinedLine) return null;
+  final own = last.fromSupport ? null : SupportRideDetails.read(last.text);
+  final words = (own?.words ?? last.text)
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  if (words.isEmpty) return null;
+  return last.fromSupport
+      ? l.supportMoveraWrote(words)
+      : l.supportYouWrote(words);
+}
+
 /// A white row as on Help (approved picture support-messages-1): what it is
-/// about, the ride under it, the status and the arrow.
+/// about, the ride and the last words under it, the status, the last
+/// message's date and time, and the arrow.
 class _TicketRow extends StatelessWidget {
   const _TicketRow({super.key, required this.ticket, required this.onTap});
 
@@ -181,6 +205,15 @@ class _TicketRow extends StatelessWidget {
       supportTicketStatus(l, ticket.status),
       style: SupportLook.text(13, color: SupportLook.muted),
     );
+    final when = switch (ticket.lastMessageAt) {
+      final at? => Text(
+        _messageWhen(at),
+        key: ValueKey('support-ticket-when-${ticket.id}'),
+        textAlign: TextAlign.end,
+        style: SupportLook.text(12, color: SupportLook.muted),
+      ),
+      null => null,
+    };
     // Beside large words the status would leave them no room.
     final large = SupportLook.large(context);
     return RiderLineRow(
@@ -197,7 +230,17 @@ class _TicketRow extends StatelessWidget {
           const SizedBox(height: 2),
           Text(below, style: SupportLook.text(13, color: SupportLook.muted)),
         ],
-        if (large) status,
+        if (_lastWords(l, ticket.lastMessage) case final last?) ...[
+          const SizedBox(height: 2),
+          Text(
+            last,
+            key: ValueKey('support-ticket-last-${ticket.id}'),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: SupportLook.text(13, height: 1.3),
+          ),
+        ],
+        if (large) ...[status, ?when],
       ],
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -219,7 +262,12 @@ class _TicketRow extends StatelessWidget {
           if (!large) ...[
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 90),
-              child: status,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                spacing: 2,
+                children: [status, ?when],
+              ),
             ),
             const SizedBox(width: 8),
           ],
@@ -230,13 +278,24 @@ class _TicketRow extends StatelessWidget {
   }
 }
 
-/// v0.18.15 (owner QO-2 "Agent first name"): "`<first name>` · Movera
-/// Support", or "Movera Support" without a name; never an e-mail.
+/// Who wrote it (approved picture admin-support-chat-5): the first name, or
+/// "Movera Support" without one; never an e-mail.
 String supportSenderLine(AppLocalizations l, SupportTicketMessage message) {
   final name = message.supportName?.trim();
   return name == null || name.isEmpty || name.contains('@')
       ? l.supportMovera
-      : l.supportAgentLine(name);
+      : name;
+}
+
+/// Under a bubble: "Muhammad · 22:10", and the time alone under the rider's
+/// own. Null when there is nothing to say.
+String? _underMessage(AppLocalizations l, SupportTicketMessage message) {
+  final line = [
+    if (message.fromSupport) supportSenderLine(l, message),
+    // The server named no time: none is made up.
+    if (message.at.year > 0) L10n.formatTime(message.at.toLocal()),
+  ].join(' · ');
+  return line.isEmpty ? null : line;
 }
 
 /// Opens the ticket the server just made (owner 2026-12-25). The pages the
@@ -312,8 +371,9 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
   final _scroll = NewestMessageScroll();
   bool _sending = false;
 
-  /// "Solve without a message" sends no push: an open conversation in front
-  /// is read again quietly, so the page closes when support closes it.
+  /// "Solve without a message" sends no push, nor does opening it again: the
+  /// conversation in front is read again quietly, closed or not, so the page
+  /// closes and opens as support does it.
   static const _readAgain = Duration(seconds: 20);
   Timer? _again;
 
@@ -338,7 +398,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
     _again = Timer(_readAgain * (1 << _failures), () async {
       final state = WidgetsBinding.instance.lifecycleState;
       // Reading a ticket also marks it read: only while it is looked at.
-      if (_shown?.isClosed == false &&
+      if (_shown != null &&
           !_sending &&
           (state == null || state == AppLifecycleState.resumed) &&
           (ModalRoute.of(context)?.isCurrent ?? true)) {
@@ -577,7 +637,8 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
     final l = context.l10n;
     final subject = supportSubject(ticket.subject);
     final (:ride, :first) = supportFirstMessage(ticket, _ride);
-    _scroll.opensAtEnd = ticket.messages.length > 1;
+    final opening = ticket.spoken.firstOrNull;
+    _scroll.opensAtEnd = ticket.spoken.length > 1;
     // SC-14: from the newest message, and it follows a new one.
     return SingleChildScrollView(
       controller: _scroll,
@@ -597,8 +658,10 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
             ride: ride,
           ),
           const SizedBox(height: 18),
-          for (final (i, message) in ticket.messages.indexed)
-            if (i > 0 || first == null || first.isNotEmpty)
+          for (final message in ticket.messages)
+            if (message.isJoinedLine)
+              SupportJoinedLine(text: message.text, name: message.supportName)
+            else if (message != opening || first == null || first.isNotEmpty)
               // Not on the list's own child: the same key on several children
               // of a list breaks it when a message comes.
               Align(
@@ -607,10 +670,11 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
                     : Alignment.centerRight,
                 child: SupportBubble(
                   key: ValueKey('support-ticket-message-${message.from}'),
-                  text: i == 0 ? first ?? message.text : message.text,
-                  sender: message.fromSupport
-                      ? supportSenderLine(l, message)
-                      : null,
+                  text: message == opening
+                      ? first ?? message.text
+                      : message.text,
+                  mine: !message.fromSupport,
+                  below: _underMessage(l, message),
                 ),
               ),
         ],

@@ -14,6 +14,7 @@ Reservation supportTrip(
   double price = 259,
   String type = 'Movera',
   bool cancelled = false,
+  String payment = 'Apple Pay',
 }) => Reservation(
   reservationId: 'ondemand-$id',
   createdAt: at ?? DateTime(2026, 12, 21, 21, 30),
@@ -24,7 +25,7 @@ Reservation supportTrip(
   categoryName: type,
   categoryImage: '',
   price: price,
-  paymentMethod: 'Apple Pay',
+  paymentMethod: payment,
   status: cancelled ? ReservationStatus.cancelled : ReservationStatus.completed,
 );
 
