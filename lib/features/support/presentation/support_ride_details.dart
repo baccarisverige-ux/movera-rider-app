@@ -150,6 +150,10 @@ class SupportRideDetails {
       when.endsWith(' · ${ReservationFormat.time(ride.pickupWallTime)}');
 }
 
+/// The names a topic had before (lost_item, until 2026-12-25): they stand in
+/// the subject of older conversations.
+const _formerTopics = {'Lost item', 'Borttappad sak', 'Objet perdu'};
+
 /// A ticket's subject as two lines: "Lost item" and "Movera · Mon, 21 Dec ·
 /// 21:38". Any other subject stays whole, with nothing under it.
 ({String title, String? below}) supportSubject(String subject) {
@@ -158,6 +162,7 @@ class SupportRideDetails {
       for (final code in supportTopics) supportTopicLabel(l, code),
       for (final code in RideHelpScreen.choiceCodes)
         RideHelpScreen.choiceLabel(l, code),
+      ..._formerTopics,
     };
     for (final topic in topics) {
       if (!subject.startsWith('$topic · ')) continue;

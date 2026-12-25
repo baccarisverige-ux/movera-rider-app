@@ -410,7 +410,11 @@ void main() {
           return supportTopicLabel(L10n.current, 'lost_item');
         }(),
     ];
-    expect(names, ['Lost item', 'Borttappad sak', 'Objet perdu']);
+    expect(names, [
+      'Lost or found item',
+      'Borttappat eller upphittat',
+      'Objet perdu ou trouvé',
+    ]);
   });
 
   testWidgets('after an error the page asks less often', (tester) async {

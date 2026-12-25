@@ -341,19 +341,20 @@ void main() {
     // Support screens (owner 2026-12-25): + supportFilterAll, -Finished,
     // -Cancelled, -Empty, supportClearDate, supportWithoutRide: en 3329 ->
     // 3341 with their @ notes, fr and sv 2325 -> 2331; hashes recomputed.
-    // Support look, second round (2026-12-25): one French word for a
-    // ride in Support (course); counts unchanged, fr's hash recomputed.
+    // Support look, second round (2026-12-25): "Lost or found item" in the
+    // three languages, and one French word for a ride in Support (course);
+    // counts unchanged, the three hashes recomputed.
     const before = {
       'en': (
-        'e39960273d6a00e6acc9235a793b33a4f478e95be13a0803728e059afa9ff7ca',
+        '38c733add576f2765bd3074c1df57bd1dde58c5b27eeed9379000b9afb7458dd',
         3341,
       ),
       'fr': (
-        '5a5a29b5a25001d298c49ce4dcf1d7ebc2c5ab1058440d1b76b4ba27e0253a8e',
+        'ad7254c070c35475817cdf700019b8b9a1b77f0ac4b7c7ad5b95b44323d7e5ff',
         2331,
       ),
       'sv': (
-        '8e9e54594b0bfd35795c9639adeaff13f9aeeefa29daa90c8a61592b1ef4f92e',
+        '634af16e0293c39ac1645b65b3d2a35ed07e8b0dcba2ef0705cb5be37c570a92',
         2331,
       ),
     };
