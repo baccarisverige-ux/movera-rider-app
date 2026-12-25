@@ -848,7 +848,7 @@ class ShareLocationCard extends StatelessWidget {
     final name = (driverName ?? '').trim();
     return HereRow(
       key: const Key('share-location-card'),
-      drawing: 'assets/images/rider_look/target.svg',
+      drawing: 'assets/images/target_dark.svg',
       drawingSize: 30,
       title: l10n.liveShareSwitch,
       // "Not saved" is said in the question before he shares.

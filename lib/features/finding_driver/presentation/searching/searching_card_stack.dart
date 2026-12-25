@@ -104,10 +104,10 @@ class SearchingCardStack extends StatefulWidget {
   final double cardHeight;
 
   static final builtInImages = <String, String>{
-    'safety': RiderPicture.yourSafety.asset,
-    'payment': RiderPicture.payInTheCar.asset,
-    'places': RiderPicture.saveYourPlaces.asset,
-    'game': RiderPicture.moveraRace.asset,
+    'safety': 'assets/images/searching/card_safety.svg',
+    'payment': 'assets/images/searching/card_payment.svg',
+    'places': 'assets/images/searching/card_places.svg',
+    'game': 'assets/images/searching/card_game.svg',
   };
 
   @override

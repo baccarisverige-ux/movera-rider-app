@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1104 530" width="1104" height="530">
+<!-- evening city through the windscreen -->
+<rect width="1104" height="530" fill="#F7D9B0"/><circle cx="640" cy="190" r="96" fill="#FFF1D6"/>
+<path d="M300 300V150H372V96H448V300Z" fill="#E7A98C"/><path d="M418 96H448V300H418Z" fill="#CF8272"/><path d="M460 300V190H540V300Z" fill="#CF8272"/>
+<path d="M740 300V130H812V78H900V300Z" fill="#E7A98C"/><path d="M862 78H900V300H862Z" fill="#CF8272"/><path d="M910 300V110H1104V300Z" fill="#CF8272"/><path d="M1010 60H1104V300H1010Z" fill="#A85C62"/>
+<g fill="#FFE9BF"><path d="M320 172h14v22h-14zM346 172h14v22h-14zM320 210h14v22h-14zM386 118h14v22h-14zM386 156h14v22h-14zM762 152h14v22h-14zM788 152h14v22h-14zM762 190h14v22h-14zM828 100h14v22h-14zM828 138h14v22h-14zM932 134h16v24h-16zM966 134h16v24h-16z"/></g>
+<g fill="#7F4256"><path d="M478 208h12v20h-12zM508 208h12v20h-12zM1034 88h16v24h-16zM1068 88h16v24h-16zM1034 130h16v24h-16zM1068 172h16v24h-16z"/></g>
+<!-- roof and pillar -->
+<path d="M0 0H1104V34C820 18 420 18 210 44C150 120 120 200 108 300H0Z" fill="#141B45"/><path d="M210 44C150 120 120 200 108 300H136C150 206 180 122 236 41Z" fill="#3A4488"/>
+<!-- mirror -->
+<path d="M640 20H664V54H640Z" fill="#0B1030"/><path d="M560 50H744C758 50 762 62 758 76L752 94C748 104 740 108 730 108H574C564 108 556 104 552 94L546 76C542 62 546 50 560 50Z" fill="#0B1030"/><path d="M570 60H734C742 60 746 66 744 74L740 88C738 95 732 98 726 98H578C572 98 566 95 564 88L560 74C558 66 562 60 570 60Z" fill="#6C8FF0"/><path d="M600 60H644L622 98H578C572 98 570 96 568 92Z" fill="#BFD0FF"/>
+<!-- dashboard -->
+<path d="M60 316C240 262 560 250 1104 276V540H60Z" fill="#141B45"/><path d="M60 316C240 262 560 250 1104 276V298C560 272 260 284 60 338Z" fill="#5E64B0"/>
+<path d="M60 338C260 284 560 272 1104 298V312C560 288 260 300 60 352Z" fill="#F2B33D"/>
+<!-- screen -->
+<path d="M860 300L1064 308C1072 308 1076 314 1075 322L1064 430C1063 438 1058 442 1050 441L856 428C848 427 844 422 845 414L852 308C852 303 855 300 860 300Z" fill="#0B1030"/><path d="M864 310L1060 318L1050 430L856 417Z" fill="#2F6BFF"/><path d="M864 310L930 313L890 420L856 417Z" fill="#6C8FF0"/>
+<!-- steering wheel -->
+<circle cx="330" cy="372" r="148" fill="none" stroke="#0B1030" stroke-width="34"/><path d="M330 224A148 148 0 0 1 470 324" fill="none" stroke="#5E64B0" stroke-width="10"/>
+<path d="M196 356H464V396H372C362 420 350 430 330 430C310 430 298 420 288 396H196Z" fill="#0B1030"/><circle cx="330" cy="378" r="30" fill="#3A4488"/>
+<!-- driver back, neck and head -->
+<path d="M-10 330C40 296 130 300 190 336C250 372 280 430 290 540H-10Z" fill="#2C8C7A"/><path d="M-10 300H70C40 380 60 460 110 540H-10Z" fill="#124B4A"/>
+<path d="M20 230H128C124 280 134 304 154 320C116 346 50 344 6 318Z" fill="#8E4038"/>
+<path d="M66 60C130 56 172 96 172 150C190 166 186 200 166 206C164 240 146 262 116 262C70 268 20 250 0 220V70Z" fill="#C9705A"/>
+<path d="M-10 20C60 -4 158 26 172 108C160 116 148 128 146 150C140 176 130 182 122 200C116 236 96 252 60 254C30 256 4 246 -10 232Z" fill="#1A1330"/><path d="M40 44C92 44 132 66 148 102C116 82 80 72 40 74Z" fill="#5B3A63"/><path d="M20 104C64 106 96 126 108 158C80 140 52 132 20 134Z" fill="#5B3A63"/>
+<path d="M146 162C158 156 168 166 164 180C160 192 148 194 142 188Z" fill="#8E4038"/>
+<!-- driver near arm to the terminal -->
+<path d="M150 540C170 440 250 400 340 404L500 414L508 476L360 488C300 494 280 510 274 540Z" fill="#2C8C7A"/><path d="M214 540C226 480 290 454 360 456L508 452L508 476L360 488C300 494 280 510 274 540Z" fill="#124B4A"/>
+<path d="M486 410H512L520 480H492Z" fill="#FFF1D6"/>
+<path d="M512 412C546 404 580 404 612 396L650 440C626 470 570 484 520 478Z" fill="#C9705A"/><path d="M518 452C560 456 606 446 640 428L650 440C626 470 570 484 520 478Z" fill="#8E4038"/>
+<!-- terminal -->
+<g transform="rotate(-10 630 350)"><path d="M556 246H700C712 246 720 254 720 266V438C720 454 710 462 696 462H560C546 462 536 454 536 438V266C536 254 544 246 556 246Z" fill="#0B1030"/><path d="M548 240H690C702 240 708 248 708 258V428C708 442 700 450 686 450H552C538 450 528 442 528 428V258C528 248 536 240 548 240Z" fill="#2F6BFF"/><path d="M650 240H690C702 240 708 248 708 258V428C708 442 700 450 686 450H626Z" fill="#1D47C4"/>
+<rect x="546" y="258" width="144" height="70" rx="8" fill="#0B1030"/><rect x="552" y="264" width="132" height="58" rx="5" fill="#FFF1D6"/><path d="M600 293L614 307L640 279" fill="none" stroke="#2C8C7A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<g fill="#fff"><rect x="548" y="344" width="38" height="20" rx="6"/><rect x="598" y="344" width="38" height="20" rx="6"/><rect x="648" y="344" width="38" height="20" rx="6"/><rect x="548" y="374" width="38" height="20" rx="6"/><rect x="598" y="374" width="38" height="20" rx="6"/><rect x="648" y="374" width="38" height="20" rx="6"/></g><rect x="548" y="406" width="38" height="22" rx="6" fill="#E8604C"/><rect x="598" y="406" width="38" height="22" rx="6" fill="#FFD25A"/><rect x="648" y="406" width="38" height="22" rx="6" fill="#4CC48A"/></g>
+<!-- driver thumb over the terminal -->
+<path d="M540 440C536 412 548 390 574 380C592 374 606 384 600 398C592 414 580 420 580 440C580 460 560 472 546 466Z" fill="#C9705A"/><path d="M574 384C588 380 598 386 594 396C588 406 576 408 568 402Z" fill="#E9A184"/>
+<!-- rider arm from the right -->
+<path d="M1110 330L936 300C920 330 920 372 934 404L1110 500Z" fill="#F2B33D"/><path d="M1110 420L926 366C926 380 928 392 934 404L1110 500Z" fill="#A8642A"/>
+<path d="M944 304C900 292 868 280 838 252L772 300C780 350 830 380 936 400C920 372 922 332 944 304Z" fill="#F0A680"/><path d="M936 400C830 380 780 350 772 300L790 288C800 336 860 356 928 368C928 380 930 392 936 400Z" fill="#B45C4A"/>
+<path d="M902 288C890 316 888 352 894 388" fill="none" stroke="#FFD25A" stroke-width="8"/><path d="M880 281C868 309 866 344 872 381" fill="none" stroke="#FFD25A" stroke-width="8"/>
+<!-- phone -->
+<g transform="rotate(-24 760 236)"><rect x="640" y="180" width="214" height="112" rx="20" fill="#0B1030"/><rect x="648" y="188" width="198" height="96" rx="13" fill="#FFD25A"/><path d="M790 188H833C840 188 846 194 846 201V271C846 278 840 284 833 284H740Z" fill="#F2A52F"/><rect x="668" y="204" width="106" height="64" rx="8" fill="#fff"/><path d="M668 218H774V232H668Z" fill="#141B45"/><rect x="678" y="244" width="34" height="8" rx="4" fill="#C9CDEB"/></g>
+<!-- rider fingers over the phone -->
+<path d="M842 262C824 240 800 236 790 250C782 262 796 272 806 280L826 300Z" fill="#F0A680"/><path d="M790 250C784 260 794 270 806 280L816 290C804 288 786 276 784 264C783 258 786 253 790 250Z" fill="#B45C4A"/>
+<path d="M872 290C852 262 846 226 834 198C824 176 808 162 796 163C782 164 775 174 780 186C790 206 806 224 810 250C818 268 838 286 872 290Z" fill="#F0A680"/><path d="M800 164C812 172 822 186 832 206L816 212C806 196 794 184 784 180C780 168 788 160 800 164Z" fill="#FFD3B8"/><path d="M806 196L826 186" stroke="#FFF1D6" stroke-width="8"/>
+<!-- waves -->
+<g fill="none" stroke="#FFF1D6" stroke-width="9" stroke-linecap="round"><path d="M604 214C612 196 612 178 604 160"/><path d="M578 206C584 192 584 180 578 168"/></g>
+</svg>

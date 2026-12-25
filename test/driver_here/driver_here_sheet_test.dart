@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/core/contracts/matched_driver.dart';
+import 'package:movera_rider/core/realtime/realtime_gate.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/core/realtime/trip_calls_on.dart';
 import 'package:movera_rider/features/active_ride/application/trip_pin.dart';
@@ -17,6 +18,7 @@ import 'package:movera_rider/features/messages/application/messages_controller.d
 import 'package:movera_rider/shared/widgets/deferred_screen.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
+import 'package:movera_rider/features/driver_arriving/presentation/driver_profile_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 import 'here_stand.dart';
@@ -49,7 +51,7 @@ void main() {
       expect(key('waiting-chat').hitTestable(), findsOneWidget);
 
       await s.drag(-260);
-      expect(s.top, closeTo(t.getRect(safety).bottom + 8, 1.5));
+      expect(s.top, closeTo(t.getRect(safety).bottom + 4, 1.5));
       expect(safety.hitTestable(), findsOneWidget);
       await s.close();
     });
@@ -173,7 +175,11 @@ void main() {
         expect(s.popup, findsNothing);
       }
       // Another driver comes: told, but the sheet stays as he left it.
-      s.feed.add(RideStatus.driverArriving, driver: _other);
+      s.feed.add(
+        RideStatus.driverArriving,
+        driver: _other,
+        kind: RealtimeKind.driverCancelled,
+      );
       await s.frames();
       s.feed.add(
         RideStatus.driverWaiting,
@@ -182,7 +188,8 @@ void main() {
       );
       await s.frames();
       expect(s.popup, findsOneWidget);
-      expect(s.height, closeTo(326, 2));
+      // Closed; this driver has no stars yet, so the card is lower.
+      expect(s.height, closeTo(318, 2));
       await s.closePopup();
       await s.close();
     });
@@ -488,8 +495,8 @@ void main() {
       expect(Navigator.of(t.element(s.sheet)).canPop(), isFalse);
       await t.tap(key('driver-on-way-open-profile'));
       await s.frames();
-      expect(find.byType(DeferredScreen), findsOneWidget);
-      Navigator.of(t.element(find.byType(DeferredScreen))).pop();
+      expect(find.byType(DriverProfilePage), findsOneWidget);
+      Navigator.of(t.element(find.byType(DriverProfilePage))).pop();
       await s.frames();
       await s.close();
     });
@@ -551,10 +558,10 @@ void main() {
           await s.frames();
           expect(t.takeException(), isNull);
           expect(safety.hitTestable(), findsOneWidget);
-          expect(s.top, greaterThanOrEqualTo(t.getRect(safety).bottom + 7));
+          expect(s.top, greaterThanOrEqualTo(t.getRect(safety).bottom + 3));
           await s.drag(-400, speed: 1500);
           expect(t.takeException(), isNull);
-          expect(s.top, greaterThanOrEqualTo(t.getRect(safety).bottom + 7));
+          expect(s.top, greaterThanOrEqualTo(t.getRect(safety).bottom + 3));
           await s.close();
         });
       }

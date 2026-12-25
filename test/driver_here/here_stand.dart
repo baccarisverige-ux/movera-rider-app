@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -86,6 +87,7 @@ class HereFeed implements RideRealtime {
     Map<String, Object?> payload = const {},
     MatchedDriver? driver = hereDriver,
     int? etaSeconds,
+    RealtimeKind kind = RealtimeKind.tripProjection,
   }) {
     _n++;
     events.add(
@@ -94,7 +96,7 @@ class HereFeed implements RideRealtime {
         status: status,
         sequence: _n,
         version: _n,
-        kind: RealtimeKind.tripProjection,
+        kind: kind,
         driver: driver,
         etaSeconds: etaSeconds,
         latitude: status == RideStatus.driverWaiting ? 59.3294 : 59.335,
@@ -247,6 +249,7 @@ class HereStand {
     setUpAll(loadRealFonts);
     setUp(() {
       SharedPreferences.setMockInitialValues({});
+      FlutterSecureStorage.setMockInitialValues({});
       RideSnapshotStore.epoch = 0;
       MessagesRepository.clearAllSessions();
       L10n.use('en');
@@ -298,7 +301,8 @@ class HereStand {
     addTearDown(t.view.reset);
     L10n.use(language);
     addTearDown(() => L10n.use('en'));
-    await SafetyController.shared.load();
+    unawaited(SafetyController.shared.load());
+    await t.pump(const Duration(seconds: 1));
     AppScope.instance.ride.restoreFromBackend(status, id: 'here-1');
     if (share) _shareOn();
     await t.pumpWidget(

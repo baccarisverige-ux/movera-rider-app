@@ -830,12 +830,14 @@ class _WaitingForDriverState extends State<WaitingForDriver>
             // button grows with the text), never over the button; the row
             // reports its height for them.
             Positioned(
-              top: media.padding.top + 8,
+              top: media.padding.top + (_isInTrip ? 8 : 5),
               left: 12,
               right: 12,
               child: TopRowHeightProbe(
                 onHeight: (h) => _topRowHeight.value = h,
                 child: PointerInterceptor(
+                  // The dark map beside the button closes the sheet.
+                  intercepting: _isInTrip,
                   child: Row(
                     children: [
                       // Owner 2026-11-23: no top-left ✕ on screens 2 and 3;
@@ -846,7 +848,10 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                       Expanded(
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: SafetyKitMapButton(rideId: _rideId),
+                          child: SafetyKitMapButton(
+                            rideId: _rideId,
+                            fine: !_isInTrip,
+                          ),
                         ),
                       ),
                     ],

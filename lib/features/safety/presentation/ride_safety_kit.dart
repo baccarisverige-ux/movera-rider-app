@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/core/config/emergency_numbers.dart';
 import 'package:movera_rider/core/realtime/sos_availability.dart';
 import 'package:movera_rider/features/safety/application/emergency_call_service.dart';
@@ -27,6 +29,7 @@ class SafetyKitMapButton extends StatelessWidget {
     super.key,
     this.rideId,
     this.driverAssigned = true,
+    this.fine = false,
   });
 
   final String? rideId;
@@ -34,8 +37,23 @@ class SafetyKitMapButton extends StatelessWidget {
   /// G14: false while Movera is still finding a driver (no trip yet).
   final bool driverAssigned;
 
+  /// Owner 2026-12-25 (driver-here-FINAL.png): smaller and finer on the map
+  /// of the driver sheet, with the grey shield of that sheet's row.
+  final bool fine;
+
+  /// The shield with the check mark, grey where it was blue.
+  static const greyShield = 'assets/images/shield_grey.svg';
+
+  /// What a touch reaches around the [fine] button, on every side.
+  static const fineEdge = 4.0;
+
+  /// The [fine] button as it is seen: 40, taller with very large text.
+  static double fineHeight(TextScaler scaler) =>
+      math.max(40, scaler.scale(13.5) * 1.5 + 12);
+
   @override
   Widget build(BuildContext context) {
+    if (fine) return _fine(context);
     return PointerInterceptor(
       child: Material(
         color: Colors.white,
@@ -94,6 +112,70 @@ class SafetyKitMapButton extends StatelessWidget {
       ),
     );
   }
+
+  Widget _fine(BuildContext context) => PointerInterceptor(
+    child: Semantics(
+      container: true,
+      button: true,
+      child: GestureDetector(
+        key: const ValueKey('trip-safety-button'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => showRideSafetyKit(
+          context,
+          rideId: rideId,
+          driverAssigned: driverAssigned,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(fineEdge),
+          child: Container(
+            height: fineHeight(MediaQuery.textScalerOf(context)),
+            padding: const EdgeInsetsDirectional.only(start: 10, end: 15),
+            decoration: const ShapeDecoration(
+              color: Colors.white,
+              shape: StadiumBorder(
+                side: BorderSide(color: Color(0x0D1B1D21), width: .5),
+              ),
+              shadows: [
+                BoxShadow(
+                  color: Color(0x1F18223A),
+                  blurRadius: 18,
+                  offset: Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SvgPicture.asset(
+                  greyShield,
+                  width: 24,
+                  height: 24,
+                  excludeFromSemantics: true,
+                ),
+                const SizedBox(width: 6),
+                // As above: one line, written small enough, no "…".
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      context.l10n.safetyKit,
+                      maxLines: 1,
+                      style: moveraFont(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: -.1,
+                        color: _ink,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class SafetyKitSheetRow extends StatelessWidget {

@@ -358,12 +358,7 @@ extension _WaitingHere on _WaitingForDriverState {
         builder: (context, scrolled, child) => DecoratedBox(
           key: _headerKey,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [RiderLook.sheetTopSky, Colors.white],
-              stops: [0, .86],
-            ),
+            color: Colors.white,
             boxShadow: scrolled ? HereLook.headShadow : null,
           ),
           child: child,
@@ -490,7 +485,7 @@ extension _WaitingHere on _WaitingForDriverState {
       if (_waitingFeeCounter() case final counter?) ...[counter, gap],
       HereRow(
         tapKey: const ValueKey('trip-safety-row'),
-        drawing: RiderSticker.shield.asset,
+        drawing: SafetyKitMapButton.greyShield,
         title: l.safetyKit,
         end: const RiderChevron(),
         onTap: () => showRideSafetyKit(context, rideId: _rideId),
