@@ -15,7 +15,6 @@ import 'package:movera_rider/features/notifications/application/receipts_feed.da
 import 'package:movera_rider/features/notifications/domain/notice_rows.dart';
 import 'package:movera_rider/features/notifications/presentation/notice_chips.dart';
 import 'package:movera_rider/features/notifications/presentation/notice_section_parts.dart';
-import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/shared/design_system/movera_loader.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
@@ -235,7 +234,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
             ? row.notice!.subtitle
             : l10n.noticeReceiptBody(
                 _notices.dayOf(ride.scheduledPickupAt),
-                receiptRowAmount(ride),
+                ReservationFormat.price(ride),
               ),
         time: at == null ? '' : _notices.dayLabel(at),
         // A receipt is nothing to have read: no dot.
@@ -344,11 +343,3 @@ Future<Map<String, dynamic>> Function(String)? _serverFetch() {
     return null;
   }
 }
-
-/// What the row of [ride]'s receipt says: the receipt's own amount.
-@visibleForTesting
-String receiptRowAmount(Reservation ride) =>
-    switch (NoticeRows.cancellationFee(ride) ?? ride.receiptTotal) {
-      final paid? => ReservationFormat.money(paid),
-      _ => ReservationFormat.price(ride),
-    };
