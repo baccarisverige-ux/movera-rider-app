@@ -3,8 +3,8 @@
 // (the loading screen is gone, Flutter's view is there, and the test's own screenshot has 20+ colours in its top 70%),
 // then ask the
 // watchdog's own question (window.moveraDrawnNow): it must say drawn within its 3 s.
-// Usage: node sign.cjs <base url ending in /> <chromium|webkit> <starts> [diag]. Exit 1 unless every drawn start reads
-// drawn. With 'diag' (prints only, exit 0): per drawn start, the animation-frame ticks in the 3 s after the request and
+// Usage: node sign.cjs <base url ending in /> <chromium|webkit> <starts> [diag]. Exit 1 unless every start is drawn and
+// reads drawn; an empty start or a crashed page process is counted and turns the run red. With 'diag' (prints only, exit 0): per drawn start, the animation-frame ticks in the 3 s after the request and
 // the counter at 3, 6 and 10 s, to tell a late report (the counter moves later) from no frame at all.
 const { chromium, webkit } = require('playwright');
 
@@ -14,9 +14,10 @@ const { chromium, webkit } = require('playwright');
   let late = 0, never = 0;
   const starts = Number(startsArg || 20);
   const type = family === 'webkit' ? webkit : chromium;
-  let reloaded = 0, drawnStarts = 0, readDrawn = 0, notDrawn = 0;
+  let reloaded = 0, drawnStarts = 0, readDrawn = 0, notDrawn = 0, crashed = 0;
   for (let i = 1; i <= starts; i++) {
     const browser = await type.launch({ headless: true });
+    try {
     const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, locale: 'en-US' });
     await context.addInitScript(() => localStorage.setItem('flutter.movera_app_language', '"en"'));
     const page = await context.newPage();
@@ -91,12 +92,18 @@ const { chromium, webkit } = require('playwright');
     else if (diag && r.firstMs !== null) late++;
     else if (diag) never++;
     console.log(`start ${i}: drawn (${colours} colours), sign ${ok ? 'DRAWN' : 'NOT DRAWN'} ${JSON.stringify(r)}`);
+    } catch (e) {
+      // The browser's page process died: counted (the run is red), and the other starts are still measured.
+      if (!/crashed/i.test(String(e))) throw e;
+      crashed++;
+      console.log(`start ${i}: the page process CRASHED: ${String(e).split('\n')[0]}`);
+    }
     await browser.close();
   }
-  console.log(`${family}: ${readDrawn} of ${drawnStarts} drawn starts read as drawn (${notDrawn} not drawn, not counted; ${reloaded} reloaded by the watchdog)`);
+  console.log(`${family}: ${readDrawn} of ${drawnStarts} drawn starts read as drawn (${notDrawn} not drawn and ${crashed} crashed, not counted; ${reloaded} reloaded by the watchdog)`);
   if (diag) {
     console.log(`${family} diag: within 3 s ${readDrawn}, late report (moved after 3 s) ${late}, no frame in 10 s ${never}`);
     process.exit(0);
   }
-  process.exit(drawnStarts > 0 && readDrawn === drawnStarts && notDrawn === 0 ? 0 : 1);
+  process.exit(drawnStarts > 0 && readDrawn === drawnStarts && notDrawn === 0 && crashed === 0 ? 0 : 1);
 })();
