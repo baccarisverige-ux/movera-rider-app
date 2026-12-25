@@ -249,7 +249,8 @@ void main() {
       expect(find.text('I lost my phone'), findsOneWidget);
       // Only the first message carries the ride.
       expect(find.text(supportFirstText), findsOneWidget);
-      expect(find.text('Movera Support'), findsOneWidget);
+      // Under the bubble, with the time.
+      expect(find.textContaining('Movera Support · '), findsOneWidget);
     });
 
     testWidgets('clock and battery are dark on the light top', (tester) async {

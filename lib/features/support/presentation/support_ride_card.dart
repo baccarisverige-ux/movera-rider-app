@@ -300,56 +300,66 @@ InputDecoration supportFieldLook(String hint) {
   );
 }
 
-/// One message: the rider's black at the right, Movera's grey at the left
-/// under [sender].
+/// One message: the rider's black at the right, Movera's grey at the left;
+/// [below] is who wrote it and when.
 class SupportBubble extends StatelessWidget {
-  const SupportBubble({super.key, required this.text, this.sender});
+  const SupportBubble({
+    super.key,
+    required this.text,
+    this.mine = true,
+    this.below,
+  });
 
   final String text;
 
-  /// Null: the rider wrote it.
-  final String? sender;
+  /// The rider wrote it.
+  final bool mine;
+  final String? below;
 
   static const _round = Radius.circular(18);
   static const _corner = Radius.circular(5);
 
   @override
   Widget build(BuildContext context) {
-    final from = sender;
-    final mine = from == null;
+    final line = below;
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        constraints: const BoxConstraints(maxWidth: 290),
-        decoration: BoxDecoration(
-          color: mine ? RiderLook.ink : RiderLook.card,
-          borderRadius: BorderRadius.only(
-            topLeft: _round,
-            topRight: _round,
-            bottomLeft: mine ? _round : _corner,
-            bottomRight: mine ? _corner : _round,
-          ),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: mine
+              ? CrossAxisAlignment.end
+              : CrossAxisAlignment.start,
           children: [
-            if (from != null) ...[
-              Text(
-                from,
-                style: SupportLook.text(11.5, color: SupportLook.muted),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              constraints: const BoxConstraints(maxWidth: 290),
+              decoration: BoxDecoration(
+                color: mine ? RiderLook.ink : RiderLook.card,
+                borderRadius: BorderRadius.only(
+                  topLeft: _round,
+                  topRight: _round,
+                  bottomLeft: mine ? _round : _corner,
+                  bottomRight: mine ? _corner : _round,
+                ),
               ),
-              const SizedBox(height: 2),
-            ],
-            Text(
-              text,
-              style: SupportLook.text(
-                14.5,
-                height: 1.3,
-                color: mine ? Colors.white : RiderLook.ink,
+              child: Text(
+                text,
+                style: SupportLook.text(
+                  14.5,
+                  height: 1.3,
+                  color: mine ? Colors.white : RiderLook.ink,
+                ),
               ),
             ),
+            if (line != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+                child: Text(
+                  line,
+                  style: SupportLook.text(11.5, color: SupportLook.muted),
+                ),
+              ),
           ],
         ),
       ),

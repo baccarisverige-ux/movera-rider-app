@@ -230,13 +230,24 @@ class _TicketRow extends StatelessWidget {
   }
 }
 
-/// v0.18.15 (owner QO-2 "Agent first name"): "`<first name>` · Movera
-/// Support", or "Movera Support" without a name; never an e-mail.
+/// Who wrote it (approved picture admin-support-chat-5): the first name, or
+/// "Movera Support" without one; never an e-mail.
 String supportSenderLine(AppLocalizations l, SupportTicketMessage message) {
   final name = message.supportName?.trim();
   return name == null || name.isEmpty || name.contains('@')
       ? l.supportMovera
-      : l.supportAgentLine(name);
+      : name;
+}
+
+/// Under a bubble: "Muhammad · 22:10", and the time alone under the rider's
+/// own. Null when there is nothing to say.
+String? _underMessage(AppLocalizations l, SupportTicketMessage message) {
+  final line = [
+    if (message.fromSupport) supportSenderLine(l, message),
+    // The server named no time: none is made up.
+    if (message.at.year > 0) L10n.formatTime(message.at.toLocal()),
+  ].join(' · ');
+  return line.isEmpty ? null : line;
 }
 
 /// Opens the ticket the server just made (owner 2026-12-25). The pages the
@@ -596,9 +607,8 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
                 child: SupportBubble(
                   key: ValueKey('support-ticket-message-${message.from}'),
                   text: i == 0 ? first ?? message.text : message.text,
-                  sender: message.fromSupport
-                      ? supportSenderLine(l, message)
-                      : null,
+                  mine: !message.fromSupport,
+                  below: _underMessage(l, message),
                 ),
               ),
         ],
