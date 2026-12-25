@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:movera_rider/core/storage/preferences_store.dart';
 
 /// G9 live 2026-11-02: the rider's "Message" badge counted messages the
 /// rider had already read again after a reload. This keeps, per active
@@ -18,7 +18,7 @@ abstract final class ChatReadMarks {
     if (_loaded) return;
     _loaded = true;
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await PreferencesStore.load();
       final raw = prefs.getString(storageKey);
       if (raw == null) return;
       final decoded = jsonDecode(raw);
@@ -61,9 +61,9 @@ abstract final class ChatReadMarks {
       for (final entry in _marks.entries)
         entry.key: entry.value.toIso8601String(),
     };
-    SharedPreferences.getInstance()
+    PreferencesStore.load()
         .then((prefs) => prefs.setString(storageKey, jsonEncode(copy)))
-        .catchError((Object _) => false);
+        .catchError((Object _) {});
   }
 
   /// Tests: forget everything in memory and read storage again next time.

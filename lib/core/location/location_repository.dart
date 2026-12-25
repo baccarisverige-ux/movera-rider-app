@@ -7,6 +7,8 @@ import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/location/ride_position_stream.dart';
 import 'package:movera_rider/core/location/start_warmup.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/core/storage/preferences_store.dart';
+import 'package:movera_rider/core/storage/rider_keys.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/core/observability/trace_log.dart';
 
@@ -21,7 +23,7 @@ class LocationRepository {
 
   /// Where the app keeps its own last good high-accuracy fix (Batch 10
   /// Phase 110). Coordinates only; used solely as a map-camera hint.
-  static const lastGoodFixKey = 'movera.location.last_good_fix.v1';
+  static const lastGoodFixKey = RiderKeys.lastGoodFix;
 
   /// rider-r4-41: the zone id of the last good fix (a country, never a
   /// position). A device setting like the app language: the session wipe
@@ -151,7 +153,7 @@ class LocationRepository {
   /// platform, including web. Null on first run or unreadable data.
   Future<GeoPoint?> readLastGoodFix() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await PreferencesStore.load();
       final raw = prefs.getString(lastGoodFixKey);
       if (raw == null) return null;
       final map = jsonDecode(raw);
@@ -171,7 +173,7 @@ class LocationRepository {
   Future<void> saveLastGoodFix(GeoPoint point) async {
     if (!point.isValid) return;
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await PreferencesStore.load();
       await prefs.setString(
         lastGoodFixKey,
         jsonEncode({
