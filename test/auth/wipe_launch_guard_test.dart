@@ -67,6 +67,24 @@ class _Unreadable extends InMemorySharedPreferencesStore {
       throw StateError('storage refused');
 }
 
+/// A token store whose read or clear breaks.
+class _BrokenTokens extends MemoryTokenStore {
+  bool readFails = false;
+  bool clearFails = false;
+
+  @override
+  Future<String?> readAccess() async {
+    if (readFails) throw StateError('keychain refused');
+    return super.readAccess();
+  }
+
+  @override
+  Future<void> clear() async {
+    if (clearFails) throw StateError('keychain refused');
+    return super.clear();
+  }
+}
+
 /// Rider A is recorded and A's cards are saved; the stored session is
 /// [session]'s (null: no `sub` in the token).
 Future<(_RemoveFails, MemoryTokenStore)> _killedIn({String? session}) async {
@@ -213,5 +231,83 @@ void main() {
       await UserDataWipe.guardStoredSession(tokens);
       expect(await tokens.readAccess(), isNotNull, reason: 'start $start');
     }
+  });
+
+  // L-RIDER-SESSION-GUARD-OPEN, L's follow-up (L 09:14): the danger is the
+  // earlier rider's data KEPT ON THE PHONE, never the session. When the
+  // guard cannot finish, a mark held in memory for this run says the
+  // phone's rider data is not trusted: the session stays, and that run
+  // reads rider data from the server only.
+  group('phone data the guard could not check is not trusted', () {
+    setUp(UserDataWipe.debugResetSessionTrust);
+
+    test('(a) the owner note cannot be read (private window): the session '
+        'is kept, the phone data is not trusted in this run, and the next '
+        'run starts trusted', () async {
+      final original = SharedPreferencesStorePlatform.instance;
+      SharedPreferences.resetStatic();
+      SharedPreferencesStorePlatform.instance = _Unreadable();
+      addTearDown(() {
+        SharedPreferencesStorePlatform.instance = original;
+        SharedPreferences.resetStatic();
+      });
+      final tokens = MemoryTokenStore();
+      await tokens.save(access: _token('rider-b'), refresh: 'refresh');
+
+      await UserDataWipe.guardStoredSession(tokens);
+
+      expect(await tokens.readAccess(), isNotNull);
+      expect(UserDataWipe.phoneDataTrusted, isFalse);
+
+      UserDataWipe.debugResetSessionTrust();
+      expect(UserDataWipe.phoneDataTrusted, isTrue, reason: 'next run');
+    });
+
+    test('the token cannot be read: the phone data is not trusted in this '
+        'run', () async {
+      await _killedIn(session: 'rider-b');
+      final broken = _BrokenTokens();
+      await broken.save(access: _token('rider-b'), refresh: 'r');
+      broken.readFails = true;
+
+      await UserDataWipe.guardStoredSession(broken);
+
+      expect(UserDataWipe.phoneDataTrusted, isFalse);
+    });
+
+    test('(b) the session is another rider\'s, the wipe failed and the '
+        'tokens cannot be cleared: the SESSION is not trusted in this run '
+        '(Sign in, no stored data)', () async {
+      final (store, _) = await _killedIn(session: 'rider-b');
+      final broken = _BrokenTokens();
+      await broken.save(access: _token('rider-b'), refresh: 'r');
+      broken.clearFails = true;
+      store.failing = _cards;
+
+      await UserDataWipe.guardStoredSession(broken);
+
+      expect(UserDataWipe.sessionTrusted, isFalse);
+      expect(UserDataWipe.phoneDataTrusted, isFalse);
+    });
+
+    test('(a) cases never distrust the session itself', () async {
+      await _killedIn(session: 'rider-b');
+      final broken = _BrokenTokens();
+      await broken.save(access: _token('rider-b'), refresh: 'r');
+      broken.readFails = true;
+      await UserDataWipe.guardStoredSession(broken);
+      expect(UserDataWipe.sessionTrusted, isTrue);
+    });
+
+    test('the same rider, or the wipe finished: trusted', () async {
+      final (_, own) = await _killedIn(session: 'rider-a');
+      await UserDataWipe.guardStoredSession(own);
+      expect(UserDataWipe.phoneDataTrusted, isTrue);
+      expect(UserDataWipe.sessionTrusted, isTrue);
+
+      final (_, other) = await _killedIn(session: 'rider-b');
+      await UserDataWipe.guardStoredSession(other);
+      expect(UserDataWipe.phoneDataTrusted, isTrue);
+    });
   });
 }

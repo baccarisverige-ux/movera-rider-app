@@ -8,13 +8,15 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:movera_rider/core/auth/token_store.dart';
 import 'package:movera_rider/core/auth/web_session_token_store.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
+import 'package:movera_rider/core/storage/run_trust.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// iOS Keychain / Android Keystore via flutter_secure_storage.
 /// Web: localStorage (see [webSessionTokenStore]) so a reload or a closed
 /// tab keeps the session (G1-D1); not equivalent to Keychain/Keystore.
 /// Tests and Linux CI: memory only.
-class SecureTokenStore implements TokenStore, TokenReadability, SignOutCount {
+class SecureTokenStore
+    implements TokenStore, TokenReadability, TokenReadFailure, SignOutCount {
   SecureTokenStore({TokenStore? override, SignedOutMark? signedOut})
     : _override = override,
       _signedOut = signedOut ?? const PrefsSignedOutMark();
@@ -83,6 +85,11 @@ class SecureTokenStore implements TokenStore, TokenReadability, SignOutCount {
 
   @override
   bool get unreadable => _unreadable;
+
+  bool _readFailed = false;
+
+  @override
+  bool get readFailed => _readFailed;
 
   /// iOS (RIDER-KEYCHAIN, 2026-12-12): the session item is readable after
   /// the first unlock since the phone started, also while it is locked
@@ -169,6 +176,8 @@ class SecureTokenStore implements TokenStore, TokenReadability, SignOutCount {
     String Function(({String access, String refresh}) pair) pick,
     String failedEvent,
   ) async {
+    // Another rider's session that could not be removed: Sign in.
+    if (!RunTrust.session) return null;
     // G13: signed out: a pair still waiting in memory is never handed out
     // (the check below deletes it from the Keychain too).
     if (_unsaved != null && await _signedOut.isSet()) _unsaved = null;
@@ -191,10 +200,12 @@ class SecureTokenStore implements TokenStore, TokenReadability, SignOutCount {
     try {
       final value = await read(_active);
       _unreadable = false;
+      _readFailed = false;
       _lockedInFront = 0;
       return value;
     } catch (error, stackTrace) {
       _unreadable = _countsAsLocked(error);
+      _readFailed = true;
       AppLog.error(
         failedEvent,
         error: error,
@@ -219,6 +230,7 @@ class SecureTokenStore implements TokenStore, TokenReadability, SignOutCount {
       );
     }
     _unsaved = null;
+    RunTrust.trustSession();
     // G13: a sign-out while the Keychain holds this save wins over it.
     final signOutsBefore = _signOuts;
     await _signedOut.set(false);

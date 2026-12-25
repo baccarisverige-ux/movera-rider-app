@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'dart:async';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'dart:convert';
@@ -6,10 +7,12 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/safety_mock_api.dart';
 import 'package:movera_rider/core/auth/token_store.dart';
 import 'package:movera_rider/core/location/location_repository.dart';
+import 'package:movera_rider/core/location/start_warmup.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/maps/quoted_route.dart';
 import 'package:movera_rider/core/realtime/leg_route_hub.dart';
 import 'package:movera_rider/core/storage/preferences_store.dart';
+import 'package:movera_rider/core/storage/run_trust.dart';
 import 'package:movera_rider/core/web/web_search_interrupted.dart';
 import 'package:movera_rider/features/auth/application/fresh_install_reset.dart';
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
@@ -140,6 +143,8 @@ abstract final class UserDataWipe {
     complete &= await _step('recordings', deleteAllSafetyRecordings);
     complete &= await _step('prefs', _removeRiderKeys);
     if (complete) complete = await _step('owner', _forgetRider);
+    // Nothing of an earlier rider is left: this run may keep data again.
+    if (complete) RunTrust.trustPhoneData();
     // Nothing is left to belong to anyone: anything that re-read storage
     // while the keys were going reads an empty store now.
     complete &= await _step('memory', resetInMemory);
@@ -176,7 +181,7 @@ abstract final class UserDataWipe {
   /// removed does not stop the others; the store is then read again, so a
   /// key any step left behind counts too.
   static Future<bool> _removeRiderKeys() async {
-    final prefs = await PreferencesStore.load();
+    final prefs = await PreferencesStore.loadAsSaved();
     var removed = true;
     for (final key in prefs.getKeys().where(_riderKey).toList()) {
       removed &= await _step('prefs', () => prefs.remove(key));
@@ -190,9 +195,10 @@ abstract final class UserDataWipe {
 
   /// The end of a complete wipe: nobody owns the local data any more.
   static Future<bool> _forgetRider() async =>
-      (await PreferencesStore.load()).remove(riderFingerprintKey);
+      (await PreferencesStore.loadAsSaved()).remove(riderFingerprintKey);
 
   static void resetInMemory() {
+    RunTrust.runOnly.clear();
     // v0.18.205 guest booking R7: guest names live in memory only.
     GuestRiderDraft.instance.clear();
     GuestNames.instance.clearAll();
@@ -274,9 +280,27 @@ abstract final class UserDataWipe {
   /// Throws [UserDataWipeIncomplete] when that wipe did not finish: the
   /// previous rider stays recorded and [riderId] is not, so the caller ends
   /// the new session and the next sign-in wipes again.
+  ///
+  /// Any other error (the storage cannot be read or written) keeps the new
+  /// session, but whose data is on the phone is then not known: what this
+  /// run already read of it is dropped, and the rest is not read
+  /// ([phoneDataTrusted]).
   static Future<bool> enterSessionAs(String riderId) async {
+    RunTrust.trustSession();
+    try {
+      final wiped = await _enterSessionAs(riderId);
+      RunTrust.trustPhoneData();
+      return wiped;
+    } catch (_) {
+      _distrustPhoneData();
+      await _step('memory', resetInMemory);
+      rethrow;
+    }
+  }
+
+  static Future<bool> _enterSessionAs(String riderId) async {
     final fingerprint = _fingerprint(riderId);
-    final prefs = await PreferencesStore.load();
+    final prefs = await PreferencesStore.loadAsSaved();
     final previous = prefs.getString(riderFingerprintKey);
     final wipe = previous != null && previous != fingerprint;
     if (wipe) {
@@ -295,6 +319,36 @@ abstract final class UserDataWipe {
     return wipe;
   }
 
+  /// L-RIDER-SESSION-GUARD-OPEN: false when it could not be told whose data
+  /// is kept on the phone, for this run only (never stored). The session is
+  /// kept (what the server sends is the rider's own), but nothing about a
+  /// rider is read from the phone or written to it: only the server's
+  /// ([RunTrust.phoneData]).
+  static bool get phoneDataTrusted => RunTrust.phoneData;
+
+  /// False when the stored session is known to be another rider's, the
+  /// clean-up failed and the tokens could not be removed: Sign in, no
+  /// stored data, for this run only ([RunTrust.session]).
+  static bool get sessionTrusted => RunTrust.session;
+
+  static void _distrustPhoneData() {
+    AppLog.warning('auth.phone_data_not_trusted');
+    RunTrust.distrustPhoneData();
+    // The start warms the map with the last saved place before this check.
+    StartWarmup.forget();
+  }
+
+  /// Tests only: a new run.
+  @visibleForTesting
+  static void debugResetSessionTrust() {
+    RunTrust.trustPhoneData();
+    RunTrust.trustSession();
+  }
+
+  /// Tests only: a run whose phone data is not trusted.
+  @visibleForTesting
+  static void debugDistrustPhoneData() => _distrustPhoneData();
+
   /// At app start: the stored session must be the recorded rider's. A new
   /// rider's tokens are saved before the previous rider's data is wiped, so
   /// an app killed in that wipe (or whose refusal could not remove the
@@ -304,28 +358,37 @@ abstract final class UserDataWipe {
   /// rider signs in again (which wipes again).
   ///
   /// Nothing happens without a session, without a `sub` in its token (who
-  /// it is cannot be told), or when nobody is recorded or nothing can be
-  /// read. Once the session is known to be another rider's, any failure
-  /// clears it (fails closed). Never throws.
+  /// it is cannot be told), or when nobody is recorded. When the session or
+  /// the recorded rider cannot be READ, the session is kept and this run
+  /// reads no rider data from the phone ([phoneDataTrusted]). Once the
+  /// session is known to be another rider's, any failure clears it, and
+  /// when even that fails the run shows Sign in ([sessionTrusted]). Never
+  /// throws.
   static Future<void> guardStoredSession(TokenStore tokens) async {
     final String riderId;
     try {
       final id = riderIdFor(accessToken: await tokens.readAccess());
-      if (id == null) return;
-      final previous = (await PreferencesStore.load()).getString(
+      if (id == null) {
+        // "No session" and "a session that could not be read" are not the
+        // same: a later read in this run may still find one.
+        if (tokenReadFailed(tokens)) _distrustPhoneData();
+        return;
+      }
+      final previous = (await PreferencesStore.loadAsSaved()).getString(
         riderFingerprintKey,
       );
       if (previous == null || previous == _fingerprint(id)) return;
       riderId = id;
     } catch (error, stackTrace) {
       // Nothing could be read (private mode, storage refused): who owns the
-      // data here cannot be told, so the session is kept; clearing it would
-      // sign the rider out at every start.
+      // data here cannot be told, so the session is kept (clearing it would
+      // sign the rider out at every start) and the data is not read.
       AppLog.error(
         'auth.stored_session_guard_failed',
         error: error,
         stackTrace: stackTrace,
       );
+      _distrustPhoneData();
       return;
     }
     AppLog.info('auth.wipe.stored_session_other_rider');
@@ -345,7 +408,15 @@ abstract final class UserDataWipe {
       }
       try {
         await tokens.clear();
+        // The store may keep a failed delete to itself: read it back. A
+        // read that breaks proves nothing, so it counts as still there.
+        if (await tokens.readAccess() != null ||
+            await tokens.readRefresh() != null ||
+            tokenReadFailed(tokens)) {
+          RunTrust.distrustSession();
+        }
       } catch (clearError, clearStack) {
+        RunTrust.distrustSession();
         AppLog.error(
           'auth.stored_session_clear_failed',
           error: clearError,
@@ -376,7 +447,7 @@ abstract final class UserDataWipe {
   /// Before the wipe: [riderId] still owes a name. Best effort.
   static Future<void> noteNameOwed(String riderId) async {
     try {
-      await (await PreferencesStore.load()).setString(
+      await (await PreferencesStore.loadAsSaved()).setString(
         nameOwedKey,
         _fingerprint(riderId),
       );
@@ -388,7 +459,7 @@ abstract final class UserDataWipe {
   /// True (once) when [riderId] is the rider noted by [noteNameOwed].
   static Future<bool> takeNameOwed(String riderId) async {
     try {
-      final prefs = await PreferencesStore.load();
+      final prefs = await PreferencesStore.loadAsSaved();
       if (prefs.getString(nameOwedKey) != _fingerprint(riderId)) return false;
       await prefs.remove(nameOwedKey);
       return true;
@@ -402,7 +473,7 @@ abstract final class UserDataWipe {
   /// Another rider's note stays.
   static Future<void> nameGiven() async {
     try {
-      final prefs = await PreferencesStore.load();
+      final prefs = await PreferencesStore.loadAsSaved();
       final owed = prefs.getString(nameOwedKey);
       if (owed != null && owed == prefs.getString(riderFingerprintKey)) {
         await prefs.remove(nameOwedKey);

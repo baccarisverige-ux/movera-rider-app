@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:movera_rider/core/storage/preferences_store.dart';
 
 /// Contract v0.18.148 (`sosPressTime`; owner 2026-11-20 "SOS kept and
 /// retried; after 30 min or any refusal ... SOS not sent, call 112"): an SOS
@@ -47,18 +47,24 @@ class PendingSosStore {
 
   Future<PendingSos?> read() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(prefKey);
-      return raw == null ? null : PendingSos.fromJson(jsonDecode(raw));
+      final prefs = await PreferencesStore.load();
+      return _decode(prefs.getString(prefKey));
     } catch (_) {
       return null;
     }
   }
 
+  static PendingSos? _decode(String? raw) =>
+      raw == null ? null : PendingSos.fromJson(jsonDecode(raw));
+
   Future<void> save(PendingSos sos) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(prefKey, jsonEncode(sos.toJson()));
+      final prefs = await PreferencesStore.load();
+      final kept = jsonEncode(sos.toJson());
+      await prefs.setString(prefKey, kept);
+      // Safety first: also in a run that keeps rider data in memory only
+      // (RunTrust), this SOS must outlive a restart.
+      await (await PreferencesStore.loadAsSaved()).setString(prefKey, kept);
     } catch (_) {
       // No storage: the in-memory retries still go on.
     }
@@ -67,9 +73,13 @@ class PendingSosStore {
   /// Clears only the SOS with [key], so a newer press is never dropped.
   Future<void> clear(String key) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await PreferencesStore.load();
       final now = await read();
       if (now == null || now.key == key) await prefs.remove(prefKey);
+      final saved = await PreferencesStore.loadAsSaved();
+      if (_decode(saved.getString(prefKey))?.key == key) {
+        await saved.remove(prefKey);
+      }
     } catch (_) {
       // No storage: nothing was kept, so there is nothing to clear.
     }
