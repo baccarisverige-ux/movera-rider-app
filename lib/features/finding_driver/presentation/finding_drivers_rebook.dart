@@ -6,6 +6,40 @@ part of 'finding_drivers.dart';
 // (Rule 25 split from finding_drivers.dart; PROMOTIONS price 0.18.213 adds
 // the like-with-like price check and the 409 `discount_not_available` path).
 extension _FindingDriversRebook on _FindingDriversState {
+  /// The sheet of a search that found no driver, until a new ride is
+  /// requested (true) or the rider leaves it.
+  Future<bool> _offerAgain(RideSnapshot ended) async {
+    // RIDE-19: the server found no driver. Offer the same request again, or
+    // a different route from "Where to?".
+    final debt = SearchAgainDebt(
+      method: _payment,
+      bookedBrand: ended.paymentMethodId,
+      currency: ended.currency,
+    );
+    var choice = await showNoDriverFoundSheet(context, debt: debt);
+    while (mounted && choice == NoDriverChoice.tryAgain) {
+      final outcome = await _requestAgain(ended, debt);
+      if (outcome == _Rebook.started) return true;
+      if (!mounted) break;
+      if (outcome == _Rebook.declined) {
+        // rider-u107: "Not now" on the new price, or no payment; the rider
+        // decides again.
+        choice = await showNoDriverFoundSheet(context, debt: debt);
+        continue;
+      }
+      if (outcome != _Rebook.uncertain) break;
+      // rider-u108: the new ride may exist on the server. The rider stays
+      // here and may send the same booking again (same key, so never a
+      // second ride) rather than being sent Home with a live ride unseen.
+      choice = await showNoDriverFoundSheet(
+        context,
+        message: context.l10n.bookingUncertain,
+        debt: debt,
+      );
+    }
+    return false;
+  }
+
   /// Requests the same route, category and payment again as a new booking
   /// (a new ride, so a new idempotency key; a retry after an uncertain
   /// answer reuses it).
@@ -16,8 +50,13 @@ extension _FindingDriversRebook on _FindingDriversState {
   /// gone is a rise the rider is asked about and one that appeared is not.
   /// [seen] is the price the rider last saw when the server refused a
   /// booking's discount (409 `discount_not_available`): the route is then
-  /// priced once more and that price asked.
-  Future<_Rebook> _requestAgain(RideSnapshot ended, {Money? seen}) async {
+  /// priced once more and that price asked. What the ride takes of [debt]
+  /// unseen: nothing is ordered, the sheet says it first.
+  Future<_Rebook> _requestAgain(
+    RideSnapshot ended,
+    SearchAgainDebt debt, {
+    Money? seen,
+  }) async {
     String rideId;
     final booking = widget.booking ?? BookingController();
     // rider-u107: price the route again first. A price other than the one
@@ -46,6 +85,7 @@ extension _FindingDriversRebook on _FindingDriversState {
         if (mounted) setState(() => _rebooking = false);
       }
       if (!mounted) return _Rebook.failed;
+      if (!debt.seen(quote)) return _Rebook.declined;
       final shown = seen ?? ended.payFare;
       final next = Money(quote.payMinor, quote.currency);
       // v0.18.174: only a rise is asked; a drop searches at the lower price.
@@ -138,6 +178,7 @@ extension _FindingDriversRebook on _FindingDriversState {
           result,
           method: _payment,
           pickup: pickup,
+          cardDebt: priced.cardDebt,
         );
         return _Rebook.declined;
       } catch (error) {
@@ -151,6 +192,7 @@ extension _FindingDriversRebook on _FindingDriversState {
           _showCancelNotice(L10n.current.promotionOfferEnded);
           return await _requestAgain(
             ended,
+            debt,
             seen: Money(priced.payMinor, priced.currency),
           );
         }

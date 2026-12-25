@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
+import 'package:movera_rider/features/booking/presentation/search_again_debt.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -41,6 +42,7 @@ Future<bool> showRideEndedSearchAgainSheet(
   BuildContext context, {
   required RideStatus status,
   String? feeLine,
+  SearchAgainDebt? debt,
 }) async {
   final base = RideTerminalStateSpec.fromStatus(status);
   final again = await MoveraSheet.show<bool>(
@@ -70,6 +72,7 @@ Future<bool> showRideEndedSearchAgainSheet(
           onAcknowledge: () => Navigator.of(sheetContext).pop(!blocked),
           secondaryLabel: blocked ? null : context.l10n.backToHome,
           onSecondary: () => Navigator.of(sheetContext).pop(false),
+          debt: blocked ? null : debt,
         );
       },
     ),
@@ -87,6 +90,7 @@ enum NoDriverChoice { tryAgain, changeRoute }
 Future<NoDriverChoice> showNoDriverFoundSheet(
   BuildContext context, {
   String? message,
+  SearchAgainDebt? debt,
 }) async {
   final retry = RideTerminalStateSpec.noDriverRetry;
   var chosen = false;
@@ -125,6 +129,7 @@ Future<NoDriverChoice> showNoDriverFoundSheet(
           ),
           secondaryLabel: blocked ? null : context.l10n.backToHome,
           onSecondary: () => choose(sheetContext, NoDriverChoice.changeRoute),
+          debt: blocked ? null : debt,
         );
       },
     ),
@@ -140,6 +145,7 @@ class RideTerminalStateSheet extends StatelessWidget {
     required this.onAcknowledge,
     this.secondaryLabel,
     this.onSecondary,
+    this.debt,
   });
 
   final RideStatus status;
@@ -149,6 +155,10 @@ class RideTerminalStateSheet extends StatelessWidget {
   /// Optional second action under the primary button.
   final String? secondaryLabel;
   final VoidCallback? onSecondary;
+
+  /// "Search again": what the new ride takes of what the rider owes, above
+  /// the button.
+  final SearchAgainDebt? debt;
 
   @override
   Widget build(BuildContext context) {
@@ -254,6 +264,7 @@ class RideTerminalStateSheet extends StatelessWidget {
                   ],
                 ),
               ),
+              if (debt case final debt?) SearchAgainDebtLines(debt),
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,

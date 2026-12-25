@@ -14,10 +14,12 @@ import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
 import 'package:movera_rider/features/booking/application/booking_coordinator.dart';
 import 'package:movera_rider/features/booking/data/booking_repository.dart';
+import 'package:movera_rider/features/booking/presentation/search_again_debt.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
 import 'package:movera_rider/features/payments/application/card_checked_send.dart';
@@ -26,6 +28,7 @@ import 'package:movera_rider/features/payments/presentation/payment_screen/payme
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../price_updated/shots.dart';
@@ -79,6 +82,9 @@ class _Server {
 
   /// The total of the next quotes.
   int total = _fare;
+
+  /// `Quote.cardDebt`: the unpaid card rides, in öre.
+  int? cardDebt;
   final refusals = <String>[];
   final checks = <String>[];
   final sheets = <Money>[];
@@ -105,6 +111,8 @@ class _Server {
             'cardHold': {
               'amount': {'amountMinor': total * 12 ~/ 10, 'currency': 'SEK'},
             },
+            if (cardDebt case final owed?)
+              'cardDebt': {'amountMinor': owed, 'currency': 'SEK'},
             'fareLines': <Object>[],
             'expiresAt': DateTime.now()
                 .toUtc()
@@ -246,6 +254,7 @@ void main() {
     useBlankMaps();
     RideSnapshotStore.epoch = 0;
     FindingDriverController.active = null;
+    SearchAgainDebt.debugRead = null;
   });
 
   /// The ride that ended, booked in this same app run.
@@ -422,6 +431,11 @@ void main() {
     expect(find.text('Search again'), findsNothing);
   }
 
+  /// The unpaid card rides' line, as on Choose your ride.
+  Finder cardLine(int minor) => find.text(
+    L10n.current.cardDebtQuoteLine(formatMoney(Money(minor, 'SEK'))),
+  );
+
   Finder yes() => find.byWidgetPredicate(
     (w) => switch (w.key) {
       ValueKey<String>(:final value) => value.endsWith('-price-accept'),
@@ -483,6 +497,133 @@ void main() {
           'POST apple_pay pm_sheet_2',
         ]);
         searches(tester);
+        await close(tester);
+      });
+
+      for (final brand in ['card:pm_visa', 'apple']) {
+        testWidgets('$brand, an unpaid ride: nothing is ordered before its '
+            'line was shown', (tester) async {
+          final server = await open(tester, place, brand);
+          server.cardDebt = 5000;
+          await tapAgain(tester);
+          expect(server.log, isEmpty);
+          stays(tester);
+          expect(cardLine(5000), findsOneWidget);
+          await tapAgain(tester);
+          expect(server.trips, hasLength(1));
+          searches(tester);
+          await close(tester);
+        });
+      }
+
+      testWidgets('an unpaid ride: the payment choice says it too', (
+        tester,
+      ) async {
+        final server = await open(tester, place, 'card:pm_visa');
+        server
+          ..cardDebt = 5000
+          ..refusals.add('payment_declined');
+        await tapAgain(tester);
+        if (server.trips.isEmpty) await tapAgain(tester);
+        await tapKey(tester, 'declined-change');
+        // Above Confirm for a picked method that takes it.
+        final page = tester.widget<PaymentScreenPage>(
+          find.byType(PaymentScreenPage),
+        );
+        final line = page.confirm!.debtLine!;
+        expect(line('card:pm_other'), isNotNull);
+        expect(line('apple'), isNotNull);
+        expect(line('cash'), isNull);
+        await close(tester);
+      });
+
+      testWidgets(
+        'an unpaid ride the wallet knows: its line at once, one tap',
+        (tester) async {
+          SearchAgainDebt.debugRead = (_) async => const Money(5000, 'SEK');
+          final server = await open(tester, place, 'card:pm_visa');
+          server.cardDebt = 5000;
+          expect(cardLine(5000), findsOneWidget);
+          expect(
+            tester.getBottomLeft(cardLine(5000)).dy,
+            lessThan(tester.getTopLeft(find.text('Search again')).dy),
+          );
+          await tapAgain(tester);
+          expect(server.log, ['POST card pm_visa']);
+          await close(tester);
+        },
+      );
+
+      testWidgets(
+        'it is another amount now: shown before anything is ordered',
+        (tester) async {
+          SearchAgainDebt.debugRead = (_) async => const Money(5000, 'SEK');
+          final server = await open(tester, place, 'card:pm_visa');
+          server
+            ..cardDebt = 8000
+            ..total = 27900;
+          await tapAgain(tester);
+          expect(server.log, isEmpty);
+          // The price is asked with the tap that orders, not twice.
+          expect(yes(), findsNothing);
+          expect(cardLine(5000), findsNothing);
+          expect(cardLine(8000), findsOneWidget);
+          await tapAgain(tester);
+          await tester.tap(yes());
+          await settle(tester);
+          expect(server.log, ['POST card pm_visa']);
+          await close(tester);
+        },
+      );
+
+      testWidgets('it is paid by now: ordered at once', (tester) async {
+        SearchAgainDebt.debugRead = (_) async => const Money(5000, 'SEK');
+        final server = await open(tester, place, 'card:pm_visa');
+        await tapAgain(tester);
+        expect(server.log, ['POST card pm_visa']);
+        await close(tester);
+      });
+
+      testWidgets('the wallet cannot be read: only the quote says it', (
+        tester,
+      ) async {
+        SearchAgainDebt.debugRead = (_) async => throw StateError('no answer');
+        final server = await open(tester, place, 'card:pm_visa');
+        expect(cardLine(5000), findsNothing);
+        server.cardDebt = 5000;
+        await tapAgain(tester);
+        expect(server.log, isEmpty);
+        expect(cardLine(5000), findsOneWidget);
+        await close(tester);
+      });
+
+      testWidgets('a blocked rider only goes Home: no line', (tester) async {
+        SearchAgainDebt.debugRead = (_) async => const Money(5000, 'SEK');
+        await open(tester, place, 'card:pm_visa');
+        RiderModeration.current.value = const RiderModeration(
+          level: ModerationLevel.banned,
+        );
+        addTearDown(() => RiderModeration.current.value = RiderModeration.none);
+        await tester.pump();
+        expect(find.text('Search again'), findsNothing);
+        expect(cardLine(5000), findsNothing);
+        await close(tester);
+      });
+
+      testWidgets('an unpaid ride, paid in the car: no line, one tap', (
+        tester,
+      ) async {
+        var reads = 0;
+        SearchAgainDebt.debugRead = (_) async {
+          reads++;
+          return const Money(5000, 'SEK');
+        };
+        final server = await open(tester, place, 'cash');
+        server.cardDebt = 5000;
+        expect(cardLine(5000), findsNothing);
+        expect(reads, 0);
+        await tapAgain(tester);
+        expect(server.log, ['POST cash null']);
         await close(tester);
       });
 

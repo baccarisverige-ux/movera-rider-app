@@ -22,6 +22,7 @@ class PicturePage {
     this.height = 874,
     this.enOnly = false,
     this.blueTop = false,
+    this.narrow = false,
   });
 
   final Widget Function() build;
@@ -37,6 +38,9 @@ class PicturePage {
 
   /// The page's own top is blue: up to the very edge, with a dark clock.
   final bool blueTop;
+
+  /// Also 320 wide in Swedish and French.
+  final bool narrow;
 }
 
 const _variants = <String, (Locale, double, double)>{
@@ -45,6 +49,11 @@ const _variants = <String, (Locale, double, double)>{
   'fr': (Locale('fr'), 402, 1),
   'large_text': (Locale('en'), 402, 2),
   '320': (Locale('en'), 320, 1),
+};
+
+const _narrow = <String, (Locale, double, double)>{
+  'sv_320': (Locale('sv'), 320, 1),
+  'fr_320': (Locale('fr'), 320, 1),
 };
 
 /// With `LOOK_SHOTS=<dir>` the pictures are written there (real shadows,
@@ -129,8 +138,10 @@ void lookPictures(String folder, Map<String, PicturePage> pages) {
   tearDown(() => L10n.use('en'));
 
   for (final MapEntry(key: page, value: spec) in pages.entries) {
-    for (final MapEntry(key: name, value: (locale, width, text))
-        in _variants.entries) {
+    for (final MapEntry(key: name, value: (locale, width, text)) in {
+      ..._variants,
+      if (spec.narrow) ..._narrow,
+    }.entries) {
       if (spec.enOnly && name != 'en') continue;
       testWidgets('$page, $name', (tester) async {
         L10n.use(locale.languageCode);

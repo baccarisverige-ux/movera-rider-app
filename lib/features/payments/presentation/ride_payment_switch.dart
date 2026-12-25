@@ -2,10 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
 import 'package:movera_rider/core/contracts/money.dart';
-import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
 import 'package:movera_rider/features/payments/application/payment_switch_controller.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
+import 'package:movera_rider/features/payments/application/ride_card_debt.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_switch_wiring.dart';
 import 'package:movera_rider/features/payments/domain/card_hold.dart';
 import 'package:movera_rider/features/payments/presentation/confirm_change_button.dart';
@@ -131,7 +131,7 @@ Future<void> changeRidePayment(
   final id = tripId?.trim() ?? '';
   if (id.isEmpty || (ended?.call() ?? false)) return;
   final read = reread ?? () => appRereadRidePayment(id, method);
-  final debt = _cardDebt(cardDebt ?? appRideCardDebt, price?.currency);
+  final debt = rideCardDebt(cardDebt ?? appRideCardDebt, price?.currency);
   final list =
       loadMethods ??
       startAppBookedRideMethods(pickupLat: pickupLat, pickupLng: pickupLng);
@@ -171,32 +171,15 @@ Future<void> changeRidePayment(
   if (brand != null && !fromServer) method.value = brand;
 }
 
-/// The unpaid card rides in the ride's [currency]; null when there are none
-/// or they cannot be read (the change itself never waits on an error).
-Future<Money?> _cardDebt(
-  Future<Money?> Function(String currency) read,
-  String? currency,
-) async {
-  if (currency == null) return null;
-  try {
-    final debt = await read(currency);
-    return debt == null || debt.amountMinor <= 0 ? null : debt;
-  } catch (error) {
-    AppLog.warning(
-      'ride_payment_switch.card_debt_read_failed',
-      extra: {'error': '$error'},
-    );
-    return null;
-  }
-}
-
 /// "Search again" after a refused payment: the booked ride's Payment screen
 /// for the NEW ride. The ended ride is not changed on the server (nothing is
 /// sent), so Pay in car is not locked. The pick becomes [method]'s value.
+/// [cardDebt]: the unpaid card rides the new ride takes.
 Future<void> pickMethodForNewRide(
   BuildContext context, {
   required RidePaymentMethod method,
   required LatLng pickup,
+  Money? cardDebt,
 }) async {
   final methods = await appBookedRideMethods(
     method.value,
@@ -210,7 +193,11 @@ Future<void> pickMethodForNewRide(
       shownBalance: () async => null,
       ride: () => methods,
     ),
-    confirm: ridePaymentConfirm(current: method.value, onConfirm: (_) async {}),
+    confirm: ridePaymentConfirm(
+      current: method.value,
+      onConfirm: (_) async {},
+      cardDebt: cardDebt,
+    ),
   );
   if (brand != null) method.value = brand;
 }

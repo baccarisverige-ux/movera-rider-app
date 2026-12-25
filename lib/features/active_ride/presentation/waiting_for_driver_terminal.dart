@@ -101,6 +101,11 @@ extension _WaitingTerminal on _WaitingForDriverState {
     if (!mounted) return;
     if (again != null) {
       var next = _SearchAgain.stay;
+      final debt = SearchAgainDebt(
+        method: _payment,
+        bookedBrand: again.paymentMethodId,
+        currency: again.fare.currency,
+      );
       while (next == _SearchAgain.stay) {
         final searchAgain = await showRideEndedSearchAgainSheet(
           context,
@@ -109,11 +114,14 @@ extension _WaitingTerminal on _WaitingForDriverState {
           feeLine: status == RideStatus.noShow
               ? riderCancelFeeText(_tracking.cancellation)
               : null,
+          debt: debt,
         );
         if (!mounted) return;
         await _parkMapForStageChange();
         if (!mounted) return;
-        next = searchAgain ? await _searchAgain(again) : _SearchAgain.home;
+        next = searchAgain
+            ? await _searchAgain(again, debt)
+            : _SearchAgain.home;
         if (next == _SearchAgain.started || !mounted) return;
         if (next == _SearchAgain.stay) {
           // The ended ride is shown again, with its map.

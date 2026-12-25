@@ -59,8 +59,12 @@ extension _WaitingStages on _WaitingForDriverState {
   }
 
   /// Books [trip] again as a new ride, priced again (a different price is
-  /// asked first, as after "No driver found"), and opens the search.
-  Future<_SearchAgain> _searchAgain(_SearchAgainTrip trip) async {
+  /// asked first, as after "No driver found"), and opens the search. What it
+  /// takes of [debt] unseen: nothing is ordered, the sheet says it first.
+  Future<_SearchAgain> _searchAgain(
+    _SearchAgainTrip trip,
+    SearchAgainDebt debt,
+  ) async {
     final booking = widget.booking ?? BookingController();
     // The method now: the rider may have picked another after a refusal.
     final brand = _payment.rebookBrand(trip.paymentMethodId)!;
@@ -100,6 +104,7 @@ extension _WaitingStages on _WaitingForDriverState {
         );
         final next = Money(quote.payMinor, quote.currency);
         if (!mounted) return _SearchAgain.home;
+        if (!debt.seen(quote)) return _SearchAgain.stay;
         // v0.18.174: only a rise is asked; a drop searches at the lower
         // price.
         var priceAccepted = priceChangeNeedsAsk(shown, next);
@@ -186,6 +191,7 @@ extension _WaitingStages on _WaitingForDriverState {
               result,
               method: _payment,
               pickup: trip.pickup,
+              cardDebt: quote.cardDebt,
             );
             return _SearchAgain.stay;
           } catch (error) {

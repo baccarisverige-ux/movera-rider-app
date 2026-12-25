@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
+import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
 import 'package:movera_rider/features/booking/application/booking_payment.dart';
 import 'package:movera_rider/features/payments/application/profile_payment_default_controller.dart'
@@ -59,18 +60,19 @@ BookingPayment searchAgainPayment(
 
 /// Nothing was booked: what Book now shows for [result], on the ended ride.
 /// A method the rider picks becomes [method]; the caller then offers "Search
-/// again" once more.
+/// again" once more. [cardDebt]: `Quote.cardDebt` of the new ride.
 Future<void> showSearchAgainPaymentStop(
   BuildContext context,
   BookingPaymentResult result, {
   required RidePaymentMethod method,
   required LatLng pickup,
+  Money? cardDebt,
 }) async {
   switch (result) {
     case BookingPaid() || BookingPaymentClosed():
       return;
     case BookingWalletNotReady():
-      await _pickMethod(context, method, pickup);
+      await _pickMethod(context, method, pickup, cardDebt);
     case BookingPaymentDeclined():
       final choice = await MoveraSheet.show<DeclinedChoice>(
         context: context,
@@ -80,7 +82,7 @@ Future<void> showSearchAgainPaymentStop(
         ),
       );
       if (choice == DeclinedChoice.changeMethod && context.mounted) {
-        await _pickMethod(context, method, pickup);
+        await _pickMethod(context, method, pickup, cardDebt);
       }
     case BookingPaymentBlocked():
       final cash = await _cashOffered(pickup);
@@ -107,6 +109,7 @@ Future<void> _pickMethod(
   BuildContext context,
   RidePaymentMethod method,
   LatLng pickup,
+  Money? cardDebt,
 ) async {
   if (!await loadPaySwitch(context, pay_switch.loadLibrary)) return;
   if (!context.mounted) return;
@@ -114,5 +117,6 @@ Future<void> _pickMethod(
     context,
     method: method,
     pickup: pickup,
+    cardDebt: cardDebt,
   );
 }

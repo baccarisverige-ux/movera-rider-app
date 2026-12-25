@@ -58,6 +58,7 @@ import 'package:movera_rider/app/router/home_history_observer.dart';
 import 'package:movera_rider/app/router/ride_navigator.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
 import 'package:movera_rider/features/booking/application/booking_payment.dart';
+import 'package:movera_rider/features/booking/presentation/search_again_debt.dart';
 import 'package:movera_rider/features/booking/presentation/search_again_payment.dart';
 import 'package:movera_rider/core/maps/car_motion.dart';
 import 'package:movera_rider/core/maps/car_fleet.dart';
@@ -758,28 +759,7 @@ class _FindingDriversState extends State<FindingDrivers>
       RideNavigator.home(context, status: status);
       return;
     }
-    // RIDE-19: the server found no driver. Offer the same request again, or
-    // a different route from "Where to?".
-    var choice = await showNoDriverFoundSheet(context);
-    while (mounted && choice == NoDriverChoice.tryAgain) {
-      final outcome = await _requestAgain(ended);
-      if (outcome == _Rebook.started) return;
-      if (!mounted) break;
-      if (outcome == _Rebook.declined) {
-        // rider-u107: "Not now" on the new price, or no payment; the rider
-        // decides again.
-        choice = await showNoDriverFoundSheet(context);
-        continue;
-      }
-      if (outcome != _Rebook.uncertain) break;
-      // rider-u108: the new ride may exist on the server. The rider stays
-      // here and may send the same booking again (same key, so never a
-      // second ride) rather than being sent Home with a live ride unseen.
-      choice = await showNoDriverFoundSheet(
-        context,
-        message: context.l10n.bookingUncertain,
-      );
-    }
+    if (await _offerAgain(ended)) return;
     if (!mounted) return;
     RideNavigator.home(context, status: status);
   }
