@@ -26,9 +26,8 @@ void webInstallStartDrawSignal(void Function(String message)? report) {
     globalContext.setProperty(
       'moveraRequestFrame'.toJS,
       (() {
-        try {
-          SchedulerBinding.instance.scheduleForcedFrame();
-        } catch (_) {}
+        // What it throws, web/index.html catches (drawnNow).
+        SchedulerBinding.instance.scheduleForcedFrame();
       }).toJS,
     );
     SchedulerBinding.instance.addTimingsCallback((List<FrameTiming> timings) {
@@ -47,5 +46,16 @@ void webInstallStartDrawSignal(void Function(String message)? report) {
     });
   } catch (_) {
     // No sign: the start goes on without it.
+  }
+}
+
+/// `window.moveraStartError(text)` of web/index.html. Never throws.
+void webTellStartWatchdog(Object error) {
+  try {
+    if (globalContext.has('moveraStartError')) {
+      globalContext.callMethod('moveraStartError'.toJS, '$error'.toJS);
+    }
+  } catch (_) {
+    // An older page: nothing to tell.
   }
 }

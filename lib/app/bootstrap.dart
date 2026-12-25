@@ -219,6 +219,7 @@ Future<void> _bootSteps() async {
       operation: details.library,
       fatal: true,
     );
+    tellStartWatchdog(details.exception);
   };
 
   PlatformDispatcher.instance.onError = (error, stack) {

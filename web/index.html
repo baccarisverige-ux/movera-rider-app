@@ -274,6 +274,10 @@
       }
       window.addEventListener('error', function(e) { onError(e.error || e.message); }, true);
       window.addEventListener('unhandledrejection', function(e) { onError(e.reason); });
+      // Flutter catches what is thrown while it lays out or paints: the page
+      // gets no error event then. The app hands those errors over by itself
+      // (lib/app/bootstrap.dart, FlutterError.onError); the same rule decides.
+      window.moveraStartError = onError;
       ['pointerdown', 'touchstart', 'keydown'].forEach(function(name) {
         window.addEventListener(name, function() { touched = true; }, true);
       });

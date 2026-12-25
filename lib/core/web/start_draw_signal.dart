@@ -12,6 +12,10 @@ import 'package:movera_rider/core/web/start_draw_signal_io.dart'
 void installStartDrawSignal({void Function(String message)? report}) =>
     webInstallStartDrawSignal(report);
 
+/// Hands an error Flutter caught itself to the start watchdog: the page gets
+/// no error event for it. Web only; the error's text stays in the page.
+void tellStartWatchdog(Object error) => webTellStartWatchdog(error);
+
 /// The line in the crash reports for one reload by the start watchdog.
 String startWatchdogLine({required bool worked, required String error}) =>
     'web.start_watchdog reloaded, ${worked ? 'drawn' : 'still empty'}: $error';

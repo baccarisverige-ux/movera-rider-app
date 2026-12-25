@@ -51,6 +51,12 @@ const _allowed = <String, Set<String>>{
     'whole card, picture - pt',
     'whole card',
   },
+  // L-RIDER-SAFARI-START: the start watchdog's line in the crash reports
+  // (lib/core/web/start_draw_signal.dart), never shown.
+  'never shown; start watchdog line in the crash reports': {
+    'web.start_watchdog reloaded, :',
+    'drawnstill empty',
+  },
   // v0.18.202 step 4d (contract.json#driverNoticeGroups.clientHeader): the
   // X-Movera-Client header value, sent to the server, never shown.
   'never shown; X-Movera-Client header value (v0.18.202)': {
