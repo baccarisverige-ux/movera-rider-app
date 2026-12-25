@@ -67,9 +67,7 @@ void main() {
   }
 
   ProfileController emptyProfile() {
-    return ProfileController(
-      store: ProfileRepository(storageKey: 'phase4_privacy'),
-    );
+    return ProfileController(store: ProfileRepository(storageKey: 'profile'));
   }
 
   Future<void> setViewport(WidgetTester tester, Size size) async {
