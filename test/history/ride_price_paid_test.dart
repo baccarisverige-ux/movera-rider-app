@@ -9,6 +9,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/features/history/data/ride_history_repositories.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
+import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
 import 'package:movera_rider/features/support/application/support_controller.dart';
 
 import '../trip_details/trip_details_test.dart' as page;
@@ -62,9 +63,51 @@ void main() {
       {'moveraCredit': _kr(3000), 'fareLines': _discount},
       '120,00 kr',
     ),
+    // The server's list has no `cardPart` (contract finish.receipt.fields247:
+    // on the receipt only). Its card price is the price less Movera's line.
     'credit, paid by card': (
-      {'paymentMethod': 'card', 'cardPart': _kr(12000), 'fareLines': _discount},
+      {
+        'paymentMethod': 'card',
+        'paymentStatus': 'captured',
+        'fareLines': _discount,
+      },
       '120,00 kr',
+    ),
+    'credit, paid by card and wallet': (
+      {
+        'paymentMethod': 'apple_pay',
+        'paymentStatus': 'captured',
+        'walletApplied': _kr(5000),
+        'fareLines': _discount,
+      },
+      '120,00 kr',
+    ),
+    'the wallet leaves less than the credit': (
+      {
+        'paymentMethod': 'card',
+        'paymentStatus': 'captured',
+        'walletApplied': _kr(14000),
+        'fareLines': _discount,
+      },
+      '140,00 kr',
+    ),
+    'by card, but the numbers sent do not agree': (
+      {
+        'paymentMethod': 'card',
+        'paymentStatus': 'captured',
+        'cardPart': _kr(11999),
+        'fareLines': _discount,
+      },
+      '150,00 kr',
+    ),
+    'with Klarna: no card, the full price': (
+      {
+        'paymentMethod': 'card',
+        'appPaymentMethod': 'klarna',
+        'paymentStatus': 'captured',
+        'fareLines': _discount,
+      },
+      '150,00 kr',
     ),
     'ended early with credit': (
       {
@@ -95,6 +138,34 @@ void main() {
       );
     });
   }
+
+  test('a card ride: the list and the receipt agree to the öre', () async {
+    for (final (wallet, line) in [(0, 3000), (5000, 3000), (14000, 3000)]) {
+      final discount = [
+        {'code': 'discount', 'paidBy': 'movera', 'amount': _kr(-line)},
+      ];
+      final ride = await _ride({
+        'paymentMethod': 'card',
+        'paymentStatus': 'captured',
+        if (wallet > 0) 'walletApplied': _kr(wallet),
+        'fareLines': discount,
+      });
+      final part = 15000 - wallet - line;
+      final receipt = ServerReceipt.tryParse({
+        'tripId': 'trip_arlanda',
+        'paymentMethod': 'card',
+        'total': _kr(15000),
+        'walletPaid': _kr(wallet),
+        'cardPart': _kr(part < 0 ? 0 : part),
+        'fareLines': discount,
+      })!;
+      expect(
+        ReservationFormat.price(ride),
+        ReservationFormat.money(receipt.riderTotal!),
+        reason: 'wallet $wallet',
+      );
+    }
+  });
 
   test('Support lists the ride with the same sum', () async {
     final ride = await _ride({

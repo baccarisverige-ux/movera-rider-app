@@ -109,6 +109,19 @@ abstract final class TripDiscount {
     final total = driven ?? Money.fromWire(trip['fare']);
     if (total == null) return null;
     if (cardTrip(trip)) {
+      // The server's list has no `cardPart` (it is the receipt's: contract
+      // finish.receipt.fields247). It is the price less the wallet's part and
+      // Movera's line, never below 0, so the same three numbers say it here.
+      if (trip['cardPart'] == null) {
+        final raw = trip['walletPaid'] ?? trip['walletApplied'];
+        final wallet = Money.fromWire(raw);
+        if (raw != null && wallet?.currency != total.currency) return total;
+        final left = total.amountMinor - (wallet?.amountMinor ?? 0);
+        return less(
+          total,
+          minorOf(trip, currency: total.currency, fareMinor: left),
+        );
+      }
       return less(total, cardOffOf({...trip, 'total': total.toJson()}));
     }
     final credit = Money.fromWire(trip['moveraCredit']);
