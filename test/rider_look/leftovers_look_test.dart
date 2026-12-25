@@ -5,6 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:movera_rider/features/ride_selection/presentation/checking_area_view.dart';
+import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
+import 'package:movera_rider/features/destination_search/presentation/address_suggestion_list.dart';
+import 'package:movera_rider/features/destination_search/domain/place_suggestion.dart';
+import 'package:movera_rider/core/config/rider_zones_controller.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/screen_scale.dart';
@@ -40,6 +45,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ride_selection/real_fonts.dart';
 import 'look_page.dart';
+
+class _Found extends AddressSuggester {
+  @override
+  String get query => 'Example';
+  @override
+  List<PlaceSuggestion> get results => const [
+    PlaceSuggestion(title: 'Example Street 1', subtitle: 'Town'),
+    PlaceSuggestion(title: 'Example Street 12', subtitle: 'Town'),
+  ];
+}
+
+class _NoZones extends RiderZonesController {
+  @override
+  bool get failed => true;
+}
 
 /// The states no picture showed before: notices, empty and error cards,
 /// boxes and small sheets (owner 2026-12-25, after TestFlight 165: "Why this
@@ -195,6 +215,30 @@ void main() {
       ]),
       false,
     ),
+    'suggestions': (
+      () => column([
+        AddressSuggestionList(
+          suggester: _Found(),
+          onPick: (_) {},
+          style: AddressSuggestionStyle.plain,
+          onUseCurrentLocation: () {},
+          currentLocationLabel: 'My location',
+        ),
+        const SizedBox(height: 24),
+        AddressSuggestionList(suggester: _Found(), onPick: (_) {}),
+        const SizedBox(height: 24),
+        const Row(
+          spacing: 12,
+          children: [
+            ReservationPaymentMark(method: 'Pay in car', brand: 'cash'),
+            ReservationPaymentMark(method: 'Card', brand: 'card:pm_1'),
+            ReservationPaymentMark(method: 'Google Pay', brand: 'google_pay'),
+          ],
+        ),
+      ]),
+      false,
+    ),
+    'area_failed': (() => CheckingAreaView(zones: _NoZones()), false),
     'not_here': (() => const NotHereView(), false),
     'address_search': (
       () => MoveraScreenUtilInit(

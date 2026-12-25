@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_route_location_badge.dart';
@@ -29,12 +30,12 @@ void main() {
     addTearDown(t.view.reset);
   }
 
-  // Where to? has the drawn pin (rider look), the other pages the icon.
+  // Every page has the drawn pin (rider look).
   // The pin of the "Where to?" field itself does not count.
   int suggestionRows() => find
       .byWidgetPredicate(
         (w) =>
-            w is Icon && w.icon == Icons.location_on_outlined ||
+            w is RiderIconSpot && w.asset == RiderSticker.pin.asset ||
             w is RiderStickerIcon && w.sticker == RiderSticker.pin,
       )
       .evaluate()
