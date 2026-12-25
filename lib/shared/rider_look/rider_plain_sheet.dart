@@ -19,10 +19,13 @@ abstract final class RiderPlain {
   static const bar = RiderLook.cardLine;
   static const barLight = RiderLook.card;
 
-  /// A button that cannot be used yet, and its words; a hint in a field.
+  /// A button that cannot be used yet, and its words.
   static const off = Color(0xFFE9ECF2);
   static const offWords = Color(0xFF9AA1AD);
-  static const hint = Color(0xFF8A909B);
+
+  /// A hint in a grey field and the ring of an empty choice: dark enough to
+  /// read on [RiderLook.card] (4.5:1).
+  static const hint = RiderLook.muted;
 
   /// Red words, and the round red button of a call.
   static const red = Color(0xFFD93A2F);
