@@ -115,7 +115,7 @@ class RideLocationTools extends StatefulWidget {
 
   /// Asks "Share your location", once for all rides. True / false: the
   /// rider's answer. Null: it could not be asked now; it is tried again.
-  final Future<bool?> Function()? ask;
+  final Future<ShareAnswer> Function()? ask;
 
   /// The phone's own permission question; true: allowed.
   final Future<bool> Function()? request;
@@ -188,6 +188,9 @@ class RideLocationToolsState extends State<RideLocationTools>
 
   /// The ride the server ended sharing for: not started again by itself.
   String? _endedFor;
+
+  /// The ride whose question he closed without a button.
+  String? _askedFor;
 
   late final RideFixWatch? _watch = widget.watch?.call();
   bool get _watching => _watch?.running ?? false;
@@ -279,9 +282,11 @@ class RideLocationToolsState extends State<RideLocationTools>
     final id = await ShareLocationMemory.tripId();
     final off = await ShareLocationMemory.offTripId();
     final answer = await ShareLocationMemory.answer();
+    final asked = await ShareLocationMemory.askedTripId();
     if (!mounted) return;
     _memoryRead = true;
     _answer ??= answer;
+    _askedFor ??= asked;
     if (!_switched) {
       _wantedFor = id;
       _offFor = off;
@@ -315,27 +320,35 @@ class RideLocationToolsState extends State<RideLocationTools>
         _asking ||
         !_memoryRead ||
         _answer != null ||
+        _askedFor == widget.tripId ||
         !_possible ||
         !GuestNames.instance.ownRideKnown(widget.tripId)) {
       return;
     }
     _askAgain?.cancel();
     _asking = true;
-    bool? answer;
+    final id = widget.tripId;
+    var result = ShareAnswer.later;
     try {
       // Never in the middle of a build (this may come from didUpdateWidget).
       await Future<void>.value();
-      if (mounted && _possible) answer = await ask();
+      if (mounted && _possible) result = await ask();
     } finally {
       _asking = false;
     }
-    if (answer == null) {
+    if (result == ShareAnswer.later) {
       // Another sheet or page is open, or the driver arrived meanwhile.
       if (mounted) {
         _askAgain = Timer(askAgainAfter, () => unawaited(_maybeAsk()));
       }
       return;
     }
+    if (result == ShareAnswer.closed) {
+      _askedFor = id;
+      if (id != null) await ShareLocationMemory.rememberAsked(id);
+      return;
+    }
+    final answer = result == ShareAnswer.yes;
     if (mounted) setState(() => _answer = answer);
     await ShareLocationMemory.rememberAnswer(answer);
     if (!mounted) return;
@@ -461,6 +474,7 @@ class RideLocationToolsState extends State<RideLocationTools>
         _watch?.back();
         // Opened again: what the server refused before is tried once more.
         _endedFor = null;
+        if (_zoneOff) _tryAgain?.cancel();
         _zoneOff = false;
         _refusals = 0;
         _comeBack(front: true);
@@ -705,11 +719,13 @@ class RideLocationToolsState extends State<RideLocationTools>
           _watch?.stop();
           if (!mounted) return;
           _forget();
-          _endedFor = id;
+          final zone = why == LiveShareStop.zoneOff;
+          if (!zone) _endedFor = id;
           setState(() {
             _sharing = false;
-            if (why == LiveShareStop.zoneOff) _zoneOff = true;
+            if (zone) _zoneOff = true;
           });
+          if (zone) _askZoneAgain(_sender);
           _arm();
         },
       )..start();
@@ -729,6 +745,22 @@ class RideLocationToolsState extends State<RideLocationTools>
     }
     if (mounted) setState(() => _sharing = on);
     _arm();
+  }
+
+  /// The zone's switch was off: the server is asked again at the normal pace
+  /// while the app is in front, without a place and without the GPS. On
+  /// again: sharing goes on by itself.
+  void _askZoneAgain(LiveLocationSender? sender) {
+    if (sender == null || !_yesHolds) return;
+    _tryAgain?.cancel();
+    _tryAgain = Timer(tryAgainAfter, () async {
+      if (!mounted || !_zoneOff || !_stillComing) return;
+      final allowed = !_away && await sender.zoneAllows();
+      if (!mounted || !_zoneOff) return;
+      if (!allowed) return _askZoneAgain(sender);
+      setState(() => _zoneOff = false);
+      _comeBack();
+    });
   }
 
   /// The sender stopped on [why], but the driver still comes as far as this

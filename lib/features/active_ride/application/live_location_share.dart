@@ -91,6 +91,18 @@ class LiveLocationSender {
     }
   }
 
+  /// Whether the zone allows it now: "off" is answered with
+  /// `live_location_off` as long as the zone's switch is off. No place goes
+  /// out.
+  Future<bool> zoneAllows() async {
+    try {
+      await _api.put(_path, body: {'sharing': false});
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// One send (public for tests).
   Future<void> tick() async {
     if (_sending) return;

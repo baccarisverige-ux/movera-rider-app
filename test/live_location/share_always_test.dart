@@ -62,6 +62,7 @@ class _Phone {
   int asked = 0;
   int phoneAsked = 0;
   bool? says = true;
+  bool closes = false;
   Completer<void>? thinking;
   Completer<void>? finding;
   double lat = 59.3310;
@@ -129,7 +130,12 @@ class _Phone {
     ask: () async {
       asked++;
       await thinking?.future;
-      return says;
+      if (closes) return ShareAnswer.closed;
+      return switch (says) {
+        true => ShareAnswer.yes,
+        false => ShareAnswer.no,
+        null => ShareAnswer.later,
+      };
     },
     request: () async {
       phoneAsked++;
@@ -739,6 +745,56 @@ void main() {
       await wait(t, 9);
       expect(on(t), isTrue);
       expect(phone.watches.where((w) => w.running), hasLength(1));
+      await end(t);
+    });
+
+    testWidgets('the zone said off once, the app stays open: asked quietly '
+        'with no place and no GPS, then on again', (t) async {
+      answered('yes');
+      await show(t);
+      phone
+        ..status = 409
+        ..reason = 'live_location_off';
+      await wait(t, 9);
+      expect(phone.watching, isFalse);
+      final from = phone.bodies.length;
+      await wait(t, 60);
+      final asked = phone.bodies.skip(from).toList();
+      expect(asked.length, inInclusiveRange(4, 7));
+      expect(asked.every((b) => b['sharing'] == false), isTrue);
+      expect(asked.any((b) => b.containsKey('lat')), isFalse);
+      go(t, leave);
+      await settle(t);
+      final away = phone.bodies.length;
+      await wait(t, 30);
+      expect(phone.bodies, hasLength(away));
+      go(t, back);
+      await wait(t, 12);
+      phone.status = 200;
+      await wait(t, 20);
+      expect(on(t), isTrue);
+      expect(phone.watching, isTrue);
+      await end(t);
+    });
+
+    testWidgets('the question closed without a button: nothing is shared, not '
+        'asked again on this ride, also after a restart; the next ride asks', (
+      t,
+    ) async {
+      phone.closes = true;
+      await show(t);
+      await wait(t, 10);
+      expect(phone.asked, 1);
+      expect(on(t), isFalse);
+      expect(phone.bodies, isEmpty);
+      await end(t);
+      await show(t);
+      await wait(t, 10);
+      expect(phone.asked, 1);
+      phone.closes = false;
+      await show(t, phone.app(trip: 'trp_2'));
+      expect(phone.asked, 2);
+      expect(on(t), isTrue);
       await end(t);
     });
 

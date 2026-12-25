@@ -52,26 +52,29 @@ extension _WaitingLocation on _WaitingForDriverState {
     );
   }
 
-  /// Owner 2026-12-24: "Share your location", asked once. Null: not now
-  /// (something else is open), or closed by the ride before he answered.
-  /// Only its two buttons answer it: a swipe is never taken for a no.
-  Future<bool?> _askShareOnce() async {
+  /// Owner 2026-12-24: "Share your location", asked once. Only its buttons are
+  /// an answer; closed in another way it comes again on the next ride.
+  Future<ShareAnswer> _askShareOnce() async {
     if (!mounted || _leaving || _modalHandoffInProgress || !_routeIsCurrent) {
-      return null;
+      return ShareAnswer.later;
     }
     // The driver stands outside and he was not told yet: that sheet first.
     if (_tracking.status == RideStatus.driverWaiting && !_arrivalAnnounced) {
-      return null;
+      return ShareAnswer.later;
     }
     _shareAskClosed = false;
     final answer = await askShareLocation(
       context,
       always: true,
-      mustAnswer: true,
       onRoute: (route) => _shareAskRoute = route,
     );
     _shareAskRoute = null;
-    return _shareAskClosed ? null : answer;
+    if (_shareAskClosed) return ShareAnswer.later;
+    return switch (answer) {
+      true => ShareAnswer.yes,
+      false => ShareAnswer.no,
+      null => ShareAnswer.closed,
+    };
   }
 
   /// The driver arrived, the ride moved on or ended, or another page is

@@ -200,17 +200,18 @@ void main() {
     await end(t);
   });
 
-  testWidgets('a tap beside the question, a pull down or the back button is no '
-      'answer: it stays open', (t) async {
+  testWidgets('the question closed without a button is no answer: nothing '
+      'runs, and the next ride asks again; yes = on', (t) async {
     await ride(t, 'swipe-1');
-    await t.tapAt(const Offset(20, 20));
-    await settle(t);
-    expect(sheet, findsOneWidget);
-    await t.fling(sheet, const Offset(0, 500), 2000);
-    await settle(t);
-    expect(sheet, findsOneWidget);
     await t.binding.handlePopRoute();
     await settle(t);
+    await t.pump(const Duration(seconds: 5));
+    await settle(t);
+    expect(sheet, findsNothing);
+    expect(t.widget<Switch>(toggle).value, isFalse);
+    expect(gps.opened, 0);
+    await end(t);
+    await ride(t, 'swipe-2');
     expect(sheet, findsOneWidget);
     await t.tap(yes);
     await settle(t);

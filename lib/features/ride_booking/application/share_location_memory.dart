@@ -1,6 +1,20 @@
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/storage/preferences_store.dart';
 
+/// What came of the question "Share your location".
+enum ShareAnswer {
+  yes,
+
+  /// The button "Not now".
+  no,
+
+  /// Closed without a button: no answer, asked again on the next ride.
+  closed,
+
+  /// It could not be asked now, or the ride closed it: asked again soon.
+  later,
+}
+
 /// Decision 274: the ride the rider switched "Share my location" on for, so
 /// sharing comes back when the app does (another app, a locked phone, killed
 /// and opened again). Only the choice: a ride id, NEVER a position. Another
@@ -47,6 +61,15 @@ abstract final class ShareLocationMemory {
 
   static Future<void> rememberAnswer(bool yes) =>
       _write((prefs) => prefs.setString(answerKey, yes ? 'yes' : 'not_now'));
+
+  /// The ride whose question he closed without a button; the next ride asks
+  /// again.
+  static const askedKey = 'movera_share_location_asked_trip';
+
+  static Future<String?> askedTripId() => _read(askedKey);
+
+  static Future<void> rememberAsked(String tripId) =>
+      _write((prefs) => prefs.setString(askedKey, tripId));
 
   static Future<String?> offTripId() => _read(offKey);
 

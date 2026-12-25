@@ -13,28 +13,21 @@ Future<bool> showShareLocationSheet(BuildContext context) async =>
 
 /// The same sheet with the rider's own answer: true or false from a button,
 /// null when it was closed without one. [always]: the once-only question of
-/// the owner (2026-12-24), whose words say it is for every ride.
-/// [mustAnswer]: only its buttons close it, so it always gets an answer. [onRoute]
+/// the owner (2026-12-24), whose words say it is for every ride. [onRoute]
 /// gets the sheet's route, so the ride page can close exactly this sheet.
 Future<bool?> askShareLocation(
   BuildContext context, {
   bool always = false,
-  bool mustAnswer = false,
   ValueChanged<Route<Object?>>? onRoute,
 }) => MoveraSheet.show<bool>(
   context: context,
-  swipeDismissible: !mustAnswer,
-  barrierDismissible: !mustAnswer,
   builder: (sheet) {
     final route = ModalRoute.of(sheet);
     if (route != null) onRoute?.call(route);
-    return PopScope(
-      canPop: !mustAnswer,
-      child: RiderSheetGround(
-        child: MoveraSheet(
-          color: Colors.transparent,
-          child: ShareLocationSheet(always: always),
-        ),
+    return RiderSheetGround(
+      child: MoveraSheet(
+        color: Colors.transparent,
+        child: ShareLocationSheet(always: always),
       ),
     );
   },
