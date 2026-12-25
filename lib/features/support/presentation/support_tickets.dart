@@ -175,9 +175,23 @@ String _messageWhen(DateTime at) {
   return '$day · ${L10n.formatTime(local)}';
 }
 
+/// "You: …" or "Movera Support: …"; without the ride's lines under the
+/// rider's own words. Null when there are none.
+String? _lastWords(AppLocalizations l, SupportTicketMessage? last) {
+  if (last == null || last.isJoinedLine) return null;
+  final own = last.fromSupport ? null : SupportRideDetails.read(last.text);
+  final words = (own?.words ?? last.text)
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  if (words.isEmpty) return null;
+  return last.fromSupport
+      ? l.supportMoveraWrote(words)
+      : l.supportYouWrote(words);
+}
+
 /// A white row as on Help (approved picture support-messages-1): what it is
-/// about, the ride under it, the status, the last message's date and time,
-/// and the arrow.
+/// about, the ride and the last words under it, the status, the last
+/// message's date and time, and the arrow.
 class _TicketRow extends StatelessWidget {
   const _TicketRow({super.key, required this.ticket, required this.onTap});
 
@@ -216,6 +230,16 @@ class _TicketRow extends StatelessWidget {
         if (subject.below case final below?) ...[
           const SizedBox(height: 2),
           Text(below, style: SupportLook.text(13, color: SupportLook.muted)),
+        ],
+        if (_lastWords(l, ticket.lastMessage) case final last?) ...[
+          const SizedBox(height: 2),
+          Text(
+            last,
+            key: ValueKey('support-ticket-last-${ticket.id}'),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: SupportLook.text(13, height: 1.3),
+          ),
         ],
         if (large) ...[status, ?when],
       ],

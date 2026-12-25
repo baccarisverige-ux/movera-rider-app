@@ -32,6 +32,10 @@ class SupportTicketMessage {
 
   bool get fromSupport => from == 'support';
 
+  /// v0.18.305 (`supportDesk.joinedLine`): says who came into the chat; not
+  /// somebody's words.
+  bool get isJoinedLine => auto == 'support_joined';
+
   static SupportTicketMessage fromJson(Map<String, dynamic> json) =>
       SupportTicketMessage(
         from: json['from']?.toString() ?? '',
@@ -56,6 +60,7 @@ class SupportTicketView {
     this.feedback,
     this.unread = false,
     this.lastMessageAt,
+    this.lastMessage,
   });
 
   final String id;
@@ -78,6 +83,10 @@ class SupportTicketView {
   /// When the newest message was written; null when the server names none.
   final DateTime? lastMessageAt;
 
+  /// v0.18.268 (`supportDesk.lastWords`): the newest message, in the list;
+  /// null from an older server.
+  final SupportTicketMessage? lastMessage;
+
   /// Whether the chat ends with the automatic "finished" message.
   bool get saysFinished => messages.any((m) => m.auto == 'finished');
 
@@ -95,6 +104,7 @@ class SupportTicketView {
     feedback: feedback,
     unread: unread,
     lastMessageAt: lastMessageAt,
+    lastMessage: lastMessage,
   );
 
   /// The rider's own [text] when the server's answer brings no message.
@@ -113,6 +123,7 @@ class SupportTicketView {
           feedback: feedback,
           unread: unread,
           lastMessageAt: lastMessageAt,
+          lastMessage: lastMessage,
         );
 
   static SupportTicketView fromJson(
@@ -131,6 +142,12 @@ class SupportTicketView {
     },
     unread: json['unread'] == true,
     lastMessageAt: DateTime.tryParse(json['lastMessageAt']?.toString() ?? ''),
+    lastMessage: switch (json['lastMessage']) {
+      final Map<dynamic, dynamic> last => SupportTicketMessage.fromJson(
+        Map<String, dynamic>.from(last),
+      ),
+      _ => null,
+    },
     messages: [
       for (final item in (json['messages'] as List? ?? const []))
         if (item is Map)

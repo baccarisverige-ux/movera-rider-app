@@ -343,18 +343,21 @@ void main() {
     // 3341 with their @ notes, fr and sv 2325 -> 2331; hashes recomputed.
     // Support look, second round (2026-12-25): one French word for a
     // ride in Support (course); counts unchanged, fr's hash recomputed.
+    // Support list, the last words (2026-12-25): + supportYouWrote,
+    // supportMoveraWrote, as the driver app has them: en 3341 -> 3345 with
+    // their @ notes, fr and sv 2331 -> 2333; hashes recomputed.
     const before = {
       'en': (
-        'e39960273d6a00e6acc9235a793b33a4f478e95be13a0803728e059afa9ff7ca',
-        3341,
+        'dace14f21d9a0e4a25691dcfe9ac82a0b31f45c20e497bfe765d80f2ccc3ee49',
+        3345,
       ),
       'fr': (
-        '5a5a29b5a25001d298c49ce4dcf1d7ebc2c5ab1058440d1b76b4ba27e0253a8e',
-        2331,
+        '4e59cf50c61c779ab3c7adc1ea0ab45adac0a39106cd0f060f20837c4e10c5d9',
+        2333,
       ),
       'sv': (
-        '8e9e54594b0bfd35795c9639adeaff13f9aeeefa29daa90c8a61592b1ef4f92e',
-        2331,
+        '4f664201ee0d9fee75cc6a08e4b2b609224d77178dbdec020cecc1346bd14d33',
+        2333,
       ),
     };
     for (final lang in _langs) {

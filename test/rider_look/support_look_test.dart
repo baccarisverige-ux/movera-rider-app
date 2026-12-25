@@ -20,7 +20,14 @@ Widget _list() {
   addTearDown(ServerClock.reset);
   final server = RideTicketServer()..unread = true;
   server
-    ..more = {...server.more, 'lastMessageAt': '2026-12-22T21:52:00'}
+    ..more = {
+      ...server.more,
+      'lastMessageAt': '2026-12-22T21:52:00',
+      'lastMessage': {
+        'from': 'support',
+        'text': 'We are asking the driver. You get an answer here.',
+      },
+    }
     ..install();
   return const SupportMessages();
 }

@@ -2245,6 +2245,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'supportTicketsFailed': l.supportTicketsFailed,
   'supportMovera': l.supportMovera,
   'supportAgentLine': l.supportAgentLine('<name>'),
+  'supportYouWrote': l.supportYouWrote('<text>'),
+  'supportMoveraWrote': l.supportMoveraWrote('<text>'),
   'supportReplyHint': l.supportReplyHint,
   'supportReplySend': l.supportReplySend,
   'supportTicketClosedNote': l.supportTicketClosedNote,
@@ -2685,6 +2687,8 @@ const messagePlaceholders = <String, List<String>>{
   'supportPriceCancelled': ['price'],
   'supportPriceCancelledExtra': ['price', 'extra'],
   'supportAgentLine': ['name'],
+  'supportYouWrote': ['text'],
+  'supportMoveraWrote': ['text'],
   'rideHelpLineType': ['value'],
   'rideHelpLineWhen': ['value'],
   'rideHelpLineFrom': ['value'],
@@ -7211,6 +7215,10 @@ class _Exhaustive implements AppLocalizations {
   String get supportMovera => '';
   @override
   String supportAgentLine(String name) => '';
+  @override
+  String supportYouWrote(String text) => '';
+  @override
+  String supportMoveraWrote(String text) => '';
   @override
   String get supportReplyHint => '';
   @override

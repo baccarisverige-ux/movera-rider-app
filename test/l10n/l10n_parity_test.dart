@@ -68,7 +68,7 @@ void main() {
       // v0.18.186: "{category} · {price}" has no words.
       'scUpgradeCardLineNoEta',
       // v0.18.15 (owner QO-2): the brand line "<first name> · Movera Support".
-      'supportMovera', 'supportAgentLine',
+      'supportMovera', 'supportAgentLine', 'supportMoveraWrote',
       'appTitle', 'menuSupport', 'menuBusiness', 'placeGym', 'destination',
       'homeCo2Kg', 'perMinRate', 'menuAppVersion', 'destinationLabel',
       'minLineBreak', 'genderMan', 'durMin', 'durH', 'durHMin',

@@ -2239,6 +2239,8 @@
   "supportTicketsFailed": "Vos messages n'ont pas pu être chargés.",
   "supportMovera": "Support Movera",
   "supportAgentLine": "{name} · Support Movera",
+  "supportYouWrote": "Vous : {text}",
+  "supportMoveraWrote": "Support Movera : {text}",
   "supportReplyHint": "Écrire un message",
   "supportReplySend": "Envoyer",
   "supportTicketClosedNote": "Cette conversation est terminée. Pour écrire à nouveau, allez dans Support.",

@@ -77,6 +77,8 @@
   "supportTicketsFailed": "Dina meddelanden kunde inte hämtas.",
   "supportMovera": "Movera Support",
   "supportAgentLine": "{name} · Movera Support",
+  "supportYouWrote": "Du: {text}",
+  "supportMoveraWrote": "Movera Support: {text}",
   "supportReplyHint": "Skriv ett meddelande",
   "supportReplySend": "Skicka",
   "supportTicketClosedNote": "Den här konversationen är avslutad. Gå till Support om du vill skriva igen.",
