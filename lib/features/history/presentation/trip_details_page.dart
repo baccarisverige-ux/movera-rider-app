@@ -160,8 +160,9 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
     final oldFee = tripOldFeeRow(l10n, receipt?.base);
     final credit = receipt?.base.moveraCredit;
     final longer = receipt?.base.longerRide;
-    final paid = receipt?.base.riderTotal;
-    final byCard = credit != null && receipt?.base.paidByCard == true;
+    // As on the receipt: the total is what the rider paid.
+    final total = receipt?.base.total;
+    final paid = total != null && credit != null ? total - credit : total;
     final promotion = credit == null
         ? null
         : TripMoneyLine(
@@ -175,10 +176,10 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
     ).label(l10n);
     return TripCard(
       children: [
-        // Plan job 3: a promotion on a card ride. The total is what the
-        // rider pays, so the ride and the promotion stand above it. An old
-        // fee paid with this ride stands there too: it is in the total.
-        if (rideOnly != null && (byCard || oldFee != null))
+        // Plan job 3, and every ride since the owner's word of 2026-12-25: the
+        // total is what the rider pays, so the ride and the promotion stand
+        // above it. An old fee paid with this ride stands there too.
+        if (rideOnly != null && (credit != null || oldFee != null))
           TripMoneyLine(
             key: const ValueKey('trip-ride'),
             label: l10n.tripReceiptRide,
@@ -191,7 +192,7 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
             value: TripText.money(longer),
           ),
         ?oldFee,
-        if (byCard) promotion!,
+        ?promotion,
         TripMoneyLine(
           key: const ValueKey('trip-total'),
           label: l10n.total,
@@ -200,7 +201,6 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
               : ReservationFormat.price(_ride),
           strong: true,
         ),
-        if (!byCard) ?promotion,
         ...tripPaidRows(context, receipt?.base, reload: _model.load),
         Padding(
           padding: const EdgeInsets.only(top: 2),

@@ -1,4 +1,3 @@
-import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/notifications/push_payload.dart';
 import 'package:movera_rider/features/notifications/domain/notifications.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
@@ -71,18 +70,7 @@ abstract final class NoticeRows {
       !ride.paymentFailed &&
       (ride.status.isCompleted ||
           ride.receiptTotal != null ||
-          cancellationFee(ride) != null);
-
-  /// The fee of a cancelled ride; null without one, or when it was paid back.
-  static Money? cancellationFee(Reservation ride) =>
-      switch (ride.cancellationFee) {
-        final fee?
-            when ride.status.isCancelled &&
-                fee.isPositive &&
-                !ride.noShowReversed =>
-          fee,
-        _ => null,
-      };
+          ride.feePaid != null);
 
   /// Everything but the messages, by time.
   static List<NoticeRow> all(

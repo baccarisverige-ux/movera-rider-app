@@ -586,7 +586,7 @@ class _RideHistoryState extends State<RideHistory> {
                 ),
               const SizedBox(height: 14),
               Text(
-                ride.chargedFare != null
+                ride.paid != null
                     ? context.l10n.historyCharged(
                         rideNameFor(ride.categoryName),
                         ReservationFormat.price(ride),

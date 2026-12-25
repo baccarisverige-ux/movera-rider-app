@@ -548,7 +548,7 @@ void main() {
     ).loadOnDemand();
     final rows = {
       for (final row in NoticeRows.receipts(const [], rides))
-        row.tripId: receiptRowAmount(row.ride!),
+        row.tripId: ReservationFormat.price(row.ride!),
     };
     String money(int minor) => ReservationFormat.money(Money(minor, 'SEK'));
     expect(rows, {
