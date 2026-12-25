@@ -31,6 +31,7 @@ class _Vault implements TokenStore {
   String? refresh;
   bool readBreaks = false;
   bool clearBreaks = false;
+  bool breaksReadsAfterClear = false;
 
   @override
   Future<void> save({required String access, required String refresh}) async {
@@ -48,6 +49,7 @@ class _Vault implements TokenStore {
 
   @override
   Future<void> clear() async {
+    if (breaksReadsAfterClear) readBreaks = true;
     if (clearBreaks) throw StateError('refused');
     access = refresh = null;
   }
@@ -211,6 +213,27 @@ void main() {
         SecureTokenStore(override: _Vault(), signedOut: _NoMark()),
       );
       expect(UserDataWipe.phoneDataTrusted, isTrue);
+    });
+
+    test('the delete fails and then nothing can be read back: the session is '
+        'not trusted either', () async {
+      final settings = await _phoneOf({
+        UserDataWipe.riderFingerprintKey: 'ada',
+        _cards: 'Ada',
+      });
+      settings.stuck = _cards;
+      final vault = _Vault()
+        ..access = _token('bea')
+        ..refresh = 'r'
+        ..clearBreaks = true
+        ..breaksReadsAfterClear = true;
+      final tokens = SecureTokenStore(override: vault, signedOut: _NoMark());
+
+      await UserDataWipe.guardStoredSession(tokens);
+
+      vault.readBreaks = false; // the storage answers again later in the run
+      expect(await tokens.readAccess(), isNull);
+      expect(UserDataWipe.sessionTrusted, isFalse);
     });
 
     test('another rider\'s session that cannot be deleted is not handed out; '

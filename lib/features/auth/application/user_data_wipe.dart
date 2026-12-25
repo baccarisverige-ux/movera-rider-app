@@ -408,8 +408,13 @@ abstract final class UserDataWipe {
       }
       try {
         await tokens.clear();
-        // The store may keep a failed delete to itself: read it back.
-        if (await tokens.readAccess() != null) RunTrust.distrustSession();
+        // The store may keep a failed delete to itself: read it back. A
+        // read that breaks proves nothing, so it counts as still there.
+        if (await tokens.readAccess() != null ||
+            await tokens.readRefresh() != null ||
+            tokenReadFailed(tokens)) {
+          RunTrust.distrustSession();
+        }
       } catch (clearError, clearStack) {
         RunTrust.distrustSession();
         AppLog.error(
