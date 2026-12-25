@@ -1,5 +1,5 @@
+import 'package:movera_rider/shared/rider_look/rider_look_colors.dart';
 import 'package:flutter/material.dart';
-import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/features/finding_driver/presentation/games/puzzle_game.dart';
 import 'package:movera_rider/features/finding_driver/presentation/games/quiz_game.dart';
 
@@ -106,7 +106,7 @@ class _SearchGamesRowState extends State<SearchGamesRow> {
                 width: i == _page ? 18 : 6,
                 height: 6,
                 decoration: BoxDecoration(
-                  color: i == _page ? AppColor.navy : const Color(0xFFD3D8DD),
+                  color: i == _page ? RiderLook.ink : const Color(0xFFD3D8DD),
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/pickup/application/pickup_spots_controller.dart';
 import 'package:movera_rider/features/pickup/domain/pickup_spot.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
@@ -305,7 +306,7 @@ void main() {
           .descendant(of: find.byKey(chipKey), matching: find.byType(Material))
           .first,
     );
-    expect(chip.color, const Color(0xFF11181D));
+    expect(chip.color, RiderLook.ink);
     final parkingChip = tester.widget<Material>(
       find
           .descendant(
@@ -314,7 +315,7 @@ void main() {
           )
           .first,
     );
-    expect(parkingChip.color, isNot(const Color(0xFF11181D)));
+    expect(parkingChip.color, isNot(RiderLook.ink));
 
     // Another chip takes over.
     await tester.ensureVisible(find.text('Parking (approximate)'));

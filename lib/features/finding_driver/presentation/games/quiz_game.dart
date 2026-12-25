@@ -1,10 +1,10 @@
+import 'package:movera_rider/shared/rider_look/rider_look_colors.dart';
 import 'dart:async';
 import 'dart:math';
 
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/features/finding_driver/presentation/games/search_games.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/features/finding_driver/application/game_scores.dart';
@@ -12,7 +12,7 @@ import 'package:movera_rider/features/finding_driver/application/game_scores.dar
 TextStyle gameText(
   double size, {
   FontWeight weight = FontWeight.w400,
-  Color color = const Color(0xFF1D252C),
+  Color color = RiderLook.ink,
   double? height,
 }) => moveraFont(
   fontSize: size,
@@ -263,7 +263,7 @@ class _QuizGameState extends State<QuizGame>
                     style: gameText(
                       20,
                       weight: FontWeight.w700,
-                      color: AppColor.navy,
+                      color: RiderLook.ink,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -479,7 +479,7 @@ class _QuizGameState extends State<QuizGame>
                           ? const Color(0xFF1E6B3E)
                           : dim
                           ? const Color(0xFFA9B0B6)
-                          : const Color(0xFF1D252C),
+                          : RiderLook.ink,
                     ),
                   ),
                 ),
@@ -554,7 +554,7 @@ class _QuizGameState extends State<QuizGame>
                     style: gameText(
                       26,
                       weight: FontWeight.w700,
-                      color: AppColor.navy,
+                      color: RiderLook.ink,
                     ),
                   ),
                   Text(message, style: gameText(14, color: _muted)),

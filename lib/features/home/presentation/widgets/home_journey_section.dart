@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look_colors.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -16,7 +17,7 @@ import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:movera_rider/shared/design_system/tokens.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
-const _ink = Color(0xFF1D252C);
+const _ink = RiderLook.ink;
 // UI-6: was 0xFF6B757D (4.27:1 on the card fill).
 const _muted = MoveraTokens.subtleOnFill;
 // UI-6: was 0xFF8A939B (3.12:1 on white).

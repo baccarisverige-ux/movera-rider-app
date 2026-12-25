@@ -372,10 +372,14 @@ extension _SetPickupSheetA on _SetPickupPageState {
           children: [
             Row(
               children: [
-                const SizedBox(
+                SizedBox(
                   width: _aIconColumn,
                   child: Center(
-                    child: Icon(Icons.luggage_outlined, size: 21, color: _aInk),
+                    child: RiderIconSpot(
+                      RiderDrawing.bags.asset,
+                      box: 21,
+                      size: 30,
+                    ),
                   ),
                 ),
                 const SizedBox(width: _aIconGap),
@@ -467,7 +471,7 @@ extension _SetPickupSheetA on _SetPickupPageState {
     }
     return _rowA(
       key: const ValueKey('set-pickup-bags-row'),
-      leading: const Icon(Icons.luggage_outlined, size: 21, color: _aInk),
+      leading: RiderIconSpot(RiderDrawing.bags.asset, box: 21, size: 30),
       title: Text(context.l10n.notesBags, style: _a(15.5)),
       // Review 2026-12-12: each segment is a 44 pt tap target; the track
       // and the pill keep their size (32 / 26 pt).

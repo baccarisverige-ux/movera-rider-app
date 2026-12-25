@@ -69,9 +69,10 @@ extension _SelectRidePickers on _SelectRideState {
                 ),
                 const SizedBox(height: 12),
                 _sheetChoice(
-                  icon: const Icon(
-                    Icons.bolt_rounded,
-                    color: _SelectRideState._ink,
+                  icon: RiderIconSpot(
+                    RiderDrawing.bolt.asset,
+                    box: 24,
+                    size: 30,
                   ),
                   title: context.l10n.bookNow,
                   subtitle: context.l10n.bookNowBody,

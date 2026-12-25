@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
@@ -15,9 +16,8 @@ import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 
-const Color _ink = Color(0xFF171C1F);
+const Color _ink = RiderLook.ink;
 const Color _muted = Color(0xFF5C656C);
-const Color _accent = Color(0xFF356879);
 
 TextStyle _style(
   double size, {
@@ -563,9 +563,10 @@ class _RefundsWaitingCardState extends State<RefundsWaitingCard> {
                     padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
                     child: Row(
                       children: [
-                        const Icon(
-                          Icons.currency_exchange_rounded,
-                          color: _accent,
+                        RiderIconSpot.sticker(
+                          RiderSticker.cash,
+                          box: 24,
+                          size: 36,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -625,7 +626,7 @@ class _CardRefundRow extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
           child: Row(
             children: [
-              const Icon(Icons.credit_card_rounded, color: _accent),
+              RiderIconSpot.sticker(RiderSticker.card, box: 24, size: 36),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

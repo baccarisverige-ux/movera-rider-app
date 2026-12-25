@@ -1,3 +1,5 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
@@ -359,7 +361,7 @@ class _UpgradeCountdownCardState extends State<UpgradeCountdownCard> {
               child: LinearProgressIndicator(
                 value: share,
                 minHeight: 3,
-                backgroundColor: const Color(0xFFEEF0F1),
+                backgroundColor: RiderLook.card,
                 color: upgradeBlue,
               ),
             ),
@@ -579,7 +581,7 @@ class UpgradeConfirmSheet extends StatelessWidget {
       decoration: BoxDecoration(
         border: last
             ? null
-            : const Border(bottom: BorderSide(color: Color(0xFFF0F1F2))),
+            : const Border(bottom: BorderSide(color: RiderLook.line)),
       ),
       child: Row(
         children: [
@@ -598,7 +600,7 @@ class UpgradeConfirmSheet extends StatelessWidget {
             style: moveraFont(
               fontSize: strong ? 15 : 14,
               fontWeight: strong || last ? FontWeight.w600 : FontWeight.w400,
-              color: strike ? const Color(0xFF9AA0A5) : CancelLook.ink,
+              color: strike ? RiderLook.muted : CancelLook.ink,
               decoration: strike ? TextDecoration.lineThrough : null,
             ),
           ),
@@ -637,7 +639,7 @@ class UpgradeConfirmSheet extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(Icons.schedule_rounded, size: 18),
+              RiderIconSpot.sticker(RiderSticker.clock, box: 18, size: 26),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -652,7 +654,7 @@ class UpgradeConfirmSheet extends StatelessWidget {
                   },
                   style: moveraFont(
                     fontSize: 13,
-                    color: const Color(0xFF3C4146),
+                    color: RiderLook.sheetSubtitle,
                   ),
                 ),
               ),
@@ -838,7 +840,7 @@ class _UpgradePopupCardState extends State<UpgradePopupCard> {
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
                                 height: 1.35,
-                                color: const Color(0xFF111111),
+                                color: RiderLook.ink,
                               ),
                             ),
                             const SizedBox(height: 3),
@@ -851,7 +853,7 @@ class _UpgradePopupCardState extends State<UpgradePopupCard> {
                                     ),
                               style: moveraFont(
                                 fontSize: 12.5,
-                                color: const Color(0xFF444444),
+                                color: RiderLook.sheetSubtitle,
                               ),
                             ),
                           ],
@@ -876,7 +878,7 @@ class _UpgradePopupCardState extends State<UpgradePopupCard> {
                           child: const Icon(
                             Icons.close_rounded,
                             size: 17,
-                            color: Color(0xFF111111),
+                            color: RiderLook.ink,
                           ),
                         ),
                       ),
@@ -910,7 +912,7 @@ class _UpgradePopupCardState extends State<UpgradePopupCard> {
                             style: moveraFont(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: const Color(0xFF111111),
+                              color: RiderLook.ink,
                             ),
                           ),
                         ],

@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
 import 'package:movera_rider/features/calls/presentation/call_window_gate.dart';
@@ -458,7 +459,6 @@ class _RideHistoryState extends State<RideHistory> {
     if (_onDemandLoading && reservations.isEmpty) {
       return Center(
         child: MoveraLoader(
-          riderLook: true,
           title: context.l10n.loadingRides,
           message: context.l10n.checkingHistory,
         ),
@@ -467,8 +467,7 @@ class _RideHistoryState extends State<RideHistory> {
     if (_onDemandFailed && reservations.isEmpty) {
       return Center(
         child: MoveraEmptyState(
-          riderLook: true,
-          icon: Icons.error_outline_rounded,
+          drawing: RiderPlainDrawing.warning.asset,
           title: context.l10n.historyLoadFailed,
           message: context.l10n.historyLoadFailedBody,
           actionLabel: context.l10n.retry,

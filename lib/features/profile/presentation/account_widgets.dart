@@ -14,13 +14,13 @@ import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 
-const Color kAccountInk = Color(0xFF1C2329);
+const Color kAccountInk = RiderLook.ink;
 // UI-6: was 0xFF7A858E (3.77:1 on white); now ≥ 4.5:1 on kAccountSoft.
-const Color kAccountMuted = Color(0xFF687179);
-const Color kAccountLine = Color(0xFFE8EBED);
-const Color kAccountSoft = Color(0xFFF3F5F6);
-const Color kAccountCta = Color(0xFF11181D);
-const Color kAccountAccent = Color(0xFF2D5878);
+const Color kAccountMuted = RiderLook.muted;
+const Color kAccountLine = RiderLook.line;
+const Color kAccountSoft = RiderLook.card;
+const Color kAccountCta = RiderLook.ink;
+const Color kAccountAccent = RiderLook.blueText;
 const Color kAccountIcon = Color(0xFF3A4550);
 
 TextStyle accountText(

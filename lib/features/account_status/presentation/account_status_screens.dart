@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -190,7 +191,7 @@ class ModerationWarningBanner extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 10, 4, 10),
         child: Row(
           children: [
-            const Icon(Icons.warning_amber_rounded, color: Color(0xFFB45309)),
+            RiderIconSpot(RiderPlainDrawing.warning.asset, box: 24, size: 32),
             const SizedBox(width: 10),
             Expanded(
               child: Column(

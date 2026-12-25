@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
@@ -12,9 +13,9 @@ import 'package:movera_rider/l10n/l10n.dart';
 /// Opens the app's page in system Settings (notifications live there).
 typedef AppSettingsOpener = Future<bool> Function();
 
-const Color _ink = Color(0xFF1D252C);
+const Color _ink = RiderLook.ink;
 const Color _muted = Color(0xFF5C656C);
-const Color _cta = Color(0xFF11181D);
+const Color _cta = RiderLook.ink;
 
 /// Shows the ride-updates explanation once, before the OS prompt (UI-17).
 /// Does nothing when [gate] has nothing to offer (mock push, or the rider
@@ -128,11 +129,7 @@ class _PushPrimerSheetState extends State<PushPrimerSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.notifications_active_outlined,
-                color: _ink,
-                size: 28,
-              ),
+              const RiderStickerIcon(RiderSticker.bell, size: 44),
               const SizedBox(height: 12),
               Text(
                 title,
@@ -166,9 +163,7 @@ class _PushPrimerSheetState extends State<PushPrimerSheet> {
                   style: FilledButton.styleFrom(
                     backgroundColor: _cta,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                    shape: const StadiumBorder(),
                   ),
                   onPressed: _busy
                       ? null
@@ -271,13 +266,10 @@ class _PushStatusBannerState extends State<PushStatusBanner> {
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: Material(
             key: const ValueKey('push-status-banner'),
-            color: const Color(0xFFF6F7F7),
-            borderRadius: BorderRadius.circular(16),
+            color: RiderLook.card,
+            borderRadius: BorderRadius.circular(20),
             child: ListTile(
-              leading: const Icon(
-                Icons.notifications_off_outlined,
-                color: _ink,
-              ),
+              leading: const RiderStickerIcon(RiderSticker.bell, size: 34),
               title: Text(
                 context.l10n.pushRideUpdatesOff,
                 style: moveraFont(

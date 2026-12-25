@@ -272,8 +272,8 @@ class _PlaceSaveSheetState extends State<PlaceSaveSheet>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Padding(
-          padding: EdgeInsets.only(top: 12, right: 8),
-          child: Icon(Icons.bookmark_add_outlined, size: 20, color: _ink),
+          padding: EdgeInsets.only(top: 8, right: 4),
+          child: RiderStickerIcon(RiderSticker.pin, size: 28),
         ),
         Expanded(
           child: Padding(
@@ -433,18 +433,4 @@ String _typeDrawing(String type) => switch (type) {
   'gym' => RiderSticker.gym.asset,
   'family' => RiderSticker.people.asset,
   _ => RiderSticker.pin.asset,
-};
-
-/// The icon of a place type, the same as Home's saved places row (Hem a
-/// house, Jobb a work bag, custom types their own).
-IconData placeTypeIcon(String type) => switch (type) {
-  'home' => Icons.home_outlined,
-  'work' || 'office' => Icons.work_outline,
-  'gym' => Icons.fitness_center_rounded,
-  'mall' => Icons.local_mall_outlined,
-  'school' => Icons.school_outlined,
-  'airport' => Icons.flight_takeoff_rounded,
-  'family' => Icons.family_restroom_rounded,
-  'restaurant' => Icons.restaurant_rounded,
-  _ => Icons.place_outlined,
 };

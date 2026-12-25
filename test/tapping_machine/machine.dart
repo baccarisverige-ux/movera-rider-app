@@ -411,12 +411,10 @@ void _unused() => [kIsWeb, PointerDeviceKind.touch, RenderParagraph];
 /// once its fault is repaired, so it can never come back unseen.
 const knownFaults = <String, String>{
   // Large text (2x and more): a row or button wider than the phone.
-  'address_suggestion_list.dart:277': 'T-LARGE-TEXT search screen (owner)',
-  'confirm_pickup_spot.dart:351': 'T-LARGE-TEXT pickup screen (owner)',
+  'address_suggestion_list.dart:271': 'T-LARGE-TEXT search screen (owner)',
+  'confirm_pickup_spot.dart:352': 'T-LARGE-TEXT pickup screen (owner)',
   'ride_history.dart:312': 'T-LARGE-TEXT ride history',
   'ride_history.dart:530': 'T-LARGE-TEXT ride history',
-  'home_route_flow.dart:1236': 'T-LARGE-TEXT Home saved places',
-  'home_route_flow.dart:1273': 'T-LARGE-TEXT Home saved places',
   'places_popup.dart:145': 'T-LARGE-TEXT places popup',
   'address_picker_layout.dart:32': 'T-LARGE-TEXT address picker',
   'select_date_time.dart:': 'T-LARGE-TEXT Book later time screen',

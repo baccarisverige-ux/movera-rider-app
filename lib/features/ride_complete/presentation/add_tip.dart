@@ -179,7 +179,7 @@ class _RideCompletedAddTipState extends State<RideCompletedAddTip> {
         ),
         if (_amounts.isEmpty)
           MoveraEmptyState(
-            icon: Icons.volunteer_activism_outlined,
+            drawing: RiderSticker.cash.asset,
             title: context.l10n.tipsUnavailable,
             message: context.l10n.tipsUnavailableBody,
             compact: true,

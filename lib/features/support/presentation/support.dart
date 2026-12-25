@@ -40,13 +40,13 @@ class SupportHome extends StatelessWidget {
   /// Defaults to the support address this build was given, if any.
   final SupportContact? contact;
 
-  static const Color ink = Color(0xFF1D252C);
+  static const Color ink = RiderLook.ink;
   static const Color muted = Color(0xFF5C656C);
-  static const Color line = Color(0xFFE7EBEE);
-  static const Color accent = Color(0xFF2D5878);
-  static const Color cta = Color(0xFF11181D);
-  static const Color soft = Color(0xFFF4F6F8);
-  static const Color accentSoft = Color(0xFFEAF2F8);
+  static const Color line = RiderLook.line;
+  static const Color accent = RiderLook.blueText;
+  static const Color cta = RiderLook.ink;
+  static const Color soft = RiderLook.card;
+  static const Color accentSoft = RiderLook.blueFill;
 
   static TextStyle text(
     double size, {
@@ -152,7 +152,7 @@ class SupportHome extends StatelessWidget {
               final recent = all.take(3).toList();
               if (recent.isEmpty) {
                 return _lookNote(
-                  Icons.inbox_outlined,
+                  RiderSticker.carHeadset.asset,
                   l.supportNoRidesToReview,
                   l.supportRidesAppearHere,
                 );
@@ -516,8 +516,7 @@ class SupportMessages extends StatelessWidget {
           ],
         ] else
           _EmptyCard(
-            icon: Icons.forum_outlined,
-            sticker: RiderSticker.chat,
+            drawing: RiderSticker.chat.asset,
             title: context.l10n.supportCasesNotListed,
             subtitle: context.l10n.supportActiveBody,
           ),

@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/core/config/rider_zones_controller.dart';
@@ -45,11 +46,7 @@ class CheckingAreaView extends StatelessWidget {
                     const Spacer(),
                     Center(
                       child: failed
-                          ? const Icon(
-                              Icons.cloud_off_outlined,
-                              size: 48,
-                              color: _accent,
-                            )
+                          ? RiderPlainDrawing.warning.picture(64)
                           : const SizedBox(
                               width: 40,
                               height: 40,

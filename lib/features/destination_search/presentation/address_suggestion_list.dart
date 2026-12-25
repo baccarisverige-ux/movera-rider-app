@@ -1,3 +1,5 @@
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'dart:async';
 
 import 'package:movera_rider/app/theme/app_font.dart';
@@ -113,12 +115,12 @@ class AddressSuggestionList extends StatelessWidget {
   /// nothing shows while the first answer is pending.
   final Widget? empty;
 
-  static const Color _ink = Color(0xFF172127);
-  static const Color _muted = Color(0xFF6A7278);
-  static const Color _line = Color(0xFFE4E7E8);
-  static const Color _plainInk = Color(0xFF12201C);
-  static const Color _plainMuted = Color(0xFF8A8A8A);
-  static const Color _hairline = Color(0xFFF0F0F0);
+  static const Color _ink = RiderLook.ink;
+  static const Color _muted = RiderLook.muted;
+  static const Color _line = RiderLook.line;
+  static const Color _plainInk = RiderLook.ink;
+  static const Color _plainMuted = RiderLook.muted;
+  static const Color _hairline = RiderLook.line;
 
   @override
   Widget build(BuildContext context) =>
@@ -159,11 +161,7 @@ class AddressSuggestionList extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.location_on_outlined,
-                      color: _muted,
-                      size: 22,
-                    ),
+                    RiderIconSpot.sticker(RiderSticker.pin, box: 22, size: 34),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -224,11 +222,7 @@ class AddressSuggestionList extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.location_on_outlined,
-                      color: _plainInk,
-                      size: 22,
-                    ),
+                    RiderIconSpot.sticker(RiderSticker.pin, box: 22, size: 34),
                     const SizedBox(width: 18),
                     Expanded(
                       child: Column(
@@ -271,7 +265,7 @@ class AddressSuggestionList extends StatelessWidget {
             height: 60,
             child: Row(
               children: [
-                const Icon(Icons.my_location, color: _plainInk, size: 22),
+                RiderIconSpot(RiderDrawing.target.asset, box: 22, size: 34),
                 const SizedBox(width: 18),
                 Expanded(
                   child: Column(

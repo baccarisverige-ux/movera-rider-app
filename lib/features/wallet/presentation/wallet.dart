@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
@@ -45,7 +46,7 @@ import 'package:movera_rider/features/payments/presentation/payment_screen/walle
 part 'wallet_screen.dart';
 
 Future<void> showVoucherUnavailableSheet(BuildContext context) async {
-  const ink = Color(0xFF11181D);
+  const ink = RiderLook.ink;
   const muted = Color(0xFF5C656C);
 
   await MoveraSheet.show<void>(
@@ -64,11 +65,7 @@ Future<void> showVoucherUnavailableSheet(BuildContext context) async {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.confirmation_number_outlined,
-                color: ink,
-                size: 34,
-              ),
+              const RiderStickerIcon(RiderSticker.document, size: 48),
               const SizedBox(height: 14),
               Text(
                 context.l10n.vouchersNotYet,
@@ -372,7 +369,7 @@ class WalletHome extends StatefulWidget {
 }
 
 class _WalletHomeState extends State<WalletHome> {
-  static const Color _ink = Color(0xFF11181D);
+  static const Color _ink = RiderLook.ink;
   static const Color _muted = Color(0xFF5C656C);
   static const Color _line = Color(0xFFE6E8E7);
   late final WalletController _baseWallet =
@@ -756,7 +753,7 @@ class _WalletHomeState extends State<WalletHome> {
               const SizedBox(height: 16),
               if (_failed)
                 MoveraEmptyState(
-                  icon: Icons.error_outline_rounded,
+                  drawing: RiderPlainDrawing.warning.asset,
                   title: context.l10n.walletLoadFailed,
                   message: context.l10n.walletLoadFailedBody,
                   actionLabel: context.l10n.retry,
@@ -765,7 +762,7 @@ class _WalletHomeState extends State<WalletHome> {
                 )
               else if (_loading)
                 MoveraEmptyState(
-                  icon: Icons.hourglass_empty_rounded,
+                  drawing: RiderSticker.clock.asset,
                   title: context.l10n.loadingWallet,
                   message: context.l10n.checkingBalance,
                   compact: true,

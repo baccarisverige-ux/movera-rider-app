@@ -374,25 +374,12 @@ extension _SelectRideFooter on _SelectRideState {
       logo = CardBrandLabel(savedCard.brand);
     } else if (brand == 'apple' || brand == 'cards') {
       // Owner rules: no other company's logo (Apple Pay is named as text).
-      logo = const Icon(
-        Icons.credit_card_rounded,
-        color: Color(0xFF11181D),
-        size: 22,
-      );
+      logo = RiderIconSpot.sticker(RiderSticker.card, box: 22, size: 34);
     } else if (brand == 'cash') {
       background = const Color(0xFFEEF6F0);
-      logo = const Icon(
-        Icons.directions_car_filled_outlined,
-        color: Color(0xFF1F7A4D),
-        size: 20,
-      );
+      logo = RiderIconSpot.sticker(RiderSticker.cash, box: 22, size: 34);
     } else {
-      logo = Image.asset(
-        excludeFromSemantics: true,
-        AppAssets.wallet,
-        color: _SelectRideState._ink,
-        fit: BoxFit.contain,
-      );
+      logo = RiderIconSpot.sticker(RiderSticker.wallet, box: 22, size: 34);
     }
     return Container(
       width: 42,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
+import 'package:movera_rider/shared/rider_look/rider_look_colors.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
@@ -103,7 +104,7 @@ void main() {
     final button = tester.widget<FilledButton>(
       find.byKey(const ValueKey('support-ticket-reply-send')),
     );
-    expect(button.style?.backgroundColor?.resolve({}), const Color(0xFF0B2A3C));
+    expect(button.style?.backgroundColor?.resolve({}), RiderLook.ink);
   });
 
   testWidgets('no mark when support has not written', (tester) async {

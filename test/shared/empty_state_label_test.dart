@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
 
@@ -10,7 +11,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: MoveraEmptyState(
-            icon: Icons.inbox,
+            drawing: RiderSticker.info.asset,
             title: title,
             message: 'Try again later.',
           ),

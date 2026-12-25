@@ -1,17 +1,16 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/safety/application/ride_check_controller.dart';
 import 'package:movera_rider/features/safety/application/ride_check_service.dart';
 import 'package:movera_rider/features/safety/application/safety_controller.dart';
 import 'package:movera_rider/features/safety/domain/ride_check_record.dart';
 import 'package:movera_rider/features/safety/domain/ride_check_trigger.dart';
-import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
-const _ink = Color(0xFF1D252C);
+const _ink = RiderLook.ink;
 const _muted = Color(0xFF5C656C);
-const _well = Color(0xFFF4F4F4);
+const _well = RiderLook.card;
 const _alert = Color(0xFFB42318);
 
 /// RC5: the "Ride check" entry in a trip's details and history, with when it
@@ -142,7 +141,7 @@ class _RecordTile extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: _well,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -155,11 +154,7 @@ class _RecordTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(11),
               ),
               alignment: Alignment.center,
-              child: AppIconAsset(
-                AppAssets.solarShieldWarning,
-                size: 18,
-                color: record.alerted ? _alert : _ink,
-              ),
+              child: const RiderStickerIcon(RiderSticker.shield, size: 28),
             ),
             const SizedBox(width: 11),
             Expanded(

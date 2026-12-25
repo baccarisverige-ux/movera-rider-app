@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/features/saved_places/presentation/place_type_chip.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/app/router/home_history_observer.dart';
@@ -19,6 +20,7 @@ import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'package:movera_rider/features/airport/presentation/airport_terminal_page.dart';
 import 'package:movera_rider/features/home/application/home_presence.dart';
@@ -28,7 +30,6 @@ import 'package:movera_rider/features/scheduled_rides/presentation/select_date_t
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
-import 'package:movera_rider/core/constants/appfontweight.dart';
 import 'package:movera_rider/core/maps/camera_mode.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/location/location_repository.dart';
@@ -93,7 +94,6 @@ import 'package:movera_rider/shared/widgets/rider_position_dot.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_sheet_physics.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
-import 'package:movera_rider/shared/widgets/custom_text_widget.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:movera_rider/shared/widgets/sizedbox_extention.dart';
@@ -414,9 +414,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     zoom: homeOpeningZoom,
   );
 
-  static const Color _premiumInk = Color(0xFF1D252C);
+  static const Color _premiumInk = RiderLook.ink;
   static const Color _premiumMuted = Color(0xFF5C656C);
-  static const Color _premiumAccent = Color(0xFF2D5878);
 
   @override
   void initState() {

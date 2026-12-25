@@ -206,12 +206,7 @@ class _RideRow extends StatelessWidget {
             CircleAvatar(
               radius: 22,
               backgroundColor: SupportHome.soft,
-              child: Icon(
-                ride.failed || ride.cancelled
-                    ? Icons.no_crash_outlined
-                    : Icons.directions_car_filled_outlined,
-                color: SupportHome.ink,
-              ),
+              child: RiderPlainDrawing.car.picture(32),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -291,18 +286,14 @@ class _CompactTrip extends StatelessWidget {
 
 class _EmptyCard extends StatelessWidget {
   const _EmptyCard({
-    required this.icon,
+    required this.drawing,
     required this.title,
     required this.subtitle,
-    this.sticker,
   });
 
   final String title;
   final String subtitle;
-  final IconData icon;
-
-  /// In place of [icon]: the drawing of the new look.
-  final RiderSticker? sticker;
+  final String drawing;
 
   @override
   Widget build(BuildContext context) {
@@ -317,18 +308,7 @@ class _EmptyCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (sticker case final drawing?)
-            RiderStickerIcon(drawing, size: 42)
-          else
-            Container(
-              width: 42,
-              height: 42,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: RiderLook.blueText, size: 22),
-            ),
+          RiderIconSpot(drawing, box: 42),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -579,7 +559,7 @@ class _SupportRides extends StatefulWidget {
   const _SupportRides({required this.load, required this.builder, this.note});
 
   /// Draws "could not be read" on Help's first page (rider look).
-  final Widget Function(IconData icon, String title, String subtitle)? note;
+  final Widget Function(String drawing, String title, String subtitle)? note;
   final SupportRidesLoader load;
   final Widget Function(BuildContext context, List<SupportRide> rides) builder;
 
@@ -616,13 +596,13 @@ class _SupportRidesState extends State<_SupportRides> {
             children: [
               if (widget.note case final note?)
                 note(
-                  Icons.cloud_off_outlined,
+                  RiderPlainDrawing.warning.asset,
                   context.l10n.historyLoadFailed,
                   context.l10n.historyLoadFailedBody,
                 )
               else
                 _EmptyCard(
-                  icon: Icons.cloud_off_outlined,
+                  drawing: RiderPlainDrawing.warning.asset,
                   title: context.l10n.historyLoadFailed,
                   subtitle: context.l10n.historyLoadFailedBody,
                 ),

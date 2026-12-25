@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look_colors.dart';
 import 'dart:async';
 
 import 'package:movera_rider/app/theme/app_font.dart';
@@ -99,7 +100,7 @@ class _RealtimeConnectionBannerState extends State<RealtimeConnectionBanner> {
               child: ExcludeSemantics(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: const Color(0xF71D252C),
+                    color: RiderLook.ink.withValues(alpha: .97),
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: const [
                       BoxShadow(

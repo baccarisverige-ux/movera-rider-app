@@ -349,7 +349,7 @@ void main() {
           cache: MemoryRideCatalogCache(),
         ),
         quotes: _Quotes(),
-        flags: FeatureFlags(),
+        flags: const FeatureFlags(),
       );
       addTearDown(selection.dispose);
       final handle = tester.ensureSemantics();
@@ -490,9 +490,9 @@ void main() {
 
     await pump(
       tester,
-      const Scaffold(
+      Scaffold(
         body: MoveraEmptyState(
-          icon: Icons.history_rounded,
+          drawing: RiderSticker.info.asset,
           title: 'No rides yet',
           message: 'Your trips will show here.',
         ),
