@@ -117,6 +117,10 @@ class _ScheduleRideState extends State<ScheduleRide> {
   bool _nextInFlight = false;
   bool _mapParked = false;
 
+  /// The changed ride came without a zone and none was known for its pickup
+  /// yet: its booked moment, not a clock time, is taken to the next page.
+  bool _zoneUnknown = false;
+
   /// The pickup zone's time zone from its config, once read (Q9).
   String? _pickupTimeZone;
 
@@ -130,7 +134,10 @@ class _ScheduleRideState extends State<ScheduleRide> {
       // rider-63: the booked time in its own pickup zone (owner decision
       // 9: a ride with no zone is read on the home zone's clock it is
       // edited in, not as the phone's wall time).
-      final zone = editing.timeZone ?? ZoneClock.stockholm;
+      // None kept: the pickup place's zone, as the next page reads it.
+      final place = RiderZones.find(editing.pickup.lat, editing.pickup.lng);
+      _zoneUnknown = editing.timeZone == null && place == null;
+      final zone = editing.timeZone ?? (place ?? RiderZones.home).timeZone;
       _session.captureSchedule(
         ZoneClock.wallTime(zone, editing.scheduledPickupAt),
         timezone: zone,
@@ -306,6 +313,13 @@ class _ScheduleRideState extends State<ScheduleRide> {
       spot.position.longitude,
     );
     if (!mounted) return;
+    if (widget.editing case final editing? when _zoneUnknown) {
+      _zoneUnknown = false;
+      _session.captureSchedule(
+        ZoneClock.wallTime(timeZone, editing.scheduledPickupAt),
+        timezone: timeZone,
+      );
+    }
     setState(() {
       _pickupTimeZone = timeZone;
       currentStep = 1;
