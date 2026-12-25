@@ -25,6 +25,7 @@ import 'package:movera_rider/features/finding_driver/presentation/finding_driver
 import 'package:movera_rider/features/payments/application/card_checked_send.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
+import 'package:movera_rider/features/profile/domain/rider_outstanding.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -85,6 +86,9 @@ class _Server {
 
   /// `Quote.cardDebt`: the unpaid card rides, in öre.
   int? cardDebt;
+
+  /// `Quote.walletDebt`: what the Movera balance owes, in öre.
+  int? walletDebt;
   final refusals = <String>[];
   final checks = <String>[];
   final sheets = <Money>[];
@@ -113,6 +117,8 @@ class _Server {
             },
             if (cardDebt case final owed?)
               'cardDebt': {'amountMinor': owed, 'currency': 'SEK'},
+            if (walletDebt case final owed?)
+              'walletDebt': {'amountMinor': owed, 'currency': 'SEK'},
             'fareLines': <Object>[],
             'expiresAt': DateTime.now()
                 .toUtc()
@@ -255,6 +261,7 @@ void main() {
     RideSnapshotStore.epoch = 0;
     FindingDriverController.active = null;
     SearchAgainDebt.debugRead = null;
+    RiderOutstanding.reset();
   });
 
   /// The ride that ended, booked in this same app run.
@@ -430,6 +437,10 @@ void main() {
     expect(find.byType(FindingDrivers), findsOneWidget);
     expect(find.text('Search again'), findsNothing);
   }
+
+  /// The Movera balance's line, as on Choose your ride.
+  Finder balanceLine(int minor) =>
+      find.text(L10n.current.quoteDebtLine(formatMoney(Money(minor, 'SEK'))));
 
   /// The unpaid card rides' line, as on Choose your ride.
   Finder cardLine(int minor) => find.text(
@@ -626,6 +637,35 @@ void main() {
         expect(server.log, ['POST cash null']);
         await close(tester);
       });
+
+      for (final brand in ['cash', 'card:pm_visa']) {
+        testWidgets('$brand, the balance owes: nothing is ordered before its '
+            'line was shown', (tester) async {
+          final server = await open(tester, place, brand);
+          server.walletDebt = 6500;
+          await tapAgain(tester);
+          expect(server.log, isEmpty);
+          expect(balanceLine(6500), findsOneWidget);
+          await tapAgain(tester);
+          expect(server.trips, hasLength(1));
+          searches(tester);
+          await close(tester);
+        });
+
+        testWidgets('$brand, the balance owes, known: its line at once', (
+          tester,
+        ) async {
+          RiderOutstanding.current.value = const RiderOutstanding(
+            byCurrency: [Money(6500, 'SEK'), Money(700, 'EUR')],
+          );
+          final server = await open(tester, place, brand);
+          server.walletDebt = 6500;
+          expect(balanceLine(6500), findsOneWidget);
+          await tapAgain(tester);
+          expect(server.trips, hasLength(1));
+          await close(tester);
+        });
+      }
 
       testWidgets('sheet closed: nothing sent, the ended ride stays', (
         tester,
