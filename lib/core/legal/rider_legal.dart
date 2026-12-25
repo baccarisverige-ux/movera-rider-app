@@ -359,10 +359,11 @@ class RiderLegalController extends ChangeNotifier {
 
   /// The terms box was ticked on the sign-in page: the country and version
   /// of the terms the rider could open there at that moment. Null when none
-  /// could be opened (nothing read and nothing kept, or the demo).
+  /// could be opened (nothing read and nothing kept, or the demo), or only
+  /// the drafts (version 0): the server takes no yes to those.
   TermsTick? tickNow() {
     final shown = _texts;
-    if (api == null || shown == null) return null;
+    if (api == null || shown == null || shown.version < 1) return null;
     return TermsTick(
       country: shown.country,
       version: shown.version,
@@ -442,6 +443,17 @@ class RiderLegalController extends ChangeNotifier {
         if (session != _session) return;
         await load();
         if (session == _session) _armed = _texts;
+        return;
+      }
+      if (error is ApiError && error.statusCode == 400) {
+        // The same request would be refused every time: not kept, not sent
+        // again.
+        await TermsTickStore.settled(
+          who,
+          tick.country,
+          tick.version,
+          sent: false,
+        );
         return;
       }
       if (session != _session || _disposed) return;
