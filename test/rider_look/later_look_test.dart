@@ -100,18 +100,19 @@ Future<TripCallSession> _call(
   return session;
 }
 
-Future<void> _when(WidgetTester tester, LookCase c) => pumpLook(
-  tester,
-  c,
-  Scaffold(
-    body: ScheduleDateTimeSelector(
-      body: const SizedBox(),
-      onConfirm: () {},
-      tripMinutes: 25,
-      now: () => DateTime.utc(2026, 12, 24, 12),
-    ),
-  ),
-);
+Future<void> _when(WidgetTester tester, LookCase c, {int year = 2026}) =>
+    pumpLook(
+      tester,
+      c,
+      Scaffold(
+        body: ScheduleDateTimeSelector(
+          body: const SizedBox(),
+          onConfirm: () {},
+          tripMinutes: 25,
+          now: () => DateTime.utc(year, 12, 24, 12),
+        ),
+      ),
+    );
 
 final _pages = <String, Future<void> Function(WidgetTester, LookCase)>{
   'plan': (tester, c) async {
@@ -122,9 +123,11 @@ final _pages = <String, Future<void> Function(WidgetTester, LookCase)>{
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
   },
-  'when': _when,
+  'when': (tester, c) => _when(tester, c),
   'when_date': (tester, c) async {
-    await _when(tester, c);
+    // The calendar rings the phone's own today; a year with the same week
+    // days, far away, keeps that ring out of the picture.
+    await _when(tester, c, year: 2037);
     final row = find.text(L10n.current.date);
     await tester.ensureVisible(row);
     await tester.tap(row);
