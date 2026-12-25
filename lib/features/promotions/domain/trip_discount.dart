@@ -92,6 +92,40 @@ abstract final class TripDiscount {
     return fare == null ? null : less(fare, cardOffOf(trip));
   }
 
+  /// What the receipt of the ended [trip] says the rider paid: `finish.total`
+  /// (else its `fare`) less Movera's part. Movera's part counts only when the
+  /// trip's own numbers agree, as on the receipt. Null when nothing was paid:
+  /// it was cancelled before the rider was driven, or its payment is open.
+  static Money? receiptTotalOf(Map<dynamic, dynamic> trip) {
+    final finish = trip['finish'];
+    final driven = finish is Map ? Money.fromWire(finish['total']) : null;
+    if (trip['status'] != 'completed') {
+      final payment = trip['paymentStatus'];
+      if (driven == null ||
+          (payment != null && !_paidStatuses.contains(payment))) {
+        return null;
+      }
+    }
+    final total = driven ?? Money.fromWire(trip['fare']);
+    if (total == null) return null;
+    if (cardTrip(trip)) {
+      return less(total, cardOffOf({...trip, 'total': total.toJson()}));
+    }
+    final credit = Money.fromWire(trip['moveraCredit']);
+    final line = minorOf(
+      trip,
+      currency: total.currency,
+      fareMinor: total.amountMinor,
+    );
+    final agrees =
+        credit != null &&
+        credit.currency == total.currency &&
+        credit.amountMinor == line;
+    return less(total, agrees ? line : 0);
+  }
+
+  static const _paidStatuses = {'captured', 'partially_refunded', 'refunded'};
+
   /// [fare] less [discountMinor], never below 0.
   static Money less(Money fare, int discountMinor) {
     if (discountMinor <= 0) return fare;

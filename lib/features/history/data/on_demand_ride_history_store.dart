@@ -188,6 +188,7 @@ abstract final class OnDemandRideHistoryStore {
     bool noShowReversed = false,
     Money? refundedToWallet,
     ReservationPlace? endPlace,
+    Money? receiptTotal,
   }) {
     final rideId = snapshot.rideId?.trim();
     // Live sweep 2026-11-02 H-4: a trip the rider ended early was driven
@@ -240,6 +241,7 @@ abstract final class OnDemandRideHistoryStore {
           _endedSearchReason(terminalStatus),
       endedEarly: endedEarly && terminalStatus == RideStatus.cancelledByRider,
       chargedFare: charged,
+      receiptTotal: receiptTotal,
       cancellationFee:
           !noShowReversed &&
               cancellationFee != null &&

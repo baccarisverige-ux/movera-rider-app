@@ -65,11 +65,13 @@ abstract final class NoticeRows {
     ]);
   }
 
-  /// A finished ride, and a cancelled one with a fee that stands. None exists
-  /// while the payment has failed.
+  /// A finished ride, one that was ended early and paid, and a cancelled one
+  /// with a fee that stands. None exists while the payment has failed.
   static bool _hasReceipt(Reservation ride) =>
       !ride.paymentFailed &&
-      (ride.status.isCompleted || cancellationFee(ride) != null);
+      (ride.status.isCompleted ||
+          ride.receiptTotal != null ||
+          cancellationFee(ride) != null);
 
   /// The fee of a cancelled ride; null without one, or when it was paid back.
   static Money? cancellationFee(Reservation ride) =>

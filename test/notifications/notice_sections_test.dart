@@ -1,14 +1,19 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:movera_rider/app/screen_scale.dart';
+import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/notifications/push_payload.dart';
 import 'package:movera_rider/core/notifications/push_permission_gate.dart';
 import 'package:movera_rider/core/notifications/push_service.dart';
 import 'package:movera_rider/features/history/data/on_demand_ride_history_store.dart';
+import 'package:movera_rider/features/history/data/ride_history_repositories.dart';
 import 'package:movera_rider/features/history/domain/ride_history_repository.dart';
 import 'package:movera_rider/features/history/presentation/ride_receipt_page.dart';
 import 'package:movera_rider/features/history/presentation/trip_receipt_screen.dart';
@@ -19,6 +24,7 @@ import 'package:movera_rider/features/notifications/presentation/notification_lo
 import 'package:movera_rider/features/notifications/presentation/notifications.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
+import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/push_permission_primer.dart';
@@ -421,6 +427,143 @@ void main() {
         .singleWhere((t) => t.startsWith('The receipt for your trip'));
     expect(body, contains('65'));
     expect(body, isNot(contains('259')));
+  });
+
+  // Fable 1 on 168: the row said the fare, the receipt what the rider paid.
+  test('the row says what the receipt says: the total less Movera\'s part, '
+      'by the server\'s own numbers of the ride', () async {
+    Map<String, dynamic> kr(int minor) => {
+      'amountMinor': minor,
+      'currency': 'SEK',
+    };
+    Map<String, dynamic> trip(
+      String id, {
+      String method = 'cash',
+      String status = 'completed',
+      Map<String, dynamic> more = const {},
+    }) => {
+      'tripId': id,
+      'status': status,
+      'version': 3,
+      'categoryId': 'movera',
+      'pickup': {'lat': 59.33, 'lng': 18.06, 'address': 'Odenplan'},
+      'dropoff': {'lat': 59.32, 'lng': 18.07, 'address': 'Slussen'},
+      'fare': kr(20000),
+      'paymentMethod': method,
+      'createdAt': '2026-12-24T17:00:00Z',
+      'updatedAt': '2026-12-24T18:00:00Z',
+      'endedAt': '2026-12-24T18:00:00Z',
+      ...more,
+    };
+    final discount = [
+      {'code': 'discount', 'paidBy': 'movera', 'amount': kr(-5000)},
+    ];
+    final wire = [
+      trip('plain'),
+      trip('credit', more: {'moveraCredit': kr(5000), 'fareLines': discount}),
+      // Paid with the wallet first: the credit is still Movera's part.
+      trip(
+        'wallet',
+        more: {
+          'moveraCredit': kr(5000),
+          'walletApplied': kr(4000),
+          'fareLines': discount,
+        },
+      ),
+      trip(
+        'card',
+        method: 'card',
+        more: {'cardPart': kr(15000), 'fareLines': discount},
+      ),
+      // The country's switch is off: a line, but nothing taken off.
+      trip('off', more: {'fareLines': discount}),
+      trip(
+        'early',
+        status: 'cancelled_by_rider',
+        more: {
+          'finish': {'endedEarly': true, 'total': kr(12000)},
+          'fare': kr(12000),
+          'moveraCredit': kr(5000),
+          'fareLines': discount,
+        },
+      ),
+      // The driver ended it with the rider on board: driven and paid.
+      trip(
+        'driver',
+        status: 'cancelled_by_driver',
+        more: {
+          'finish': {'endedEarly': true, 'total': kr(9000)},
+          'fare': kr(9000),
+          'paymentStatus': 'captured',
+        },
+      ),
+      // Cancelled before the pickup: nothing paid, no receipt.
+      trip('free', status: 'cancelled_by_driver'),
+      trip(
+        'noshow',
+        status: 'no_show',
+        more: {
+          'fare': kr(6500),
+          'cancellation': {'at': '2026-12-24T18:00:00Z', 'fee': kr(6500)},
+        },
+      ),
+    ];
+    final rides = await ApiRideHistoryRepository(
+      api: ApiClient(
+        client: MockClient(
+          (_) async => http.Response(jsonEncode({'items': wire}), 200),
+        ),
+      ),
+    ).loadOnDemand();
+    final rows = {
+      for (final row in NoticeRows.receipts(const [], rides))
+        row.tripId: receiptRowAmount(row.ride!),
+    };
+    String money(int minor) => ReservationFormat.money(Money(minor, 'SEK'));
+    expect(rows, {
+      'plain': money(20000),
+      'credit': money(15000),
+      'wallet': money(15000),
+      'card': money(15000),
+      'off': money(20000),
+      'early': money(7000),
+      'driver': money(9000),
+      'noshow': money(6500),
+    });
+  });
+
+  testWidgets('and the receipt of that ride with credit says the same', (
+    tester,
+  ) async {
+    Map<String, dynamic> kr(int minor) => {
+      'amountMinor': minor,
+      'currency': 'SEK',
+    };
+    await _pump(
+      tester,
+      RideReceiptPage(
+        tripId: 'credit',
+        ride: _ride('credit', DateTime(2026, 12, 24, 18)),
+        source: FakeSource(
+          receipt: {
+            ...receiptJson('credit'),
+            'paymentMethod': 'cash',
+            'total': kr(20000),
+            'cashPaid': kr(15000),
+            'walletPaid': kr(0),
+            'fareLines': [
+              {'code': 'discount', 'paidBy': 'movera', 'amount': kr(-5000)},
+            ],
+          },
+        ),
+      ),
+    );
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('trip-receipt-total')))
+          .data,
+      ReservationFormat.money(const Money(15000, 'SEK')),
+    );
   });
 
   testWidgets('a ride that ends while the page is open shows its receipt at '

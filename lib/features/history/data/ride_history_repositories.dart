@@ -152,6 +152,7 @@ class ApiRideHistoryRepository
       noShowReversed: reversal.reversed,
       refundedToWallet: reversal.refunded,
       endPlace: _endLocation(trip['endLocation']),
+      receiptTotal: TripDiscount.receiptTotalOf(trip),
     );
   }
 }
