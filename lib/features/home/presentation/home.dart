@@ -76,6 +76,7 @@ import 'package:movera_rider/features/home/presentation/widgets/advance_booking_
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
 import 'package:movera_rider/features/home/presentation/widgets/lens_tab_bar.dart';
+import 'package:movera_rider/features/home/presentation/widgets/map_more_lift.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_top_actions.dart';
 import 'package:movera_rider/features/home/presentation/widgets/places_popup.dart';
 import 'package:movera_rider/features/saved_places/application/quick_save.dart';
@@ -1108,40 +1109,47 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                   offset: Offset(0, -_mapLift(mapHeight)),
                                   child: map,
                                 ),
-                                child: RepaintBoundary(
-                                  child:
-                                      _startCamera == null || _mapWaitsForReveal
-                                      // The extra top part (see
-                                      // [_mapLowExtra]) in the same colour,
-                                      // the surface itself where it was.
-                                      ? ColoredBox(
-                                          color: const Color(0xFFEEF1E8),
-                                          child: Padding(
-                                            padding: EdgeInsets.only(
-                                              top: _mapTopRoom,
+                                child: MapMoreLift(
+                                  follows: _logoMoves,
+                                  more: () => _mapMoreLift(mapHeight),
+                                  child: RepaintBoundary(
+                                    child:
+                                        _startCamera == null ||
+                                            _mapWaitsForReveal
+                                        // The extra top part (see
+                                        // [_mapLowExtra]) in the same colour,
+                                        // the surface itself where it was.
+                                        ? ColoredBox(
+                                            color: const Color(0xFFEEF1E8),
+                                            child: Padding(
+                                              padding: EdgeInsets.only(
+                                                top: _mapTopRoom,
+                                              ),
+                                              child: _locatingSurface(context),
                                             ),
-                                            child: _locatingSurface(context),
+                                          )
+                                        : HomeMapLayer(
+                                            key: const ValueKey(
+                                              'home-map-layer',
+                                            ),
+                                            location: _locationCtl,
+                                            parked: _mapParked,
+                                            padding: _framePadding(mapHeight),
+                                            sheet: _logoMoves,
+                                            paddingNow: _livePadding(mapHeight),
+                                            initialPosition: _startCamera!,
+                                            birthCamera: () {
+                                              final camera = _mapBirthCamera;
+                                              _mapBornAt = camera.target;
+                                              return camera;
+                                            },
+                                            mapStyle: homeMapStyle,
+                                            onCameraMove: _handleMapCameraMove,
+                                            onMapCreated: _onHomeMapCreated,
+                                            onMapResumed: _onHomeMapResumed,
+                                            cars: _homeCars.markers,
                                           ),
-                                        )
-                                      : HomeMapLayer(
-                                          key: const ValueKey('home-map-layer'),
-                                          location: _locationCtl,
-                                          parked: _mapParked,
-                                          padding: _framePadding(mapHeight),
-                                          sheet: _logoMoves,
-                                          paddingNow: _livePadding(mapHeight),
-                                          initialPosition: _startCamera!,
-                                          birthCamera: () {
-                                            final camera = _mapBirthCamera;
-                                            _mapBornAt = camera.target;
-                                            return camera;
-                                          },
-                                          mapStyle: homeMapStyle,
-                                          onCameraMove: _handleMapCameraMove,
-                                          onMapCreated: _onHomeMapCreated,
-                                          onMapResumed: _onHomeMapResumed,
-                                          cars: _homeCars.markers,
-                                        ),
+                                  ),
                                 ),
                               ),
                             ),

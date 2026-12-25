@@ -262,143 +262,150 @@ void main() {
       Size(402, 874),
       Size(430, 932),
     ]) {
-      testWidgets('sheet down, the card opens and closes: the logo does not '
-          'move; past the tab nothing touches it: $name $size', (t) async {
-        debugDefaultTargetPlatformOverride = platform;
-        LogoOverSheet.web = web;
-        PromoTab.sessionLift = 0;
-        final previous = GoogleMapsFlutterPlatform.instance;
-        final maps = FakeMapsPlatform();
-        GoogleMapsFlutterPlatform.instance = maps;
-        CustomGoogleMap.debugWaitForMaps = false;
-        // A phone with a home button has no bar at the bottom.
-        final bar = size.height > 700;
-        t.view.physicalSize = size * 2;
-        t.view.devicePixelRatio = 2;
-        t.view.padding = bar
-            ? const FakeViewPadding(top: 47 * 2, bottom: 34 * 2)
-            : const FakeViewPadding(top: 20 * 2);
-        t.view.viewPadding = t.view.padding;
-        addTearDown(t.view.reset);
-        await t.pumpWidget(
-          MoveraScreenUtilInit(
-            builder: (_, _) => MaterialApp(
-              navigatorKey: moveraNavigatorKey,
-              supportedLocales: AppLocalizations.supportedLocales,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              home: const Home(),
+      // The lowest place of the tab, and where it starts (owner 2026-12-25).
+      for (final lift in [0.0, null]) {
+        testWidgets('sheet down, the card opens and closes: the logo does not '
+            'move; past the tab nothing touches it: $name $size '
+            '${lift == null ? 'at its start' : 'lowest'}', (t) async {
+          debugDefaultTargetPlatformOverride = platform;
+          LogoOverSheet.web = web;
+          PromoTab.sessionLift = lift;
+          final previous = GoogleMapsFlutterPlatform.instance;
+          final maps = FakeMapsPlatform();
+          GoogleMapsFlutterPlatform.instance = maps;
+          CustomGoogleMap.debugWaitForMaps = false;
+          // A phone with a home button has no bar at the bottom.
+          final bar = size.height > 700;
+          t.view.physicalSize = size * 2;
+          t.view.devicePixelRatio = 2;
+          t.view.padding = bar
+              ? const FakeViewPadding(top: 47 * 2, bottom: 34 * 2)
+              : const FakeViewPadding(top: 20 * 2);
+          t.view.viewPadding = t.view.padding;
+          addTearDown(t.view.reset);
+          await t.pumpWidget(
+            MoveraScreenUtilInit(
+              builder: (_, _) => MaterialApp(
+                navigatorKey: moveraNavigatorKey,
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                home: const Home(),
+              ),
             ),
-          ),
-        );
-        for (var i = 0; i < 40; i++) {
-          await t.pump(const Duration(milliseconds: 100));
-        }
-        final sheet = find.byKey(const ValueKey('home-sheet-surface'));
-        final probe = LogoProbe(t, maps);
-        final state = t.state<PromoTabState>(find.byType(PromoTab));
-        Rect logo() {
-          final p = probe.padding.deflateRect(probe.box);
-          final bottom = p.bottom - LogoOverSheet.ownUnder;
-          return Rect.fromLTRB(
-            p.left + LogoOverSheet.ownLeft,
-            bottom - LogoOverSheet.logoHeight,
-            p.left + LogoOverSheet.ownLeft + LogoOverSheet.logoWidth,
-            bottom,
           );
-        }
-
-        double free() {
-          final (l, c) = (logo(), PromoTab.place.value);
-          return [
-            l.left - c.right,
-            c.top - l.bottom,
-            l.top - c.bottom,
-          ].reduce((a, b) => a > b ? a : b);
-        }
-
-        // Down, as low as the sheet stands.
-        final open = t.getRect(sheet);
-        await t.flingFrom(
-          Offset(open.left + 30, open.top + 12),
-          const Offset(0, 80),
-          2000,
-        );
-        for (var i = 0; i < 90; i++) {
-          await t.pump(step);
-        }
-        final rest = logo();
-        final gap = t.getRect(sheet).top - rest.bottom;
-        final tab = PromoTab.place.value;
-        expect(rest.left, LogoOverSheet.ownLeft);
-        expect(gap, closeTo(LogoOverSheet.under + LogoOverSheet.ownUnder, 0.6));
-        if (name == 'iPhone') {
-          expect(rest.left, 5);
-          expect(gap, closeTo(6, 0.6));
-        }
-        var least = free();
-        await t.tapAt(Offset(12, tab.center.dy));
-        var lowest = tab.bottom;
-        for (var i = 0; i < 230; i++) {
-          await t.pump(step);
-          expect(logo(), rest, reason: 'frame $i, open ${state.openness}');
-          if (free() < least) least = free();
-          if (i == 60) lowest = PromoTab.place.value.bottom;
-        }
-        expect(state.maxOpenness, greaterThan(0.95));
-        expect(state.openness, lessThan(0.05));
-        debugPrint(
-          'HOME $name ${size.width.round()}x${size.height.round()}: sheet '
-          '${t.getRect(sheet).top.toStringAsFixed(1)}, logo left '
-          '${rest.left} gap ${gap.toStringAsFixed(1)}, tab lower by '
-          '${(tab.center.dy - size.height / 2).toStringAsFixed(1)}, open card '
-          'ends ${(rest.top - lowest).toStringAsFixed(1)} above the logo, '
-          'least free ${least.toStringAsFixed(1)}',
-        );
-        expect(least, greaterThanOrEqualTo(LogoOverSheet.around - 0.6));
-
-        // Up past the tab and down again: eased, never touching.
-        final from = t.getRect(sheet);
-        final g = await t.startGesture(Offset(from.left + 30, from.top + 12));
-        var before = logo();
-        var sheetTop = from.top;
-        for (final way in [-1, 1]) {
-          for (var i = 0; i < 100; i++) {
-            await g.moveBy(Offset(0, way * 4.0));
-            await t.pump(step);
-            final now = logo();
-            final seen = freeOfCard(
-              now,
-              PromoTab.place.value,
-              t.getRect(sheet).top,
-            );
-            if (seen == null) {
-              expect(now.left, LogoOverSheet.ownLeft, reason: 'tab hidden');
-            } else {
-              expect(seen.free, greaterThanOrEqualTo(leastFree(seen)));
-            }
-            // No jump: it goes with the sheet's own way (shortest where
-            // the tab comes out of the sheet).
-            final top = t.getRect(sheet).top;
-            expect(
-              (now.left - before.left).abs(),
-              lessThanOrEqualTo((top - sheetTop).abs() * 16 + 0.5),
-            );
-            sheetTop = top;
-            before = now;
+          for (var i = 0; i < 40; i++) {
+            await t.pump(const Duration(milliseconds: 100));
           }
-        }
-        await g.up();
-        for (var i = 0; i < 60; i++) {
-          await t.pump(step);
-        }
-        expect(logo().left, LogoOverSheet.ownLeft);
-        await t.pumpWidget(const SizedBox.shrink());
-        await t.pump(const Duration(seconds: 30));
-        debugDefaultTargetPlatformOverride = null;
-        LogoOverSheet.web = false;
-        GoogleMapsFlutterPlatform.instance = previous;
-        CustomGoogleMap.debugWaitForMaps = null;
-      });
+          final sheet = find.byKey(const ValueKey('home-sheet-surface'));
+          final probe = LogoProbe(t, maps);
+          final state = t.state<PromoTabState>(find.byType(PromoTab));
+          Rect logo() {
+            final p = probe.padding.deflateRect(probe.box);
+            final bottom = p.bottom - LogoOverSheet.ownUnder;
+            return Rect.fromLTRB(
+              p.left + LogoOverSheet.ownLeft,
+              bottom - LogoOverSheet.logoHeight,
+              p.left + LogoOverSheet.ownLeft + LogoOverSheet.logoWidth,
+              bottom,
+            );
+          }
+
+          double free() {
+            final (l, c) = (logo(), PromoTab.place.value);
+            return [
+              l.left - c.right,
+              c.top - l.bottom,
+              l.top - c.bottom,
+            ].reduce((a, b) => a > b ? a : b);
+          }
+
+          // Down, as low as the sheet stands.
+          final open = t.getRect(sheet);
+          await t.flingFrom(
+            Offset(open.left + 30, open.top + 12),
+            const Offset(0, 80),
+            2000,
+          );
+          for (var i = 0; i < 90; i++) {
+            await t.pump(step);
+          }
+          final rest = logo();
+          final gap = t.getRect(sheet).top - rest.bottom;
+          final tab = PromoTab.place.value;
+          expect(rest.left, LogoOverSheet.ownLeft);
+          expect(
+            gap,
+            closeTo(LogoOverSheet.under + LogoOverSheet.ownUnder, 0.6),
+          );
+          if (name == 'iPhone') {
+            expect(rest.left, 5);
+            expect(gap, closeTo(6, 0.6));
+          }
+          var least = free();
+          await t.tapAt(Offset(12, tab.center.dy));
+          var lowest = tab.bottom;
+          for (var i = 0; i < 230; i++) {
+            await t.pump(step);
+            expect(logo(), rest, reason: 'frame $i, open ${state.openness}');
+            if (free() < least) least = free();
+            if (i == 60) lowest = PromoTab.place.value.bottom;
+          }
+          expect(state.maxOpenness, greaterThan(0.95));
+          expect(state.openness, lessThan(0.05));
+          debugPrint(
+            'HOME $name ${size.width.round()}x${size.height.round()}: sheet '
+            '${t.getRect(sheet).top.toStringAsFixed(1)}, logo left '
+            '${rest.left} gap ${gap.toStringAsFixed(1)}, tab lower by '
+            '${(tab.center.dy - size.height / 2).toStringAsFixed(1)}, open card '
+            'ends ${(rest.top - lowest).toStringAsFixed(1)} above the logo, '
+            'least free ${least.toStringAsFixed(1)}',
+          );
+          expect(least, greaterThanOrEqualTo(LogoOverSheet.around - 0.6));
+
+          // Up past the tab and down again: eased, never touching.
+          final from = t.getRect(sheet);
+          final g = await t.startGesture(Offset(from.left + 30, from.top + 12));
+          var before = logo();
+          var sheetTop = from.top;
+          for (final way in [-1, 1]) {
+            for (var i = 0; i < 100; i++) {
+              await g.moveBy(Offset(0, way * 4.0));
+              await t.pump(step);
+              final now = logo();
+              final seen = freeOfCard(
+                now,
+                PromoTab.place.value,
+                t.getRect(sheet).top,
+              );
+              if (seen == null) {
+                expect(now.left, LogoOverSheet.ownLeft, reason: 'tab hidden');
+              } else {
+                expect(seen.free, greaterThanOrEqualTo(leastFree(seen)));
+              }
+              // No jump: it goes with the sheet's own way (shortest where
+              // the tab comes out of the sheet).
+              final top = t.getRect(sheet).top;
+              expect(
+                (now.left - before.left).abs(),
+                lessThanOrEqualTo((top - sheetTop).abs() * 16 + 0.5),
+              );
+              sheetTop = top;
+              before = now;
+            }
+          }
+          await g.up();
+          for (var i = 0; i < 60; i++) {
+            await t.pump(step);
+          }
+          expect(logo().left, LogoOverSheet.ownLeft);
+          await t.pumpWidget(const SizedBox.shrink());
+          await t.pump(const Duration(seconds: 30));
+          debugDefaultTargetPlatformOverride = null;
+          LogoOverSheet.web = false;
+          GoogleMapsFlutterPlatform.instance = previous;
+          CustomGoogleMap.debugWaitForMaps = null;
+        });
+      }
     }
   }
 }

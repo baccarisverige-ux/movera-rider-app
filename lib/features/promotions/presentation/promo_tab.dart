@@ -43,6 +43,7 @@ class PromoTab extends StatefulWidget {
     required this.onOpenSearch,
     this.imageOrigin,
     this.topLimit,
+    this.startMiddle,
   });
 
   /// Owner 2026-12-13: the highest the tucked tab may be dragged: its top
@@ -50,13 +51,23 @@ class PromoTab extends StatefulWidget {
   /// buttons). Null: the safe area top.
   final double? topLimit;
 
-  /// Owner 2026-12-23 ("2 millimeters down"): the tab and its card stand
-  /// this far under the middle of the screen.
+  /// Owner 2026-12-25 (his picture of Home): where the middle of the tucked
+  /// tab stands until the rider drags it, never lower than its lowest place.
+  /// Null: the lowest place.
+  final double? startMiddle;
+
+  /// The middle of the tab in that picture, under the lower edge of the
+  /// menu/places buttons.
+  static const double underButtons = 89;
+
+  /// Owner 2026-12-23 ("2 millimeters down"): the lowest place of the tab
+  /// and its card is this far under the middle of the screen.
   static const double lower = 12;
 
-  /// Where the rider left the tucked tab, in points above its default
-  /// (lowest) place; kept for the app run, not across restarts.
-  static double sessionLift = 0;
+  /// Where the rider left the tucked tab, in points above its lowest place;
+  /// kept for the app run, not across restarts. Null: not dragged yet, it
+  /// stands at [startMiddle].
+  static double? sessionLift;
 
   /// The friction of a flick's glide (a short slide that slows to a stop).
   static const double glideDrag = 0.01;
@@ -133,16 +144,20 @@ class PromoTabState extends State<PromoTab> with TickerProviderStateMixin {
     duration: const Duration(milliseconds: 220),
   );
 
-  /// The tab's lift above its default place (0 = lowest, never below).
+  /// The tab's lift above its lowest place, once the rider dragged it.
   late final AnimationController _lift = AnimationController.unbounded(
     vsync: this,
-    value: PromoTab.sessionLift,
+    value: PromoTab.sessionLift ?? 0,
   );
   double _maxLift = 0;
 
-  /// The current lift (tests).
-  @visibleForTesting
-  double get lift => _lift.value;
+  /// The lift of [PromoTab.startMiddle] on this screen.
+  double _startLift = 0;
+
+  /// How far the tab stands above its lowest place now.
+  double get lift => PromoTab.sessionLift == null
+      ? _startLift
+      : _lift.value.clamp(0.0, _maxLift);
 
   late final AnimationController _marqueeIn = AnimationController(
     vsync: this,
@@ -185,7 +200,11 @@ class PromoTabState extends State<PromoTab> with TickerProviderStateMixin {
 
   bool get _tucked => _morph.value <= 0.05 && !_morph.isAnimating;
 
-  void _dragStart(DragStartDetails _) => _lift.stop();
+  void _dragStart(DragStartDetails _) {
+    _lift.stop();
+    // From where it stands, the first time too.
+    _lift.value = lift;
+  }
 
   void _dragUpdate(DragUpdateDetails d) {
     if (!_tucked) return;
@@ -330,13 +349,14 @@ class PromoTabState extends State<PromoTab> with TickerProviderStateMixin {
         final h =
             PromoTab.tabHeight + (PromoTab.cardHeight - PromoTab.tabHeight) * t;
         final angle = -(1 - c) * PromoTab.tiltDegrees * math.pi / 180;
-        // The tucked tab's top at the default place; it rises at most to
+        // The tucked tab's top at the lowest place; it rises at most to
         // [PromoTab.topLimit].
         final middle = height / 2 + PromoTab.lower;
         final restTop = middle - PromoTab.tabHeight / 2;
         final limit = widget.topLimit ?? MediaQuery.paddingOf(context).top;
         _maxLift = math.max(0, restTop - limit);
-        final lift = _lift.value.clamp(0.0, _maxLift);
+        final start = widget.startMiddle ?? middle;
+        _startLift = (middle - start).clamp(0.0, _maxLift);
         final textIn = Curves.easeOut.transform(
           ((c - 0.72) / 0.28).clamp(0.0, 1.0),
         );

@@ -10,7 +10,11 @@ const _topLimit = 50.0;
 const _restTop = 874 / 2 - PromoTab.tabHeight / 2 + 12;
 const _maxLift = _restTop - _topLimit;
 
-Future<void> _pump(WidgetTester tester, {bool reduceMotion = false}) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  bool reduceMotion = false,
+  double? startMiddle,
+}) async {
   tester.view.physicalSize = _size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -30,6 +34,7 @@ Future<void> _pump(WidgetTester tester, {bool reduceMotion = false}) async {
                   promotion: null,
                   onOpenSearch: () {},
                   topLimit: _topLimit,
+                  startMiddle: startMiddle,
                 ),
               ),
             ],
@@ -160,6 +165,42 @@ void main() {
     }
     expect(_state(t).openness, greaterThan(0.9));
     await _settle(t);
+  });
+
+  testWidgets('owner 2026-12-25: it starts at the given place; a drag goes '
+      'on from there, up to the top limit and down to the lowest place', (
+    t,
+  ) async {
+    PromoTab.sessionLift = null;
+    await _pump(t, startMiddle: 189);
+    expect(t.getRect(_tab).center.dy, closeTo(189, 0.01));
+    await t.timedDragFrom(
+      _grip(t),
+      const Offset(0, 60),
+      const Duration(seconds: 1),
+    );
+    await t.pump();
+    expect(t.getRect(_tab).center.dy, closeTo(249, 2));
+    await t.timedDragFrom(
+      _grip(t),
+      const Offset(0, 800),
+      const Duration(seconds: 2),
+    );
+    await _settle(t);
+    expect(_top(t), closeTo(_restTop, 0.01));
+    await t.timedDragFrom(
+      _grip(t),
+      const Offset(0, -900),
+      const Duration(seconds: 2),
+    );
+    await _settle(t);
+    expect(_top(t), closeTo(_topLimit, 0.01));
+  });
+
+  testWidgets('a start under the lowest place stands at the lowest', (t) async {
+    PromoTab.sessionLift = null;
+    await _pump(t, startMiddle: 700);
+    expect(_top(t), closeTo(_restTop, 0.01));
   });
 
   testWidgets('the place is kept for the app run', (t) async {

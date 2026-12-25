@@ -9,6 +9,7 @@ import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
+import 'package:movera_rider/features/reservations/presentation/home_reservation_chrono.dart';
 import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
 import 'package:movera_rider/features/promotions/presentation/promo_tab.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_ticket.dart';
@@ -37,12 +38,20 @@ void main() {
 
   /// Home with exactly [promotion] (the demo server's own promotion is
   /// held off).
-  Future<void> pumpHome(WidgetTester t, RiderPromotion? promotion) async {
+  Future<void> pumpHome(
+    WidgetTester t,
+    RiderPromotion? promotion, {
+    Size size = const Size(402, 874),
+    double text = 1,
+  }) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     // As the app opens: Home at LOW, the middle of the map clear.
     Home.opensAtLow = true;
     addTearDown(() => Home.opensAtLow = false);
-    t.view.physicalSize = const Size(402, 874);
+    PromoTab.sessionLift = null;
+    t.view.physicalSize = size;
+    t.platformDispatcher.textScaleFactorTestValue = text;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
     t.view.devicePixelRatio = 1;
     t.view.padding = const FakeViewPadding(top: 62, bottom: 34);
     t.view.viewPadding = const FakeViewPadding(top: 62, bottom: 34);
@@ -115,7 +124,8 @@ void main() {
       'itself', (t) async {
     await pumpHome(t, null);
     final box = t.getRect(find.byKey(const ValueKey('promo-tab')));
-    expect(box.center.dy, closeTo(874 / 2, 60), reason: 'middle of the map');
+    // Owner 2026-12-25: a little under the menu button, not the middle.
+    expect(box.center.dy, closeTo(189, 3));
 
     await t.tapAt(Offset(16, box.center.dy));
     await frames(t, const Duration(milliseconds: 800));
@@ -124,6 +134,69 @@ void main() {
     expect(find.text('Plan your ride'), findsNothing);
     await frames(t, const Duration(milliseconds: 2800));
     expect(tab(t).openness, 0);
+    await unmount(t);
+  });
+
+  for (final (size, text) in const [
+    (Size(402, 874), 1.0),
+    (Size(402, 874), 3.12),
+    (Size(430, 932), 1.0),
+    (Size(390, 844), 1.0),
+    (Size(375, 667), 1.0),
+    (Size(320, 568), 1.0),
+    (Size(320, 568), 3.12),
+  ]) {
+    testWidgets('it starts under the menu button, clear of it, of the ride '
+        'timer and of the sheet, tucked and open: $size, text $text', (
+      t,
+    ) async {
+      await pumpHome(t, null, size: size, text: text);
+      final pill = t.getRect(find.byKey(const ValueKey('home-top-capsule')));
+      final timer = t.getRect(find.byType(HomeReservationChrono)).topLeft;
+      final sheet = t.getRect(find.byKey(const ValueKey('home-sheet-surface')));
+      final tucked = PromoTab.place.value;
+      expect(tucked.center.dy - pill.bottom, closeTo(89, 0.1));
+      void clear(Rect tab) {
+        expect(tab.top, greaterThan(pill.bottom + 8));
+        // The timer of a booked ride is 54 high.
+        expect(tab.top, greaterThan(timer.dy + 54));
+        // 320 wide with the largest text the sheet stands so high that no
+        // place is free: the tab goes under it, its middle still to touch.
+        final full = size.width == 320 && text > 1;
+        expect(full ? tab.center.dy : tab.bottom, lessThan(sheet.top));
+      }
+
+      clear(tucked);
+      await t.tapAt(Offset(16, tucked.center.dy));
+      await frames(t, const Duration(milliseconds: 800));
+      expect(tab(t).openness, closeTo(1, 0.02));
+      expect(PromoTab.place.value.center.dy, closeTo(tucked.center.dy, 0.1));
+      clear(PromoTab.place.value);
+      await unmount(t);
+    });
+  }
+
+  testWidgets('dragged down it goes to its old place and no further; there '
+      'it stays for the app run', (t) async {
+    await pumpHome(t, null);
+    final from = t.getRect(find.byKey(const ValueKey('promo-tab')));
+    final way = 874 / 2 + PromoTab.lower - from.center.dy;
+    await t.timedDragFrom(
+      Offset(16, from.center.dy),
+      const Offset(0, 40),
+      const Duration(seconds: 1),
+    );
+    await t.pump();
+    Rect now() => t.getRect(find.byKey(const ValueKey('promo-tab')));
+    expect(now().center.dy, closeTo(from.center.dy + 40, 2));
+    await t.timedDragFrom(
+      Offset(16, now().center.dy),
+      const Offset(0, 500),
+      const Duration(seconds: 1),
+    );
+    await frames(t, const Duration(seconds: 2));
+    expect(now().center.dy, closeTo(from.center.dy + way, 0.1));
+    expect(PromoTab.sessionLift, 0);
     await unmount(t);
   });
 
