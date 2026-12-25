@@ -13,9 +13,8 @@ import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
-import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
+import 'package:movera_rider/features/active_ride/presentation/driver_here_parts.dart';
 import 'package:movera_rider/features/driver_profile/application/driver_profile_data.dart';
-import 'package:movera_rider/features/driver_profile/presentation/driver_on_way_card.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -148,8 +147,7 @@ void main() {
       'car, plate, Call and Message', (tester) async {
     _serve(200);
     await pumpWaiting(tester);
-    expect(find.byType(DriverOnWayCard), findsOneWidget);
-    expect(find.byType(WaitingDriverCard), findsNothing);
+    expect(find.byType(HereDriverCard), findsOneWidget);
     final card = find.byKey(const ValueKey('driver-on-way-card'));
     for (final t in ['Ali', 'ABC 123', 'Toyota Corolla · Vit']) {
       expect(
@@ -175,7 +173,9 @@ void main() {
     expect(DriverProfiles.reads, 1);
   });
 
-  testWidgets('profile off in the zone: the old block, no new card', (
+  // Owner 2026-12-25: one driver card; the zone's switch still decides
+  // whether a touch opens the profile.
+  testWidgets('profile off in the zone: the card opens no profile', (
     tester,
   ) async {
     DriverProfileSettings.current = const DriverProfileSettings(
@@ -183,8 +183,12 @@ void main() {
       reviews: false,
     );
     await pumpWaiting(tester);
-    expect(find.byType(WaitingDriverCard), findsOneWidget);
-    expect(find.byType(DriverOnWayCard), findsNothing);
+    expect(find.byType(HereDriverCard), findsOneWidget);
+    expect(find.text('ABC 123'), findsOneWidget);
+    await tester.tap(find.byType(HereDriverCard));
+    await tester.pumpAndSettle(const Duration(milliseconds: 250));
+    expect(find.byKey(const ValueKey('driver-profile-sheet')), findsNothing);
+    expect(DriverProfiles.reads, 0);
   });
 
   testWidgets('profile read fails: the card keeps the trip data, no crash', (
@@ -198,7 +202,7 @@ void main() {
     expect(find.byKey(const ValueKey('driver-profile-sheet')), findsNothing);
     Navigator.of(tester.element(find.byType(Navigator).last)).maybePop();
     await tester.pumpAndSettle(const Duration(milliseconds: 250));
-    expect(find.byType(DriverOnWayCard), findsOneWidget);
+    expect(find.byType(HereDriverCard), findsOneWidget);
     expect(find.text('ABC 123'), findsOneWidget);
     expect(DriverProfiles.reads, 1);
   });

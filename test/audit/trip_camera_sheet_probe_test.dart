@@ -755,10 +755,12 @@ void main() {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    AppScope.instance.ride.restoreFromBackend(
-      RideStatus.driverAssigned,
-      id: 'probe',
-    );
+    // The versions of the ride before would make this one's news old.
+    AppScope.instance.ride
+      ..rideId = null
+      ..authoritativeVersion = null
+      ..authoritativeUpdatedAt = null
+      ..restoreFromBackend(RideStatus.driverAssigned, id: 'probe');
     final feed = _Feed();
     await t.pumpWidget(
       MaterialApp(
@@ -778,7 +780,14 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
-    if (s != RideStatus.driverAssigned) feed.status(s, d);
+    if (s != RideStatus.driverAssigned) {
+      feed.status(s, d);
+      // The map paints by the wall clock (400 ms): the fix is a later one.
+      await t.pump();
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 450)),
+      );
+    }
     feed.fix(s, d, 59.32, 18.08);
     for (var i = 0; i < 20; i++) {
       await t.pump(const Duration(milliseconds: 100));
@@ -787,6 +796,8 @@ void main() {
   }
 
   const sk = ValueKey<String>('waiting-sheet-card');
+  // The trip panel's middle stop on this 390 x 844 screen, no insets.
+  const tripMid = 508.088;
   double tripTop(WidgetTester t) => t.getRect(find.byKey(sk)).top;
 
   for (final s in [
@@ -851,11 +862,14 @@ void main() {
     [RideStatus.tripInProgress, RideStatus.approachingDropoff],
   ]) {
     testWidgets('TRIP ${pair[0].name} -> ${pair[1].name} at rest: the sheet '
-        'stays, the camera re-fits at most once', (t) async {
+        'rests on its stop, the camera re-fits at most once', (t) async {
       final feed = await openTrip(t, pair[0]);
       _hookCamera();
       double top() => tripTop(t);
       final before = top();
+      double here() =>
+          (t.state(find.byType(WaitingForDriver)) as dynamic).debugHereOpen
+              as double;
       feed.status(pair[1], d);
       feed.fix(pair[1], d, 59.335, 18.065);
       final w = await _watch(
@@ -866,13 +880,22 @@ void main() {
       );
       final moved = (top() - before).abs();
       // A new target (pickup -> destination) is one eased re-fit.
-      final ok = moved < 1 && w.camFrames.length <= 2;
+      // Owner 2026-12-25 (SPEC-DRIVER-HERE.md point 1): as the driver is
+      // here the sheet opens by itself, and as the trip starts it goes on to
+      // the trip panel's stop. Everywhere else it stays.
+      final goes = switch (pair[1]) {
+        RideStatus.driverWaiting => here(),
+        RideStatus.tripStarted => tripMid,
+        _ => screenH - before,
+      };
+      final left = (screenH - top() - goes).abs();
+      final ok = left < 1 && w.camFrames.length <= 2;
       _rows.add(
         '${pair[0].name} -> ${pair[1].name} (at rest) | sheet moved '
         '${moved.toStringAsFixed(1)} pt | camera ${w.camFrames.length} '
         '(frames ${w.camFrames}) | ${ok ? 'PASS' : 'FAIL'}',
       );
-      expect(moved, lessThan(1));
+      expect(left, lessThan(1), reason: 'at ${screenH - top()}, not $goes');
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 3));
     });
@@ -881,15 +904,17 @@ void main() {
   // ---- Fable job 3 step 2d: the trip camera moves with the sheet. ----
   // Stops on this 390 x 844 screen, no insets: low 118, middle
   // max(494, 0.602 * 844).
-  const tripMid = 508.088;
   const driverLL = GeoPoint(59.32, 18.08);
-  const pickupLL2 = GeoPoint(59.33, 18.07);
+  // Owner 2026-12-25: these stops are the trip panel's, so it frames the
+  // destination; before the pickup the map keeps the closed sheet's room
+  // (test/driver_here).
+  const destLL2 = GeoPoint(59.34, 18.06);
 
   ({GeoPoint southwest, GeoPoint northeast, double padding}) tripFit(
     double sheet,
   ) => waitingSheetFit(
     driver: driverLL,
-    target: pickupLL2,
+    target: destLL2,
     viewport: const Size(390, screenH),
     // Plan job 18: over a high sheet the map box stands up by this, so the
     // same framing on the screen is this much lower in the box.
@@ -946,7 +971,7 @@ void main() {
   testWidgets('TRIP 2d: drag middle -> low and release: one command in the '
       'release frame, 360 ms snap curve, framing low; none after the '
       'settle', (t) async {
-    await openTrip(t, RideStatus.driverAssigned);
+    await openTrip(t, RideStatus.tripInProgress);
     _hookCamera();
     double top() => tripTop(t);
     final release = await tripFlick(t, 160, 'trip-2d down');
@@ -962,7 +987,7 @@ void main() {
 
   testWidgets('TRIP 2d: flick up from low lands on middle and the camera '
       'frames middle (velocity sign)', (t) async {
-    await openTrip(t, RideStatus.driverAssigned);
+    await openTrip(t, RideStatus.tripInProgress);
     double top() => tripTop(t);
     await tripFlick(t, 160, 'trip-2d setup');
     await t.pump(const Duration(seconds: 2));
@@ -979,7 +1004,7 @@ void main() {
   });
 
   testWidgets('TRIP 2d: middle -> full sends no camera command', (t) async {
-    await openTrip(t, RideStatus.driverAssigned);
+    await openTrip(t, RideStatus.tripInProgress);
     _hookCamera();
     double top() => tripTop(t);
     await tripFlick(t, -160, 'trip-2d full');
@@ -992,7 +1017,7 @@ void main() {
 
   testWidgets('TRIP 2d: driver fixes during the glide do not move the '
       'camera; the first fix after rest does', (t) async {
-    final feed = await openTrip(t, RideStatus.driverAssigned);
+    final feed = await openTrip(t, RideStatus.tripInProgress);
     _hookCamera();
     double top() => tripTop(t);
     final release = await tripFlick(t, 160, 'trip-2d fix');
@@ -1000,14 +1025,14 @@ void main() {
     await t.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 450)),
     );
-    feed.fix(RideStatus.driverAssigned, d, 59.321, 18.08);
+    feed.fix(RideStatus.tripInProgress, d, 59.321, 18.08);
     // Still inside the 360 ms glide.
     await _watch(t, top, 'trip-2d fix glide', frames: 18);
     final duringGlide = _cmds.where((c) => c.frame >= release).length;
     await t.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 450)),
     );
-    feed.fix(RideStatus.driverAssigned, d, 59.322, 18.08);
+    feed.fix(RideStatus.tripInProgress, d, 59.322, 18.08);
     await _watch(t, top, 'trip-2d fix rest', frames: 60);
     final total = _cmds.where((c) => c.frame >= release).length;
     _rows.add(

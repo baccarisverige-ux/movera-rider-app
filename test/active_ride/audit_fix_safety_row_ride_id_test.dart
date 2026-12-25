@@ -85,10 +85,29 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    final row = tester.widget<SafetyKitSheetRow>(
-      find.byType(SafetyKitSheetRow),
+    final row = find.byKey(
+      const ValueKey('trip-safety-row'),
+      skipOffstage: false,
     );
-    expect(row.rideId, 'rsv-live-1');
+    // Owner 2026-12-25: the rows under the driver come with the sheet up.
+    await tester.dragFrom(
+      tester.getTopLeft(find.byKey(const ValueKey('waiting-panel'))) +
+          const Offset(150, 14),
+      const Offset(0, -700),
+    );
+    for (var i = 0; i < 16; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.ensureVisible(row);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(row);
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final kit = find.byType(RideSafetyKitSheet);
+    expect(tester.widget<RideSafetyKitSheet>(kit).rideId, 'rsv-live-1');
+    Navigator.of(tester.element(kit)).pop();
+    await tester.pump(const Duration(milliseconds: 400));
     final button = tester.widget<SafetyKitMapButton>(
       find.byType(SafetyKitMapButton),
     );

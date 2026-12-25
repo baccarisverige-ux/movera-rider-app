@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:movera_rider/features/driver_profile/presentation/driver_on_way_card.dart';
+import 'package:movera_rider/features/active_ride/presentation/driver_here_contact.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/in_process_mock_client.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -154,7 +154,7 @@ void main() {
   testWidgets('waiting driver call is explicitly unavailable', (tester) async {
     final realtime = await pumpWaiting(tester, RideStatus.driverAssigned);
     // v0.18.155: the driver card (driverProfile.on, default) holds Call.
-    expect(find.byType(DriverOnWayCard), findsOneWidget);
+    expect(find.byType(HereContact), findsOneWidget);
     await expectCallUnavailable(tester, realtime);
   });
 

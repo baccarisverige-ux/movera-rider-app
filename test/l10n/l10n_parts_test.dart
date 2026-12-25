@@ -335,18 +335,21 @@ void main() {
     // Share my location, asked once (owner 2026-12-24): + liveShareAskBody,
     // liveShareNoticeTitle, liveShareNoticeBody (live_location area): en 3315
     // -> 3321 with their @ notes, fr and sv 2318 -> 2321; hashes recomputed.
+    // SPEC-DRIVER-HERE.md (owner 2026-12-25): + the words of the driver sheet
+    // (driver_here area): en 3321 -> 3329 with their @ notes, fr and sv 2321 -> 2325;
+    // hashes recomputed.
     const before = {
       'en': (
-        '3798a9fedba25b216f15e23e456d24a1fedd9fda0c2ea874740544debc02825d',
-        3321,
+        'c9f137e3bdff7bbd683a9e06f74a53c2a8101064e0bf0118ba1c93ed98076f84',
+        3329,
       ),
       'fr': (
-        '3a86960c695b357c1ad4b24f682db48ef19341ca78c4d94954dbea098b0a4236',
-        2321,
+        '774b7b2225c4f738f926c6c3bc3a6fa3372cd2c880c4a9421218a803b4fd818d',
+        2325,
       ),
       'sv': (
-        'fba0b554d3f8aff536e214945cceba7d1c2154bb90f985a2c2dff218989ec8ca',
-        2321,
+        '0af79683a74aaf25267272ae5f06a390b11cceaa948fb067b4f631dca3739841',
+        2325,
       ),
     };
     for (final lang in _langs) {

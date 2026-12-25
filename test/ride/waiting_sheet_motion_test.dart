@@ -88,61 +88,63 @@ void main() {
   double sheetTop(WidgetTester tester) =>
       tester.getTopLeft(find.byKey(const ValueKey('waiting-panel'))).dy;
 
-  testWidgets('low stop shows one compact row with ETA, driver and plate', (
+  /// Owner 2026-12-25: the closed sheet is lower, its middle is under the
+  /// screen: a finger takes it at its head.
+  Future<void> flick(WidgetTester tester, double dy) async {
+    await tester.flingFrom(
+      Offset(150, sheetTop(tester) + 14),
+      Offset(0, dy),
+      1500,
+    );
+    await settle(tester);
+    await settle(tester);
+  }
+
+  // Owner 2026-12-25 (SPEC-DRIVER-HERE.md, point 4): the lowest stop is the
+  // closed sheet, with the time, the driver and the plate.
+  testWidgets('low stop shows the ETA, the driver and the plate', (
     tester,
   ) async {
     await open(tester);
+    final closed = sheetTop(tester);
+    await flick(tester, 400);
+    expect(sheetTop(tester), closeTo(closed, 1));
     expect(find.byKey(const ValueKey('waiting-compact-row')), findsNothing);
-    await tester.fling(
-      find.byKey(const ValueKey('waiting-panel')),
-      const Offset(0, 400),
-      1200,
-    );
-    await settle(tester);
-    final row = find.byKey(const ValueKey('waiting-compact-row'));
-    expect(row, findsOneWidget);
+    final card = find.byKey(const ValueKey('driver-on-way-card'));
     expect(
-      find.descendant(of: row, matching: find.text('MVR 771')),
+      find.descendant(of: card, matching: find.text('MVR 771')),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: row, matching: find.textContaining('Johan')),
+      find.descendant(of: card, matching: find.textContaining('Johan')),
       findsOneWidget,
     );
-    // Nothing of the compact row is cut by the screen edge.
-    expect(tester.getBottomLeft(row).dy, lessThanOrEqualTo(844));
+    expect(find.byKey(const ValueKey('here-head')).hitTestable(), findsOne);
+    // Nothing of the card is cut by the screen edge.
+    expect(tester.getBottomLeft(card).dy, lessThanOrEqualTo(844));
 
-    await tester.tap(row);
+    // A touch on the head opens it.
+    await tester.tapAt(Offset(120, closed + 40));
     await settle(tester);
-    expect(find.byKey(const ValueKey('waiting-compact-row')), findsNothing);
+    expect(sheetTop(tester), lessThan(closed - 60));
     await close(tester);
   });
 
   testWidgets('full stop ends where the content ends', (tester) async {
     await open(tester);
     final middle = sheetTop(tester);
-    await tester.fling(
-      find.byKey(const ValueKey('waiting-panel')),
-      const Offset(0, -500),
-      1500,
-    );
-    await settle(tester);
+    await flick(tester, -500);
     final full = sheetTop(tester);
     expect(full, lessThan(middle));
     // Not pinned under the status bar: the map still shows above it. Owner
-    // 2026-11-23: with the games row the content reaches the sheet's
-    // ceiling (72 px of map kept, as on the searching screen).
-    expect(full, greaterThanOrEqualTo(72));
+    // 2026-12-25 (points 1 and 21): 8 points under what a touch reaches of
+    // the finer Safety Kit button.
+    expect(full, greaterThanOrEqualTo(tester.getRect(safety).bottom + 8));
     // No room under the Safety Kit button: the recenter button is gone (#873),
     // and the Safety Kit button can still be tapped.
     expect(recenter, findsNothing);
     expect(safety.hitTestable(), findsOneWidget);
-    await tester.fling(
-      find.byKey(const ValueKey('waiting-panel')),
-      const Offset(0, 400),
-      1200,
-    );
-    await settle(tester);
+    await flick(tester, 400);
     expect(recenter.hitTestable(), findsOneWidget);
     await close(tester);
   });
@@ -203,13 +205,18 @@ void main() {
 
   testWidgets('recenter button rides on top of the sheet', (tester) async {
     await open(tester);
+    // Held a little above the closed stop, then let go.
+    final finger = await tester.startGesture(
+      Offset(150, sheetTop(tester) + 14),
+    );
+    for (var i = 0; i < 12; i++) {
+      await finger.moveBy(const Offset(0, -4));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
     final before = tester.getBottomLeft(recenter).dy;
     expect(before, lessThan(sheetTop(tester)));
-    await tester.fling(
-      find.byKey(const ValueKey('waiting-panel')),
-      const Offset(0, 400),
-      1200,
-    );
+    await finger.moveBy(const Offset(0, 40));
+    await finger.up();
     await settle(tester);
     final after = tester.getBottomLeft(recenter).dy;
     expect(after, greaterThan(before));

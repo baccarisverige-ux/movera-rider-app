@@ -12,7 +12,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/features/account_status/application/blocked_ride_watch.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
-import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
+import 'package:movera_rider/features/active_ride/presentation/driver_here_parts.dart';
 import 'package:movera_rider/features/finding_driver/presentation/ride_details_sheet.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
 import 'package:movera_rider/features/profile/data/synced_profile_repository.dart';
@@ -166,9 +166,9 @@ void main() {
       await _start(tester);
       await _readProfile(blocked: blocked);
       await _wait(tester);
-      tester
-          .widget<WaitingRideDetailsCard>(find.byType(WaitingRideDetailsCard))
-          .onMore!();
+      final card = tester.widget<HereTripCard>(find.byType(HereTripCard));
+      expect(card.onAddStop, blocked ? isNull : isNotNull);
+      card.onMore();
       await _wait(tester);
       final sheet = tester.widget<RideDetailsSheet>(
         find.byType(RideDetailsSheet),

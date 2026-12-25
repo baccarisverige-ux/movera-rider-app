@@ -118,7 +118,12 @@ void main() {
     await frames(tester);
     final resting = panelTop(tester);
 
-    await tester.drag(panel, const Offset(0, -500));
+    // The panel's middle is under the screen while the sheet is closed.
+    await tester.dragFrom(
+      tester.getTopLeft(panel) + const Offset(195, 14),
+      const Offset(0, -500),
+    );
+    await frames(tester);
     await frames(tester);
     final raised = panelTop(tester);
     expect(raised, lessThan(resting - 24), reason: 'the sheet is fully up');

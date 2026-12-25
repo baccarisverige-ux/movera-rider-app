@@ -52,6 +52,8 @@ extension _WaitingSheet on _WaitingForDriverState {
 
   /// 0 at the low stop, 1 from the middle stop up.
   double _openness(MediaQueryData media) {
+    // The trip panel comes whole, not as its folded row.
+    if (_tripRising && _isInTrip) return 1;
     final low = _collapsedSheet(media);
     final mid = _minSheet(media);
     return ((_sheetOffset(media) - low) / (mid - low)).clamp(0.0, 1.0);

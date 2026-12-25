@@ -16,7 +16,6 @@ import 'package:movera_rider/features/active_ride/presentation/driver_arrived_sh
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
-import 'package:movera_rider/features/safety/presentation/ride_safety_kit.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_icon_button.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
@@ -220,8 +219,16 @@ void main() {
             }
           }
         }
-        // No room above the sheet: it is not there.
-        expect(myPosition, findsNothing);
+        // On the trip there is no room above the sheet: it is not there.
+        // Owner 2026-12-25: the closed driver sheet leaves room for it.
+        if (status == RideStatus.tripInProgress) {
+          expect(myPosition, findsNothing);
+        } else if (myPosition.evaluate().isNotEmpty) {
+          expect(
+            t.getRect(myPosition).top - box.bottom,
+            greaterThanOrEqualTo(8),
+          );
+        }
         await leave(t);
       });
     }
@@ -334,7 +341,7 @@ void main() {
           }
         }
         // The panel can be read to its end: its own Safety Kit row too.
-        final row = find.byType(SafetyKitSheetRow);
+        final row = find.byKey(const ValueKey('trip-safety-row'));
         for (var i = 0; i < 20 && row.hitTestable().evaluate().isEmpty; i++) {
           await t.dragFrom(
             Offset(size.width / 2, size.height - 60),

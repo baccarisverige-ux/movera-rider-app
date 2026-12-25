@@ -17,7 +17,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/observability/observability.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
-import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
+import 'package:movera_rider/features/active_ride/presentation/driver_here_parts.dart';
 import 'package:movera_rider/features/finding_driver/presentation/ride_details_sheet.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
 // ignore: unused_import (its loadLibrary is used)
@@ -169,11 +169,7 @@ void main() {
               .widget<SearchAddressCard>(find.byType(SearchAddressCard))
               .onMenu();
         } else {
-          tester
-              .widget<WaitingRideDetailsCard>(
-                find.byType(WaitingRideDetailsCard),
-              )
-              .onMore!();
+          tester.widget<HereTripCard>(find.byType(HereTripCard)).onMore();
         }
         await _wait(tester);
         expect(_arrow, findsOneWidget, reason: 'setup');
@@ -247,11 +243,7 @@ void main() {
               .widget<SearchAddressCard>(find.byType(SearchAddressCard))
               .onMenu();
         } else {
-          tester
-              .widget<WaitingRideDetailsCard>(
-                find.byType(WaitingRideDetailsCard),
-              )
-              .onMore!();
+          tester.widget<HereTripCard>(find.byType(HereTripCard)).onMore();
         }
         await tester.pump();
         // The first opening is still being read.

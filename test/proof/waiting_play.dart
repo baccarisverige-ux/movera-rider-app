@@ -13,6 +13,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/realtime/api_ride_realtime.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
+import 'package:movera_rider/features/active_ride/presentation/waiting_fee_counter.dart';
 import 'package:movera_rider/features/active_ride/presentation/driver_arrived_sheet.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
@@ -322,8 +323,18 @@ List<String> waitingClock() => [
   for (final e in find.byType(Text).evaluate())
     if ((e.widget as Text).data case final String s
         when RegExp(r'\d:\d\d').hasMatch(s))
-      s,
+      // Owner 2026-12-25: the words and the time stand apart in the row.
+      s.startsWith(RegExp(r'\d')) ? '${_waitingWords(e)} $s' : s,
 ];
+
+String _waitingWords(Element time) => find
+    .descendant(
+      of: find.byKey(WaitingFeeCounter.counterKey),
+      matching: find.byType(Text),
+    )
+    .evaluate()
+    .map((e) => (e.widget as Text).data ?? '')
+    .first;
 
 /// What every test of the waiting news starts from.
 void setUpWaitingPlay() {

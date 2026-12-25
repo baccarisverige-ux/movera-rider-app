@@ -302,7 +302,7 @@ void main() {
     );
 
     testWidgets(
-      'zone ON while the driver comes: the share switch with the driver name and the privacy line',
+      'zone ON while the driver comes: the share switch with the driver name; "not saved" is said in the question',
       (tester) async {
         await pump(
           tester,
@@ -319,7 +319,8 @@ void main() {
           find.text(
             'Your live location is sent only to your driver until pickup and is not saved.',
           ),
-          findsOneWidget,
+          // Owner 2026-12-25: only in the question before he shares.
+          findsNothing,
         );
       },
     );

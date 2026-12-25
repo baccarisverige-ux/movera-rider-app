@@ -82,6 +82,7 @@ extension _WaitingLayout on _WaitingForDriverState {
   void _onSheetSettled() {
     if (!mounted || !_sheetController.hasClient || _sheetMoving) return;
     _sheetAtRest = true;
+    _tripRising = false;
     _measureContent();
     final media = MediaQuery.maybeOf(context);
     final offset = _sheetController.metrics?.offset;

@@ -161,11 +161,8 @@ class HereShareMark extends StatelessWidget {
   const HereShareMark({super.key});
 
   @override
-  Widget build(BuildContext context) => SvgPicture.string(
-    '<svg viewBox="0 0 24 24"><path fill="none" stroke="#3C4046" '
-    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
-    'd="M12 2v13M16 6l-4-4-4 4M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>'
-    '</svg>',
+  Widget build(BuildContext context) => SvgPicture.asset(
+    'assets/images/share_mark.svg',
     width: 21,
     height: 21,
     excludeFromSemantics: true,

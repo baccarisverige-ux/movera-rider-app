@@ -31,8 +31,10 @@ void main() {
   final safety = key('trip-safety-button');
 
   group('three stops', () {
-    testWidgets('closed 326, open 474, pulled up to 8 under the Safety Kit '
-        'button, which is free at every stop', (t) async {
+    testWidgets('closed 326, open 474, pulled up to 8 under what a touch '
+        'reaches of the Safety Kit button, which is free at every stop', (
+      t,
+    ) async {
       final s = HereStand(t);
       await s.open();
       expect(s.height, closeTo(326, 2));
@@ -52,7 +54,7 @@ void main() {
       expect(key('waiting-chat').hitTestable(), findsOneWidget);
 
       await s.drag(-260);
-      expect(s.top, closeTo(t.getRect(safety).bottom + 4, 1.5));
+      expect(s.top, closeTo(t.getRect(safety).bottom + 8, 1.5));
       expect(safety.hitTestable(), findsOneWidget);
       await s.close();
     });
@@ -664,10 +666,10 @@ void main() {
           await s.frames();
           expect(t.takeException(), isNull);
           expect(safety.hitTestable(), findsOneWidget);
-          expect(s.top, greaterThanOrEqualTo(t.getRect(safety).bottom + 3));
+          expect(s.top, greaterThanOrEqualTo(t.getRect(safety).bottom + 7));
           await s.drag(-400, speed: 1500);
           expect(t.takeException(), isNull);
-          expect(s.top, greaterThanOrEqualTo(t.getRect(safety).bottom + 3));
+          expect(s.top, greaterThanOrEqualTo(t.getRect(safety).bottom + 7));
           await s.close();
         });
       }

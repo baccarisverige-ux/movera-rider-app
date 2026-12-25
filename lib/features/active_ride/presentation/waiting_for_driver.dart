@@ -264,6 +264,9 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   _HereSizes? _hereSizes;
   int _hereAt = 0;
   bool _hereSelfOpened = false;
+
+  /// From the closed sheet up to the trip panel's stop, as the trip starts.
+  bool _tripRising = false;
   bool? _hereShown;
   bool _hereProfileOpening = false;
   ScrollController? _hereScroll;
@@ -912,6 +915,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
               onNotification: (n) {
                 if (n is SheetDragStartNotification) {
                   _sheetMoving = true;
+                  _tripRising = false;
                   _settleTimer?.cancel();
                   for (final physics in [_sheetPhysics, _herePhysics]) {
                     physics.armForUserDrag(_sheetController.metrics?.offset);

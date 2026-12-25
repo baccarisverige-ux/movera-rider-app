@@ -54,8 +54,9 @@ void main() {
     });
   }
 
-  // Rider look (owner 2026-12-24): a drawing in place of the photo.
-  testWidgets('the new picture: a grey road, the size of the others', (
+  // Owner 2026-12-25 (SPEC-DRIVER-HERE.md point 16): the four approved
+  // drawings, all 1104 x 530; the race on its night-blue road.
+  testWidgets('the new picture: a night-blue road, the size of the others', (
     tester,
   ) async {
     await tester.runAsync(() async {
@@ -64,15 +65,15 @@ void main() {
           SvgAssetLoader(SearchingCardStack.builtInImages[id]!),
           null,
         );
-        expect(drawing.size, const Size(846, 406), reason: id);
+        expect(drawing.size, const Size(1104, 530), reason: id);
         if (id != 'game') continue;
-        final image = await drawing.picture.toImage(846, 406);
+        final image = await drawing.picture.toImage(1104, 530);
         final pixels = (await image.toByteData())!;
-        // Low in the middle: the road, light grey (ov-find2.png, owner 2026-12-24).
-        final at = (386 * 846 + 415) * 4;
+        // Beside the car, low in the middle: the road.
+        final at = (350 * 1104 + 455) * 4;
         final rgb = [for (var i = 0; i < 3; i++) pixels.getUint8(at + i)];
         for (final part in rgb) {
-          expect(part, inInclusiveRange(190, 220), reason: '$rgb');
+          expect(part, inInclusiveRange(40, 130), reason: '$rgb');
         }
       }
     });

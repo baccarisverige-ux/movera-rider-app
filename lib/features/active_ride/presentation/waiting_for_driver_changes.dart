@@ -343,10 +343,11 @@ extension _WaitingChanges on _WaitingForDriverState {
             8 +
             math.max(48.0, media.textScaler.scale(13.8) * 1.5 + 16)
       // The finer button before the trip: 40 to see, 48 to touch.
-      : media.padding.top +
-            5 +
-            SafetyKitMapButton.fineEdge +
-            SafetyKitMapButton.fineHeight(media.textScaler);
+      : (media.padding.top +
+                5 +
+                2 * SafetyKitMapButton.fineEdge +
+                SafetyKitMapButton.fineHeight(media.textScaler))
+            .ceilToDouble();
 
   double _maxSheet(MediaQueryData media) {
     if (!_isInTrip) return _hereStops(media).full;

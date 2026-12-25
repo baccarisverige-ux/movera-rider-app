@@ -201,7 +201,7 @@ void main() {
         await tester.pumpAndSettle(const Duration(milliseconds: 300));
       }
       expect(find.byKey(WaitingFeeCounter.counterKey), findsOneWidget);
-      expect(find.textContaining('Free waiting '), findsOneWidget);
+      expect(find.text('Free waiting'), findsOneWidget);
       // Texting the driver stays possible after the arrival.
       expect(find.byKey(const ValueKey('waiting-chat')), findsOneWidget);
       // Owner 2026-11-30: the waiting row is ONE line (no explanation).
@@ -219,13 +219,29 @@ void main() {
       );
       // The prices live behind the Terms row, from the trip's own terms
       // (euro: the Paris zone's pricing, nothing of the app's own).
-      final row = tester.widget<TripTermsNote>(find.byType(TripTermsNote));
-      expect(row.lines.lines, [
+      final row = find.byKey(TripTermsNote.noteKey);
+      // Owner 2026-12-25: the rows under the driver come with the sheet up.
+      await tester.dragFrom(
+        tester.getTopLeft(find.byKey(const ValueKey('waiting-panel'))) +
+            const Offset(150, 14),
+        const Offset(0, -700),
+      );
+      for (var i = 0; i < 16; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.ensureVisible(row);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(row);
+      await tester.pumpAndSettle(const Duration(milliseconds: 300));
+      expect(find.byKey(TripTermsNote.sheetKey), findsOneWidget);
+      for (final line in [
         'Free waiting 3 min, then 1,10 € per minute',
         'If you do not show up within 3 min after the driver arrives, a 8,00 € fee applies',
         'Cancelling after the driver has arrived and the free waiting is over counts as a no-show',
         'You can move the pickup at most 200 m after booking',
-      ]);
+      ]) {
+        expect(find.text(line), findsOneWidget);
+      }
     },
   );
 

@@ -109,6 +109,9 @@ extension _WaitingHere on _WaitingForDriverState {
     if (before == null) _revealOpen.value = _isInTrip;
     if (before != true || !_isInTrip) return;
     _hereScroll = null;
+    _tripRising = true;
+    _revealOpen.value = true;
+    _compactOn.value = false;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final media = mounted ? MediaQuery.maybeOf(context) : null;
       if (media == null || !_isInTrip || !_sheetController.hasClient) return;

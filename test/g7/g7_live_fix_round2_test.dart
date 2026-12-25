@@ -174,7 +174,7 @@ void main() {
       testWidgets('ride card dots: Ride details; Move pickup row = pickup '
           'move, no Edit', (tester) async {
         await show(tester, build());
-        await tester.tap(find.byTooltip('Ride details').first);
+        await tester.tap(find.byKey(const ValueKey('waiting-more')));
         await tester.pumpAndSettle();
         await tester.tap(
           find.byKey(const ValueKey('ride-details-move-pickup')),
@@ -192,7 +192,7 @@ void main() {
         tester,
       ) async {
         await show(tester, build());
-        await tester.tap(find.byTooltip('Ride details').first);
+        await tester.tap(find.byKey(const ValueKey('waiting-more')));
         await tester.pumpAndSettle();
         expect(
           find.byKey(const ValueKey('ride-details-edit-destination')),
@@ -263,7 +263,7 @@ void main() {
       },
     });
     await show(tester, restored());
-    await tester.tap(find.byTooltip('Ride details').first);
+    await tester.tap(find.byKey(const ValueKey('waiting-more')));
     await tester.pumpAndSettle();
     // v0.18.143: Ride details first; its destination pencil opens the route.
     await tester.tap(

@@ -122,15 +122,23 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    final sheet = find.byType(Sheet);
-    final resting = tester.getTopLeft(sheet).dy;
+    Future<void> rest() async {
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
 
-    // The rider folds the sheet to its low stop.
-    await tester.fling(sheet, const Offset(0, 600), 2000);
-    await tester.pump(const Duration(seconds: 1));
+    await rest();
+    final sheet = find.byType(Sheet);
+
+    // Owner 2026-12-25: closed is the lowest stop and the sheet starts there;
+    // its resting stop is the open one.
+    double resting() =>
+        1200 -
+        ((tester.state(find.byType(WaitingForDriver)) as dynamic).debugHereOpen
+            as double);
     final folded = tester.getTopLeft(sheet).dy;
-    expect(folded, greaterThan(resting + 100), reason: 'the sheet folded');
+    expect(folded, greaterThan(resting() + 100), reason: 'the sheet folded');
 
     // A new message from the driver arrives on the trip stream.
     MessagesController.ingestStreamMessage('chat-open', {
@@ -141,10 +149,10 @@ void main() {
       'at': DateTime.now().toUtc().toIso8601String(),
     });
     await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    await rest();
     final after = tester.getTopLeft(sheet).dy;
-    expect(resting, lessThan(folded));
-    return after - resting;
+    if (autoOpen == 'off') expect(after, closeTo(folded, .5));
+    return after - resting();
   }
 
   testWidgets('sheetAutoOpen new_message: a new message opens the folded '

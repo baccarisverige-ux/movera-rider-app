@@ -53,12 +53,16 @@ void main() {
       tester,
     ) async {
       await pump(tester, pickup, waitFrom: waitFrom);
-      expect(find.text(L10n.current.waitRowFree('15:00')), findsOneWidget);
+      expect(find.text(L10n.current.hereFreeWaiting), findsOneWidget);
+      expect(find.text('15:00'), findsOneWidget);
     });
 
     testWidgets('$how: 08:20 is 5:00 past the free 15 min', (tester) async {
       await pump(tester, DateTime(2026, 11, 7, 8, 20), waitFrom: waitFrom);
-      expect(find.textContaining('+5:00 · '), findsOneWidget);
+      // Owner 2026-12-25: the time only, no price.
+      expect(find.text(L10n.current.hereWaiting), findsOneWidget);
+      expect(find.text('5:00'), findsOneWidget);
+      expect(find.textContaining('kr'), findsNothing);
     });
   }
 
