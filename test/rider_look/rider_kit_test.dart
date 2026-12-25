@@ -1,8 +1,10 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+// Comes with flutter_svg, which paints from it.
+// ignore: depend_on_referenced_packages
+import 'package:vector_graphics_codec/vector_graphics_codec.dart';
 
 import '../ride_selection/real_fonts.dart';
 import 'look_harness.dart';
@@ -87,17 +89,64 @@ Widget _kit() => RiderBlueTop(
   ),
 );
 
+/// Everything a drawing asks the painter to do, by name.
+class _Asked implements VectorGraphicsCodecListener {
+  final _calls = <Symbol>[];
+  Iterable<Symbol> of(Symbol name) => _calls.where((c) => c == name);
+
+  @override
+  void noSuchMethod(Invocation call) => _calls.add(call.memberName);
+}
+
 void main() {
   setUpAll(loadRealFonts);
 
-  test('every drawing is there, without words flutter_svg may draw badly', () {
+  testWidgets('every drawing is painted, and never with words flutter_svg may '
+      'draw badly', (tester) async {
+    phone(tester, width: 100, height: 100);
+    const behind = Color(0xFFFF00FF);
     for (final asset in [
       for (final s in RiderSticker.values) s.asset,
       for (final p in RiderPicture.values) p.asset,
     ]) {
-      final file = File(asset);
-      expect(file.existsSync(), isTrue, reason: asset);
-      expect(file.readAsStringSync(), isNot(contains('<text')), reason: asset);
+      final loader = SvgAssetLoader(asset);
+      // What the app itself gives the painter for this drawing.
+      final drawing = await tester.runAsync(
+        () => svg.cache.putIfAbsent(
+          loader.cacheKey(null),
+          () => loader.loadBytes(null),
+        ),
+      );
+      final asked = _Asked();
+      const codec = VectorGraphicsCodec();
+      var read = codec.decode(drawing!, asked);
+      while (!read.complete) {
+        read = codec.decode(drawing, asked, response: read);
+      }
+      expect(asked.of(#onDrawPath), isNotEmpty, reason: asset);
+      expect(asked.of(#onTextConfig), isEmpty, reason: asset);
+      expect(asked.of(#onDrawText), isEmpty, reason: asset);
+
+      await tester.pumpWidget(
+        ColoredBox(
+          color: behind,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: SvgPicture.asset(asset, key: ValueKey(asset)),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull, reason: asset);
+      final at = await paintedPixels(tester);
+      expect(
+        [
+          for (var x = 0.0; x < 100; x += 2)
+            for (var y = 0.0; y < 100; y += 2) at(x, y),
+        ].where((c) => c != behind),
+        isNotEmpty,
+        reason: '$asset paints nothing',
+      );
     }
   });
 
