@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
+import 'package:movera_rider/features/support/presentation/support_ride_details.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
@@ -114,61 +115,78 @@ class SupportPicture extends StatelessWidget {
   }
 }
 
-/// The small card over the first message: where the ride went, and what the
-/// conversation is about. Long words wrap; nothing is cut.
+/// The card over the first message: the ride with all its lines (owner
+/// 2026-12-25 23:42), and what the conversation is about. Long words wrap;
+/// nothing is cut.
 class SupportRideCard extends StatelessWidget {
   const SupportRideCard({
     super.key,
-    this.place,
+    this.ride,
     this.line,
     this.topic,
     this.topicBuilder,
   });
 
-  final String? place;
+  final SupportRideDetails? ride;
 
-  /// The ride's own line where its [place] is not known.
+  /// The ride's own line where the [ride] is not known.
   final String? line;
   final String? topic;
 
   /// Round the row of the topic, when it comes after his choice.
   final Widget Function(Widget row)? topicBuilder;
 
+  static const _icon = Color(0xFF3E4550);
+
   @override
   Widget build(BuildContext context) {
-    final address = place;
-    final to = address ?? line;
+    final l = context.l10n;
+    final trip = ride;
     final about = topic;
+    final rows = [
+      if (trip != null) ...[
+        if (trip.name.isNotEmpty)
+          _row(_sign(Icons.directions_car_outlined), trip.name),
+        if (trip.when.isNotEmpty) _row(_sign(Icons.schedule), trip.when),
+        if (trip.from.trim().isNotEmpty)
+          _row(
+            _place(round: true),
+            trip.from,
+            said: l.rideHelpLineFrom(trip.from),
+          ),
+        if (trip.to.trim().isNotEmpty)
+          _row(_place(round: false), trip.to, said: l.rideHelpLineTo(trip.to)),
+        if (trip.money.isNotEmpty)
+          _row(_sign(Icons.payments_outlined), trip.money),
+      ] else if (line case final words?)
+        _row(_sign(Icons.directions_car_outlined), words),
+    ];
     final second = about == null
         ? null
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (to != null)
-                const ColoredBox(
-                  color: SupportLook.ring,
-                  child: SizedBox(height: 2 / 3),
+              if (rows.isNotEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 4),
+                  child: ColoredBox(
+                    color: SupportLook.ring,
+                    child: SizedBox(height: 2 / 3),
+                  ),
                 ),
-              _row(Icons.sell_outlined, about),
+              _row(_sign(Icons.sell_outlined), about),
             ],
           );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
         key: const ValueKey('support-ride-card'),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: SupportLook.card(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (to != null)
-              _row(
-                Icons.directions_car_outlined,
-                to,
-                said: address == null
-                    ? null
-                    : context.l10n.rideHelpLineTo(address),
-              ),
+            ...rows,
             if (second != null) topicBuilder?.call(second) ?? second,
           ],
         ),
@@ -176,28 +194,38 @@ class SupportRideCard extends StatelessWidget {
     );
   }
 
-  Widget _row(IconData icon, String words, {String? said}) => ConstrainedBox(
-    constraints: const BoxConstraints(minHeight: 36),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Icon(icon, size: 16, color: const Color(0xFF3E4550)),
-          const SizedBox(width: 28 / 3),
-          Expanded(
-            child: Text(
-              words,
-              semanticsLabel: said,
-              style: SupportLook.text(
-                40 / 3,
-                height: 1.35,
-                letterSpacing: -.1,
-                color: const Color(0xFF3E4550),
-              ),
+  static Widget _sign(IconData icon) => Icon(icon, size: 16, color: _icon);
+
+  static Widget _place({required bool round}) => Center(
+    child: Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(
+        border: Border.all(color: _icon, width: 1.6),
+        borderRadius: BorderRadius.circular(round ? 4 : 1.2),
+      ),
+    ),
+  );
+
+  Widget _row(Widget sign, String words, {String? said}) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      children: [
+        SizedBox.square(dimension: 16, child: sign),
+        const SizedBox(width: 28 / 3),
+        Expanded(
+          child: Text(
+            words,
+            semanticsLabel: said,
+            style: SupportLook.text(
+              40 / 3,
+              height: 1.35,
+              letterSpacing: -.1,
+              color: _icon,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

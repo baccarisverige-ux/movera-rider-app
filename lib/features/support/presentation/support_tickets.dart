@@ -724,7 +724,6 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
     final begun = widget.opening;
     final (:ride, :first) = supportFirstMessage(ticket, _ride);
     final opening = ticket.spoken.firstOrNull;
-    final person = _person(ticket);
     _scroll.opensAtEnd = begun != null || ticket.spoken.length > 1;
     var day = begun?.day;
     final messages = <Widget>[];
@@ -760,7 +759,6 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
             message,
             words,
             first: message == opening,
-            person: person,
             before: i == 0 ? null : ticket.messages[i - 1],
             after: ticket.messages.elementAtOrNull(i + 1),
           ),
@@ -784,9 +782,8 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
 
   Widget _card(SupportTicketView ticket, SupportRideDetails? ride) {
     final subject = supportSubject(ticket.subject);
-    final to = ride?.to.trim() ?? '';
     return SupportRideCard(
-      place: to.isEmpty ? null : to,
+      ride: ride,
       line: subject.below,
       topic: subject.title.isEmpty ? null : subject.title,
     );
@@ -810,24 +807,18 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
     SupportTicketMessage message,
     String text, {
     required bool first,
-    required String? person,
     required SupportTicketMessage? before,
     required SupportTicketMessage? after,
   }) {
-    final writer = supportPerson(message);
     final bubble = SupportBubble(
       key: ValueKey('support-ticket-message-${message.from}'),
       text: text,
       mine: !message.fromSupport,
       sent: !message.fromSupport,
       near: _goesOn(before, message),
-      below: _goesOn(message, after)
-          ? null
-          : [
-              // The top bar names the newest one only.
-              if (writer != null && writer != person) writer,
-              ?_clockOf(message),
-            ].join(' · '),
+      // Only the time: the names stand in the top bar and in each line that
+      // says who has joined.
+      below: _goesOn(message, after) ? null : _clockOf(message),
     );
     if (message.auto == 'person_wrote') {
       return SupportWritten(

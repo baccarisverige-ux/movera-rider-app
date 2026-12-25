@@ -2,21 +2,25 @@ import 'package:flutter/widgets.dart' show Locale;
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
+import 'package:movera_rider/features/support/application/support_controller.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/domain/support.dart';
 import 'package:movera_rider/features/support/presentation/ride_help_screen.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/formatters/ride_reference.dart';
 
 final List<AppLocalizations> _languages = [
   for (final code in L10n.codes) lookupAppLocalizations(Locale(code)),
 ];
 
-/// A day that was "Today" when the message was written is no longer.
+/// A day that was "Today" (or "Tomorrow") when the message was written is no
+/// longer.
 String _withoutToday(String when) {
   for (final l in _languages) {
-    final today = l.todayDate('');
-    if (when.startsWith(today)) return when.substring(today.length);
+    for (final word in [l.todayDate(''), l.tomorrowDate('')]) {
+      if (when.startsWith(word)) return when.substring(word.length);
+    }
   }
   return when;
 }
@@ -31,6 +35,7 @@ class SupportRideDetails {
     required this.to,
     required this.price,
     required this.payment,
+    this.number,
   });
 
   final String type;
@@ -40,8 +45,51 @@ class SupportRideDetails {
   final String price;
   final String payment;
 
-  String get below => '$type · $when';
-  String get money => '$price · $payment';
+  /// The ride's number ([rideReference]); null: not known.
+  final String? number;
+
+  String get name => _joined([type, number]);
+  String get money => _joined([price, payment]);
+
+  static String _joined(List<String?> parts) => [
+    for (final part in parts)
+      if (part != null && part.trim().isNotEmpty) part.trim(),
+  ].join(' · ');
+
+  /// Of trip [tripId].
+  SupportRideDetails numbered(String? tripId) {
+    final id = tripId?.trim() ?? '';
+    return SupportRideDetails(
+      type: type,
+      when: when,
+      from: from,
+      to: to,
+      price: price,
+      payment: payment,
+      number: id.isEmpty ? number : rideReference(id),
+    );
+  }
+
+  /// With the time it began and the time it ended, where the app has both.
+  SupportRideDetails lasting(DateTime? start, DateTime? end) =>
+      start == null || end == null
+      ? this
+      : SupportRideDetails(
+          type: type,
+          when:
+              '${_withoutToday(ReservationFormat.cardDate(start))} · '
+              '${ReservationFormat.time(start)} – ${ReservationFormat.time(end)}',
+          from: from,
+          to: to,
+          price: price,
+          payment: payment,
+          number: number,
+        );
+
+  /// The day and the hour of [ride] as they are sent: support reads them on
+  /// another day.
+  static String whenOf(Reservation ride) =>
+      _withoutToday(ReservationFormat.historyWhen(ride));
 
   /// Null for a ride row that carries no ride.
   static SupportRideDetails? of(SupportRide? ride) {
@@ -49,12 +97,12 @@ class SupportRideDetails {
     if (ride == null || full == null) return null;
     return SupportRideDetails(
       type: rideNameFor(full.categoryName),
-      when: _withoutToday(ReservationFormat.historyWhen(full)),
+      when: whenOf(full),
       from: L10n.place(full.pickup.label),
       to: L10n.place(full.destination.label),
       price: priceOf(ride),
       payment: RideHelpScreen.paymentOf(L10n.current, full),
-    );
+    ).numbered(SupportController.tripIdOf(ride));
   }
 
   /// A cancelled ride reads as in the list of rides: its fee, not the fare.
@@ -189,7 +237,10 @@ class SupportRideDetails {
   final read = first == null ? null : SupportRideDetails.read(first);
   final full = known?.reservation;
   if (read == null || (full != null && !read.ride.tellsOf(full))) {
-    return (ride: SupportRideDetails.of(known), first: first);
+    return (
+      ride: SupportRideDetails.of(known)?.numbered(ticket.tripId),
+      first: first,
+    );
   }
-  return (ride: read.ride, first: read.words);
+  return (ride: read.ride.numbered(ticket.tripId), first: read.words);
 }

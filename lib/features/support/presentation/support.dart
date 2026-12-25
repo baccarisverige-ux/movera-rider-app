@@ -5,7 +5,6 @@ import 'package:movera_rider/features/support/presentation/support_limits.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/ride_complete/domain/ride_dispute_not_served.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/app/di.dart';
@@ -658,7 +657,25 @@ class SupportChat extends StatefulWidget {
     this.sendTopic,
     this.initialText = '',
     this.onOver,
-  });
+  }) : receipt = null;
+
+  /// "Report an issue with this receipt" (owner 2026-12-25 23:38: the same
+  /// chat page). The same request as before: his words alone, or the title
+  /// without any. [receipt]: the ride, on the card.
+  const SupportChat.receipt({
+    super.key,
+    required SupportRideDetails this.receipt,
+    required SupportRide this.ride,
+    required SupportMessageSender this.send,
+  }) : issue = null,
+       topic = null,
+       contact = null,
+       sendHelp = null,
+       sendTopic = null,
+       initialText = '',
+       onOver = null;
+
+  final SupportRideDetails? receipt;
 
   /// Whether the page before this one (Select a ride) is done: the message is
   /// sent, or its topic is closed.
@@ -715,6 +732,12 @@ class _SupportChatState extends State<SupportChat> {
   /// Job 19, N3: one for the screen, so a second try keeps its key.
   final SupportTicketRepository _tickets = SupportTicketRepository();
 
+  /// Report an issue with the receipt.
+  bool get _receipt => widget.receipt != null;
+
+  String get _reason =>
+      _receipt ? 'receipt_issue' : SelectIssue.codeFor(widget.issue);
+
   String? get _tripId => SupportChat.tripIdOf(widget.ride);
 
   SupportHelpSender? get _helpSender {
@@ -733,7 +756,7 @@ class _SupportChatState extends State<SupportChat> {
 
   /// SC-9: where this chat's words are kept on the phone.
   late final String _draftChat = SupportDraft.newChat(
-    widget.topic ?? SelectIssue.codeFor(widget.issue),
+    widget.topic ?? _reason,
     _tripId,
   );
 
@@ -785,14 +808,16 @@ class _SupportChatState extends State<SupportChat> {
       // SC-9: the words go with the rider to the next topic, so this closed
       // chat keeps none on the phone.
       unawaited(SupportDraft.write(_draftChat, ''));
-      return widget.issue == null
+      return widget.issue == null && !_receipt
           ? context.l10n.supportTopicClosed
           : context.l10n.supportTopicClosedNoChooser;
     }
     return error is RideDisputeNotServed
         ? context.l10n.reportNotOnServer
         : supportLimitText(context.l10n, error) ??
-              context.l10n.supportSendFailed;
+              (_receipt
+                  ? context.l10n.issueSubmitFailed
+                  : context.l10n.supportSendFailed);
   }
 
   void _onDetailChanged() {
@@ -804,7 +829,7 @@ class _SupportChatState extends State<SupportChat> {
   bool get _canSubmit =>
       !_sending &&
       !_sent &&
-      (widget.issue != null || _detail.text.trim().isNotEmpty);
+      (widget.issue != null || _receipt || _detail.text.trim().isNotEmpty);
 
   /// Sent (owner 2026-12-25: "after send it open conversation"): the ticket
   /// the server made opens at once. Where the server makes none, the page
@@ -823,7 +848,10 @@ class _SupportChatState extends State<SupportChat> {
         answer.withFirstMessage(words),
         repository: _tickets,
         ride: widget.ride,
-        opening: _story.currentState?.opening(),
+        // His own words went without the title of the receipt report.
+        opening: _story.currentState?.opening(
+          told: !_receipt || words == _chosen,
+        ),
       );
       return;
     }
@@ -855,7 +883,7 @@ class _SupportChatState extends State<SupportChat> {
         return;
       }
       final rideId = tripId!;
-      final reason = SelectIssue.codeFor(widget.issue);
+      final reason = _reason;
       final words = [
         if (widget.issue != null) widget.issue!,
         if (detail.isNotEmpty) detail,
@@ -870,7 +898,8 @@ class _SupportChatState extends State<SupportChat> {
               );
       _done(
         await send(rideId: rideId, reason: reason, detail: words),
-        words,
+        // Without words the title is what was sent.
+        _receipt && words.isEmpty ? _chosen! : words,
         below: detail,
       );
     } catch (error) {
@@ -907,7 +936,7 @@ class _SupportChatState extends State<SupportChat> {
                 details == null
                     ? words
                     : '$label · ${rideNameFor(trip!.categoryName)} · '
-                          '${ReservationFormat.historyWhen(trip)}',
+                          '${SupportRideDetails.whenOf(trip)}',
                 fallback: label,
               ),
               text: text,
@@ -947,6 +976,7 @@ class _SupportChatState extends State<SupportChat> {
   String? get _chosen {
     final topic = widget.topic;
     if (widget.issue case final issue?) return issue;
+    if (_receipt) return context.l10n.reportReceiptIssue;
     if (topic != null) return supportTopicLabel(context.l10n, topic);
     return widget.initialText.isEmpty
         ? context.l10n.supportSomethingElse
@@ -962,11 +992,10 @@ class _SupportChatState extends State<SupportChat> {
       ride: canSend ? ride : null,
       ticket: ride == null && _helpSender != null,
     );
-    final to = SupportRideDetails.of(ride)?.to.trim() ?? '';
     return SupportStory(
       key: _story,
       name: 'support',
-      place: to.isEmpty ? null : to,
+      ride: widget.receipt ?? SupportRideDetails.of(ride),
       line: ride?.title,
       chosen: canSend ? _chosen : widget.issue,
       instead: canSend ? null : script.welcome,
@@ -984,7 +1013,9 @@ class _SupportChatState extends State<SupportChat> {
         error: switch (_error) {
           final error? => SupportErrorLine(
             error,
-            key: const ValueKey('support-message-error'),
+            key: ValueKey(
+              _receipt ? 'receipt-dispute-error' : 'support-message-error',
+            ),
           ),
           null => null,
         },
@@ -998,10 +1029,16 @@ class _SupportChatState extends State<SupportChat> {
   }
 
   Widget _composer() => SupportWriteField(
-    fieldKey: const ValueKey('support-message-field'),
-    sendKey: const ValueKey('support-message-send'),
+    fieldKey: ValueKey(
+      _receipt ? 'receipt-dispute-detail' : 'support-message-field',
+    ),
+    sendKey: ValueKey(
+      _receipt ? 'receipt-dispute-submit' : 'support-message-send',
+    ),
     controller: _detail,
-    hint: widget.issue == null
+    hint: _receipt
+        ? context.l10n.reportReceiptIssueHint
+        : widget.issue == null
         ? context.l10n.supportTellWhatHappened
         : context.l10n.supportAddDetails,
     sendLabel: context.l10n.supportSendToMovera,

@@ -49,7 +49,13 @@ class RideHelpScreen extends StatefulWidget {
     this.topics,
     this.send,
     this.initialChoice,
+    this.startedAt,
+    this.endedAt,
   });
+
+  /// When the ride began and ended, where the page before has read it.
+  final DateTime? startedAt;
+  final DateTime? endedAt;
 
   /// P1b: the topic already chosen ("Lost items" opens on lost_item);
   /// null = none, as before.
@@ -91,7 +97,7 @@ class RideHelpScreen extends StatefulWidget {
   }) {
     return [
       l10n.rideHelpLineType(rideNameFor(ride.categoryName)),
-      l10n.rideHelpLineWhen(ReservationFormat.historyWhen(ride)),
+      l10n.rideHelpLineWhen(SupportRideDetails.whenOf(ride)),
       l10n.rideHelpLineFrom(ride.pickup.label),
       l10n.rideHelpLineTo(ride.destination.label),
       l10n.rideHelpLinePrice(price ?? ReservationFormat.price(ride)),
@@ -207,7 +213,7 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
     final subject = SupportTicketRepository.subjectOf(
       '${RideHelpScreen.choiceLabel(l10n, choice)} · '
       '${rideNameFor(widget.ride.categoryName)} · '
-      '${ReservationFormat.historyWhen(widget.ride)}',
+      '${SupportRideDetails.whenOf(widget.ride)}',
       fallback: l10n.getHelpWithRide,
     );
     final text = SupportRideDetails.message(
@@ -294,12 +300,13 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final choice = _choice;
-    final to = SupportRideDetails.of(_row)?.to.trim() ?? '';
     final words = _sentWords;
     return SupportStory(
       key: _story,
       name: 'ride-help',
-      place: to.isEmpty ? null : to,
+      ride: SupportRideDetails.of(
+        _row,
+      )?.lasting(widget.startedAt, widget.endedAt),
       line: _row.title,
       chosen: choice == null ? null : RideHelpScreen.choiceLabel(l10n, choice),
       choices: [

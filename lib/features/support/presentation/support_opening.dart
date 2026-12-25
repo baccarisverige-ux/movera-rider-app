@@ -7,6 +7,7 @@ import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/features/support/presentation/newest_message_scroll.dart';
 import 'package:movera_rider/features/support/presentation/support_chat_page.dart';
 import 'package:movera_rider/features/support/presentation/support_ride_card.dart';
+import 'package:movera_rider/features/support/presentation/support_ride_details.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// How a conversation with support begins: the order and the times of the
@@ -286,7 +287,7 @@ class SupportStory extends StatefulWidget {
   const SupportStory({
     super.key,
     required this.name,
-    this.place,
+    this.ride,
     this.line,
     this.choices,
     this.chosen,
@@ -300,10 +301,10 @@ class SupportStory extends StatefulWidget {
   /// The start of the keys: `ride-help`, `support`.
   final String name;
 
-  /// Where the ride went, on the card.
-  final String? place;
+  /// The ride, on the card.
+  final SupportRideDetails? ride;
 
-  /// The ride's own line where the place is not known.
+  /// The ride's own line where the [ride] is not known.
   final String? line;
 
   /// Null: nothing to choose, he writes at once.
@@ -439,10 +440,11 @@ class SupportStoryState extends State<SupportStory>
     super.dispose();
   }
 
-  /// All of it as it stands, for the conversation that goes on.
-  SupportOpening opening() => SupportOpening(
+  /// All of it as it stands, for the conversation that goes on. [told]: the
+  /// server has his choice too.
+  SupportOpening opening({bool told = true}) => SupportOpening(
     day: _begun,
-    top: _top(context, moving: false),
+    top: _top(context, moving: false, told: told),
     chosen: widget.chosen,
   );
 
@@ -474,17 +476,21 @@ class SupportStoryState extends State<SupportStory>
     );
   }
 
-  List<Widget> _top(BuildContext context, {required bool moving}) {
+  List<Widget> _top(
+    BuildContext context, {
+    required bool moving,
+    bool told = false,
+  }) {
     final l = context.l10n;
     final ask = moving ? _ask : null;
     final answer = moving ? _answer : null;
     final chosen = widget.chosen;
     final time = L10n.formatTime(_begun);
     return [
-      if ((widget.place ?? widget.line ?? chosen) != null)
+      if (widget.ride != null || (widget.line ?? chosen) != null)
         SupportRideCard(
           key: ValueKey('${widget.name}-ride'),
-          place: widget.place,
+          ride: widget.ride,
           line: widget.line,
           topic: chosen,
           // It comes after his choice; chosen before, it is there.
@@ -513,7 +519,7 @@ class SupportStoryState extends State<SupportStory>
         if (moving)
           _middle(chosen)
         else if (chosen != null)
-          _his(chosen, sent: true),
+          _his(chosen, sent: told),
         if (chosen != null)
           SupportWritten(
             clock: answer,

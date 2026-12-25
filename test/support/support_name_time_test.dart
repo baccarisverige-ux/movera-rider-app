@@ -11,7 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../plan_proofs/job19_support_server.dart';
 
 /// Approved picture chat-2-5: the time stands under the bubble, and who wrote
-/// stands in the top bar; an earlier one also under his own bubble.
+/// stands in the top bar, never under a bubble (owner 2026-12-25 23:41).
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   late SupportServer server;
@@ -66,7 +66,7 @@ void main() {
       await open(tester);
       for (final (text, below) in [
         ('mine', '21:52'),
-        ('before', 'Anna · 22:09'),
+        ('before', '22:09'),
         ('theirs', '22:10'),
         ('noname', '22:11'),
       ]) {

@@ -9,17 +9,7 @@ import 'package:movera_rider/shared/widgets/custom_text_widget.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:movera_rider/shared/widgets/sizedbox_extention.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-
-/// Riders recognise a trip by when it happened, not by a database key. Keep a
-/// short tail so support can still match it to the full id.
-String _reference(String rideId) {
-  final trimmed = rideId.trim();
-  if (trimmed.isEmpty) return '';
-  final tail = trimmed.length <= 6
-      ? trimmed
-      : trimmed.substring(trimmed.length - 6);
-  return '#${tail.toUpperCase()}';
-}
+import 'package:movera_rider/shared/formatters/ride_reference.dart';
 
 class RideCompletedDriverInfo extends StatelessWidget {
   const RideCompletedDriverInfo({super.key, this.rideId});
@@ -109,7 +99,7 @@ class RideCompletedDriverInfo extends StatelessWidget {
               // one ran straight through its own label. Show a short reference.
               Flexible(
                 child: TextWidget(
-                  text: _reference(driver.rideNumber),
+                  text: rideReference(driver.rideNumber),
                   color: RiderLook.muted,
                   fontSize: 14,
                   fontWeight: fwMedium,
