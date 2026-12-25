@@ -6,5 +6,7 @@
   "accountPausedUntil": "Pausat till {date}",
   "accountStatusBody": "Du kan inte boka resor just nu. Kontakta support om du har frågor.",
   "accountStatusContactSupport": "Kontakta support",
-  "accountStatusSignOut": "Logga ut"
+  "accountStatusSignOut": "Logga ut",
+  "accountStatusBookedLine": "Du har en bokad resa {date} kl. {time}.",
+  "accountStatusViewBooked": "Visa bokad resa"
 }

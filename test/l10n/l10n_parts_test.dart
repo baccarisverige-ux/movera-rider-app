@@ -341,18 +341,21 @@ void main() {
     // The Notification page's four sections (owner 2026-12-25): the new area
     // notification_page: en 3329 -> 3355 with their @ notes, fr and sv 2325 ->
     // 2338; hashes recomputed.
+    // A blocked rider's own booked ride (blocked_pairs area): + 2 texts: en
+    // 3329 -> 3333 with their @ notes, fr and sv 2325 -> 2327; hashes
+    // recomputed.
     const before = {
       'en': (
-        'e34f73b709c3e0cf0e7ee9db77499e9c0e2e70f7a756b83de9457cc5992cafe5',
-        3355,
+        '7deaa7191285936276b9d89faafe5ea7a434780a6676c39b48ba2506541b2472',
+        3359,
       ),
       'fr': (
-        '71098c7018d4c3ad56efcffea63c6675e3ce0dc038bb3b5b544e2c639317fbb9',
-        2338,
+        '0596a2e0c96c60f4f3b7fa4de865df776bac301e20e53d485429530b96a05f5b',
+        2340,
       ),
       'sv': (
-        '62a4f5cabcc397cb490492dd65005f98189669fdb5528263de1271e291967a7c',
-        2338,
+        '9c8614e49a5541c4ba552b8f0fa3bcb61ae9fded6d0b24a1a654766b6fcc72b3',
+        2340,
       ),
     };
     for (final lang in _langs) {

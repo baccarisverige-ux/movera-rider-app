@@ -6,5 +6,7 @@
   "accountPausedUntil": "Suspendu jusqu'au {date}",
   "accountStatusBody": "Vous ne pouvez pas réserver de course pour le moment. Contactez le support si vous avez des questions.",
   "accountStatusContactSupport": "Contacter le support",
-  "accountStatusSignOut": "Se déconnecter"
+  "accountStatusSignOut": "Se déconnecter",
+  "accountStatusBookedLine": "Vous avez une course programmée le {date} à {time}.",
+  "accountStatusViewBooked": "Voir la course programmée"
 }

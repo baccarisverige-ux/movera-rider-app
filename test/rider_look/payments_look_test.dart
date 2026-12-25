@@ -12,6 +12,8 @@ import 'package:movera_rider/features/payments/domain/wallet_agreement.dart';
 import 'package:movera_rider/features/payments/presentation/declined/declined_sheet.dart';
 import 'package:movera_rider/features/payments/presentation/wallet_agreement_sheet.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_booking_overlay.dart';
+import 'package:movera_rider/features/reservations/domain/reservation.dart';
+import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -30,11 +32,26 @@ const _agreement =
 
 const _map = Color(0xFFE9E7E2);
 
+/// L-BOOKED-BLOCKED-RESTART: the blocked rider's own booked ride.
+final _booked = Reservation(
+  reservationId: 'trp_booked',
+  createdAt: DateTime(2027, 1, 2),
+  scheduledPickupAt: DateTime(2027, 1, 13, 8, 30),
+  pickup: const ReservationPlace(label: 'Sergels torg'),
+  destination: const ReservationPlace(label: 'Medborgarplatsen'),
+  categoryId: 'economy',
+  categoryName: 'Movera',
+  categoryImage: 'assets/images/rides/movera.webp',
+  price: 244,
+  paymentMethod: 'Cash',
+  status: ReservationStatus.scheduled,
+);
+
 String _title(String page) => switch (page) {
   'confirming' => L10n.current.confirmingYourRide,
   'declined' => L10n.current.declinedTitle,
   'agreement' => L10n.current.walletAgreementTitle,
-  'blocked' => L10n.current.accountBlockedTitle,
+  'blocked' || 'blocked_booked' => L10n.current.accountBlockedTitle,
   'no_upcoming' => L10n.current.noUpcomingRides,
   'no_completed' => L10n.current.noCompletedRides,
   'no_cancelled' => L10n.current.noCancelledRides,
@@ -98,6 +115,7 @@ void main() {
     WidgetTester tester,
     LookCase c, {
     required bool paused,
+    List<Reservation> booked = const [],
   }) async {
     const words = {'sv': 'x', 'en': 'x', 'fr': 'x'};
     const document = {'title': words, 'text': words};
@@ -123,6 +141,8 @@ void main() {
           'reason': 'Repeated cancellations',
           if (paused) 'until': '2027-01-10T12:00:00',
         }),
+        bookedRides: booked,
+        onViewBooked: (_) {},
         onContactSupport: () {},
         onSignOut: () {},
       ),
@@ -139,6 +159,8 @@ void main() {
     ),
     'agreement': agreementSheet,
     'blocked': (tester, c) => account(tester, c, paused: false),
+    'blocked_booked': (tester, c) =>
+        account(tester, c, paused: false, booked: [_booked]),
     'paused': (tester, c) => account(tester, c, paused: true),
     // Only the empty lists: the top of the Rides page is another page's test.
     'no_upcoming': (tester, c) => pumpLook(
@@ -180,7 +202,7 @@ void main() {
     }
 
     // The light blue top of every page (owner 2026-12-24).
-    final blue = page == 'blocked' || page == 'paused';
+    final blue = page.startsWith('blocked') || page == 'paused';
     testWidgets('${blue ? 'light' : 'no'} blue at the iPhone top: $page', (
       tester,
     ) async {
