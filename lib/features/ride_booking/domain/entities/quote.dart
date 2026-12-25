@@ -69,8 +69,8 @@ class RideQuote {
 
   /// P3 (contract v0.18.228 `Quote.cardDebt`, `debtWallet.nextRide`): the
   /// rider's unpaid card rides, charged as their own charge right after this
-  /// ride when it is paid in the app by card, Apple Pay or Google Pay. Never
-  /// in [totalMinor] and never a fee ([walletDebt]). Null when none.
+  /// ride when it is paid in the app by card. Never in [totalMinor] and never
+  /// a fee ([walletDebt]). Null when none.
   final Money? cardDebt;
   final String? signedPayload;
 
