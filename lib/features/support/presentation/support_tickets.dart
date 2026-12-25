@@ -4,6 +4,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/api/api_error.dart';
+import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/core/contracts/status_words.g.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/support/application/support_controller.dart';
@@ -165,8 +166,18 @@ class _SupportTicketListState extends State<SupportTicketList>
   }
 }
 
+/// "21 Dec · 21:52" on this phone's clock; the year only when it is not this
+/// year's.
+String _messageWhen(DateTime at) {
+  final local = at.toLocal();
+  final thisYear = local.year == ServerClock.now().year;
+  final day = L10n.formatDate(local, thisYear ? 'd MMM' : 'd MMM yyyy');
+  return '$day · ${L10n.formatTime(local)}';
+}
+
 /// A white row as on Help (approved picture support-messages-1): what it is
-/// about, the ride under it, the status and the arrow.
+/// about, the ride under it, the status, the last message's date and time,
+/// and the arrow.
 class _TicketRow extends StatelessWidget {
   const _TicketRow({super.key, required this.ticket, required this.onTap});
 
@@ -181,6 +192,15 @@ class _TicketRow extends StatelessWidget {
       supportTicketStatus(l, ticket.status),
       style: SupportLook.text(13, color: SupportLook.muted),
     );
+    final when = switch (ticket.lastMessageAt) {
+      final at? => Text(
+        _messageWhen(at),
+        key: ValueKey('support-ticket-when-${ticket.id}'),
+        textAlign: TextAlign.end,
+        style: SupportLook.text(12, color: SupportLook.muted),
+      ),
+      null => null,
+    };
     // Beside large words the status would leave them no room.
     final large = SupportLook.large(context);
     return RiderLineRow(
@@ -197,7 +217,7 @@ class _TicketRow extends StatelessWidget {
           const SizedBox(height: 2),
           Text(below, style: SupportLook.text(13, color: SupportLook.muted)),
         ],
-        if (large) status,
+        if (large) ...[status, ?when],
       ],
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -219,7 +239,12 @@ class _TicketRow extends StatelessWidget {
           if (!large) ...[
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 90),
-              child: status,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                spacing: 2,
+                children: [status, ?when],
+              ),
             ),
             const SizedBox(width: 8),
           ],

@@ -55,6 +55,7 @@ class SupportTicketView {
     this.messages = const <SupportTicketMessage>[],
     this.feedback,
     this.unread = false,
+    this.lastMessageAt,
   });
 
   final String id;
@@ -74,6 +75,9 @@ class SupportTicketView {
   /// v0.18.231: Movera wrote since the rider last opened the ticket.
   final bool unread;
 
+  /// When the newest message was written; null when the server names none.
+  final DateTime? lastMessageAt;
+
   /// Whether the chat ends with the automatic "finished" message.
   bool get saysFinished => messages.any((m) => m.auto == 'finished');
 
@@ -90,6 +94,7 @@ class SupportTicketView {
     messages: messages,
     feedback: feedback,
     unread: unread,
+    lastMessageAt: lastMessageAt,
   );
 
   /// The rider's own [text] when the server's answer brings no message.
@@ -107,29 +112,31 @@ class SupportTicketView {
           ],
           feedback: feedback,
           unread: unread,
+          lastMessageAt: lastMessageAt,
         );
 
-  static SupportTicketView fromJson(Map<String, dynamic> json) =>
-      SupportTicketView(
-        id: json['ticketId']?.toString() ?? '',
-        subject: json['subject']?.toString() ?? '',
-        category: json['category']?.toString() ?? '',
-        status: json['status']?.toString() ?? 'open',
-        updatedAt:
-            DateTime.tryParse(json['updatedAt']?.toString() ?? '') ??
-            DateTime(0),
-        tripId: json['tripId']?.toString(),
-        feedback: switch (json['feedback']) {
-          final Map<dynamic, dynamic> given => given['text']?.toString() ?? '',
-          _ => null,
-        },
-        unread: json['unread'] == true,
-        messages: [
-          for (final item in (json['messages'] as List? ?? const []))
-            if (item is Map)
-              SupportTicketMessage.fromJson(Map<String, dynamic>.from(item)),
-        ],
-      );
+  static SupportTicketView fromJson(
+    Map<String, dynamic> json,
+  ) => SupportTicketView(
+    id: json['ticketId']?.toString() ?? '',
+    subject: json['subject']?.toString() ?? '',
+    category: json['category']?.toString() ?? '',
+    status: json['status']?.toString() ?? 'open',
+    updatedAt:
+        DateTime.tryParse(json['updatedAt']?.toString() ?? '') ?? DateTime(0),
+    tripId: json['tripId']?.toString(),
+    feedback: switch (json['feedback']) {
+      final Map<dynamic, dynamic> given => given['text']?.toString() ?? '',
+      _ => null,
+    },
+    unread: json['unread'] == true,
+    lastMessageAt: DateTime.tryParse(json['lastMessageAt']?.toString() ?? ''),
+    messages: [
+      for (final item in (json['messages'] as List? ?? const []))
+        if (item is Map)
+          SupportTicketMessage.fromJson(Map<String, dynamic>.from(item)),
+    ],
+  );
 }
 
 /// v0.18.15 (contract.json#supportDesk, owner QO-4): the same seven topics as

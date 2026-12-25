@@ -2,6 +2,7 @@
 // see look_pictures.dart.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/domain/support.dart';
@@ -14,7 +15,13 @@ import 'look_pictures.dart';
 Finder _key(String key) => find.byKey(ValueKey(key));
 
 Widget _list() {
-  (RideTicketServer()..unread = true).install();
+  // The rows are of this year.
+  ServerClock.observeDateHeader('Fri, 25 Dec 2026 12:00:00 GMT');
+  addTearDown(ServerClock.reset);
+  final server = RideTicketServer()..unread = true;
+  server
+    ..more = {...server.more, 'lastMessageAt': '2026-12-22T21:52:00'}
+    ..install();
   return const SupportMessages();
 }
 
