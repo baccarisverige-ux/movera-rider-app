@@ -36,6 +36,7 @@ void main() {
     String status = 'done',
     List<String>? choices,
     int? sentMinor,
+    bool givenBack = false,
   }) => {
     'refundId': id,
     'tripId': 'trp_1',
@@ -52,7 +53,12 @@ void main() {
     // Contract v0.18.245: Stripe has sent it.
     if (destination == 'card')
       'cardRefund': {
-        'state': 'sent',
+        'state': givenBack ? 'given_back' : 'sent',
+        if (givenBack)
+          'givenBackAt': DateTime.now()
+              .subtract(Duration(days: daysAgo))
+              .toUtc()
+              .toIso8601String(),
         if (sentMinor != null)
           'amount': {'amountMinor': sentMinor, 'currency': currency},
       },
@@ -145,6 +151,62 @@ void main() {
     });
   }
 
+  // Contract 0.18.293 refundDestinationCardRow.givenBack (second check of
+  // server #507): Movera gave the money back another way (Swish, bank, by
+  // hand). The words are a proposal for the owner.
+  for (final (lang, title, help) in [
+    (
+      'en',
+      '3,00\u00A0kr paid back to you.',
+      "Can't find the money? Contact support.",
+    ),
+    (
+      'sv',
+      '3,00\u00A0kr har betalats tillbaka till dig.',
+      'Hittar du inte pengarna? Kontakta support.',
+    ),
+    (
+      'fr',
+      '3,00\u00A0kr vous ont été remboursés.',
+      "Vous ne trouvez pas l'argent\u00A0? Contactez le support.",
+    ),
+  ]) {
+    testWidgets('$lang: given back another way: never told as sent to the '
+        'card', (tester) async {
+      L10n.use(lang);
+      final row = refund(givenBack: true)..['paymentMethod'] = 'apple_pay';
+      await show(tester, [row]);
+      expect(find.text(title), findsOneWidget);
+      expect(find.text(help), findsOneWidget);
+      expect(find.text(L10n.current.cardRefundRowDays), findsNothing);
+      expect(find.text(L10n.current.refundToCard), findsNothing);
+      final words = [
+        for (final e
+            in find
+                .descendant(
+                  of: find.byKey(const ValueKey('refund-card-rfd_1')),
+                  matching: find.byType(Text),
+                )
+                .evaluate())
+          (e.widget as Text).data!.toLowerCase(),
+      ].join(' ');
+      for (final place in ['card', 'kort', 'carte', 'bank', 'swish', 'apple']) {
+        expect(words, isNot(contains(place)));
+      }
+    });
+  }
+
+  testWidgets('given back another way: told for 14 days, and only when done', (
+    tester,
+  ) async {
+    await show(tester, [refund(givenBack: true, daysAgo: 13)]);
+    expect(find.textContaining('paid back'), findsOneWidget);
+    await show(tester, [refund(givenBack: true, daysAgo: 15)]);
+    expect(find.textContaining('paid back'), findsNothing);
+    await show(tester, [refund(givenBack: true, status: 'pending_approval')]);
+    expect(find.textContaining('paid back'), findsNothing);
+  });
+
   testWidgets('no refund, or one older than 14 days: no row', (tester) async {
     await show(tester, []);
     expect(find.textContaining('refunded'), findsNothing);
@@ -221,6 +283,9 @@ void main() {
     ('rest_en', 'en', false, [refund(minor: 8000, sentMinor: 5000)]),
     ('rest_sv', 'sv', false, [refund(minor: 8000, sentMinor: 5000)]),
     ('rest_fr', 'fr', false, [refund(minor: 8000, sentMinor: 5000)]),
+    ('given_back_en', 'en', false, [refund(givenBack: true)]),
+    ('given_back_sv', 'sv', false, [refund(givenBack: true)]),
+    ('given_back_fr', 'fr', false, [refund(givenBack: true)]),
   ]) {
     testWidgets('golden: card refund row $name', (tester) async {
       L10n.use(lang);

@@ -112,6 +112,8 @@
   "cardRefundRowTitle": "{amount} remboursés sur votre carte.",
   "cardRefundRowDays": "Cela peut prendre 5 à 10 jours.",
   "cardRefundRowRest": "Le reste a réduit ce que vous deviez pour cette course.",
+  "cardRefundRowGivenBack": "{amount} vous ont été remboursés.",
+  "cardRefundRowGivenBackHelp": "Vous ne trouvez pas l'argent ? Contactez le support.",
   "cardHoldShown": "Nous réservons {amount} sur votre carte. Vous ne payez que le prix final.",
   "cardHoldChanged": "Le montant réservé sur votre carte a changé. Vérifiez-le et confirmez à nouveau.",
   "refundChoiceTitle": "Où envoyer votre remboursement ?",

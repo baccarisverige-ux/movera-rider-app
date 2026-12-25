@@ -57,7 +57,8 @@ class RiderRefundsRepository {
       ],
       toCard: [
         for (final refund in all)
-          if (refund.toCard && refund.status != 'rejected') refund,
+          if (refund.toCard && !refund.givenBack && refund.status != 'rejected')
+            refund,
       ].take(cardRowsShown).toList(),
       refunded: [
         for (final refund in all)

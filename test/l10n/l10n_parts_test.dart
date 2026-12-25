@@ -338,18 +338,20 @@ void main() {
     // SPEC-DRIVER-HERE.md (owner 2026-12-25): + the words of the driver sheet
     // (driver_here area): en 3321 -> 3329 with their @ notes, fr and sv 2321 -> 2325;
     // hashes recomputed.
+    // Contract 0.18.293 (payments area): + 2 texts: en 3329 -> 3333 with their
+    // @ notes, fr and sv 2325 -> 2327; hashes recomputed.
     const before = {
       'en': (
-        'c9f137e3bdff7bbd683a9e06f74a53c2a8101064e0bf0118ba1c93ed98076f84',
-        3329,
+        '62137f0a8f9fe41ae2b177f71bdd0379e731aadf5e1a23eb99518f5d2ba93542',
+        3333,
       ),
       'fr': (
-        '3a2e0d6f2a37cfee29e5a1cd17d563ec3248520f8b05b80bc61cd843dbbf3020',
-        2325,
+        '5175075455d20ca3189e14fbc2d26d1f477ae741b21cce689d614dc849ceb927',
+        2327,
       ),
       'sv': (
-        '0af79683a74aaf25267272ae5f06a390b11cceaa948fb067b4f631dca3739841',
-        2325,
+        'ce8b8bdf808fcb7b39263ab892fb613598e3d27b386285c09d9165fae5a7da5e',
+        2327,
       ),
     };
     for (final lang in _langs) {

@@ -1166,6 +1166,8 @@
   "cardRefundRowTitle": "{amount} har återbetalats till ditt kort.",
   "cardRefundRowDays": "Det kan ta 5–10 dagar.",
   "cardRefundRowRest": "Resten minskade det du var skyldig för resan.",
+  "cardRefundRowGivenBack": "{amount} har betalats tillbaka till dig.",
+  "cardRefundRowGivenBackHelp": "Hittar du inte pengarna? Kontakta support.",
   "cardHoldShown": "Vi reserverar {amount} på ditt kort. Du betalar bara slutpriset.",
   "cardHoldChanged": "Beloppet som reserveras på ditt kort har ändrats. Kontrollera det och bekräfta igen.",
   "refundChoiceTitle": "Vart ska återbetalningen gå?",

@@ -40,6 +40,7 @@ class RiderRefund {
     this.createdAt,
     this.cardState,
     this.sentAt,
+    this.givenBackAt,
     this.sentAmount,
     this.paymentMethod,
   });
@@ -90,24 +91,34 @@ class RiderRefund {
   static const toldFor = Duration(days: 14);
 
   /// Contract v0.18.245 `cardRefund.state`: what happened to the money at
-  /// Stripe (`on_its_way`, `sent`, `failed`, `not_charged`). Null: not known
-  /// (an old refund, an older server).
+  /// Stripe (`on_its_way`, `sent`, `failed`, `not_charged`), or `given_back`
+  /// (0.18.293, [givenBack]). Null: not known (an old refund, an older
+  /// server).
   final String? cardState;
 
   /// `cardRefund.sentAt`: when Stripe confirmed it.
   final DateTime? sentAt;
 
+  /// Contract v0.18.293 `cardRefund.givenBackAt`: when Movera marked the
+  /// money as given back another way.
+  final DateTime? givenBackAt;
+
+  /// The card did not take the money and Movera gave it back another way
+  /// (Swish, bank, by hand): the app never says that it went to the card.
+  bool get givenBack => toCard && cardState == 'given_back';
+
   /// `cardRefund.amount`: what really goes back to the card; null: [amount].
   final Money? sentAmount;
 
-  /// Whether the app may say "refunded to your card" at [now]: only when
-  /// Stripe confirmed it, for [toldFor]. One without a date is told (never
-  /// hidden by a missing value).
+  /// Whether the app may say "refunded to your card" (or, when [givenBack],
+  /// "paid back to you") at [now]: only when Stripe confirmed it or Movera
+  /// gave it back, for [toldFor]. One without a date is told (never hidden by
+  /// a missing value).
   bool toldAsRefunded(DateTime now) {
-    final since = sentAt ?? createdAt;
+    final since = sentAt ?? givenBackAt ?? createdAt;
     return toCard &&
         status == 'done' &&
-        cardState == 'sent' &&
+        (cardState == 'sent' || givenBack) &&
         cardAmount.amountMinor > 0 &&
         (since == null || now.difference(since) < toldFor);
   }
@@ -187,6 +198,7 @@ class RiderRefund {
       createdAt: DateTime.tryParse(raw['createdAt']?.toString() ?? ''),
       cardState: card['state']?.toString(),
       sentAt: DateTime.tryParse(card['sentAt']?.toString() ?? ''),
+      givenBackAt: DateTime.tryParse(card['givenBackAt']?.toString() ?? ''),
       sentAmount: Money.fromWire(card['amount']),
       paymentMethod: raw['paymentMethod'] is String
           ? raw['paymentMethod'] as String

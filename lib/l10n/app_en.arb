@@ -3459,6 +3459,19 @@
   "@cardRefundRowRest": {
     "description": "Job 13 (contract v0.18.245 cardRefund.amount): second grey line of the card refund row, only when less than the whole refund went back to the card."
   },
+  "cardRefundRowGivenBack": "{amount} paid back to you.",
+  "@cardRefundRowGivenBack": {
+    "description": "Contract v0.18.293 refundDestinationCardRow.givenBack.title (proposal, the owner decides): Wallet & Payments, the card did not take the refund and Movera gave it back another way; never says card, Swish or bank.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardRefundRowGivenBackHelp": "Can't find the money? Contact support.",
+  "@cardRefundRowGivenBackHelp": {
+    "description": "Contract v0.18.293 refundDestinationCardRow.givenBack.help (proposal): the grey line under cardRefundRowGivenBack."
+  },
   "cardHoldShown": "We reserve {amount} on your card. You pay only the final price.",
   "@cardHoldShown": {
     "description": "Fable research M1 (contract.json#cardPayments.holdShownTexts, exact contract text, PSD2 art. 75): the line directly above the confirm button (Set pickup, a route change, a pickup move while searching) when the rider pays by card, Apple Pay or Google Pay and the server sent a cardHold; {amount} is the server's hold amount.",

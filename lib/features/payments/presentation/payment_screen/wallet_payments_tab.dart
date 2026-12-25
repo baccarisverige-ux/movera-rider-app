@@ -178,6 +178,7 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
             amount: refund.cardAmount,
             loweredDebt: refund.loweredDebt,
             methodName: refund.paidWithName,
+            givenBack: refund.givenBack,
           ),
       ],
       // Wave 2 (e, picture e-payments-tab): the heading on top.
