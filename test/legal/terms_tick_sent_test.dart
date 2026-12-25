@@ -291,16 +291,24 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString(TermsTickStore.tickedKey), isNull);
     expect(prefs.getString(TermsTickStore.keptKey), isNull);
-    // Published later: the next sign-in's yes is sent as always.
-    await done(tester, world.signOut());
+    await tester.pumpWidget(const SizedBox());
+    world.legal.dispose();
+  });
+
+  test('drafts at one sign-in, published terms at the next: that yes is '
+      'sent', () async {
+    final world = _World()..version = 0;
+    await world.legal.load(start: true);
+    await TermsTickStore.ticked(world.legal.tickNow());
+    await world.enterCode();
+    await world.signOut();
     world.version = 1;
-    await done(tester, world.legal.load());
-    await done(tester, TermsTickStore.ticked(world.legal.tickNow()));
-    await done(tester, world.enterCode());
+    await world.legal.load();
+    await TermsTickStore.ticked(world.legal.tickNow());
+    await world.enterCode();
     expect(world.accepts, [
       {'country': 'SE', 'version': 1},
     ]);
-    await tester.pumpWidget(const SizedBox());
     world.legal.dispose();
   });
 
