@@ -354,7 +354,7 @@
   },
   "cardRefundRowGivenBack": "{amount} paid back to you.",
   "@cardRefundRowGivenBack": {
-    "description": "Contract v0.18.293 refundDestinationCardRow.givenBack.title (proposal, the owner decides): Wallet & Payments, the card did not take the refund and Movera gave it back another way; never says card, Swish or bank.",
+    "description": "Contract v0.18.293 refundDestinationCardRow.givenBack.title (approved by the owner 2026-12-25): Wallet & Payments, the card did not take the refund and Movera gave it back another way; never says card, Swish or bank.",
     "placeholders": {
       "amount": {
         "type": "String"
@@ -363,7 +363,7 @@
   },
   "cardRefundRowGivenBackHelp": "Can't find the money? Contact support.",
   "@cardRefundRowGivenBackHelp": {
-    "description": "Contract v0.18.293 refundDestinationCardRow.givenBack.help (proposal): the grey line under cardRefundRowGivenBack."
+    "description": "Contract v0.18.293 refundDestinationCardRow.givenBack.help (approved by the owner 2026-12-25): the grey line under cardRefundRowGivenBack."
   },
   "cardHoldShown": "We reserve {amount} on your card. You pay only the final price.",
   "@cardHoldShown": {

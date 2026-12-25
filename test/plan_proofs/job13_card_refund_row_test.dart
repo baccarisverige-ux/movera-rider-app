@@ -153,7 +153,7 @@ void main() {
 
   // Contract 0.18.293 refundDestinationCardRow.givenBack (second check of
   // server #507): Movera gave the money back another way (Swish, bank, by
-  // hand). The words are a proposal for the owner.
+  // hand). The words: approved by the owner 2026-12-25.
   for (final (lang, title, help) in [
     (
       'en',
