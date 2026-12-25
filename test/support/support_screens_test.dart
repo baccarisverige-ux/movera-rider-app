@@ -283,7 +283,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_key('support-ticket-reply'), findsNothing);
       expect(_key('support-ticket-closed'), findsOneWidget);
-      expect(find.text('Solved'), findsOneWidget);
+      expect(find.text('Closed'), findsOneWidget);
       expect(find.text('half a sen'), findsOneWidget);
       expect(_key('support-ticket-new'), findsOneWidget);
       // Support can open it again: still read every 20 seconds.
@@ -294,7 +294,7 @@ void main() {
 
     for (final (reason, status) in [
       ('ticket_closed', 'Closed'),
-      ('ticket_solved', 'Solved'),
+      ('ticket_solved', 'Closed'),
     ]) {
       testWidgets('$reason while he sends: the words stay', (tester) async {
         await thread(tester);

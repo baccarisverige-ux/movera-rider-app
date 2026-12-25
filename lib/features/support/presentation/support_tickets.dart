@@ -37,12 +37,11 @@ class SupportTicketList extends StatefulWidget {
 }
 
 /// v0.10.4: the contract word for the ticket status (statusWords
-/// ticketStatus); an unknown code reads as open. Job 19: `resolved` reads
-/// "Solved", as in the approved picture.
+/// ticketStatus); an unknown code reads as open. Owner 2026-12-25 "keep only
+/// Fermé": `resolved` reads "Closed" too.
 String supportTicketStatus(AppLocalizations l, String status) =>
-    status == 'resolved'
-    ? l.supportStatusSolved
-    : statusWord(l, 'ticketStatus', status) ?? l.swTicketStatusOpen;
+    statusWord(l, 'ticketStatus', status == 'resolved' ? 'closed' : status) ??
+    l.swTicketStatusOpen;
 
 /// Job 19, N6: reads the server when the page opens, when Movera answers (a
 /// push) and when the rider comes back to the app. What is shown stays until
