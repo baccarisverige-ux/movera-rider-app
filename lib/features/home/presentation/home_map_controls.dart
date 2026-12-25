@@ -440,6 +440,20 @@ extension _HomeLowStopMap on _HomeState {
   /// every stop and with the card tucked.
   double _mapMoreLift(double mapHeight) => _homeMapFrame(mapHeight).more;
 
+  /// The map, up with the sheet by [_mapLift] and [_mapMoreLift].
+  Widget _risingMap(double mapHeight, Widget map) => AnimatedBuilder(
+    animation: _homeSheetController,
+    builder: (context, map) => Transform.translate(
+      offset: Offset(0, -_mapLift(mapHeight)),
+      child: map,
+    ),
+    child: MapMoreLift(
+      follows: _logoMoves,
+      more: () => _mapMoreLift(mapHeight),
+      child: map,
+    ),
+  );
+
   ({EdgeInsets padding, double more}) _homeMapFrame(double mapHeight) {
     final top = _mapTopRoom;
     final bottom = _mapPadBottom;

@@ -1103,53 +1103,42 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               // Owner round 3: the map rises a little (a third of
                               // the way) as the sheet goes up, like the other ride
                               // apps, so the rider's spot stays above the sheet.
-                              child: AnimatedBuilder(
-                                animation: _homeSheetController,
-                                builder: (context, map) => Transform.translate(
-                                  offset: Offset(0, -_mapLift(mapHeight)),
-                                  child: map,
-                                ),
-                                child: MapMoreLift(
-                                  follows: _logoMoves,
-                                  more: () => _mapMoreLift(mapHeight),
-                                  child: RepaintBoundary(
-                                    child:
-                                        _startCamera == null ||
-                                            _mapWaitsForReveal
-                                        // The extra top part (see
-                                        // [_mapLowExtra]) in the same colour,
-                                        // the surface itself where it was.
-                                        ? ColoredBox(
-                                            color: const Color(0xFFEEF1E8),
-                                            child: Padding(
-                                              padding: EdgeInsets.only(
-                                                top: _mapTopRoom,
-                                              ),
-                                              child: _locatingSurface(context),
+                              child: _risingMap(
+                                mapHeight,
+                                RepaintBoundary(
+                                  child:
+                                      _startCamera == null || _mapWaitsForReveal
+                                      // The extra top part (see
+                                      // [_mapLowExtra]) in the same colour,
+                                      // the surface itself where it was.
+                                      ? ColoredBox(
+                                          color: const Color(0xFFEEF1E8),
+                                          child: Padding(
+                                            padding: EdgeInsets.only(
+                                              top: _mapTopRoom,
                                             ),
-                                          )
-                                        : HomeMapLayer(
-                                            key: const ValueKey(
-                                              'home-map-layer',
-                                            ),
-                                            location: _locationCtl,
-                                            parked: _mapParked,
-                                            padding: _framePadding(mapHeight),
-                                            sheet: _logoMoves,
-                                            paddingNow: _livePadding(mapHeight),
-                                            initialPosition: _startCamera!,
-                                            birthCamera: () {
-                                              final camera = _mapBirthCamera;
-                                              _mapBornAt = camera.target;
-                                              return camera;
-                                            },
-                                            mapStyle: homeMapStyle,
-                                            onCameraMove: _handleMapCameraMove,
-                                            onMapCreated: _onHomeMapCreated,
-                                            onMapResumed: _onHomeMapResumed,
-                                            cars: _homeCars.markers,
+                                            child: _locatingSurface(context),
                                           ),
-                                  ),
+                                        )
+                                      : HomeMapLayer(
+                                          key: const ValueKey('home-map-layer'),
+                                          location: _locationCtl,
+                                          parked: _mapParked,
+                                          padding: _framePadding(mapHeight),
+                                          sheet: _logoMoves,
+                                          paddingNow: _livePadding(mapHeight),
+                                          initialPosition: _startCamera!,
+                                          birthCamera: () {
+                                            final camera = _mapBirthCamera;
+                                            _mapBornAt = camera.target;
+                                            return camera;
+                                          },
+                                          mapStyle: homeMapStyle,
+                                          onCameraMove: _handleMapCameraMove,
+                                          onMapCreated: _onHomeMapCreated,
+                                          onMapResumed: _onHomeMapResumed,
+                                          cars: _homeCars.markers,
+                                        ),
                                 ),
                               ),
                             ),

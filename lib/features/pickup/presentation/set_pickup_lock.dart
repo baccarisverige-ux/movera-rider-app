@@ -61,6 +61,18 @@ extension _SetPickupLock on _SetPickupPageState {
     return true;
   }
 
+  /// The street of the looked up address, for the spots' names.
+  void _nameSpot() {
+    final spot = _selectedSpot;
+    if (spot == null) {
+      _spotStreet = pickupSpotStreet(_address);
+    } else if (_spotStreet.isEmpty && !_addressIsStale) {
+      // A spot chosen before its street was known: named now.
+      _spotStreet = pickupSpotStreet(_address);
+      _address = pickupSpotLabel(_spotStreet, spot);
+    }
+  }
+
   /// The pin left an airport (where there is no circle): the circle is
   /// centred on [at] and keeps [fare], the price asked there; null = that
   /// price is still on its way (the next quote fills it in).

@@ -780,14 +780,7 @@ class _SetPickupPageState extends State<SetPickupPage>
         _addressIsStale = false;
       }
       if (!_addressIsStale) _noteAddressAt(at);
-      final spot = _selectedSpot;
-      if (spot == null) {
-        _spotStreet = pickupSpotStreet(_address);
-      } else if (_spotStreet.isEmpty && !_addressIsStale) {
-        // A spot chosen before its street was known: named now.
-        _spotStreet = pickupSpotStreet(_address);
-        _address = pickupSpotLabel(_spotStreet, spot);
-      }
+      _nameSpot();
     });
     unawaited(_checkUsedBefore());
   }
