@@ -80,7 +80,8 @@ void main() {
   // "pay row: Personal -> Business switch, recorded"): the row has no switch
   // any more; its chip only shows the profile and, like the row, opens the
   // full Payment screen. The recording keeps its frames around the tap.
-  testWidgets('pay row: a tap on the chip opens the Payment screen, recorded', (
+  // Owner 2026-12-25: the chip switches at once; it opened the page before.
+  testWidgets('pay row: a tap on the chip switches at once, recorded', (
     tester,
   ) async {
     await pumpV38(
@@ -119,7 +120,11 @@ void main() {
       await shoot();
       await tester.pump(const Duration(microseconds: 16667));
     }
-    expect(find.byType(PaymentScreenPage), findsOneWidget);
+    expect(find.byType(PaymentScreenPage), findsNothing);
+    expect(
+      find.byKey(const ValueKey('ride-profile-chip-business')),
+      findsOneWidget,
+    );
     await v38Close(tester);
   });
 

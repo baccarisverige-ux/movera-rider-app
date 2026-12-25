@@ -252,11 +252,11 @@ void fullAddressTopBar() {
 }
 
 /// Payment screens D-7 (deliberate update; was a tap on the row's Business
-/// switch): the rider switches to Business the way the app does now — the
-/// pay row's chip opens the Payment screen, "Paying as … Switch", close —
+/// switch): the rider switches to Business on the Payment page — the pay
+/// row (owner 2026-12-25: no longer its chip) opens it, "Paying as … Switch", close —
 /// and the chip on Choose a ride reads the new profile.
 Future<void> _switchToBusiness(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey('ride-profile-chip-personal')));
+  await tester.tap(find.byKey(const ValueKey('select-ride-pay-name')));
   await v38Frames(tester, 10);
   await tester.tap(find.byKey(const ValueKey('paying-as-switch')));
   await v38Frames(tester, 6);
