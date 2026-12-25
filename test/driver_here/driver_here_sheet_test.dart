@@ -94,6 +94,33 @@ void main() {
       await s.close();
     });
 
+    testWidgets('dragging draws the sheet only, never the whole page again; '
+        'the map makes room for the closed sheet at every stop', (t) async {
+      final s = HereStand(t);
+      await s.open();
+      final map = find.byWidgetPredicate(
+        (w) => w.runtimeType.toString() == '_WaitingRideMap',
+      );
+      double room() => (t.widget(map) as dynamic).cameraBottomPadding as double;
+      final before = room();
+      final drawn = <String>[];
+      debugOnRebuildDirtyWidget = (e, _) =>
+          drawn.add(e.widget.runtimeType.toString());
+      addTearDown(() => debugOnRebuildDirtyWidget = null);
+      final finger = await t.startGesture(Offset(100, s.top + 40));
+      for (var i = 0; i < 15; i++) {
+        await finger.moveBy(const Offset(0, -20));
+        await t.pump(const Duration(milliseconds: 16));
+        expect(room(), before);
+      }
+      expect(drawn, isNot(contains('WaitingForDriver')));
+      debugOnRebuildDirtyWidget = null;
+      await finger.up();
+      await s.frames(20);
+      expect(room(), before);
+      await s.close();
+    });
+
     testWidgets('a touch on the dark map closes it; the light map is not '
         'covered', (t) async {
       final s = HereStand(t);
@@ -357,6 +384,17 @@ void main() {
       final s = HereStand(t);
       await s.open(phone: hereSmall, language: 'fr');
       await s.arrive(payload: hereWaiting());
+      s.message('Where exactly are you?');
+      await s.frames(20);
+      expect(key('driver-msg-write'), findsOneWidget);
+      expect(t.getRect(key('driver-msg-replies')).bottom, lessThan(568));
+      await s.close();
+    });
+
+    testWidgets('on a small phone the cards slide for a message that '
+        'opens the closed sheet too', (t) async {
+      final s = HereStand(t);
+      await s.open(phone: hereSmall, language: 'fr');
       s.message('Where exactly are you?');
       await s.frames(20);
       expect(key('driver-msg-write'), findsOneWidget);

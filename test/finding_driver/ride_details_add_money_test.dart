@@ -20,7 +20,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/in_process_mock_client.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
-import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
+import 'package:movera_rider/features/active_ride/presentation/driver_here_parts.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
 import 'package:movera_rider/features/finding_driver/presentation/ride_details_sheet.dart';
@@ -619,9 +619,7 @@ void main() {
     );
     await tester.pumpWidget(const MoveraApp());
     await wait(tester);
-    tester
-        .widget<WaitingRideDetailsCard>(find.byType(WaitingRideDetailsCard))
-        .onMore!();
+    tester.widget<HereTripCard>(find.byType(HereTripCard)).onMore();
     await wait(tester);
     expect(find.byType(RideDetailsSheet), findsOneWidget);
     expect(row, findsNothing);

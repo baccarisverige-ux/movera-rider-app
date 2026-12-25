@@ -54,9 +54,11 @@ class SearchingCardStack extends StatefulWidget {
     double width,
   ) {
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.1);
+    // As the texts themselves are laid out.
+    final around = DefaultTextStyle.of(context).style;
     double high(String text, TextStyle style, int lines) {
       final painter = TextPainter(
-        text: TextSpan(text: text, style: style),
+        text: TextSpan(text: text, style: around.merge(style)),
         textDirection: Directionality.of(context),
         textScaler: scaler,
         maxLines: lines,
@@ -74,7 +76,7 @@ class SearchingCardStack extends StatefulWidget {
             high(card.textIn(lang), _textStyle, 2),
       );
     }
-    return (width * 406 / 846 + 14 + words + 4 + 6 + 48 + 8).ceilToDouble();
+    return (width * 406 / 846 + 14 + words + 4 + 6 + 48 + 3).ceilToDouble();
   }
 
   static final _titleStyle = moveraFont(

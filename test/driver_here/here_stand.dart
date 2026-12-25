@@ -423,16 +423,20 @@ class HereStand {
     debugDisableShadows = true;
   }
 
-  Future<void> shot(String name) async {
+  /// [clock]: the picture shows a running time, so it is drawn and checked
+  /// for errors, but not compared.
+  Future<void> shot(String name, {bool clock = false}) async {
     for (final el in find.byType(Image).evaluate()) {
       await t.runAsync(() => precacheImage((el.widget as Image).image, el));
     }
     await precacheDrawings(t);
     await frames(4);
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('goldens/$name.png'),
-    );
+    if (!clock || autoUpdateGoldenFiles) {
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/$name.png'),
+      );
+    }
     expect(t.takeException(), isNull);
   }
 }

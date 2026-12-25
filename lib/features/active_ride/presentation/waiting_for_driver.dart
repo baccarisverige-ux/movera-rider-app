@@ -302,10 +302,11 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   bool get debugSheetMoving => _sheetMoving;
 
   @visibleForTesting
-  double? get debugContentHeight => _contentHeight;
+  double? get debugHereOpen => _hereSizes?.open;
 
   @visibleForTesting
-  set debugContentHeight(double? value) => _contentHeight = value;
+  set debugHereOpen(double? value) =>
+      _hereSizes = (closed: value!, open: value, whole: value);
 
   @visibleForTesting
   void debugMeasureContent() => _measureContent();

@@ -11,6 +11,8 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 
 import 'here_stand.dart';
 
+const _withClock = {'paid_waiting', 'waiting_paused', 'notes', 'card_note'};
+
 void main() {
   HereStand.prepare();
 
@@ -19,7 +21,10 @@ void main() {
         debugDisableShadows = false;
         final s = HereStand(t);
         await play(s);
-        await s.shot(name);
+        await s.shot(
+          name,
+          clock: name.startsWith('end_') || _withClock.contains(name),
+        );
         await s.close();
       });
 

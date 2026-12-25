@@ -335,7 +335,9 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     AppScope.instance.ride.restoreFromBackend(
-      RideStatus.driverAssigned,
+      // Owner 2026-12-25: these stops are the trip panel's; the sheet before
+      // the pickup has its own (test/driver_here).
+      RideStatus.tripInProgress,
       id: 'probe',
     );
     const d = MatchedDriver(id: 'a', firstName: 'Anna');
@@ -566,12 +568,18 @@ void main() {
     expect(_haptics, 0, reason: 'sheet did not move: no haptic');
   });
 
-  Future<void> openTrip(WidgetTester t, {bool reduce = false}) async {
+  Future<void> openTrip(
+    WidgetTester t, {
+    bool reduce = false,
+    RideStatus status = RideStatus.tripInProgress,
+  }) async {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     AppScope.instance.ride.restoreFromBackend(
-      RideStatus.driverAssigned,
+      // Owner 2026-12-25: 34/60.2/86.8 % are the trip panel's stops; the
+      // sheet before the pickup has its own.
+      status,
       id: 'probe2',
     );
     await t.pumpWidget(
@@ -603,14 +611,14 @@ void main() {
   Future<void> tripToFull(WidgetTester t) async {
     for (var i = 0; i < 2; i++) {
       await _fling(t, Offset(195, _top(t, tripSheet) + 11), -50);
-      await _frames(t, 800);
+      await _frames(t, 1400);
     }
   }
 
   testWidgets('TRIP (Fable round 2): a body scroll released with the content '
       'scrolled clears "moving", and back afterwards gives no haptic but '
       'still reframes the map', (t) async {
-    await openTrip(t);
+    await openTrip(t, status: RideStatus.driverAssigned);
     final map = find.byWidgetPredicate(
       (w) => w.runtimeType.toString() == '_WaitingRideMap',
     );
@@ -635,27 +643,30 @@ void main() {
     await t.binding.handlePopRoute();
     await _frames(t, 1500);
     expect(_haptics, 0, reason: 'back (animateTo) is no user landing');
-    expect(clearance(), isNot(atFull), reason: 'map reframes after back');
+    // Owner 2026-12-25: the open sheet darkens the map, which always keeps
+    // the room of the closed one.
+    expect(clearance(), atFull);
+    expect(_top(t, tripSheet), greaterThan(full + 300), reason: 'closed');
     await t.pumpWidget(const SizedBox());
     await _frames(t, 2000);
   });
 
   testWidgets('TRIP: content is measured only at rest (never while the '
       'sheet is on its way)', (t) async {
-    await openTrip(t);
+    await openTrip(t, status: RideStatus.driverAssigned);
     await tripToFull(t);
     final s = tripState(t);
-    final real = s.debugContentHeight as double?;
+    final real = s.debugHereOpen as double?;
     expect(real, isNotNull);
     // Back starts a programmatic move down; mid-way nothing is measured.
     await t.binding.handlePopRoute();
     await _frames(t, 48);
-    s.debugContentHeight = 1.0;
+    s.debugHereOpen = 1.0;
     s.debugMeasureContent();
-    expect(s.debugContentHeight, 1.0, reason: 'measured mid-move');
+    expect(s.debugHereOpen, 1.0, reason: 'measured mid-move');
     await _frames(t, 1500);
     s.debugMeasureContent();
-    expect(s.debugContentHeight, isNot(1.0), reason: 'measured at rest');
+    expect(s.debugHereOpen, isNot(1.0), reason: 'measured at rest');
     await t.pumpWidget(const SizedBox());
     await _frames(t, 2000);
   });
@@ -829,15 +840,17 @@ void main() {
   testWidgets('TRIP 2026-12-04: 1:1 from the first pixel on the cards and '
       'body; a release keeps its momentum to the NEXT stop (mid), not past '
       'it', (t) async {
-    await openTrip(t);
-    final mid = _top(t, tripSheet);
+    await openTrip(t, status: RideStatus.driverAssigned);
+    final low = _top(t, tripSheet);
     final cards = find.byKey(const ValueKey('ride-sheet-card-stack'));
     expectOneToOne(
-      await track(t, tripSheet, Offset(195, mid + 160), -10, 12),
+      await track(t, tripSheet, Offset(195, low + 160), -10, 12),
       -10,
       'body up',
     );
     await _frames(t, 1000);
+    final mid = _top(t, tripSheet);
+    expect(mid, lessThan(low - 100), reason: 'open');
     await tripToFull(t);
     final full = _top(t, tripSheet);
     final y = t.getRect(cards).top + 30;
