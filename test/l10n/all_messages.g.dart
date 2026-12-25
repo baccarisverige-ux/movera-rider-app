@@ -2295,6 +2295,12 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rideHelpSend': l.rideHelpSend,
   'rideHelpSent': l.rideHelpSent,
   'rideHelpOpenMessages': l.rideHelpOpenMessages,
+  'supportFilterAll': l.supportFilterAll,
+  'supportFilterFinished': l.supportFilterFinished,
+  'supportFilterCancelled': l.supportFilterCancelled,
+  'supportFilterEmpty': l.supportFilterEmpty,
+  'supportClearDate': l.supportClearDate,
+  'supportWithoutRide': l.supportWithoutRide,
   'topRatedTitle': l.topRatedTitle,
   'topRatedIntro': l.topRatedIntro,
   'topRatedVerifiedTitle': l.topRatedVerifiedTitle,
@@ -7325,6 +7331,18 @@ class _Exhaustive implements AppLocalizations {
   String get rideHelpSent => '';
   @override
   String get rideHelpOpenMessages => '';
+  @override
+  String get supportFilterAll => '';
+  @override
+  String get supportFilterFinished => '';
+  @override
+  String get supportFilterCancelled => '';
+  @override
+  String get supportFilterEmpty => '';
+  @override
+  String get supportClearDate => '';
+  @override
+  String get supportWithoutRide => '';
   @override
   String get topRatedTitle => '';
   @override

@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
@@ -210,7 +211,7 @@ class RideCompleteController {
     );
   }
 
-  Future<void> submitDispute({
+  Future<SupportTicketView?> submitDispute({
     required String rideId,
     required String reason,
     String? detail,

@@ -80,8 +80,18 @@ Widget _lookNote(String drawing, String title, String subtitle) => RiderRowCard(
 
 /// One ride to ask about: the Movera car, where, when and the price.
 class _LookRideCard extends StatelessWidget {
-  const _LookRideCard({required this.ride, required this.onTap});
+  const _LookRideCard({
+    super.key,
+    required this.ride,
+    required this.onTap,
+    this.side = 24,
+    this.arrow = false,
+  });
 
+  final double side;
+
+  /// Select a ride: the arrow at the end.
+  final bool arrow;
   final SupportRide ride;
   final VoidCallback onTap;
 
@@ -90,7 +100,7 @@ class _LookRideCard extends StatelessWidget {
     child: Semantics(
       button: true,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        padding: EdgeInsets.symmetric(horizontal: side),
         child: Material(
           color: RiderLook.card,
           borderRadius: BorderRadius.circular(RiderLook.cardRadius),
@@ -104,7 +114,7 @@ class _LookRideCard extends StatelessWidget {
                 child: Row(
                   children: [
                     const RiderStickerIcon(RiderSticker.carHeadset, size: 58),
-                    const SizedBox(width: 21),
+                    SizedBox(width: arrow ? 11 : 21),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -118,6 +128,10 @@ class _LookRideCard extends StatelessWidget {
                         ],
                       ),
                     ),
+                    if (arrow) ...[
+                      const SizedBox(width: 10),
+                      const RiderChevron(),
+                    ],
                   ],
                 ),
               ),
@@ -129,7 +143,7 @@ class _LookRideCard extends StatelessWidget {
   );
 }
 
-RiderLineIcon _topicIcon(String code) => switch (code) {
+RiderLineIcon supportTopicIcon(String code) => switch (code) {
   'ride_dispute' => RiderLineIcon.helpRide,
   'help' => RiderLineIcon.helpApp,
   'lost_item' => RiderLineIcon.helpBag,
@@ -158,7 +172,7 @@ class _LookTopics extends StatelessWidget {
       for (final code in topics)
         RiderLineRow(
           key: ValueKey('support-topic-$code'),
-          icon: _topicIcon(code),
+          icon: supportTopicIcon(code),
           side: 20,
           weight: FontWeight.w500,
           title: supportTopicLabel(context.l10n, code),

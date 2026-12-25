@@ -5,6 +5,10 @@ import 'package:movera_rider/features/support/data/support_repository.dart';
 import 'package:movera_rider/features/support/domain/support.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
+/// Rides to ask about, newest first, and the cursor of the older ones (null:
+/// these are the last).
+typedef SupportRidesPage = ({List<SupportRide> rides, String? next});
+
 class SupportController {
   SupportController({
     SupportRepository? store,
@@ -28,7 +32,77 @@ class SupportController {
       ..._history.combine(scheduled, onDemand, completed: true),
       ..._history.combine(scheduled, onDemand, completed: false),
     ]..sort((a, b) => b.scheduledPickupAt.compareTo(a.scheduledPickupAt));
-    return [for (final ride in rides) rideFor(ride)];
+    return [for (final ride in rides) _remember(rideFor(ride))];
+  }
+
+  /// One page of the same rides, for "Select a ride": older rides are read
+  /// on, with the [cursor] of the page before.
+  Future<SupportRidesPage> ridesPage({String? cursor}) async {
+    final custom = _onDemand;
+    if (custom != null) return (rides: await loadRides(), next: null);
+    final page = await _history.loadPage(cursor: cursor);
+    final scheduled = cursor == null
+        ? (_scheduled ?? () => AppScope.instance.reservations.all)()
+        : const <Reservation>[];
+    final rides = [
+      ..._history.combine(scheduled, page.items, completed: true),
+      ..._history.combine(scheduled, page.items, completed: false),
+    ]..sort((a, b) => b.scheduledPickupAt.compareTo(a.scheduledPickupAt));
+    return (
+      rides: [for (final ride in rides) _remember(rideFor(ride))],
+      next: page.nextCursor,
+    );
+  }
+
+  /// The rides read so far, by trip id. In memory only.
+  final Map<String, SupportRide> _known = {};
+
+  SupportRide _remember(SupportRide ride) {
+    final trip = tripIdOf(ride);
+    if (trip != null) _known[trip] = ride;
+    return ride;
+  }
+
+  /// The ride of trip [tripId] when the app already knows it.
+  SupportRide? knownRide(String tripId) {
+    final known = _known[tripId];
+    if (known != null) return known;
+    for (final ride
+        in (_scheduled ?? () => AppScope.instance.reservations.all)()) {
+      if (ride.reservationId == tripId ||
+          ride.reservationId == 'ondemand-$tripId') {
+        return rideFor(ride);
+      }
+    }
+    return null;
+  }
+
+  /// [knownRide], else looked for in the newest [pages] pages of rides. Null
+  /// when it is not there or cannot be read.
+  Future<SupportRide?> findRide(String tripId, {int pages = 3}) async {
+    try {
+      String? cursor;
+      for (var page = 0; page < pages; page++) {
+        final known = knownRide(tripId);
+        if (known != null) return known;
+        final read = await ridesPage(cursor: cursor);
+        cursor = read.next;
+        if (cursor == null) break;
+      }
+      return knownRide(tripId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The trip id a Support row stands for (History keys on-demand rides as
+  /// `ondemand-<tripId>`). Null when the row has no id.
+  static String? tripIdOf(SupportRide? ride) {
+    final id = ride?.id?.trim();
+    if (id == null || id.isEmpty) return null;
+    const prefix = 'ondemand-';
+    final trip = id.startsWith(prefix) ? id.substring(prefix.length) : id;
+    return trip.isEmpty ? null : trip;
   }
 
   SupportChatScript chat({SupportRide? ride, bool ticket = false}) =>
@@ -42,6 +116,7 @@ class SupportController {
     final fee = ride.cancellationFee;
     return SupportRide(
       id: ride.reservationId,
+      reservation: ride,
       title: to.isEmpty ? ride.categoryName : L10n.current.toPlace(to),
       // rider-63: a zone booking reads in its pickup zone's time.
       when: ride.timeZone == null

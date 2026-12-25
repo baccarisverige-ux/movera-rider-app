@@ -6,9 +6,11 @@ import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/ride_complete/domain/ride_dispute_not_served.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
+import 'package:movera_rider/features/support/application/support_controller.dart';
 import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
+import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
@@ -18,7 +20,7 @@ import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 
 /// Opens a support ticket (`POST /support/tickets`).
 typedef RideHelpSender =
-    Future<void> Function({
+    Future<dynamic> Function({
       String? tripId,
       required String category,
       required String subject,
@@ -63,19 +65,26 @@ class RideHelpScreen extends StatefulWidget {
         _ => l10n.supportTopicOther,
       };
 
+  static String paymentOf(AppLocalizations l10n, Reservation ride) =>
+      L10n.isCashLabel(ride.paymentMethod)
+      ? l10n.payCash
+      : paymentLabelFor(ride.paymentMethod);
+
   /// The message the rider starts from: the ride's details, one per line,
   /// then an empty line to write on.
-  static String prefill(AppLocalizations l10n, Reservation ride) {
-    final payment = L10n.isCashLabel(ride.paymentMethod)
-        ? l10n.payCash
-        : paymentLabelFor(ride.paymentMethod);
+  /// [price]: in place of the ride's fare (a cancelled ride's fee).
+  static String prefill(
+    AppLocalizations l10n,
+    Reservation ride, {
+    String? price,
+  }) {
     return [
       l10n.rideHelpLineType(rideNameFor(ride.categoryName)),
       l10n.rideHelpLineWhen(ReservationFormat.historyWhen(ride)),
       l10n.rideHelpLineFrom(ride.pickup.label),
       l10n.rideHelpLineTo(ride.destination.label),
-      l10n.rideHelpLinePrice(ReservationFormat.price(ride)),
-      l10n.rideHelpLinePayment(payment),
+      l10n.rideHelpLinePrice(price ?? ReservationFormat.price(ride)),
+      l10n.rideHelpLinePayment(paymentOf(l10n, ride)),
       '',
       '',
     ].join('\n');
@@ -151,13 +160,22 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
       _error = null;
     });
     try {
-      await send(
+      final ticket = await send(
         tripId: _tripId,
         category: choice,
         subject: subject,
         text: text,
       );
       if (!mounted) return;
+      if (ticket is SupportTicketView && ticket.id.isNotEmpty) {
+        openSupportConversation(
+          context,
+          ticket.withFirstMessage(text),
+          repository: _tickets,
+          ride: SupportController.rideFor(widget.ride),
+        );
+        return;
+      }
       setState(() {
         _sending = false;
         _sent = true;

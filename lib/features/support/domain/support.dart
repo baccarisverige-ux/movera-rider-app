@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 
@@ -14,7 +15,12 @@ class SupportRide {
     this.extra,
     this.cancellationFee,
     this.id,
+    this.reservation,
   });
+
+  /// The ride itself, for its places, type and payment; null for a row that
+  /// does not know it.
+  final Reservation? reservation;
 
   /// The reservation or on-demand ride id this row is about.
   final String? id;

@@ -4,18 +4,19 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/presentation/ride_help_screen.dart';
+import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../history/rides_expand_harness.dart' show completedRides;
 import 'job19_support_server.dart';
 
-/// Plan job 19, N4: "Open support messages" after Get help opens the full
-/// page, with its title and a way back.
+/// Plan job 19, N4: after Get help the full page opens, with its title and a
+/// way back. Owner 2026-12-25: his conversation, at once after sending.
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
-  testWidgets('Open support messages is a full page', (tester) async {
+  testWidgets('the conversation after Get help is a full page', (tester) async {
     SharedPreferences.setMockInitialValues({});
     SupportServer().install();
     addTearDown(() => SupportTicketRepository.debugApi = null);
@@ -46,12 +47,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('ride-help-send')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('ride-help-send')));
-    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Subject tkt_1'), findsOneWidget);
+    expect(find.byType(SupportTicketThread), findsOneWidget);
     expect(find.byType(Scaffold), findsOneWidget);
-    expect(find.text(L10n.current.supportMessagesTitle), findsOneWidget);
+    expect(find.text(L10n.current.supportMessages), findsOneWidget);
     await tester.tap(find.byTooltip(L10n.current.back));
     await tester.pumpAndSettle();
     expect(find.text('RIDES'), findsOneWidget);

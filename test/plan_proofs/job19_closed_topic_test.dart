@@ -11,8 +11,9 @@ import 'package:movera_rider/features/support/application/support_ticket_reposit
 import 'package:movera_rider/features/support/domain/support.dart';
 import 'package:movera_rider/features/support/presentation/ride_help_screen.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
+import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
+import 'package:movera_rider/shared/rider_look/rider_marks.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../history/rides_expand_harness.dart' show completedRides;
@@ -58,8 +59,12 @@ void main() {
   testWidgets('a topic from Help: the text, and the words on the next topic', (
     tester,
   ) async {
+    // Owner 2026-12-25: Payment asks for the ride first.
+    final noRide = find.byKey(const ValueKey('support-without-ride'));
     await pump(tester, const HowCanWeHelp());
     await tester.tap(find.byKey(const ValueKey('support-topic-payment')));
+    await tester.pumpAndSettle();
+    await tester.tap(noRide);
     await tester.pumpAndSettle();
     await tester.enterText(field, 'Charged twice');
     await tester.pump();
@@ -70,20 +75,22 @@ void main() {
 
     await tester.enterText(field, 'Charged twice today');
     await tester.pump();
-    await tester.tap(find.byType(RiderCloseMark));
+    await tester.tap(find.byType(RiderBackMark));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('support-topic-account')));
     await tester.pumpAndSettle();
     expect(find.text('Charged twice today'), findsOneWidget);
     await tester.tap(sendButton);
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('support-message-sent')), findsOneWidget);
+    expect(find.byType(SupportTicketThread), findsOneWidget);
     expect(server.bodyOf(server.posts.last)['text'], 'Charged twice today');
 
     // Sent: the next message starts empty.
-    await tester.tap(find.byType(RiderCloseMark));
+    await tester.tap(find.byType(RiderBackMark));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('support-topic-payment')));
+    await tester.pumpAndSettle();
+    await tester.tap(noRide);
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(field).controller!.text, isEmpty);
   });

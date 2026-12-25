@@ -10,6 +10,7 @@ import 'package:movera_rider/features/support/application/support_ticket_reposit
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'job19_support_server.dart';
@@ -81,30 +82,39 @@ void main() {
     tester,
   ) async {
     await pump(tester, const SupportMessages());
-    final card = tester.widget<Material>(
-      find
-          .descendant(of: find.byType(Card), matching: find.byType(Material))
-          .first,
+    // Owner 2026-12-25: a white row as on Help, the chat's own top.
+    expect(find.byType(Card), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('support-tickets')),
+        matching: find.byType(RiderLineRow),
+      ),
+      findsOneWidget,
     );
-    expect(card.color, const Color(0xFFF1F2F7));
 
     for (var i = 0; i < 20; i++) {
       server.say('tkt_1', 'Answer number $i');
     }
     await thread(tester);
-    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    // It opens at the newest message (SC-14): scrolled up a little, there is
+    // still text under the top.
+    final chat = find.byType(SingleChildScrollView);
+    await tester.drag(chat, const Offset(0, 300));
     await tester.pumpAndSettle();
-    final bar = tester.widget<Material>(
+    final scroll = tester.widget<SingleChildScrollView>(chat).controller!;
+    expect(scroll.position.extentBefore, greaterThan(0));
+    expect(scroll.position.extentAfter, greaterThan(0));
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.byType(RiderFixedTopPage), findsOneWidget);
+    final button = tester.widget<Material>(
       find
-          .descendant(of: find.byType(AppBar), matching: find.byType(Material))
+          .ancestor(
+            of: find.byKey(const ValueKey('support-ticket-reply-send')),
+            matching: find.byType(Material),
+          )
           .first,
     );
-    // Rider look (owner 2026-12-24): the page's light blue top shows through.
-    expect(bar.color, Colors.transparent);
-    final button = tester.widget<FilledButton>(
-      find.byKey(const ValueKey('support-ticket-reply-send')),
-    );
-    expect(button.style?.backgroundColor?.resolve({}), RiderLook.ink);
+    expect(button.color, RiderLook.ink);
   });
 
   testWidgets('no mark when support has not written', (tester) async {

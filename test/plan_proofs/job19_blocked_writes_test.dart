@@ -13,8 +13,9 @@ import 'package:movera_rider/features/notifications/application/notification_nav
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
+import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
+import 'package:movera_rider/shared/rider_look/rider_marks.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'job19_blocked_server.dart';
@@ -93,14 +94,15 @@ void main() {
     await openTopic(tester, 'account');
     await write(tester, 'Why am I paused?');
     expect(sent, isTrue);
-    expect(find.byKey(const ValueKey('support-message-sent')), findsOneWidget);
+    expect(find.byType(SupportTicketThread), findsOneWidget);
     final body = server.bodyOf(server.posts.single);
     expect(body['category'], 'account');
     expect(body['text'], 'Why am I paused?');
     expect(body.containsKey('tripId'), isFalse);
-    await tester.tap(find.text(L10n.current.done));
+    await tester.tap(find.byType(RiderBackMark));
     await tester.pumpAndSettle();
-    expect(find.text(L10n.current.swTicketStatusOpen), findsNothing);
+    expect(find.byType(SupportTicketThread), findsNothing);
+    expect(topic('account'), findsOneWidget);
     expect(server.refused, isEmpty);
   });
 
@@ -143,7 +145,7 @@ void main() {
     expect(find.text('One more thing'), findsOneWidget);
     await tester.tap(send);
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('support-message-sent')), findsOneWidget);
+    expect(find.byType(SupportTicketThread), findsOneWidget);
     expect(server.refused, isEmpty);
   });
 
@@ -180,7 +182,7 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(find.text('half a sen').hitTestable(), findsOneWidget);
-    await tester.tap(find.byType(RiderCloseMark));
+    await tester.tap(find.byType(RiderBackMark));
     await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -204,10 +206,7 @@ void main() {
       server.onPost = null;
       await tester.tap(send);
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('support-message-sent')),
-        findsOneWidget,
-      );
+      expect(find.byType(SupportTicketThread), findsOneWidget);
       expect(server.keys.toSet(), hasLength(2));
     });
 

@@ -92,6 +92,23 @@ class SupportTicketView {
     unread: unread,
   );
 
+  /// The rider's own [text] when the server's answer brings no message.
+  SupportTicketView withFirstMessage(String text) => messages.isNotEmpty
+      ? this
+      : SupportTicketView(
+          id: id,
+          subject: subject,
+          category: category,
+          status: status,
+          updatedAt: updatedAt,
+          tripId: tripId,
+          messages: [
+            SupportTicketMessage.fromJson({'from': 'rider', 'text': text}),
+          ],
+          feedback: feedback,
+          unread: unread,
+        );
+
   static SupportTicketView fromJson(Map<String, dynamic> json) =>
       SupportTicketView(
         id: json['ticketId']?.toString() ?? '',

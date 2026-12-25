@@ -6289,6 +6289,18 @@
   "@rideHelpSent": {"description": "RIDES-EXPAND (owner 2026-12-10): Get help with a ride from an expanded ride card."},
   "rideHelpOpenMessages": "Open support messages",
   "@rideHelpOpenMessages": {"description": "RIDES-EXPAND (owner 2026-12-10): Get help with a ride from an expanded ride card."},
+  "supportFilterAll": "All",
+  "@supportFilterAll": {"description": "Owner 2026-12-25. Select a ride: every ride."},
+  "supportFilterFinished": "Finished",
+  "@supportFilterFinished": {"description": "Owner 2026-12-25. Select a ride: only finished rides."},
+  "supportFilterCancelled": "Cancelled",
+  "@supportFilterCancelled": {"description": "Owner 2026-12-25. Select a ride: only cancelled rides."},
+  "supportFilterEmpty": "No rides here. Choose another day or filter.",
+  "@supportFilterEmpty": {"description": "Owner 2026-12-25. Select a ride: no ride fits the chosen day and filter."},
+  "supportClearDate": "Clear date",
+  "@supportClearDate": {"description": "Owner 2026-12-25. Select a ride: said for the cross on the date."},
+  "supportWithoutRide": "Write without a ride",
+  "@supportWithoutRide": {"description": "Owner 2026-12-25. Select a ride: writes to support without choosing a ride."},
   "topRatedTitle": "Only top-rated drivers",
   "@topRatedTitle": {
     "description": "Top-rated drivers page (job 22). Title"

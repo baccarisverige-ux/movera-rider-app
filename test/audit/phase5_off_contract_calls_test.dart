@@ -19,6 +19,7 @@ import 'package:movera_rider/features/ride_complete/data/ride_dispute_repository
 import 'package:movera_rider/features/support/application/support_contact.dart';
 import 'package:movera_rider/features/support/domain/support.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
+import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -359,10 +360,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('support-message-send')));
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('support-message-sent')),
-        findsOneWidget,
-      );
+      expect(find.byType(SupportTicketThread), findsOneWidget);
       expect(find.text(L10n.current.reportNotOnServer), findsNothing);
       expect(r.bodies.single['tripId'], 'trp_1');
     });

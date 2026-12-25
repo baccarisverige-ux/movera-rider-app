@@ -344,18 +344,23 @@ void main() {
     // A blocked rider's own booked ride (blocked_pairs area): + 2 texts: en
     // 3329 -> 3333 with their @ notes, fr and sv 2325 -> 2327; hashes
     // recomputed.
+    // Support screens (owner 2026-12-25): + supportFilterAll, -Finished,
+    // -Cancelled, -Empty, supportClearDate, supportWithoutRide: en 3329 ->
+    // 3341 with their @ notes, fr and sv 2325 -> 2331; hashes recomputed.
+    // Support look, second round (2026-12-25): one French word for a
+    // ride in Support (course); counts unchanged, fr's hash recomputed.
     const before = {
       'en': (
-        '7deaa7191285936276b9d89faafe5ea7a434780a6676c39b48ba2506541b2472',
-        3359,
+        '4b2644bf1bc92bca174c1077cce77c18d956124141b1ae8aa521ab9c5c640fa1',
+        3371,
       ),
       'fr': (
-        '0596a2e0c96c60f4f3b7fa4de865df776bac301e20e53d485429530b96a05f5b',
-        2340,
+        'a8897116835dec7ecd051db5e351b7c50980ab58bb96fd88eda4a594bc2ff3d2',
+        2346,
       ),
       'sv': (
-        '9c8614e49a5541c4ba552b8f0fa3bcb61ae9fded6d0b24a1a654766b6fcc72b3',
-        2340,
+        '9bda6505a599c2319f3966a1de563b4166523da25c971e093a214469d08155cb',
+        2346,
       ),
     };
     for (final lang in _langs) {

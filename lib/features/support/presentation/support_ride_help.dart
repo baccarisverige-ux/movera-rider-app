@@ -131,6 +131,8 @@ class _NoRidesCard extends StatelessWidget {
 }
 
 /// One ride to choose, with the blue car.
+// Rule 21: kept; Select a ride shows the grey ride cards now.
+// ignore: unused_element
 class _SelectRideRow extends StatelessWidget {
   const _SelectRideRow({required this.ride, required this.onTap});
 
