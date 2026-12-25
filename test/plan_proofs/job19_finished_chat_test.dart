@@ -220,6 +220,26 @@ void main() {
       );
     });
 
+    testWidgets('support opens the chat again: his comment is still there', (
+      tester,
+    ) async {
+      await thread(tester);
+      await tester.tap(star(4));
+      await tester.enterText(comment, 'Thank you');
+      await tester.pump();
+      server
+        ..status = 'open'
+        ..onPost = (_) async => SupportServer.refuse(
+          409,
+          'invalid_transition',
+          'ticket_not_solved',
+        );
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      final reply = find.byKey(const ValueKey('support-ticket-reply'));
+      expect(tester.widget<TextField>(reply).controller!.text, 'Thank you');
+    });
+
     testWidgets('a comment is there again after closing the page', (
       tester,
     ) async {
