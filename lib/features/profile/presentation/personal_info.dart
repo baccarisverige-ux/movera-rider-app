@@ -157,6 +157,7 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
         builder: (_) => ContactChangePage(
           kind: kind,
           verifyCurrent: verifyCurrent,
+          currentPhone: account?.phone,
           post: post,
           onSaved: _security.load,
         ),

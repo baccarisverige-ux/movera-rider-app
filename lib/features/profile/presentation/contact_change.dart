@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/features/auth/application/auth_error_message.dart';
+import 'package:movera_rider/features/auth/application/phone_country_default.dart';
+import 'package:movera_rider/features/auth/domain/phone_country.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
@@ -36,6 +40,7 @@ class ContactChangePage extends StatefulWidget {
     required this.post,
     this.onSaved,
     this.verifyCurrent,
+    this.currentPhone,
   });
 
   final ContactKind kind;
@@ -45,6 +50,10 @@ class ContactChangePage extends StatefulWidget {
   /// e-mail. The field is filled with it and read-only; "Change e-mail"
   /// switches to the normal change.
   final String? verifyCurrent;
+
+  /// The account's number today: a new one written without a country code
+  /// is of the same country (none known: the sign-in page's country).
+  final String? currentPhone;
 
   /// Told after the server saved it (the account is read again).
   final Future<void> Function()? onSaved;
@@ -57,6 +66,9 @@ class _ContactChangePageState extends State<ContactChangePage> {
   final _value = TextEditingController();
   final _code = TextEditingController();
   String? _challenge;
+
+  /// The new number as it was sent, in international form.
+  String? _number;
   String? _error;
   bool _busy = false;
 
@@ -74,6 +86,7 @@ class _ContactChangePageState extends State<ContactChangePage> {
     final current = widget.verifyCurrent?.trim() ?? '';
     _verifyCurrent = !_phone && current.isNotEmpty;
     if (_verifyCurrent) _value.text = current;
+    if (_phone && _accountCountry == null) unawaited(_loadCountry());
   }
 
   void _changeInstead() => setState(() {
@@ -96,6 +109,8 @@ class _ContactChangePageState extends State<ContactChangePage> {
       switch (error.detail) {
         case 'phone_taken':
           return l10n.contactPhoneTaken;
+        case 'invalid_phone':
+          return l10n.invalidMobileNumber;
         case 'email_taken':
           return l10n.contactEmailTaken;
         case 'invalid_otp_code' || 'invalid_otp':
@@ -138,12 +153,36 @@ class _ContactChangePageState extends State<ContactChangePage> {
     }
   }
 
+  /// The country of a number written without its code: the account's own,
+  /// else the sign-in page's (the device's region, then the saved place).
+  late PhoneCountry _country = _accountCountry ?? initialPhoneCountry();
+
+  PhoneCountry? get _accountCountry {
+    final current = widget.currentPhone?.trim() ?? '';
+    return current.startsWith('+')
+        ? PhoneCountries.ofInternational(current.substring(1))
+        : null;
+  }
+
+  Future<void> _loadCountry() async {
+    final country = await defaultPhoneCountry();
+    if (mounted) _country = country;
+  }
+
   Future<void> _send() => _run(() async {
     final value = _value.text.trim();
     if (value.isEmpty) return;
+    if (_phone) {
+      // As the sign-in page: cleaned, and checked before it goes out.
+      _number = phoneNumberFromField(value, _country);
+      if (_number == null) {
+        setState(() => _error = context.l10n.invalidMobileNumber);
+        return;
+      }
+    }
     final answer = await widget.post(
       _phone ? '/api/v1/account/phone/change' : '/api/v1/account/email/change',
-      _phone ? {'phone': value} : {'email': value},
+      _phone ? {'phone': _number} : {'email': value},
     );
     if (!mounted) return;
     // G30 (Rule 35): only `delivery: sent` means a code went out.
@@ -168,11 +207,7 @@ class _ContactChangePageState extends State<ContactChangePage> {
             ? '/api/v1/account/phone/verify'
             : '/api/v1/account/email/verify',
         _phone
-            ? {
-                'phone': _value.text.trim(),
-                'sessionId': challenge,
-                'code': code,
-              }
+            ? {'phone': _number, 'sessionId': challenge, 'code': code}
             : {'challengeId': challenge, 'code': code},
       );
     } catch (_) {
