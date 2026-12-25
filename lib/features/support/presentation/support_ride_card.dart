@@ -202,6 +202,7 @@ class SupportWriteField extends StatelessWidget {
     this.enabled = true,
     this.maxLength,
     this.onDone,
+    this.closedLook = false,
   });
 
   final Key fieldKey;
@@ -216,11 +217,18 @@ class SupportWriteField extends StatelessWidget {
   final bool enabled;
   final int? maxLength;
 
+  /// The button is grey, as in the driver chat, while [onSend] is null
+  /// (not while it sends).
+  final bool closedLook;
+
   /// The keyboard's own Done key; null: it only closes the keyboard.
   final VoidCallback? onDone;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) =>
+      _row(closed: closedLook && onSend == null && !sending);
+
+  Widget _row({required bool closed}) => Row(
     crossAxisAlignment: CrossAxisAlignment.end,
     children: [
       Expanded(
@@ -248,7 +256,7 @@ class SupportWriteField extends StatelessWidget {
         onTap: onSend,
         child: ExcludeSemantics(
           child: Material(
-            color: RiderLook.ink,
+            color: closed ? RiderLook.softButton : RiderLook.ink,
             shape: const CircleBorder(),
             child: InkWell(
               key: sendKey,
@@ -264,10 +272,10 @@ class SupportWriteField extends StatelessWidget {
                           color: Colors.white,
                         ),
                       )
-                    : const Icon(
+                    : Icon(
                         Icons.arrow_upward_rounded,
                         size: 24,
-                        color: Colors.white,
+                        color: closed ? const Color(0xFF8A909B) : Colors.white,
                       ),
               ),
             ),
