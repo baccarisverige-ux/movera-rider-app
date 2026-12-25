@@ -22,6 +22,11 @@ const { chromium, webkit } = require('playwright');
     const page = await context.newPage();
     let engineErrors = 0;
     page.on('pageerror', e => { if (/RuntimeError|Out of bounds memory access|Unreachable code|call_indirect/i.test(String(e))) engineErrors++; });
+    // What an empty start said: the errors the page got, and what Flutter caught and only printed. Printed when not drawn.
+    const said = [];
+    page.on('pageerror', e => said.push('page error: ' + (String(e) + ' ' + String(e && e.stack || '')).replace(/\s+/g, ' ').slice(0, 300)));
+    page.on('console', m => said.push(m.type() + ': ' + m.text().replace(/\s+/g, ' ').slice(0, 200)));
+    page.on('crash', () => said.push('the page process crashed'));
     // The plain address, as a rider opens it: there the watchdog may act on a real engine failure.
     await page.goto(base, { waitUntil: 'load', timeout: 60000 });
     let colours = 0;
@@ -49,7 +54,9 @@ const { chromium, webkit } = require('playwright');
     const mark = await page.evaluate(() => sessionStorage.getItem('movera_start_watchdog'));
     if (engineErrors || mark) console.log(`start ${i}: REAL engine failure, ${engineErrors} engine errors, watchdog mark ${mark}, ${colours} colours`);
     if (mark) reloaded++;
-    if (colours < 20) { console.log(`start ${i}: page not drawn in 30 s (${colours} colours), not counted`); notDrawn++; await browser.close(); continue; }
+    if (colours < 20) { console.log(`start ${i}: page not drawn in 30 s (${colours} colours), not counted`); notDrawn++;
+      console.log(`  frames counted ${await page.evaluate(() => String(window.moveraFramesDrawn)).catch(() => 'no answer')}, said ${said.length}: ${JSON.stringify([...new Set(said)].slice(0, 25))}`);
+      await browser.close(); continue; }
     drawnStarts++;
     await page.waitForTimeout(2000);  // let the start settle, as an idle page
     const r = await page.evaluate(async diag => {

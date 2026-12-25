@@ -9,6 +9,10 @@
 //   engine_dead       the drawing engine throws at every frame on the first load, the app runs on -> one reload -> drawn
 //   engine_recovers   the drawing engine throws at one frame, then draws                         -> no reload
 //   engine_half_dead  it throws at two frames: the intro still draws, Home then never does          -> one reload -> drawn
+//   caught_then_empty the engine throws while a text is laid out: Flutter CATCHES it, the page gets no error event;
+//                     then no frame is drawn, with an error that is not the engine's (the count's main 1, start 14)
+//                                                                                              -> one reload -> drawn
+//   layout_once       it throws at one text, once, and the page draws on                          -> no reload
 //   empty_twice       engine error + nothing drawn on BOTH loads                           -> exactly one reload, no loop
 // After a reload, window.moveraStartWatchdog must say whether the second start drew (worked true / false).
 // Usage: node check.cjs <base url ending in /> <chromium|webkit> [case,case]. Exit 1 when a case fails.
@@ -61,6 +65,28 @@ async function run(browserType, base, c) {
       } });
     }, c);
   }
+  if (c.failLayouts) {
+    await context.addInitScript(({ failLayouts, thenEmpty }) => {
+      const first = !sessionStorage.getItem('test_loads');
+      sessionStorage.setItem('test_loads', '1');
+      if (!first) return;
+      let kit, left = failLayouts;
+      Object.defineProperty(window, 'flutterCanvasKit', { configurable: true, get: () => kit, set: k => {
+        kit = k;
+        const layout = k.Paragraph.prototype.layout;
+        k.Paragraph.prototype.layout = function () {
+          if (left-- > 0) throw new WebAssembly.RuntimeError('Out of bounds memory access');
+          return layout.apply(this, arguments);
+        };
+        if (!thenEmpty) return;
+        const flush = k.Surface.prototype.flush;
+        k.Surface.prototype.flush = function () {
+          if (left < 0) throw new Error('Null check operator used on a null value');
+          return flush.apply(this, arguments);
+        };
+      } });
+    }, c);
+  }
   const page = await context.newPage();
   let documents = 0, bootstraps = 0, pages = 0;
   // The engine error is thrown by a script of the page itself (same origin), as the real one comes out of
@@ -108,6 +134,9 @@ const CASES = [
   { name: 'engine_half_dead', failFrames: 2, noForcedError: true,
     want: r => r.reloads === 1 && r.drawn && r.report && r.report.worked === true },
   { name: 'engine_recovers', failFrames: 1, noForcedError: true, want: r => r.reloads === 0 && r.drawn },
+  { name: 'caught_then_empty', failLayouts: 1, thenEmpty: true, noForcedError: true,
+    want: r => r.reloads === 1 && r.drawn && r.report && r.report.worked === true },
+  { name: 'layout_once', failLayouts: 1, noForcedError: true, want: r => r.reloads === 0 && r.drawn },
   { name: 'empty_twice', holdEveryLoad: true, errorEveryLoad: true,
     want: r => r.reloads === 1 && r.report && r.report.worked === false },
 ];
