@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/core/web/web_reload.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 
 /// A screen whose code is loaded the first time it opens (owner 2026-11-03,
 /// LT-4 "load on open"). On the web the app's first download no longer
@@ -85,7 +86,7 @@ class _DeferredScreenState extends State<DeferredScreen> {
             elevation: 0,
             backgroundColor: Colors.transparent,
           ),
-          body: Center(
+          body: PullEndRoom.middle(
             child: IconButton(
               key: const ValueKey('deferred-screen-retry'),
               tooltip: context.l10n.retry,
@@ -100,8 +101,8 @@ class _DeferredScreenState extends State<DeferredScreen> {
     return Material(
       key: const ValueKey('deferred-screen-loading'),
       color: Theme.of(context).scaffoldBackgroundColor,
-      child: Center(
-        child: const SizedBox.square(
+      child: const PullEndRoom.middle(
+        child: SizedBox.square(
           dimension: 28,
           child: CircularProgressIndicator(strokeWidth: 2.5),
         ),

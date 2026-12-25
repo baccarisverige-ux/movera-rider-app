@@ -182,7 +182,10 @@ final _pages = <String, Widget Function()>{
     title: 'Home',
     onClose: () {},
     closeTooltip: 'Close',
-    children: const [],
+    // The real page's list stands here (home_address_pickers.dart).
+    children: const [
+      Expanded(child: SingleChildScrollView(child: Text('Storgatan 1'))),
+    ],
   ),
   'ScheduleRide': () => const ScheduleRide(),
   'ScheduleDateTimeSelector': () => Scaffold(
@@ -458,10 +461,6 @@ void main() {
       );
       await frames(tester);
       final ends = find.byType(PullEnd).evaluate().toList();
-      if (_noList.containsKey(name)) {
-        expect(ends, isEmpty, reason: 'not left out any more');
-        return;
-      }
       expect(ends, isNotEmpty);
       for (final end in ends) {
         final position = (end.widget as PullEnd).scrollable.position;
@@ -493,14 +492,3 @@ void main() {
     });
   }
 }
-
-/// The pages with nothing that scrolls: a few lines that stand still.
-const _noList = <String, String>{
-  'PlanReturnRidePage': 'the message for a ride without places; else the map',
-  'AddressPickerPage': 'only the frame; its lists are its children',
-  'NotHereView': 'a message',
-  'CheckingAreaView': 'a message',
-  'UpdateRequiredScreen': 'a message',
-  'DeferredScreen': 'a message',
-  'SupportTicketThread': 'opened here before its messages are loaded',
-};

@@ -1,4 +1,5 @@
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 import 'package:movera_rider/core/app_update/min_app_version.dart';
 import 'package:movera_rider/core/config/emergency_numbers.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
@@ -269,30 +270,41 @@ class UpdateRequiredScreen extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: SosButton(onTap: onCallSos),
                 ),
-                const Spacer(),
-                Container(
-                  width: 88,
-                  height: 88,
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(
-                    color: RiderLook.card,
-                    shape: BoxShape.circle,
+                Expanded(
+                  child: PullEndRoom.middle(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 88,
+                          height: 88,
+                          alignment: Alignment.center,
+                          decoration: const BoxDecoration(
+                            color: RiderLook.card,
+                            shape: BoxShape.circle,
+                          ),
+                          child: RiderPlainDrawing.update.picture(62),
+                        ),
+                        const SizedBox(height: 24),
+                        Text(
+                          title ?? context.l10n.contentUpdateTitle,
+                          textAlign: TextAlign.center,
+                          style: _text(
+                            26,
+                            weight: FontWeight.w700,
+                            c: RiderLook.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          body ?? context.l10n.contentUpdateBody,
+                          textAlign: TextAlign.center,
+                          style: _text(15, c: RiderPlain.words),
+                        ),
+                      ],
+                    ),
                   ),
-                  child: RiderPlainDrawing.update.picture(62),
                 ),
-                const SizedBox(height: 24),
-                Text(
-                  title ?? context.l10n.contentUpdateTitle,
-                  textAlign: TextAlign.center,
-                  style: _text(26, weight: FontWeight.w700, c: RiderLook.ink),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  body ?? context.l10n.contentUpdateBody,
-                  textAlign: TextAlign.center,
-                  style: _text(15, c: RiderPlain.words),
-                ),
-                const Spacer(),
                 ButtonMinHeight(
                   key: buttonKey ?? const Key('content-open-store'),
                   width: double.infinity,

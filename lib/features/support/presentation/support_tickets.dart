@@ -19,6 +19,7 @@ import 'package:movera_rider/features/support/presentation/support_rating.dart';
 import 'package:movera_rider/features/support/presentation/support_ride_card.dart';
 import 'package:movera_rider/features/support/presentation/support_ride_details.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
@@ -597,7 +598,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
       builder: (context, page) {
         final ticket = _shown;
         if (ticket == null) {
-          return Center(
+          return PullEndRoom.middle(
             child: _failedToLoad
                 ? Padding(
                     padding: const EdgeInsets.all(24),

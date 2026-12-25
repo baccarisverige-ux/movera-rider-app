@@ -37,7 +37,7 @@ extension _SelectRideLoadingFrame on _SelectRideState {
                 clipBehavior: Clip.antiAlias,
                 child: DecoratedBox(
                   decoration: riderSheetTopGround(),
-                  child: Padding(
+                  child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(24, 40, 24, 24),
                     child: Column(children: [?below]),
                   ),

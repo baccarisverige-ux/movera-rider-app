@@ -3,6 +3,7 @@ import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 
 /// Contract v0.11.0 §21 (owner 2026-10-28): the pickup lies outside every
 /// open zone. A clear message, not an error, and no way to book: "Movera
@@ -40,50 +41,61 @@ class NotHereView extends StatelessWidget {
                     icon: const Icon(Icons.arrow_back, color: _ink),
                   ),
                 ),
-                const Spacer(),
-                Center(
-                  child: Container(
-                    width: 88,
-                    height: 88,
-                    decoration: const BoxDecoration(
-                      color: RiderLook.blueFill,
-                      shape: BoxShape.circle,
+                Expanded(
+                  child: PullEndRoom.middle(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 88,
+                            height: 88,
+                            decoration: const BoxDecoration(
+                              color: RiderLook.blueFill,
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: const RiderStickerIcon(
+                              RiderSticker.pin,
+                              size: 64,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                        Text(
+                          l10n.notHereTitle,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w600,
+                            color: _ink,
+                            letterSpacing: -0.4,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          l10n.notHereBody,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 16, color: _muted),
+                        ),
+                        if (names.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            l10n.notHereZones(names.join(', ')),
+                            key: const ValueKey('not-here-zones'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: _ink,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                    alignment: Alignment.center,
-                    child: const RiderStickerIcon(RiderSticker.pin, size: 64),
                   ),
                 ),
-                const SizedBox(height: 28),
-                Text(
-                  l10n.notHereTitle,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w600,
-                    color: _ink,
-                    letterSpacing: -0.4,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  l10n.notHereBody,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 16, color: _muted),
-                ),
-                if (names.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n.notHereZones(names.join(', ')),
-                    key: const ValueKey('not-here-zones'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: _ink,
-                    ),
-                  ),
-                ],
-                const Spacer(),
                 ButtonMinHeight(
                   width: double.infinity,
                   height: 54,
