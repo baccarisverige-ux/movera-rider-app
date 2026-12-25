@@ -13,6 +13,7 @@ import 'package:movera_rider/features/support/presentation/ride_help_screen.dart
 import 'package:movera_rider/features/support/presentation/support_ride_card.dart';
 import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../plan_proofs/job19_support_server.dart';
@@ -218,6 +219,30 @@ void main() {
       );
       expect(thread, findsOneWidget);
     });
+  });
+
+  testWidgets('the send button is black only with a topic and words', (
+    tester,
+  ) async {
+    Color? look() => tester
+        .widget<Material>(
+          find
+              .ancestor(
+                of: _key('ride-help-send'),
+                matching: find.byType(Material),
+              )
+              .first,
+        )
+        .color;
+    await pump(tester, topic: null);
+    expect(look(), RiderLook.softButton);
+    await write(tester, 'Words');
+    expect(look(), RiderLook.softButton);
+    await tester.tap(_key('ride-help-choice-other'));
+    await tester.pump();
+    expect(look(), RiderLook.ink);
+    await write(tester, '  ');
+    expect(look(), RiderLook.softButton);
   });
 
   testWidgets('a topic and own words are both needed', (tester) async {
