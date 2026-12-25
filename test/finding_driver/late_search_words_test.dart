@@ -654,8 +654,8 @@ void main() {
   });
 
   testWidgets(
-    'the three points, a reason, then yes: cancelled once, the reason is '
-    'sent, the good end',
+    'the three points, a reason, then yes: cancelled once, the reason goes '
+    'with the cancel, the good end',
     (t) async {
       await asked(t, x);
       final confirm = find.byKey(const ValueKey('cancel-ride-confirm'));
@@ -671,11 +671,13 @@ void main() {
       await wait(t, 2);
       await t.ensureVisible(confirm);
       await t.tap(confirm);
-      for (var i = 0; i < 60 && _server.cancels.length < 2; i++) {
+      for (var i = 0; i < 60 && _server.cancels.isEmpty; i++) {
         await wait(t, 1);
       }
       await wait(t);
-      expect(_server.cancels, ['cancel', 'cancel-reason']);
+      // A 6b: no second call for the reason.
+      expect(_server.cancels, ['cancel']);
+      expect(_server.reasons, ['pickup_incorrect']);
       expect(_server.answers, isEmpty);
       goodEnd();
     },

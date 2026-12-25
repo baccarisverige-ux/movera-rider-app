@@ -4,7 +4,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/core/api/api_client.dart';
@@ -115,11 +114,9 @@ void main() {
     await openCancelViaMenu(tester);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    // v0.18.186 (contract.json#cancelScreens): the reason on the sheet; a
-    // blocked rider is not asked (this test runs for them too, job 19).
-    if (!RiderModeration.noRideChanges) {
-      await tester.tap(find.text('Plans changed'));
-    }
+    // v0.18.186 (contract.json#cancelScreens): the reason on the sheet, for
+    // a blocked rider too (A 6b; this test runs for them too, job 19).
+    await tester.tap(find.text('Plans changed'));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('cancel-ride-confirm')));
     for (var i = 0; i < 40; i++) {
@@ -145,6 +142,12 @@ void main() {
     expect(AppScope.instance.ride.status, RideStatus.cancelledByRider);
     expect(await RideSnapshotStore.read(), isNull);
     expect(server.rides[rideId]!['status'], 'cancelled_by_rider');
+    expect(
+      (server.rides[rideId]!['cancellation'] as Map)['reasonCode'],
+      'plans_changed',
+    );
+    final filed = (await OnDemandRideHistoryStore.read()).single;
+    expect(filed.cancellationReason, 'plans_changed');
   });
 
   testWidgets('rider cancels after driver assignment', (tester) async {

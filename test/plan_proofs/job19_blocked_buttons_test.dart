@@ -61,9 +61,15 @@ class _Server extends http.BaseClient {
   final InProcessMockClient inner;
   final paths = <String>[];
 
+  /// The bodies of `POST …/cancel`.
+  final cancels = <Map<String, dynamic>>[];
+
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     paths.add(request.url.path);
+    if (request is http.Request && request.url.path.endsWith('/cancel')) {
+      cancels.add(jsonDecode(request.body) as Map<String, dynamic>);
+    }
     if (!request.url.path.endsWith('/upgrade-quote')) {
       return inner.send(request);
     }
@@ -250,14 +256,14 @@ void main() {
         find.text('Faster pickup with Priority'),
         blocked ? findsNothing : findsOneWidget,
       );
-      // L-CANCEL-REASON-BLOCKED: the reason is sent after the cancel, when
-      // the ride is over: the server refuses it, so it is not asked.
+      // A 6b: the reason goes with the cancel, which the server takes from a
+      // blocked rider too, so he is asked as well.
       expect(
         find.byWidgetPredicate(
           (w) => '${w.key}'.contains('cancel-reason-'),
           skipOffstage: false,
         ),
-        blocked ? findsNothing : findsWidgets,
+        findsWidgets,
       );
       expect(find.byKey(const ValueKey('cancel-ride-confirm')), findsOneWidget);
     });
@@ -291,12 +297,30 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(server.paths.where((p) => p.endsWith('/cancel')), hasLength(1));
-      expect(
-        server.paths.where((p) => p.endsWith('/cancel-reason')),
-        blocked ? isEmpty : hasLength(1),
-      );
+      expect(server.paths.where((p) => p.endsWith('/cancel-reason')), isEmpty);
+      // A 6b: the first reason of the sheet, in the cancel itself.
+      expect(server.cancels.single['reasonCode'], 'pickup_incorrect');
     });
   }
+
+  testWidgets('no reason picked: the cancel goes as before, alone', (
+    tester,
+  ) async {
+    await search(tester);
+    await wait(tester, 270);
+    await openCancelViaMenu(tester);
+    await wait(tester);
+    await tester.tap(find.byKey(const ValueKey('cancel-ride-confirm')));
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final body = server.cancels.single..remove('expectedVersion');
+    expect(body, {'reasonCode': 'something_else'});
+    expect(server.paths.where((p) => p.endsWith('/cancel-reason')), isEmpty);
+  });
 
   testWidgets('Keep waiting: stays and is sent', (tester) async {
     RiderModeration.current.value = _banned;
