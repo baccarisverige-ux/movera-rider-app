@@ -61,16 +61,21 @@ class BiometricGlyph extends StatelessWidget {
     this.method,
     this.size = 110,
     this.color = _ink,
+    this.stroke = 1.6,
   }) : _look = false;
 
   /// The rider look: black corners on light grey, a blue face.
   const BiometricGlyph.look({super.key, this.method, this.size = 110})
     : color = _riderBlue,
+      stroke = 0,
       _look = true;
 
   final BiometricMethod? method;
   final double size;
   final Color color;
+
+  /// The face's line on a 96 wide field; a small row icon needs more.
+  final double stroke;
   final bool _look;
 
   @override
@@ -81,14 +86,17 @@ class BiometricGlyph extends StatelessWidget {
     }
     return CustomPaint(
       size: Size.square(size),
-      painter: _look ? const _FaceIdLookPainter() : _FaceIdPainter(color),
+      painter: _look
+          ? const _FaceIdLookPainter()
+          : _FaceIdPainter(color, stroke),
     );
   }
 }
 
 class _FaceIdPainter extends CustomPainter {
-  _FaceIdPainter(this.color);
+  _FaceIdPainter(this.color, this.stroke);
   final Color color;
+  final double stroke;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -96,7 +104,7 @@ class _FaceIdPainter extends CustomPainter {
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6 * s
+      ..strokeWidth = stroke * s
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     Offset p(double x, double y) => Offset(x * s, y * s);
@@ -154,7 +162,8 @@ class _FaceIdPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FaceIdPainter old) => old.color != color;
+  bool shouldRepaint(_FaceIdPainter old) =>
+      old.color != color || old.stroke != stroke;
 }
 
 /// The approved drawing, on a 72 x 72 field.
@@ -1231,8 +1240,12 @@ class _BiometricAskOnOpenState extends State<BiometricAskOnOpen> {
 /// Off: the server forgets this phone and the token goes. Hidden on the web,
 /// in the demo and on a phone with no biometrics.
 class BiometricSettingRow extends StatefulWidget {
-  const BiometricSettingRow({super.key, this.service});
+  const BiometricSettingRow({super.key, this.service, this.line});
   final BiometricSignIn? service;
+
+  /// The row as a line of a list page: its drawing, words and switch. Null:
+  /// a grey card of its own (Security).
+  final Widget Function(Widget drawing, String title, Widget toggle)? line;
 
   @override
   State<BiometricSettingRow> createState() => _BiometricSettingRowState();
@@ -1296,10 +1309,49 @@ class _BiometricSettingRowState extends State<BiometricSettingRow> {
     });
   }
 
+  static const _spinner = Padding(
+    padding: EdgeInsets.only(right: 6),
+    child: SizedBox(
+      key: ValueKey('settings-biometric-busy'),
+      width: 18,
+      height: 18,
+      child: CircularProgressIndicator(strokeWidth: 2),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     if (_bio == null || !_ready || _method == null || !_countryOn) {
       return const SizedBox.shrink();
+    }
+    if (widget.line case final line?) {
+      return MergeSemantics(
+        key: const ValueKey('settings-biometric'),
+        child: line(
+          Center(
+            child: BiometricGlyph(
+              method: _method,
+              size: 23,
+              color: const Color(0xFF35383F),
+              stroke: 6,
+            ),
+          ),
+          L10n.current.bioSettingRow(biometricMethodName(_method)),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_busy) _spinner,
+              Switch.adaptive(
+                key: const ValueKey('settings-biometric-switch'),
+                value: _on,
+                activeThumbColor: Colors.white,
+                activeTrackColor: RiderLook.blue,
+                onChanged: _busy ? null : _set,
+              ),
+            ],
+          ),
+        ),
+      );
     }
     // A card of its own (Account › Security), with the space under it.
     return Container(
@@ -1329,16 +1381,7 @@ class _BiometricSettingRowState extends State<BiometricSettingRow> {
             ),
           ),
           // Fable round 3 (item 27): a spinner while it turns on or off.
-          if (_busy)
-            const Padding(
-              padding: EdgeInsets.only(right: 6),
-              child: SizedBox(
-                key: ValueKey('settings-biometric-busy'),
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            ),
+          if (_busy) _spinner,
           Switch(
             key: const ValueKey('settings-biometric-switch'),
             value: _on,

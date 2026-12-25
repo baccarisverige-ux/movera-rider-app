@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/features/auth/presentation/biometric/biometric_screens.dart';
 import 'package:movera_rider/features/auth/presentation/sign_out_flow.dart';
 import 'package:movera_rider/features/profile/application/account_security_controller.dart';
 import 'package:movera_rider/features/profile/application/app_language_controller.dart';
@@ -159,6 +160,14 @@ class _AccountHomePageState extends State<AccountHomePage> {
                   onTap: () =>
                       _open(SecurityPage(securityController: _security)),
                 ),
+              // Face ID / fingerprint: hidden without it on this phone.
+              BiometricSettingRow(
+                line: (drawing, title, toggle) => RiderLineRow(
+                  drawing: drawing,
+                  title: title,
+                  trailing: toggle,
+                ),
+              ),
               RiderLineRow(
                 icon: RiderLineIcon.lock,
                 title: context.l10n.accountPrivacy,

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
+import 'package:movera_rider/features/auth/presentation/biometric/biometric_screens.dart';
 import 'package:movera_rider/features/auth/presentation/sign_out_flow.dart';
 import 'package:movera_rider/features/history/presentation/ride_history_result.dart';
 import 'package:movera_rider/features/notifications/presentation/notifications.dart';
@@ -434,7 +435,16 @@ class RiderMenuPage extends StatelessWidget {
       ),
     ];
     return [
-      for (final (i, row) in rows.indexed)
+      for (final (i, row) in rows.indexed) ...[
+        // Face ID / fingerprint, above Privacy: hidden without it here.
+        if (row.$1 == AppAssets.solarLock)
+          BiometricSettingRow(
+            line: (drawing, title, toggle) => RiderThinRow(
+              icon: SizedBox.square(dimension: 25, child: drawing),
+              title: title,
+              trailing: toggle,
+            ),
+          ),
         MenuRow(
           icon: row.$1,
           title: row.$2,
@@ -446,6 +456,7 @@ class RiderMenuPage extends StatelessWidget {
           onTap: row.$4,
           last: i == rows.length - 1,
         ),
+      ],
     ];
   }
 }

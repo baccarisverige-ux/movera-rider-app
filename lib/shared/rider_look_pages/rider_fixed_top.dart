@@ -327,6 +327,7 @@ class RiderLineRow extends StatelessWidget {
     super.key,
     this.icon,
     this.sticker,
+    this.drawing,
     this.iconKey,
     this.title = '',
     this.subtitle,
@@ -346,6 +347,9 @@ class RiderLineRow extends StatelessWidget {
   /// In place of [icon], where the approved picture keeps the drawing
   /// (Saved Places).
   final RiderSticker? sticker;
+
+  /// In place of [icon], one the page draws itself, 74 / 3 points wide.
+  final Widget? drawing;
   final Key? iconKey;
   final String title;
 
@@ -386,7 +390,7 @@ class RiderLineRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final titleStyle = titleStyleOf(weight);
     final below = subtitle, end = value, said = heard, mark = trailing;
-    final drawing = sticker;
+    final sticker = this.sticker;
     final row = InkWell(
       onTap: onTap,
       child: Stack(
@@ -404,9 +408,11 @@ class RiderLineRow extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  if (drawing != null)
+                  if (drawing case final drawing?)
+                    SizedBox.square(dimension: _icon, child: drawing)
+                  else if (sticker != null)
                     RiderSmallMark.sticker(
-                      drawing,
+                      sticker,
                       key: iconKey,
                       box: _icon,
                       size: 92 / 3,
