@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/payments/presentation/brand_marks/brand_mark.dart';
 import 'package:movera_rider/features/payments/presentation/movera_credit_tile.dart';
 import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart';
 import 'package:movera_rider/features/payments/presentation/payment_opening_ring.dart';
 import 'package:movera_rider/features/payments/presentation/ride_profile_chip.dart';
+import 'package:movera_rider/features/ride_selection/application/ride_profile_switcher.dart';
 
 /// The logo at the left of the pay row.
 sealed class PayRowLogo {
@@ -33,8 +36,8 @@ class PayRowCredit extends PayRowLogo {
 /// mockups/payments-2026-12-15/SPEC.md "Category screen bottom row"): the pay
 /// row on Choose a ride. Left to right: the 30 × 30 logo, the method's name
 /// with a DOWN arrow over its sub-line, and the Personal / Business chip on
-/// the RIGHT. A tap anywhere on the row, or on the chip, does [onTap] (the
-/// full Payment screen). Layout only: every text and amount comes from the
+/// the RIGHT. A tap anywhere on the row does [onTap] (the full Payment
+/// screen); a tap on the chip switches the profile ([profile]). Layout only: every text and amount comes from the
 /// caller, which reads them from the ride.
 class SelectRidePayRow extends StatelessWidget {
   const SelectRidePayRow({
@@ -47,6 +50,7 @@ class SelectRidePayRow extends StatelessWidget {
     required this.sublineStyle,
     required this.ink,
     this.chipReload,
+    this.profile,
     this.opening = false,
   });
 
@@ -65,6 +69,10 @@ class SelectRidePayRow extends StatelessWidget {
   /// Makes the chip read the rider's profile again (after the Payment screen
   /// closes).
   final Listenable? chipReload;
+
+  /// The chip switches the profile at once (owner 2026-12-25). Null: a tap
+  /// on it does [onTap].
+  final RideProfileSwitcher? profile;
 
   /// The Payment page is on its way: a small ring in the arrow's place.
   final bool opening;
@@ -194,7 +202,15 @@ class SelectRidePayRow extends StatelessWidget {
                 if (showChip) ...[
                   const SizedBox(width: 4),
                   RideProfileChip(
-                    onTap: onTap,
+                    onTap: switch (profile) {
+                      final profile? when onTap != null => () => unawaited(
+                        profile.touch(),
+                      ),
+                      _ => onTap,
+                    },
+                    business: profile?.business,
+                    turns: profile?.turns ?? 0,
+                    waiting: profile?.waiting ?? false,
                     reload: chipReload,
                     compact: narrow,
                     // Picture 6a's chip size (about 25 pt, thin outline).

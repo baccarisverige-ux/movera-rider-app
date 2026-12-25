@@ -50,5 +50,6 @@
   "declinedBody": "{card} a été refusée. Aucun montant n'a été prélevé. Utilisez un autre moyen de paiement pour continuer.",
   "declinedChange": "Changer de moyen de paiement",
   "walletAgreementTitle": "Accord de paiement",
-  "walletAgreementAgree": "Accepter et continuer"
+  "walletAgreementAgree": "Accepter et continuer",
+  "switchToProfile": "Passer au profil {profile}"
 }

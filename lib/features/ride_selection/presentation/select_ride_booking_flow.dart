@@ -53,6 +53,8 @@ extension _SelectRideBookingFlow on _SelectRideState {
     if (_walletCannotPay(_priceFor(selected))) return;
 
     _bookingInFlight = true;
+    // What is shown is what is ordered.
+    _profile.cancelWaiting();
     setState(() {});
     if (_selection.bookingMode == BookingMode.scheduled) {
       _bookScheduled();

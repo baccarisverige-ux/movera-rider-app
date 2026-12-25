@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/features/wallet/application/ride_profile_choice.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/repository_authority.dart';
 import 'package:movera_rider/core/storage/preferences_store.dart';
@@ -133,10 +134,7 @@ class WalletStore implements WalletBalanceSource {
   }
 
   /// The Personal/Business choice alone; the default method is not touched.
-  Future<void> saveBusiness(bool business) async {
-    final prefs = await PreferencesStore.load();
-    await prefs.setBool('movera_payment_business', business);
-  }
+  Future<void> saveBusiness(bool business) => RideProfileChoice.save(business);
 
   static const walletFirstKey = 'movera_wallet_first';
 

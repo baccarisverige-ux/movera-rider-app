@@ -3,6 +3,7 @@ import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/finding_driver/presentation/pay_in_car_note.dart';
 import 'package:movera_rider/features/payments/domain/paid_in_car.dart';
+import 'package:movera_rider/features/payments/domain/payment_default.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/features/payments/application/profile_default_payment_store.dart';
@@ -23,6 +24,7 @@ import 'package:movera_rider/features/ride_selection/presentation/ride_price_rol
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
+import 'package:movera_rider/features/payments/presentation/ride_profile_chip.dart';
 import 'package:movera_rider/features/wallet/application/ride_profile_choice.dart';
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
@@ -69,6 +71,7 @@ import 'package:movera_rider/features/ride_selection/application/ride_selection_
 import 'package:movera_rider/features/ride_selection/application/airport_terminal_gone.dart';
 import 'package:movera_rider/features/ride_selection/application/payment_refusal.dart';
 import 'package:movera_rider/features/ride_selection/application/platform_pay_check.dart';
+import 'package:movera_rider/features/ride_selection/application/ride_profile_switcher.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
 import 'package:movera_rider/features/booking/application/booking_payment.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
@@ -513,6 +516,7 @@ class _SelectRideState extends State<SelectRide>
     // Any touch keeps the live ETA asking (a global route: same tree).
     GestureBinding.instance.pointerRouter.addGlobalRoute(_onAnyPointer);
     unawaited(_loadCarIcons());
+    if (RideProfileChip.enabled()) unawaited(_profile.read());
     if (widget.initialRideId != null) {
       final ride = _selection.rideByIdOrNull(widget.initialRideId!);
       if (ride != null) {
@@ -694,6 +698,7 @@ class _SelectRideState extends State<SelectRide>
     _liveEta.dispose();
     _livePulse.dispose();
     _carTick.dispose();
+    _profile.dispose();
     _expiryRequote?.cancel();
     _busyRequote?.cancel();
     _fits.dispose();
@@ -734,6 +739,24 @@ class _SelectRideState extends State<SelectRide>
     ..addListener(() {
       if (mounted) setState(() {});
     });
+
+  /// The Personal / Business button of the payment line.
+  late final RideProfileSwitcher _profile =
+      RideProfileSwitcher(
+        loadBusiness: RideProfileChip.loadBusiness,
+        saveBusiness: RideProfileChip.saveBusiness,
+        methodOf: (business) async =>
+            (await AppScope.instance.profilePaymentDefaults.defaultFor(
+              business ? RideProfileKind.business : RideProfileKind.personal,
+            )).brand,
+        chosenMethod: () => _selection.paymentKnown
+            ? _selection.selectedPaymentItem()?.brand
+            : null,
+        useMethod: _useProfileMethod,
+        maySwitch: () => mounted && !_bookingInFlight,
+      )..addListener(() {
+        if (mounted) setState(() {});
+      });
   final ValueNotifier<int> _carTick = ValueNotifier<int>(0);
 
   void _syncSheetOverlay() {

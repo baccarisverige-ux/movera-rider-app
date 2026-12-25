@@ -126,7 +126,8 @@ extension _SelectRideTileLines on _SelectRideState {
 
   /// Payment screens D-7: the logo, the method's name + a DOWN arrow, its
   /// line ("Tap to change" for a card or Apple Pay) and the Personal /
-  /// Business chip on the right; a tap on the row or the chip only opens the
+  /// Business chip on the right, which switches the profile (owner
+  /// 2026-12-25); a tap on the row opens the
   /// full Payment screen ([_showPaymentPicker]). Every text and amount is
   /// read from what the ride already holds; nothing is worked out here.
   Widget _payRowD7() {
@@ -179,7 +180,7 @@ extension _SelectRideTileLines on _SelectRideState {
           logo: logo,
           name: name,
           subline: subline,
-          // Both the row and the chip only open the Payment screen; when it
+          // The row opens the Payment screen (the chip switches); when it
           // closes the row and the chip read the ride and the profile again.
           onTap: _bookingInFlight
               ? null
@@ -188,6 +189,7 @@ extension _SelectRideTileLines on _SelectRideState {
                   reload.value++;
                 },
           chipReload: reload,
+          profile: _profileSwitches ? _profile : null,
           opening: _payOpening.value,
           // Pictures 6a–6f: the name 16 regular ink, the line 12.5 grey.
           nameStyle: _v38RowText(16, weight: FontWeight.w400, height: 1.2),

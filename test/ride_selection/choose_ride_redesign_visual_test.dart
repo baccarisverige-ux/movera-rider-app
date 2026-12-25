@@ -641,7 +641,7 @@ void main() {
     // (owner pictures 6a / 6b, Fable P2 ruling; was
     // pay_row_personal_business_switch_and_pay_in_car_test): the row SHOWS
     // the rider's one shared profile (RideProfileChoice, the value Wallet &
-    // Payments uses) in the chip on the right; it never switches it. The
+    // Payments uses) in the chip on the right. The
     // row is white for both profiles (no light blue card).
     testWidgets('pay_row_profile_chip_and_pay_in_car_test', (tester) async {
       for (final business in [false, true]) {
@@ -679,13 +679,14 @@ void main() {
           _text(tester, find.byKey(const ValueKey('select-ride-pay-subline'))),
           'Cash or card to the driver',
         );
-        // A tap on the chip opens the Payment screen; the profile stays.
+        // Owner 2026-12-25: a tap on the chip switches the shared profile at
+        // once (it opened the Payment screen before).
         await tester.tap(chip);
         await v38Frames(tester, 10);
         expect(
           await RideProfileChoice.load(),
-          business,
-          reason: 'not switched',
+          !business,
+          reason: 'switched',
         );
         await v38Close(tester);
       }

@@ -3187,6 +3187,15 @@
   "@walletAgreementAgree": {
     "description": "Payment screens D-4b (contract.json#cardPayments.walletAgreement.sheet.button, wording pending owner OK): the one button of the payment agreement sheet."
   },
+  "switchToProfile": "Switch to {profile}",
+  "@switchToProfile": {
+    "description": "Owner 2026-12-25: what a screen reader says for the button that switches between Personal and Business (Payment page and Choose a ride); {profile} is the other profile.",
+    "placeholders": {
+      "profile": {
+        "type": "String"
+      }
+    }
+  },
   "priceUpdated": "Price updated",
   "priceUpdatedBody": "The price for this pickup is now {now} (was {was}).",
   "@priceUpdatedBody": {

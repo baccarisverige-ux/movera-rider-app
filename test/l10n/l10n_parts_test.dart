@@ -349,18 +349,21 @@ void main() {
     // 3341 with their @ notes, fr and sv 2325 -> 2331; hashes recomputed.
     // Support look, second round (2026-12-25): one French word for a
     // ride in Support (course); counts unchanged, fr's hash recomputed.
+    // The Personal / Business button (owner 2026-12-25): + switchToProfile:
+    // en 3329 -> 3331 with its @ note, fr and sv 2325 -> 2326; hashes
+    // recomputed.
     const before = {
       'en': (
-        '4b2644bf1bc92bca174c1077cce77c18d956124141b1ae8aa521ab9c5c640fa1',
-        3371,
+        '3212dbd97f6d15daf4617e27f49d41ca6f29e1b03561159e301e015b72ba4036',
+        3373,
       ),
       'fr': (
-        'a8897116835dec7ecd051db5e351b7c50980ab58bb96fd88eda4a594bc2ff3d2',
-        2346,
+        'f315db6e52ee97c5d1d85f56989b3b97b7626cd8db01487d6714e50d305c5929',
+        2347,
       ),
       'sv': (
-        '9bda6505a599c2319f3966a1de563b4166523da25c971e093a214469d08155cb',
-        2346,
+        '01f07bd9aff84c633707ca7bff60a1d6700de0b3bef4ceb2bd6f49bdded17b21',
+        2347,
       ),
     };
     for (final lang in _langs) {
