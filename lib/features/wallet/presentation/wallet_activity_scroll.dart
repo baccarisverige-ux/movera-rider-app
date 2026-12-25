@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/cupertino.dart' show CupertinoScrollbar;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 
 /// The Wallet tab (owner 2026-12-25, "make movement smoothly"): [top] stays
 /// still and only [rows], a list of its own, scrolls under it. Where fewer
@@ -184,7 +185,7 @@ class _WalletActivityListState extends State<WalletActivityList> {
             child: ListView.builder(
               key: const ValueKey('wallet-activity-list'),
               controller: _scroll,
-              physics: const BouncingScrollPhysics(),
+              physics: const _RowsPhysics(),
               // All its rows where the whole page scrolls as one.
               shrinkWrap: true,
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
@@ -225,4 +226,21 @@ class _WalletActivityListState extends State<WalletActivityList> {
       ],
     ),
   );
+}
+
+/// The iPhone's soft bounce. A finger pulling past the last row gets the
+/// pull that every list has there ([PullEnd]) instead.
+class _RowsPhysics extends BouncingScrollPhysics {
+  const _RowsPhysics({super.parent});
+
+  @override
+  _RowsPhysics applyTo(ScrollPhysics? ancestor) =>
+      _RowsPhysics(parent: buildParent(ancestor));
+
+  @override
+  double applyBoundaryConditions(ScrollMetrics position, double value) {
+    final end = position.maxScrollExtent;
+    if (!PullEnd.contentDrag || value <= end || position.pixels > end) return 0;
+    return value - end;
+  }
 }

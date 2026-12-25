@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 
 enum MenuSlot { head, body, field, back }
 
@@ -68,6 +69,7 @@ class MenuFixedSearch
   RenderMenuFixedSearch createRenderObject(BuildContext context) =>
       RenderMenuFixedSearch(
         position: Scrollable.maybeOf(context)?.position,
+        pull: PullEnd.lookOf(context),
         inset: inset,
         restInBody: restInBody,
         direction: Directionality.of(context),
@@ -79,6 +81,7 @@ class MenuFixedSearch
     RenderMenuFixedSearch renderObject,
   ) => renderObject
     ..position = Scrollable.maybeOf(context)?.position
+    ..pull = PullEnd.lookOf(context)
     ..inset = inset
     ..restInBody = restInBody
     ..direction = Directionality.of(context);
@@ -89,10 +92,12 @@ class RenderMenuFixedSearch extends RenderBox
     implements RenderAbstractViewport {
   RenderMenuFixedSearch({
     required ScrollPosition? position,
+    required PullEndLook? pull,
     required double inset,
     required double Function(double width) restInBody,
     required TextDirection direction,
   }) : _position = position,
+       _pull = pull,
        _inset = inset,
        _restInBody = restInBody,
        _direction = direction;
@@ -105,6 +110,18 @@ class RenderMenuFixedSearch extends RenderBox
       value?.addListener(markNeedsLayout);
     }
     _position = value;
+    markNeedsLayout();
+  }
+
+  /// The content pulled up at its end ([PullEnd]): the top stands still.
+  PullEndLook? _pull;
+  set pull(PullEndLook? value) {
+    if (value == _pull) return;
+    if (attached) {
+      _pull?.removeListener(markNeedsLayout);
+      value?.addListener(markNeedsLayout);
+    }
+    _pull = value;
     markNeedsLayout();
   }
 
@@ -138,11 +155,13 @@ class RenderMenuFixedSearch extends RenderBox
   void attach(PipelineOwner owner) {
     super.attach(owner);
     _position?.addListener(markNeedsLayout);
+    _pull?.addListener(markNeedsLayout);
   }
 
   @override
   void detach() {
     _position?.removeListener(markNeedsLayout);
+    _pull?.removeListener(markNeedsLayout);
     super.detach();
   }
 
@@ -167,7 +186,7 @@ class RenderMenuFixedSearch extends RenderBox
 
     final position = _position;
     _scrolled = position != null && position.hasPixels
-        ? math.max(0, position.pixels)
+        ? math.max(0.0, position.pixels) + math.max(0.0, _pull?.pull ?? 0)
         : 0;
     final rest = head.size.height + _restInBody(wide);
     final stop = rest - MenuFixedSearch.fixedTop;

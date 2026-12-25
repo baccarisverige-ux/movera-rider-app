@@ -61,6 +61,16 @@ extension _SetPickupLock on _SetPickupPageState {
     return true;
   }
 
+  void _settleSheet(bool open) {
+    final target = open ? 1.0 : 0.0;
+    if (_sheet.value != target) HapticFeedback.selectionClick();
+    _sheet.animateTo(
+      target,
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   /// The street of the looked up address, for the spots' names.
   void _nameSpot() {
     final spot = _selectedSpot;

@@ -1300,8 +1300,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                 // 3 rests (owner 2026-12-07): low, the
                                 // 312 stop and full, one rest per gesture.
                                 snapGrid: _homeSnapGrid,
-                                scrollConfiguration:
-                                    const SheetScrollConfiguration(),
+                                scrollConfiguration: MoveraSheetMotion.scroll,
                                 child: Listener(
                                   behavior: HitTestBehavior.translucent,
                                   onPointerDown: (e) {

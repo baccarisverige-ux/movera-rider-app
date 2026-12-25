@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
@@ -1120,16 +1121,6 @@ class _SetPickupPageState extends State<SetPickupPage>
     _settleSheet(open);
   }
 
-  void _settleSheet(bool open) {
-    final target = open ? 1.0 : 0.0;
-    if (_sheet.value != target) HapticFeedback.selectionClick();
-    _sheet.animateTo(
-      target,
-      duration: const Duration(milliseconds: 420),
-      curve: Curves.easeOutCubic,
-    );
-  }
-
   TextStyle _text(
     double size, {
     FontWeight weight = FontWeight.w400,
@@ -1366,119 +1357,125 @@ class _SetPickupPageState extends State<SetPickupPage>
             onVerticalDragUpdate: _onSheetDrag,
             onVerticalDragEnd: _onSheetDragEnd,
             onVerticalDragCancel: () => _sheetDragging = false,
-            child: MapCover(
-              covers: _covers,
-              child: Container(
-                key: const ValueKey('set-pickup-sheet'),
-                width: double.infinity,
-                constraints: BoxConstraints(
-                  maxHeight: media.size.height * _maxSheetPart,
-                ),
-                // D-6 (picture Bs): in Option A the hairlines run to the
-                // sheet's right edge, so the right inset is on each row.
-                padding: EdgeInsets.fromLTRB(
-                  20,
-                  10,
-                  SetPickupPage.optionA ? 0 : 20,
-                  16 + media.padding.bottom,
-                ),
-                decoration: riderSheetGround(
-                  shadow: const [
-                    BoxShadow(
-                      color: Color(0x1411181D),
-                      blurRadius: 24,
-                      offset: Offset(0, -4),
-                    ),
-                  ],
-                ),
-                // rider-u141: Confirm is a pinned footer. Only the sections
-                // above it fold into the height cap, so opening the sheet can
-                // no longer clip Confirm off the screen.
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: SingleChildScrollView(
-                        // Large text (job C2, session A 15:05): from text 1.6
-                        // what does not fit above Confirm scrolls, never cut
-                        // away. Below, it does not scroll, as before.
-                        physics: media.textScaler.scale(1) >= _largeTextFromA
-                            ? const ClampingScrollPhysics()
-                            : const NeverScrollableScrollPhysics(),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _handleInsetA(
-                              Center(
-                                child: GestureDetector(
-                                  key: const ValueKey('set-pickup-handle'),
-                                  onTap: () => _settleSheet(_sheet.value < 0.5),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 6,
-                                      horizontal: 24,
-                                    ),
-                                    color: Colors.transparent,
+            child: PullEndFloor(
+              fullyOpen: () => _sheet.value == 1,
+              child: MapCover(
+                covers: _covers,
+                child: Container(
+                  key: const ValueKey('set-pickup-sheet'),
+                  width: double.infinity,
+                  constraints: BoxConstraints(
+                    maxHeight: media.size.height * _maxSheetPart,
+                  ),
+                  // D-6 (picture Bs): in Option A the hairlines run to the
+                  // sheet's right edge, so the right inset is on each row.
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    10,
+                    SetPickupPage.optionA ? 0 : 20,
+                    16 + media.padding.bottom,
+                  ),
+                  decoration: riderSheetGround(
+                    shadow: const [
+                      BoxShadow(
+                        color: Color(0x1411181D),
+                        blurRadius: 24,
+                        offset: Offset(0, -4),
+                      ),
+                    ],
+                  ),
+                  // rider-u141: Confirm is a pinned footer. Only the sections
+                  // above it fold into the height cap, so opening the sheet can
+                  // no longer clip Confirm off the screen.
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: SingleChildScrollView(
+                          // Large text (job C2, session A 15:05): from text 1.6
+                          // what does not fit above Confirm scrolls, never cut
+                          // away. Below, it does not scroll, as before.
+                          physics: media.textScaler.scale(1) >= _largeTextFromA
+                              ? const ClampingScrollPhysics()
+                              : const NeverScrollableScrollPhysics(),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _handleInsetA(
+                                Center(
+                                  child: GestureDetector(
+                                    key: const ValueKey('set-pickup-handle'),
+                                    onTap: () =>
+                                        _settleSheet(_sheet.value < 0.5),
                                     child: Container(
-                                      width: 40,
-                                      height: 4,
-                                      decoration: BoxDecoration(
-                                        color: RiderLook.handle,
-                                        borderRadius: BorderRadius.circular(8),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 6,
+                                        horizontal: 24,
+                                      ),
+                                      color: Colors.transparent,
+                                      child: Container(
+                                        width: 40,
+                                        height: 4,
+                                        decoration: BoxDecoration(
+                                          color: RiderLook.handle,
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                            if (SetPickupPage.optionA)
-                              ..._sheetListA()
-                            else ...[
-                              _reveal(0.0, 0.55, _rideHeader()),
-                              const SizedBox(height: 8),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      context.l10n.pickupSpot,
-                                      style: _text(
-                                        13.5,
-                                        weight: FontWeight.w600,
-                                        color: _muted,
+                              if (SetPickupPage.optionA)
+                                ..._sheetListA()
+                              else ...[
+                                _reveal(0.0, 0.55, _rideHeader()),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        context.l10n.pickupSpot,
+                                        style: _text(
+                                          13.5,
+                                          weight: FontWeight.w600,
+                                          color: _muted,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  _shortBagsChip(),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              _pickupCard(),
-                              _spotChips(),
-                              _reveal(0.25, 0.85, _bagsRow()),
-                              _reveal(0.35, 0.95, _priceBox()),
-                              _reveal(0.45, 1.0, _paymentLine()),
+                                    _shortBagsChip(),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                _pickupCard(),
+                                _spotChips(),
+                                _reveal(0.25, 0.85, _bagsRow()),
+                                _reveal(0.35, 0.95, _priceBox()),
+                                _reveal(0.45, 1.0, _paymentLine()),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    if (SetPickupPage.optionA)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [_priceNoticeA(), _confirmButtonA()],
-                        ),
-                      )
-                    else ...[
-                      ..._cardHoldLine(),
-                      _confirmButton(),
+                      const SizedBox(height: 14),
+                      if (SetPickupPage.optionA)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [_priceNoticeA(), _confirmButtonA()],
+                          ),
+                        )
+                      else ...[
+                        ..._cardHoldLine(),
+                        _confirmButton(),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),

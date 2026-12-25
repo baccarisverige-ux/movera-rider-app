@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 
 /// A tab page's frame (Payment, Account) in Home's tab layer: Home's one
@@ -78,7 +79,7 @@ class RiderTabBarPage extends StatelessWidget {
                     bottom: keyboard ? media.viewPadding.bottom : contentEnd,
                   ),
                 ),
-                child: child,
+                child: PullEndFloor(height: clear, child: child),
               ),
             ),
           ),

@@ -6,6 +6,7 @@ import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/features/support/presentation/support_contact_lines.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 
 /// Owner 2026-10-29, decision 2 (the driver app's start screen, done the
 /// same in the rider app): the app could not start; Try again, Sign out or
@@ -59,7 +60,7 @@ class _StartErrorState extends State<StartError> {
       backgroundColor: Colors.white,
       body: RiderBlueTop(
         coverStatusBar: false,
-        child: Center(
+        child: PullEndRoom.middle(
           // Job 19, F2: scrolls only when it does not fit.
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(32),

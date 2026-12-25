@@ -41,6 +41,13 @@ class MoveraSheetMotion {
   // pushed "Where to?" under the status bar and opened a band under the nav.
   static final SheetPhysics physics = MoveraSheetPhysics();
 
+  /// The sheet moves first, then its list. What a drag up still has left
+  /// when the sheet is fully open and the list at its end goes to the list
+  /// (PullEnd, owner 2026-12-25).
+  static const SheetScrollConfiguration scroll = SheetScrollConfiguration(
+    delegateUnhandledOverscrollToChild: true,
+  );
+
   static SheetDecoration decoration({
     Color color = Colors.white,
     double? radius,

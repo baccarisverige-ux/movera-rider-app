@@ -104,12 +104,13 @@ class RiderMenuPage extends StatelessWidget {
         sky: RiderSky.menuPage,
         child: Stack(
           children: [
-            // A short menu on a tall screen: white to the bottom edge.
+            // A short menu on a tall screen, and the room under a menu pulled
+            // up at its end: white to the bottom edge.
             const Positioned(
               left: 0,
               right: 0,
               bottom: 0,
-              height: 60,
+              height: 200,
               child: ColoredBox(color: Colors.white),
             ),
             SingleChildScrollView(

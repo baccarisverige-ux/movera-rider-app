@@ -23,6 +23,7 @@ import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_empty_state.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/height_share.dart';
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 
 class Chat extends StatefulWidget {
   const Chat({
@@ -226,7 +227,7 @@ class _ChatState extends State<Chat> {
                     ),
                     Expanded(
                       child: _chat.messages.isEmpty
-                          ? Center(
+                          ? PullEndRoom.middle(
                               child: RiderEmptyState(
                                 sticker: RiderSticker.chat,
                                 title: context.l10n.chatNoMessages,

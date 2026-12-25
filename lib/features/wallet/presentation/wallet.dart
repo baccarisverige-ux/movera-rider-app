@@ -43,6 +43,7 @@ import 'package:movera_rider/features/payments/domain/payment_default.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/wallet_payments_tab.dart';
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 
 part 'wallet_screen.dart';
 
@@ -681,248 +682,255 @@ class _WalletHomeState extends State<WalletHome> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (!widget.embedded)
-                Row(
-                  children: [
-                    Semantics(
-                      button: true,
-                      label: context.l10n.back,
-                      child: Material(
-                        color: Colors.white,
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          onTap: () => Navigator.pop(context),
-                          customBorder: const CircleBorder(),
-                          child: const SizedBox(
-                            width: 42,
-                            height: 42,
-                            child: Icon(Icons.arrow_back_rounded, color: _ink),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        context.l10n.menuWallet,
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _style(16, weight: FontWeight.w700),
-                      ),
-                    ),
-                    const SizedBox(width: 42),
-                  ],
-                ),
-              const SizedBox(height: 10),
-              SizedBox(
-                height: 196,
-                width: double.infinity,
-                child: Image.asset(
-                  excludeFromSemantics: true,
-                  'assets/images/wallet_rider_3d.webp',
-                  fit: BoxFit.contain,
-                  cacheHeight: 400,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Center(
-                child: Text(
-                  // Page audit round 2: no "top up" heading while top-up is
-                  // not available; the button below says why.
-                  _demoPayments
-                      ? context.l10n.addFundsToWallet
-                      : context.l10n.walletHeadingNoTopUp,
-                  textAlign: TextAlign.center,
-                  style: _style(15, weight: FontWeight.w700),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Center(
-                child: Text(
-                  _demoPayments
-                      ? context.l10n.topUpForRides
-                      : context.l10n.walletSubtitleNoTopUp,
-                  textAlign: TextAlign.center,
-                  style: _style(12, color: _muted),
-                ),
-              ),
-              const SizedBox(height: 16),
-              if (_failed)
-                MoveraEmptyState(
-                  drawing: RiderPlainDrawing.warning.asset,
-                  title: context.l10n.walletLoadFailed,
-                  message: context.l10n.walletLoadFailedBody,
-                  actionLabel: context.l10n.retry,
-                  onAction: _restore,
-                  compact: true,
-                )
-              else if (_loading)
-                MoveraEmptyState(
-                  drawing: RiderSticker.clock.asset,
-                  title: context.l10n.loadingWallet,
-                  message: context.l10n.checkingBalance,
-                  compact: true,
-                )
-              else
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(28),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF11181D), Color(0xFF2D5878)],
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF11181D).withValues(alpha: 0.28),
-                        blurRadius: 28,
-                        offset: const Offset(0, 16),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+        child: PullEndRoom(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!widget.embedded)
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          Text(
-                            'MOVERA',
-                            style: _style(
-                              11,
-                              weight: FontWeight.w700,
-                              color: Colors.white.withValues(alpha: 0.7),
-                            ).copyWith(letterSpacing: 2.2),
-                          ),
-                          const Spacer(),
-                          Icon(
-                            Icons.contactless_rounded,
-                            color: Colors.white.withValues(alpha: 0.86),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      _currencyChips(),
-                      const SizedBox(height: 2),
-                      Text(
-                        context.l10n.availableBalance,
-                        style: _style(
-                          12,
-                          weight: FontWeight.w400,
-                          color: Colors.white.withValues(alpha: 0.72),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        // rider-r5-14: exact, as Pay With shows it and as
-                        // Select Ride compares it; rounding up claimed öre
-                        // the wallet does not have. J10 (contract v0.18.84
-                        // debtModel.riderWallet): below 0 it is a debt and
-                        // reads "You owe X" (the server's balance).
-                        // J10 tidy: from integer minor units, not the double.
-                        walletBalanceText(
-                          _shown ?? walletBalanceMoney(_balance, _currency),
-                          youOwe: context.l10n.walletYouOwe,
-                        ),
-                        key: const ValueKey('wallet-balance'),
-                        style: _style(
-                          34,
-                          weight: FontWeight.w700,
+                      Semantics(
+                        button: true,
+                        label: context.l10n.back,
+                        child: Material(
                           color: Colors.white,
-                        ),
-                      ),
-                      // P3 (owner W4a): the card debt rows, only with one.
-                      if (_cardDebt case final cardDebt?)
-                        CardDebtRows(cardDebt: cardDebt, onChanged: _restore),
-                      // Fix job 6 (owner Q4 / "Turn it on"): every balance in
-                      // its own currency, never a sum (only when 2 or more).
-                      WalletBalancesLine(
-                        key: ValueKey('balances-$_currency-$_balance'),
-                        load: _wallet.loadBalances,
-                        style: _style(
-                          12,
-                          color: Colors.white.withValues(alpha: 0.72),
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-                      ButtonMinHeight(
-                        width: double.infinity,
-                        height: 48,
-                        child: FilledButton(
-                          onPressed: _demoPayments && !_topUpBusy
-                              ? _openAddFunds
-                              : null,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: _ink,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            onTap: () => Navigator.pop(context),
+                            customBorder: const CircleBorder(),
+                            child: const SizedBox(
+                              width: 42,
+                              height: 42,
+                              child: Icon(
+                                Icons.arrow_back_rounded,
+                                color: _ink,
+                              ),
                             ),
                           ),
-                          child: _topUpBusy
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : Text(
-                                  _demoPayments
-                                      ? context.l10n.addFundsDemo
-                                      : context.l10n.addFundsUnavailable,
-                                  style: _style(14, weight: FontWeight.w700),
-                                ),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: 14),
-              Semantics(
-                enabled: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.confirmation_number_outlined,
-                        color: _muted,
-                      ),
-                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          context.l10n.vouchersUnavailable,
-                          style: _style(14, color: _muted),
+                          context.l10n.menuWallet,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _style(16, weight: FontWeight.w700),
                         ),
                       ),
+                      const SizedBox(width: 42),
                     ],
                   ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 196,
+                  width: double.infinity,
+                  child: Image.asset(
+                    excludeFromSemantics: true,
+                    'assets/images/wallet_rider_3d.webp',
+                    fit: BoxFit.contain,
+                    cacheHeight: 400,
+                  ),
                 ),
-              ),
-              // BQ-V41 = BQ-V20: the server's wallet history (re-read
-              // after a demo top-up changes the balance).
-              if (_wallet.available) ...[
+                const SizedBox(height: 6),
+                Center(
+                  child: Text(
+                    // Page audit round 2: no "top up" heading while top-up is
+                    // not available; the button below says why.
+                    _demoPayments
+                        ? context.l10n.addFundsToWallet
+                        : context.l10n.walletHeadingNoTopUp,
+                    textAlign: TextAlign.center,
+                    style: _style(15, weight: FontWeight.w700),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Center(
+                  child: Text(
+                    _demoPayments
+                        ? context.l10n.topUpForRides
+                        : context.l10n.walletSubtitleNoTopUp,
+                    textAlign: TextAlign.center,
+                    style: _style(12, color: _muted),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (_failed)
+                  MoveraEmptyState(
+                    drawing: RiderPlainDrawing.warning.asset,
+                    title: context.l10n.walletLoadFailed,
+                    message: context.l10n.walletLoadFailedBody,
+                    actionLabel: context.l10n.retry,
+                    onAction: _restore,
+                    compact: true,
+                  )
+                else if (_loading)
+                  MoveraEmptyState(
+                    drawing: RiderSticker.clock.asset,
+                    title: context.l10n.loadingWallet,
+                    message: context.l10n.checkingBalance,
+                    compact: true,
+                  )
+                else
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(28),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF11181D), Color(0xFF2D5878)],
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(
+                            0xFF11181D,
+                          ).withValues(alpha: 0.28),
+                          blurRadius: 28,
+                          offset: const Offset(0, 16),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              'MOVERA',
+                              style: _style(
+                                11,
+                                weight: FontWeight.w700,
+                                color: Colors.white.withValues(alpha: 0.7),
+                              ).copyWith(letterSpacing: 2.2),
+                            ),
+                            const Spacer(),
+                            Icon(
+                              Icons.contactless_rounded,
+                              color: Colors.white.withValues(alpha: 0.86),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        _currencyChips(),
+                        const SizedBox(height: 2),
+                        Text(
+                          context.l10n.availableBalance,
+                          style: _style(
+                            12,
+                            weight: FontWeight.w400,
+                            color: Colors.white.withValues(alpha: 0.72),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          // rider-r5-14: exact, as Pay With shows it and as
+                          // Select Ride compares it; rounding up claimed öre
+                          // the wallet does not have. J10 (contract v0.18.84
+                          // debtModel.riderWallet): below 0 it is a debt and
+                          // reads "You owe X" (the server's balance).
+                          // J10 tidy: from integer minor units, not the double.
+                          walletBalanceText(
+                            _shown ?? walletBalanceMoney(_balance, _currency),
+                            youOwe: context.l10n.walletYouOwe,
+                          ),
+                          key: const ValueKey('wallet-balance'),
+                          style: _style(
+                            34,
+                            weight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                        // P3 (owner W4a): the card debt rows, only with one.
+                        if (_cardDebt case final cardDebt?)
+                          CardDebtRows(cardDebt: cardDebt, onChanged: _restore),
+                        // Fix job 6 (owner Q4 / "Turn it on"): every balance in
+                        // its own currency, never a sum (only when 2 or more).
+                        WalletBalancesLine(
+                          key: ValueKey('balances-$_currency-$_balance'),
+                          load: _wallet.loadBalances,
+                          style: _style(
+                            12,
+                            color: Colors.white.withValues(alpha: 0.72),
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        ButtonMinHeight(
+                          width: double.infinity,
+                          height: 48,
+                          child: FilledButton(
+                            onPressed: _demoPayments && !_topUpBusy
+                                ? _openAddFunds
+                                : null,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: _ink,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            child: _topUpBusy
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Text(
+                                    _demoPayments
+                                        ? context.l10n.addFundsDemo
+                                        : context.l10n.addFundsUnavailable,
+                                    style: _style(14, weight: FontWeight.w700),
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 14),
+                Semantics(
+                  enabled: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.confirmation_number_outlined,
+                          color: _muted,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            context.l10n.vouchersUnavailable,
+                            style: _style(14, color: _muted),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                // BQ-V41 = BQ-V20: the server's wallet history (re-read
+                // after a demo top-up changes the balance).
+                if (_wallet.available) ...[
+                  const SizedBox(height: 18),
+                  WalletHistorySection(
+                    key: ValueKey('wallet-history-$_balance'),
+                    source: widget.history ?? AppScope.instance.walletHistory,
+                  ),
+                ],
                 const SizedBox(height: 18),
-                WalletHistorySection(
-                  key: ValueKey('wallet-history-$_balance'),
-                  source: widget.history ?? AppScope.instance.walletHistory,
+                Text(
+                  _demoPayments
+                      ? context.l10n.demoTopUpsSimulated
+                      : context.l10n.topUpsUnavailable,
+                  style: _style(12.5, color: _muted, height: 1.45),
                 ),
               ],
-              const SizedBox(height: 18),
-              Text(
-                _demoPayments
-                    ? context.l10n.demoTopUpsSimulated
-                    : context.l10n.topUpsUnavailable,
-                style: _style(12.5, color: _muted, height: 1.45),
-              ),
-            ],
+            ),
           ),
         ),
       ),

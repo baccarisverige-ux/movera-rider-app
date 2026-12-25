@@ -1300,7 +1300,7 @@ class _FindingDriversState extends State<FindingDrivers>
                           // view swallowed every swipe and only the 22 px handle could
                           // open the sheet, so the raise card's Confirm stayed off
                           // screen.
-                          scrollConfiguration: const SheetScrollConfiguration(),
+                          scrollConfiguration: MoveraSheetMotion.scroll,
                           child: PointerInterceptor(
                             child: SizedBox(
                               // + white room under the content for the rubber

@@ -363,64 +363,69 @@ extension _SetPickupSpotLook on _SetPickupPageState {
             onVerticalDragUpdate: _onSheetDrag,
             onVerticalDragEnd: _onSheetDragEnd,
             onVerticalDragCancel: () => _sheetDragging = false,
-            child: MapCover(
-              covers: _covers,
-              child: AnimatedBuilder(
-                animation: _sheet,
-                builder: (context, child) => ConstrainedBox(
-                  constraints: BoxConstraints(
-                    // At rest the pin always stands free over the sheet.
-                    maxHeight:
-                        media.size.height *
-                        (_SetPickupPageState._maxSheetPart * _sheet.value +
-                            _restPart * (1 - _sheet.value)),
+            child: PullEndFloor(
+              fullyOpen: () => _sheet.value == 1,
+              child: MapCover(
+                covers: _covers,
+                child: AnimatedBuilder(
+                  animation: _sheet,
+                  builder: (context, child) => ConstrainedBox(
+                    constraints: BoxConstraints(
+                      // At rest the pin always stands free over the sheet.
+                      maxHeight:
+                          media.size.height *
+                          (_SetPickupPageState._maxSheetPart * _sheet.value +
+                              _restPart * (1 - _sheet.value)),
+                    ),
+                    child: child,
                   ),
-                  child: child,
-                ),
-                child: Container(
-                  key: const ValueKey('set-pickup-sheet'),
-                  width: double.infinity,
-                  clipBehavior: Clip.antiAlias,
-                  decoration: riderSheetGround(),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (!large) header,
-                      Flexible(
-                        child: SingleChildScrollView(
-                          physics: const ClampingScrollPhysics(),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (large) header,
-                              // As Confirm: never held under 2.0, so a word
-                              // stays whole in a card on a small phone.
-                              MediaQuery.withClampedTextScaling(
-                                maxScaleFactor:
-                                    _SetPickupSheetA._confirmMaxTextScaleA,
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: used ? _usedCards() : [_newCard()],
+                  child: Container(
+                    key: const ValueKey('set-pickup-sheet'),
+                    width: double.infinity,
+                    clipBehavior: Clip.antiAlias,
+                    decoration: riderSheetGround(),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (!large) header,
+                        Flexible(
+                          child: SingleChildScrollView(
+                            physics: const ClampingScrollPhysics(),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (large) header,
+                                // As Confirm: never held under 2.0, so a word
+                                // stays whole in a card on a small phone.
+                                MediaQuery.withClampedTextScaling(
+                                  maxScaleFactor:
+                                      _SetPickupSheetA._confirmMaxTextScaleA,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: used
+                                        ? _usedCards()
+                                        : [_newCard()],
+                                  ),
                                 ),
-                              ),
-                              ..._pulledUpRows(),
-                            ],
+                                ..._pulledUpRows(),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          side,
-                          used ? 16 : 20,
-                          side,
-                          home > 0 ? home + 1 : 16,
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            side,
+                            used ? 16 : 20,
+                            side,
+                            home > 0 ? home + 1 : 16,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [_priceNoticeA(), _confirmButtonA()],
+                          ),
                         ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [_priceNoticeA(), _confirmButtonA()],
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

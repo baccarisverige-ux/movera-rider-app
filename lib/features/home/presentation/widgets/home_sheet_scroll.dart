@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 
 /// UI-2: the expanded Home sheet holds more than a short phone (or large
@@ -54,13 +55,17 @@ class HomeSheetScroll extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      primary: true,
-      physics: const ClampingScrollPhysics(),
-      padding: EdgeInsets.only(
-        bottom: navClearance(MediaQuery.paddingOf(context).bottom),
+    final inset = MediaQuery.paddingOf(context).bottom;
+    // Home's Scaffold has taken the phone's own inset out of [context].
+    final view = View.of(context);
+    return PullEndFloor(
+      height: contentEndFromBottom(view.padding.bottom / view.devicePixelRatio),
+      child: SingleChildScrollView(
+        primary: true,
+        physics: const ClampingScrollPhysics(),
+        padding: EdgeInsets.only(bottom: navClearance(inset)),
+        child: child,
       ),
-      child: child,
     );
   }
 }

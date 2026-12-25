@@ -10,6 +10,7 @@ import 'package:movera_rider/core/auth/biometric/biometric_sign_in.dart';
 import 'package:movera_rider/app/config/demo_features.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/app/movera_scroll_behavior.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/content/rider_content.dart';
 import 'package:movera_rider/core/contracts/money.dart';
@@ -68,6 +69,7 @@ import 'package:movera_rider/shared/widgets/deferred_screen.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:http/http.dart' as http;
@@ -433,4 +435,72 @@ void main() {
       await tester.pump(const Duration(minutes: 2));
     });
   }
+
+  // Owner 2026-12-25: at the end of every page a further pull up answers with
+  // the ring and the spring, also where the page does not fill the screen.
+  for (final MapEntry(key: name, value: build) in _pages.entries) {
+    testWidgets('$name: pull up at the end', (tester) async {
+      tester.view.padding = tester.view.viewPadding = const FakeViewPadding(
+        top: 59,
+        bottom: 34,
+      );
+      addTearDown(tester.view.reset);
+      await pumpMoveraScreen(
+        tester,
+        pushed(
+          () => ScrollConfiguration(
+            behavior: const MoveraScrollBehavior(),
+            child: build(),
+          ),
+        ),
+        viewport: const Size(402, 874),
+        locale: const Locale('en'),
+      );
+      await frames(tester);
+      final ends = find.byType(PullEnd).evaluate().toList();
+      if (_noList.containsKey(name)) {
+        expect(ends, isEmpty, reason: 'not left out any more');
+        return;
+      }
+      expect(ends, isNotEmpty);
+      for (final end in ends) {
+        final position = (end.widget as PullEnd).scrollable.position;
+        // A list built row by row knows its end only when it is there.
+        while (position.pixels < position.maxScrollExtent) {
+          position.jumpTo(position.maxScrollExtent);
+          await tester.pump();
+        }
+      }
+      await frames(tester);
+      final box = ends.first.renderObject! as RenderBox;
+      final place = box.localToGlobal(Offset.zero) & box.size;
+      final finger = await tester.startGesture(
+        Offset(place.center.dx, place.top + place.height * .7),
+      );
+      for (var i = 0; i < 16; i++) {
+        await finger.moveBy(const Offset(0, -10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final looks = tester.allRenderObjects.whereType<RenderPullEnd>();
+      expect(looks.where((r) => r.look.pull > 60), hasLength(1));
+      await finger.up();
+      await tester.pump();
+      for (var i = 0; i < 80; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(looks.where((r) => r.look.pull != 0), isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }
+
+/// The pages with nothing that scrolls: a few lines that stand still.
+const _noList = <String, String>{
+  'PlanReturnRidePage': 'the message for a ride without places; else the map',
+  'AddressPickerPage': 'only the frame; its lists are its children',
+  'NotHereView': 'a message',
+  'CheckingAreaView': 'a message',
+  'UpdateRequiredScreen': 'a message',
+  'DeferredScreen': 'a message',
+  'SupportTicketThread': 'opened here before its messages are loaded',
+};

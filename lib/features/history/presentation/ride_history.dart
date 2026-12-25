@@ -39,6 +39,7 @@ import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 
 class RideHistory extends StatefulWidget {
   const RideHistory({
@@ -266,17 +267,7 @@ class _RideHistoryState extends State<RideHistory> {
   /// ACTIVITY-TAB (Fable 1): centred as today; on Home's tab layer (less
   /// room, above the bar) it scrolls when it does not fit, so its button
   /// can always be reached above the bar.
-  Widget _tabFitted(Widget child) {
-    if (RiderTabScope.maybeOf(context) == null) return Center(child: child);
-    return LayoutBuilder(
-      builder: (context, c) => SingleChildScrollView(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: c.maxHeight),
-          child: Center(child: child),
-        ),
-      ),
-    );
-  }
+  Widget _tabFitted(Widget child) => PullEndRoom.middle(child: child);
 
   TextStyle _text(
     double size, {
@@ -465,7 +456,7 @@ class _RideHistoryState extends State<RideHistory> {
       );
     }
     if (_onDemandFailed && reservations.isEmpty) {
-      return Center(
+      return PullEndRoom.middle(
         child: MoveraEmptyState(
           drawing: RiderPlainDrawing.warning.asset,
           title: context.l10n.historyLoadFailed,

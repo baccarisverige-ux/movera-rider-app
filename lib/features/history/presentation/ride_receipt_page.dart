@@ -9,6 +9,7 @@ import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
 import 'package:movera_rider/shared/design_system/movera_loader.dart';
 import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 
 /// Opens the receipt of a past ride straight from the Notification page:
 /// the same [TripReceiptScreen] as from the ride's details.
@@ -81,7 +82,7 @@ class _RideReceiptPageState extends State<RideReceiptPage> {
     }
     return TripPageFrame(
       title: l10n.receiptHeading,
-      body: Center(
+      body: PullEndRoom.middle(
         child: _loading
             ? const MoveraLoader()
             : MoveraEmptyState(

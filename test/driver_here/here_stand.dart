@@ -9,6 +9,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart'
     show GoogleMapsFlutterPlatform;
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/app/movera_scroll_behavior.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/core/contracts/matched_driver.dart';
 import 'package:movera_rider/features/reservations/domain/card_renewal.dart';
@@ -310,6 +311,7 @@ class HereStand {
         builder: (_, _) => MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: ThemeData(platform: platform),
+          scrollBehavior: const MoveraScrollBehavior(),
           locale: Locale(language),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,

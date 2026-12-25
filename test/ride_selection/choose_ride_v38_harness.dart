@@ -9,6 +9,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/app/movera_scroll_behavior.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
@@ -109,6 +110,7 @@ Future<RideSelectionController> pumpV38(
       key: v38Shot,
       child: MoveraScreenUtilInit(
         builder: (_, __) => MaterialApp(
+          scrollBehavior: const MoveraScrollBehavior(),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(
               textScaler: TextScaler.linear(textScale),

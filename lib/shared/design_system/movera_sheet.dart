@@ -52,7 +52,7 @@ class MoveraSheet extends StatelessWidget {
         final keyboardInset = MediaQuery.viewInsetsOf(ctx).bottom;
         return Sheet(
           physics: MoveraSheetMotion.physics,
-          scrollConfiguration: const SheetScrollConfiguration(),
+          scrollConfiguration: MoveraSheetMotion.scroll,
           decoration: flat
               ? MoveraSheetMotion.flatDecoration(color: backgroundColor)
               : MoveraSheetMotion.decoration(

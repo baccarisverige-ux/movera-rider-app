@@ -146,6 +146,7 @@ import 'package:movera_rider/features/active_ride/presentation/route_change_pend
 import 'package:movera_rider/features/profile/domain/rider_outstanding.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 
 import 'route_change_outcome_text.dart';
 import 'top_row_height_probe.dart';
@@ -716,27 +717,31 @@ class _WaitingForDriverState extends State<WaitingForDriver>
       return Scaffold(
         backgroundColor: const Color(0xFFF6F5F1),
         body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  MoveraEmptyState(
-                    drawing: RiderPlainDrawing.warning.asset,
-                    title: context.l10n.cantTrackRide,
-                    message: context.l10n.cantTrackRideBody,
-                    actionLabel: context.l10n.retry,
-                    onAction: _retryTracking,
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: _cancelling ? null : _leaveUntrackedRide,
-                    child: Text(
-                      _cancelling ? context.l10n.leaving : context.l10n.goHome,
+          child: PullEndRoom(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    MoveraEmptyState(
+                      drawing: RiderPlainDrawing.warning.asset,
+                      title: context.l10n.cantTrackRide,
+                      message: context.l10n.cantTrackRideBody,
+                      actionLabel: context.l10n.retry,
+                      onAction: _retryTracking,
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: _cancelling ? null : _leaveUntrackedRide,
+                      child: Text(
+                        _cancelling
+                            ? context.l10n.leaving
+                            : context.l10n.goHome,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -948,7 +953,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                   // Owner 2026-11-23: the sheet now holds more (games row);
                   // a drag on the body moves the sheet first, then scrolls
                   // the body (as on the searching screen, N4).
-                  scrollConfiguration: const SheetScrollConfiguration(),
+                  scrollConfiguration: MoveraSheetMotion.scroll,
                   child: PointerInterceptor(
                     child: SizedBox(
                       // + white room under the content for the rubber edge.
