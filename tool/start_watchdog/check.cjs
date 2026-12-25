@@ -7,7 +7,8 @@
 //   no_storage        engine error + nothing drawn, sessionStorage refused                 -> no reload
 //   touch_first       a touch, then engine error + nothing drawn                           -> no reload
 //   engine_dead       the drawing engine throws at every frame on the first load, the app runs on -> one reload -> drawn
-//   engine_recovers   the drawing engine throws at its first frames, then draws                    -> no reload
+//   engine_recovers   the drawing engine throws at one frame, then draws                         -> no reload
+//   engine_half_dead  it throws at two frames: the intro still draws, Home then never does          -> one reload -> drawn
 //   empty_twice       engine error + nothing drawn on BOTH loads                           -> exactly one reload, no loop
 // After a reload, window.moveraStartWatchdog must say whether the second start drew (worked true / false).
 // Usage: node check.cjs <base url ending in /> <chromium|webkit> [case,case]. Exit 1 when a case fails.
@@ -104,7 +105,9 @@ const CASES = [
   { name: 'touch_first', holdFirstLoad: true, touchAt: 500, want: r => r.reloads === 0 },
   { name: 'engine_dead', deadFirstLoad: true, noForcedError: true,
     want: r => r.reloads === 1 && r.drawn && r.report && r.report.worked === true },
-  { name: 'engine_recovers', failFrames: 2, noForcedError: true, want: r => r.reloads === 0 && r.drawn },
+  { name: 'engine_half_dead', failFrames: 2, noForcedError: true,
+    want: r => r.reloads === 1 && r.drawn && r.report && r.report.worked === true },
+  { name: 'engine_recovers', failFrames: 1, noForcedError: true, want: r => r.reloads === 0 && r.drawn },
   { name: 'empty_twice', holdEveryLoad: true, errorEveryLoad: true,
     want: r => r.reloads === 1 && r.report && r.report.worked === false },
 ];

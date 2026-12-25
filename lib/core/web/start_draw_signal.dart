@@ -6,4 +6,12 @@ import 'package:movera_rider/core/web/start_draw_signal_io.dart'
 /// Web: `window.moveraFramesDrawn` counts the frames whose drawing step
 /// finished (Flutter's frame timings), and `window.moveraRequestFrame()`
 /// asks for one frame. Phones: nothing.
-void installStartDrawSignal() => webInstallStartDrawSignal();
+///
+/// [report] gets one line when the watchdog has reloaded this page: did the
+/// second start draw, and the engine's own error. No rider data.
+void installStartDrawSignal({void Function(String message)? report}) =>
+    webInstallStartDrawSignal(report);
+
+/// The line in the crash reports for one reload by the start watchdog.
+String startWatchdogLine({required bool worked, required String error}) =>
+    'web.start_watchdog reloaded, ${worked ? 'drawn' : 'still empty'}: $error';

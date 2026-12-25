@@ -3,6 +3,7 @@ import 'dart:js_interop_unsafe';
 import 'dart:ui';
 
 import 'package:flutter/scheduler.dart';
+import 'package:movera_rider/core/web/start_draw_signal.dart';
 
 int _drawn = 0;
 
@@ -11,8 +12,16 @@ int _drawn = 0;
 /// the page opened, from the frame's own timing), and offers
 /// `window.moveraRequestFrame()`, which schedules one frame. Never throws;
 /// no rider data.
-void webInstallStartDrawSignal() {
+void webInstallStartDrawSignal(void Function(String message)? report) {
   try {
+    if (report != null) {
+      globalContext.setProperty(
+        'moveraOnStartWatchdog'.toJS,
+        ((JSBoolean worked, JSString error) {
+          report(startWatchdogLine(worked: worked.toDart, error: error.toDart));
+        }).toJS,
+      );
+    }
     globalContext.setProperty('moveraFramesDrawn'.toJS, 0.toJS);
     globalContext.setProperty(
       'moveraRequestFrame'.toJS,
@@ -37,6 +46,6 @@ void webInstallStartDrawSignal() {
       }
     });
   } catch (_) {
-    // No sign: the watchdog then never reloads.
+    // No sign: the start goes on without it.
   }
 }

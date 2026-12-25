@@ -293,7 +293,18 @@ Future<void> _bootSteps() async {
   await bootStep('crash_catcher', startCrashCatcher);
   // L-RIDER-SAFARI-START: the page's sign that a frame was really drawn,
   // for the start watchdog in web/index.html (web only; prints nothing).
-  await bootStep('start_draw_signal', () async => installStartDrawSignal());
+  await bootStep('start_draw_signal', () async {
+    final reports = AppScope.instance.observabilitySink;
+    installStartDrawSignal(
+      report: reports == null
+          ? null
+          : (message) => reports.record(
+              message,
+              StackTrace.empty,
+              extra: const {'kind': CrashReport.kindError},
+            ),
+    );
+  });
 
   // Owner 2026-11-07 ("5. Mouchard redémarrage"): proof of a page that iOS
   // restarts from zero (live web builds only: the sink is release-only).

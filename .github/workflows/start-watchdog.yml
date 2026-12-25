@@ -1,18 +1,16 @@
-# L-RIDER-SAFARI-START: the start watchdog's own browser test (owner 2026-12-24 12:04, line 9). It builds the rider
-# web page (demo flavor, as the Phase 85 matrix builds it) and runs tool/start_watchdog/check.cjs in WebKit and in
-# Chromium: a forced engine error (WebAssembly RuntimeError) with nothing drawn -> one reload -> drawn; error but drawn
-# -> none; address with a query -> none; no sessionStorage -> none; touch first -> none; empty twice -> one reload only.
-# Reads only, uses no secret, publishes nothing.
+# L-RIDER-SAFARI-START / L-RIDER-LOCALE-START: the browser tests of the rider web page's start, in WebKit and in
+# Chromium, on the built page (demo flavor, as the Phase 85 matrix builds it).
+#   cases   tool/start_watchdog/locale.cjs (language codes the engine cannot read), check.cjs (the engine fails, forced),
+#           gap.cjs (a question right after a report), sign.cjs (20 drawn starts read as drawn)
+#   starts  sign.cjs on many fresh starts side by side: 400 in WebKit, 100 in Chromium; prints every real engine failure
+#           and whether the watchdog brought the page back.
+# Runs only on a push to the branch named below or by hand. Reads only, uses no secret, publishes nothing.
 name: Start watchdog (browser test)
 
 on:
-  pull_request:
-    paths:
-      - 'web/index.html'
-      - 'tool/start_watchdog/**'
-      - '.github/workflows/start-watchdog.yml'
   push:
-    branches: [claude/acct2-e-start-watchdog-run]
+    branches: [claude/rider-web-safari-start]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -22,14 +20,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Start watchdog (${{ matrix.browser }})
-    runs-on: ubuntu-24.04  # as phase85 :55; ubuntu-latest is 26.04, where Playwright 1.55 has no WebKit
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [webkit, chromium]
+  build:
+    name: Build the page
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -37,7 +31,34 @@ jobs:
           channel: stable
           flutter-version: '3.47.7'
           cache: true
-      - name: Playwright with the browser
+      - run: |
+          flutter pub get --enforce-lockfile
+          flutter build web --release -t lib/main_demo.dart --dart-define=MOVERA_FLAVOR=demo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: start-watchdog-page
+          path: build/web
+          retention-days: 3
+
+  cases:
+    name: Start watchdog cases (${{ matrix.browser }})
+    needs: build
+    runs-on: ubuntu-24.04  # as phase85 :55; ubuntu-latest is 26.04, where Playwright 1.55 has no WebKit
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit, chromium]
+    steps:
+      - &checkout
+        uses: actions/checkout@v4
+      - &page
+        uses: actions/download-artifact@v4
+        with:
+          name: start-watchdog-page
+          path: page
+      - &playwright
+        name: Playwright with the browser
         timeout-minutes: 12
         env:
           DEBIAN_FRONTEND: noninteractive
@@ -48,28 +69,40 @@ jobs:
           npm init -y >/dev/null 2>&1
           npm install playwright@1.55.0 >/dev/null 2>&1
           npx playwright install --with-deps ${{ matrix.browser }}
-      - name: Build the page
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+      - &serve
+        name: Serve the page
         run: |
-          flutter pub get
-          flutter build web --release -t lib/main_demo.dart --dart-define=MOVERA_FLAVOR=demo
-      - name: Serve the page
-        run: |
-          (cd build/web && python3 -m http.server 4300 --bind 127.0.0.1 >/dev/null 2>&1 &)
+          (cd page && python3 -m http.server 4300 --bind 127.0.0.1 >/dev/null 2>&1 &)
           sleep 2
-      - name: Diagnosis on this runner (prints only)
-        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tool/start_watchdog/diag.cjs http://127.0.0.1:4300/ ${{ matrix.browser }}
+      - name: Language codes
+        run: node tool/start_watchdog/locale.cjs http://127.0.0.1:4300/ ${{ matrix.browser }}
+      - name: The engine fails, forced
+        if: ${{ !cancelled() }}
+        run: node tool/start_watchdog/check.cjs http://127.0.0.1:4300/ ${{ matrix.browser }}
+      - name: A question right after a report
+        if: ${{ !cancelled() }}
+        run: node tool/start_watchdog/gap.cjs http://127.0.0.1:4300/ ${{ matrix.browser }} 10
       - name: The drawn sign alone, 20 drawn starts
-        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tool/start_watchdog/sign.cjs http://127.0.0.1:4300/ ${{ matrix.browser }} 20
-      - name: Diagnosis of the drawn sign, 100 drawn starts (prints only)
-        if: always()
-        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tool/start_watchdog/sign.cjs http://127.0.0.1:4300/ ${{ matrix.browser }} 100 diag
-      - name: Run the cases
-        run: |
-          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tool/start_watchdog/check.cjs http://127.0.0.1:4300/ ${{ matrix.browser }}
-      - name: Hand over the diagnosis pictures
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: start-watchdog-diag-${{ matrix.browser }}
-          path: diag-*.png
-          retention-days: 14
+        if: ${{ !cancelled() }}
+        run: node tool/start_watchdog/sign.cjs http://127.0.0.1:4300/ ${{ matrix.browser }} 20
+
+  starts:
+    name: 50 starts (${{ matrix.browser }} ${{ matrix.part }})
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+        include:
+          - { browser: chromium, part: 1 }
+          - { browser: chromium, part: 2 }
+    steps:
+      - *checkout
+      - *page
+      - *playwright
+      - *serve
+      - run: node tool/start_watchdog/sign.cjs http://127.0.0.1:4300/ ${{ matrix.browser }} 50

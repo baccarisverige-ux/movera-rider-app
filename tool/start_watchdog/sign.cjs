@@ -1,8 +1,8 @@
 // L-RIDER-SAFARI-START: the drawn sign ALONE (owner, release session 13:41): a drawn page must count as drawn, every
 // time, in this engine. N fresh starts at 844x390 (locale en-US as phase85). For each: wait until the page is drawn
 // (the loading screen is gone, Flutter's view is there, and the test's own screenshot has 20+ colours in its top 70%),
-// then ask the app for one frame
-// (window.moveraRequestFrame) and check that window.moveraFramesDrawn moves within 3 s (the watchdog's wait).
+// then ask the
+// watchdog's own question (window.moveraDrawnNow): it must say drawn within its 3 s.
 // Usage: node sign.cjs <base url ending in /> <chromium|webkit> <starts> [diag]. Exit 1 unless every drawn start reads
 // drawn. With 'diag' (prints only, exit 0): per drawn start, the animation-frame ticks in the 3 s after the request and
 // the counter at 3, 6 and 10 s, to tell a late report (the counter moves later) from no frame at all.
@@ -14,16 +14,20 @@ const { chromium, webkit } = require('playwright');
   let late = 0, never = 0;
   const starts = Number(startsArg || 20);
   const type = family === 'webkit' ? webkit : chromium;
-  let drawnStarts = 0, readDrawn = 0, notDrawn = 0;
+  let reloaded = 0, drawnStarts = 0, readDrawn = 0, notDrawn = 0;
   for (let i = 1; i <= starts; i++) {
     const browser = await type.launch({ headless: true });
     const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, locale: 'en-US' });
     await context.addInitScript(() => localStorage.setItem('flutter.movera_app_language', '"en"'));
     const page = await context.newPage();
-    await page.goto(base + '?sign=' + i, { waitUntil: 'load', timeout: 60000 });
+    let engineErrors = 0;
+    page.on('pageerror', e => { if (/RuntimeError|Out of bounds memory access|Unreachable code|call_indirect/i.test(String(e))) engineErrors++; });
+    // The plain address, as a rider opens it: there the watchdog may act on a real engine failure.
+    await page.goto(base, { waitUntil: 'load', timeout: 60000 });
     let colours = 0;
     const t0 = Date.now();
     while (Date.now() - t0 < 30000) {
+     try {
       const shot = (await page.screenshot()).toString('base64');
       colours = await page.evaluate(async src => {
         const img = new Image(); img.src = 'data:image/png;base64,' + src; await img.decode();
@@ -36,7 +40,15 @@ const { chromium, webkit } = require('playwright');
       if (app && colours >= 20) break;
       colours = app ? colours : 0;  // the HTML loading screen alone is not the app drawn
       await page.waitForTimeout(500);
+     } catch (e) {
+      // The page reloaded under the question (the watchdog): ask the new page. Anything else is thrown on.
+      if (!/context was destroyed|navigat/i.test(String(e))) throw e;
+      colours = 0;
+     }
     }
+    const mark = await page.evaluate(() => sessionStorage.getItem('movera_start_watchdog'));
+    if (engineErrors || mark) console.log(`start ${i}: REAL engine failure, ${engineErrors} engine errors, watchdog mark ${mark}, ${colours} colours`);
+    if (mark) reloaded++;
     if (colours < 20) { console.log(`start ${i}: page not drawn in 30 s (${colours} colours), not counted`); notDrawn++; await browser.close(); continue; }
     drawnStarts++;
     await page.waitForTimeout(2000);  // let the start settle, as an idle page
@@ -62,13 +74,10 @@ const { chromium, webkit } = require('playwright');
         at.c10 = window.moveraFramesDrawn;
         return { sign: true, before, after: at.c3, ms: firstMs !== null && firstMs <= 3000 ? firstMs : null, firstMs, ...at };
       }
-      window.moveraRequestFrame();
       const t = Date.now();
-      while (Date.now() - t < 3000) {
-        await new Promise(ok => setTimeout(ok, 100));
-        if (window.moveraFramesDrawn > before) return { sign: true, before, after: window.moveraFramesDrawn, ms: Date.now() - t };
-      }
-      return { sign: true, before, after: window.moveraFramesDrawn, ms: null };
+      // The question web/index.html itself asks (up to 3 s), not a copy of it.
+      const drawn = await new Promise(ok => window.moveraDrawnNow(ok));
+      return { sign: true, before, after: window.moveraFramesDrawn, ms: drawn ? Date.now() - t : null };
     }, diag);
     const ok = r.sign && r.ms !== null;
     if (ok) readDrawn++;
@@ -77,7 +86,7 @@ const { chromium, webkit } = require('playwright');
     console.log(`start ${i}: drawn (${colours} colours), sign ${ok ? 'DRAWN' : 'NOT DRAWN'} ${JSON.stringify(r)}`);
     await browser.close();
   }
-  console.log(`${family}: ${readDrawn} of ${drawnStarts} drawn starts read as drawn (${notDrawn} not drawn, not counted)`);
+  console.log(`${family}: ${readDrawn} of ${drawnStarts} drawn starts read as drawn (${notDrawn} not drawn, not counted; ${reloaded} reloaded by the watchdog)`);
   if (diag) {
     console.log(`${family} diag: within 3 s ${readDrawn}, late report (moved after 3 s) ${late}, no frame in 10 s ${never}`);
     process.exit(0);
