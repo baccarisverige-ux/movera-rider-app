@@ -309,8 +309,9 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
   final _scroll = NewestMessageScroll();
   bool _sending = false;
 
-  /// "Solve without a message" sends no push: an open conversation in front
-  /// is read again quietly, so the page closes when support closes it.
+  /// "Solve without a message" sends no push, nor does opening it again: the
+  /// conversation in front is read again quietly, closed or not, so the page
+  /// closes and opens as support does it.
   static const _readAgain = Duration(seconds: 20);
   Timer? _again;
 
@@ -334,7 +335,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
     _again = Timer(_readAgain * (1 << _failures), () async {
       final state = WidgetsBinding.instance.lifecycleState;
       // Reading a ticket also marks it read: only while it is looked at.
-      if (_shown?.isClosed == false &&
+      if (_shown != null &&
           !_sending &&
           (state == null || state == AppLifecycleState.resumed) &&
           (ModalRoute.of(context)?.isCurrent ?? true)) {

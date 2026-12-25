@@ -285,10 +285,10 @@ void main() {
       expect(find.text('Solved'), findsOneWidget);
       expect(find.text('half a sen'), findsOneWidget);
       expect(_key('support-ticket-new'), findsOneWidget);
-      // Closed: no more reads.
+      // Support can open it again: still read every 20 seconds.
       final reads = server.requests.length;
-      await tester.pump(const Duration(minutes: 2));
-      expect(server.requests.length, reads);
+      await tester.pump(const Duration(seconds: 21));
+      expect(server.requests.length, reads + 1);
     });
 
     for (final (reason, status) in [
