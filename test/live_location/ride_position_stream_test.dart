@@ -161,6 +161,19 @@ void main() {
     expect(native.running, isFalse);
   });
 
+  test('iPhone: one error while locked does not end it', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    watch.start();
+    native.fail();
+    await pumpEventQueue();
+    expect(native.running, isTrue);
+    native.at(59.4);
+    await pumpEventQueue();
+    expect((await watch.latest())!.point.latitude, 59.4);
+    expect(native.opened, hasLength(1));
+  });
+
   test('location switched off and on: back in front it opens again', () async {
     watch.start();
     native.fail();

@@ -541,6 +541,9 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   /// stays empty when the trip's category or its waiting terms are not known
   /// (a ride opened again): sharing must not hang on those.
   LiveLocationSettings? _liveLocation;
+
+  /// Reads the zone again when it could not be read.
+  Timer? _zoneAgain;
   String? _categoryIdNow;
 
   DateTime? _waitingSinceFallback;
@@ -617,6 +620,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
 
   @override
   void dispose() {
+    _zoneAgain?.cancel();
     TripCallsOn.changes.removeListener(_onCallsOn);
     GuestNames.instance.removeListener(_onGuestNames);
     _topRowHeight.dispose();
