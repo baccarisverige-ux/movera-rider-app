@@ -55,7 +55,8 @@ class _SelectSupportRideState extends State<SelectSupportRide> {
   _RideState _state = _RideState.all;
   DateTimeRange? _days;
 
-  /// The message was sent or its topic is closed: this page is done.
+  /// The topic of the message is closed (or it was sent without a
+  /// conversation to open): this page is done.
   bool _over = false;
 
   @override
@@ -141,7 +142,7 @@ class _SelectSupportRideState extends State<SelectSupportRide> {
     _over = false;
     await guardedPush(
       context,
-      RightToLeftTransition(
+      _step(
         topic == null && ride != null
             ? SelectIssue(ride: ride)
             : SupportChat(
@@ -178,14 +179,21 @@ class _SelectSupportRideState extends State<SelectSupportRide> {
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                     child: SizedBox(
                       width: double.infinity,
-                      child: RiderRoundButton(
-                        key: const ValueKey('support-without-ride'),
-                        label: context.l10n.supportWithoutRide,
-                        kind: RiderButtonKind.grey,
-                        height: 50,
-                        fontSize: 16,
-                        onPressed: () => unawaited(_write(null)),
-                      ),
+                      // Safety, with rides to choose from: a quiet line.
+                      child: rides.isNotEmpty
+                          ? RiderTextLink(
+                              context.l10n.supportWithoutRide,
+                              key: const ValueKey('support-without-ride'),
+                              onPressed: () => unawaited(_write(null)),
+                            )
+                          : RiderRoundButton(
+                              key: const ValueKey('support-without-ride'),
+                              label: context.l10n.supportWithoutRide,
+                              kind: RiderButtonKind.grey,
+                              height: 50,
+                              fontSize: 16,
+                              onPressed: () => unawaited(_write(null)),
+                            ),
                     ),
                   ),
                 ),

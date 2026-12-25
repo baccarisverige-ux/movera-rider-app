@@ -11,6 +11,7 @@ import 'package:movera_rider/features/support/application/support_ticket_reposit
 import 'package:movera_rider/features/support/domain/support.dart';
 import 'package:movera_rider/features/support/presentation/ride_help_screen.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
+import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_marks.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -81,7 +82,7 @@ void main() {
     expect(find.text('Charged twice today'), findsOneWidget);
     await tester.tap(sendButton);
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('support-message-sent')), findsOneWidget);
+    expect(find.byType(SupportTicketThread), findsOneWidget);
     expect(server.bodyOf(server.posts.last)['text'], 'Charged twice today');
 
     // Sent: the next message starts empty.

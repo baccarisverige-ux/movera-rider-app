@@ -37,11 +37,12 @@ Widget _thread({String status = 'open'}) {
   );
 }
 
-Widget _select({List<SupportRide>? rides}) => SelectSupportRide(
-  topic: 'lost_item',
-  today: DateTime(2026, 12, 25),
-  loadRides: () async => rides ?? pictureRides(),
-);
+Widget _select({List<SupportRide>? rides, String topic = 'lost_item'}) =>
+    SelectSupportRide(
+      topic: topic,
+      today: DateTime(2026, 12, 25),
+      loadRides: () async => rides ?? pictureRides(),
+    );
 
 Future<void> _tap(WidgetTester tester, String key) async {
   await tester.ensureVisible(_key(key));
@@ -72,6 +73,8 @@ void main() {
       'support_thread_closed': () => _thread(status: 'resolved'),
       'support_select': _select,
       'support_select_none': () => _select(rides: const []),
+      // Safety: the small line under the list, to write without a ride.
+      'support_select_safety': () => _select(topic: 'safety'),
       'support_calendar': _select,
       'support_select_days': _select,
       'support_write': () => SupportChat(

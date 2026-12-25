@@ -6,9 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/status_words.g.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
+import 'package:movera_rider/features/support/application/support_controller.dart';
+import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/application/support_updates.dart';
 import 'package:movera_rider/features/support/domain/support.dart';
+import 'package:movera_rider/features/support/presentation/newest_message_scroll.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/features/support/presentation/support_limits.dart';
 import 'package:movera_rider/features/support/presentation/support_rating.dart';
@@ -19,6 +22,7 @@ import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
+import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 
 /// Contract v0.9.0 (owner, 2026-10-27): the rider's support tickets and
 /// Movera's answers, read from movera-server.
@@ -235,6 +239,39 @@ String supportSenderLine(AppLocalizations l, SupportTicketMessage message) {
       : l.supportAgentLine(name);
 }
 
+/// Opens the ticket the server just made (owner 2026-12-25). The pages the
+/// message was written on go: back from the conversation is Help, or the page
+/// the rider began on.
+void openSupportConversation(
+  BuildContext context,
+  SupportTicketView ticket, {
+  required SupportTicketRepository repository,
+  SupportRide? ride,
+}) {
+  final sent = ModalRoute.of(context);
+  unawaited(
+    Navigator.of(context).pushAndRemoveUntil(
+      RightToLeftTransition<void>(
+        SupportTicketThread(
+          ticketId: ticket.id,
+          repository: repository,
+          opened: ticket,
+          // The same message within a minute opens the ticket made first:
+          // its own ride counts.
+          ride: SupportController.tripIdOf(ride) == ticket.tripId ? ride : null,
+        ),
+        // Named as a push names it, so a push for this ticket finds it open.
+        settings: RouteSettings(
+          name: AppRoutes.supportTicket,
+          arguments: ticket.id,
+        ),
+      ),
+      (route) =>
+          route != sent && route.settings.arguments != supportStep.arguments,
+    ),
+  );
+}
+
 /// One ticket as a chat (owner QO-1): Movera's answers and the rider's
 /// messages, and a box to write again while the ticket is not closed.
 class SupportTicketThread extends StatefulWidget {
@@ -242,7 +279,16 @@ class SupportTicketThread extends StatefulWidget {
     super.key,
     required this.ticketId,
     required this.repository,
+    this.opened,
+    this.ride,
   });
+
+  /// The ticket as the server answered when it was made: shown at once, and
+  /// also when it cannot be read again.
+  final SupportTicketView? opened;
+
+  /// The ride it is about, when the rider just chose it.
+  final SupportRide? ride;
 
   final String ticketId;
   final SupportTicketRepository repository;
@@ -260,6 +306,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
   bool _concerns(String ticketId) => ticketId == widget.ticketId;
 
   final _reply = TextEditingController();
+  final _scroll = NewestMessageScroll();
   bool _sending = false;
 
   /// "Solve without a message" sends no push: an open conversation in front
@@ -267,22 +314,66 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
   static const _readAgain = Duration(seconds: 20);
   Timer? _again;
 
+  /// Failed one after another: the page then waits longer, up to 160 s.
+  int _failures = 0;
+
   /// The ride the ticket is about, when the app can read it.
-  SupportRide? _ride;
-  bool _lookedForRide = false;
+  late SupportRide? _ride = widget.ride;
+  late bool _lookedForRide = widget.ride?.reservation != null;
 
   @override
   void initState() {
     super.initState();
-    _again = Timer.periodic(_readAgain, (_) {
+    if (widget.opened case final opened?) _show(opened);
+    _reply.addListener(_keepDraft);
+    unawaited(_readDraft());
+    _waitToRead();
+  }
+
+  void _waitToRead() {
+    _again = Timer(_readAgain * (1 << _failures), () async {
       final state = WidgetsBinding.instance.lifecycleState;
+      // Reading a ticket also marks it read: only while it is looked at.
       if (_shown?.isClosed == false &&
           !_sending &&
           (state == null || state == AppLifecycleState.resumed) &&
           (ModalRoute.of(context)?.isCurrent ?? true)) {
-        unawaited(_read());
+        final answered = await _readNow();
+        _failures = answered ? 0 : (_failures + 1).clamp(0, 3);
       }
+      if (mounted) _waitToRead();
     });
+  }
+
+  /// SC-9: the reply box's words are kept on the phone for this ticket;
+  /// put back only when nothing was typed yet.
+  bool _draftRead = false;
+  late final String _draftChat = SupportDraft.ticketChat(widget.ticketId);
+
+  Future<void> _readDraft() async {
+    final kept = _reply.text.isEmpty ? await SupportDraft.read(_draftChat) : '';
+    if (!mounted) return;
+    _draftRead = true;
+    if (kept.isNotEmpty && _reply.text.isEmpty) {
+      _reply.text = kept;
+      // Closed while he was away: the words can go to a new ticket.
+      if (_shown?.isClosed ?? false) {
+        setState(() => _closedWhileWriting = true);
+      }
+    } else {
+      _keepDraft();
+    }
+  }
+
+  /// After sending the box is empty, so the kept words go too.
+  void _keepDraft() {
+    if (_draftRead) unawaited(SupportDraft.write(_draftChat, _reply.text));
+  }
+
+  /// SC-13: the ticket did not load; read it again.
+  void _retry() {
+    setState(() => _failedToLoad = false);
+    unawaited(_read());
   }
 
   /// Once: the ride the app knows; read from the server only when the
@@ -308,7 +399,10 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
   @override
   void dispose() {
     _again?.cancel();
-    _reply.dispose();
+    _reply
+      ..removeListener(_keepDraft)
+      ..dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -323,6 +417,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
       final next = await widget.repository.write(widget.ticketId, text);
       if (!mounted) return;
       _reply.clear();
+      _scroll.showNewest();
       setState(() {
         _show(next);
         _sending = false;
@@ -370,7 +465,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
   void _show(SupportTicketView next) {
     if (!next.isClosed) {
       _closedWhileWriting = false;
-    } else if (_shown?.isClosed == false && _reply.text.trim().isNotEmpty) {
+    } else if (_shown?.isClosed != true && _reply.text.trim().isNotEmpty) {
       _closedWhileWriting = true;
     }
     super._show(next);
@@ -428,10 +523,18 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
             child: _failedToLoad
                 ? Padding(
                     padding: const EdgeInsets.all(24),
-                    child: Text(
-                      context.l10n.supportTicketsFailed,
-                      textAlign: TextAlign.center,
-                      style: SupportLook.text(15),
+                    // SC-13: Try again, as the ticket list has it.
+                    child: Column(
+                      key: const ValueKey('support-ticket-error'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          context.l10n.supportTicketsFailed,
+                          textAlign: TextAlign.center,
+                          style: SupportLook.text(15),
+                        ),
+                        RiderTextLink(context.l10n.retry, onPressed: _retry),
+                      ],
                     ),
                   )
                 : const CircularProgressIndicator(),
@@ -461,38 +564,44 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
     final l = context.l10n;
     final subject = supportSubject(ticket.subject);
     final (:ride, :first) = supportFirstMessage(ticket, _ride);
-    return ListView(
+    _scroll.opensAtEnd = ticket.messages.length > 1;
+    // SC-14: from the newest message, and it follows a new one.
+    return SingleChildScrollView(
+      controller: _scroll,
       padding: EdgeInsets.fromLTRB(
         SupportLook.side,
         RiderFixedTopPage.over(context) + 18,
         SupportLook.side,
         8,
       ),
-      children: [
-        SupportRideCard(
-          title: subject.title,
-          below: subject.below,
-          status: supportTicketStatus(l, ticket.status),
-          ride: ride,
-        ),
-        const SizedBox(height: 18),
-        for (final (i, message) in ticket.messages.indexed)
-          if (i > 0 || first == null || first.isNotEmpty)
-            // Not on the list's own child: the same key on several children
-            // of a list breaks it when a message comes.
-            Align(
-              alignment: message.fromSupport
-                  ? Alignment.centerLeft
-                  : Alignment.centerRight,
-              child: SupportBubble(
-                key: ValueKey('support-ticket-message-${message.from}'),
-                text: i == 0 ? first ?? message.text : message.text,
-                sender: message.fromSupport
-                    ? supportSenderLine(l, message)
-                    : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SupportRideCard(
+            title: subject.title,
+            below: subject.below,
+            status: supportTicketStatus(l, ticket.status),
+            ride: ride,
+          ),
+          const SizedBox(height: 18),
+          for (final (i, message) in ticket.messages.indexed)
+            if (i > 0 || first == null || first.isNotEmpty)
+              // Not on the list's own child: the same key on several children
+              // of a list breaks it when a message comes.
+              Align(
+                alignment: message.fromSupport
+                    ? Alignment.centerLeft
+                    : Alignment.centerRight,
+                child: SupportBubble(
+                  key: ValueKey('support-ticket-message-${message.from}'),
+                  text: i == 0 ? first ?? message.text : message.text,
+                  sender: message.fromSupport
+                      ? supportSenderLine(l, message)
+                      : null,
+                ),
               ),
-            ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -576,11 +685,17 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
                   kind: RiderButtonKind.grey,
                   height: 47,
                   fontSize: 14.5,
-                  onPressed: () => Navigator.of(context).pushReplacement(
-                    MaterialPageRoute<void>(
-                      builder: (_) => SupportChat(initialText: _reply.text),
-                    ),
-                  ),
+                  onPressed: () {
+                    final words = _reply.text;
+                    // They go along to the new ticket.
+                    unawaited(SupportDraft.write(_draftChat, ''));
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute<void>(
+                        settings: supportStep,
+                        builder: (_) => SupportChat(initialText: words),
+                      ),
+                    );
+                  },
                 ),
               ],
             ],

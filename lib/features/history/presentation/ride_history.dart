@@ -691,6 +691,7 @@ class _RideHistoryState extends State<RideHistory> {
                     this.context,
                     RightToLeftTransition(
                       SelectIssue(ride: SupportController.rideFor(ride)),
+                      settings: supportStep,
                     ),
                   );
                 },

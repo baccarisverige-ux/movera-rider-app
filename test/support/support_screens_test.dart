@@ -13,6 +13,7 @@ import 'package:movera_rider/features/support/presentation/support_ride_card.dar
 import 'package:movera_rider/features/support/presentation/support_ride_details.dart';
 import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_marks.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -375,9 +376,9 @@ void main() {
         final read = SupportRideDetails.read(sent['text'] as String)!;
         expect(read.words, 'My words');
         expect(read.ride.to, 'Odenplan 2, 113 22 Stockholm');
-        expect(_key('support-message-sent'), findsOneWidget);
-        // Done goes back to the topics, not to a second choice of a ride.
-        await tester.tap(find.text('Done'));
+        expect(find.byType(SupportTicketThread), findsOneWidget);
+        // Back goes to the topics, not to a second choice of a ride.
+        await tester.tap(find.byType(RiderBackMark));
         await tester.pumpAndSettle();
         expect(find.text('Select a ride'), findsNothing);
         expect(_key('support-topic-$topic'), findsOneWidget);
@@ -490,7 +491,7 @@ void main() {
         server.bodyOf(server.posts.last)['text'],
         contains('To: Odenplan 2'),
       );
-      expect(_key('support-message-sent'), findsOneWidget);
+      expect(find.byType(SupportTicketThread), findsOneWidget);
     });
   });
 

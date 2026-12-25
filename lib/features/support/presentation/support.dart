@@ -14,6 +14,7 @@ import 'package:movera_rider/features/support/application/support_contact.dart';
 import 'package:movera_rider/features/support/application/support_controller.dart';
 import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/features/support/presentation/support_ride_card.dart';
+
 import 'package:movera_rider/features/support/presentation/support_ride_details.dart';
 import 'package:movera_rider/shared/widgets/later_calendar_icon.dart';
 import 'package:movera_rider/shared/widgets/movera_calendar_sheet.dart';
@@ -279,16 +280,12 @@ class HowCanWeHelp extends StatelessWidget {
         _RideHelpRow(
           drawing: RiderPlainDrawing.car.asset,
           title: context.l10n.supportHelpWithRide,
-          onTap: () => guardedPush(
-            context,
-            RightToLeftTransition(const SelectSupportRide()),
-          ),
+          onTap: () => guardedPush(context, _step(const SelectSupportRide())),
         ),
         _RideHelpRow(
           drawing: RiderSticker.chat.asset,
           title: context.l10n.supportSomethingElse,
-          onTap: () =>
-              guardedPush(context, RightToLeftTransition(const SupportChat())),
+          onTap: () => guardedPush(context, _step(const SupportChat())),
         ),
         const SupportTopicLines(),
       ],
@@ -342,16 +339,13 @@ class SelectIssue extends StatelessWidget {
             title: issue,
             onTap: () => guardedPush(
               context,
-              RightToLeftTransition(SupportChat(ride: ride, issue: issue)),
+              _step(SupportChat(ride: ride, issue: issue)),
             ),
           ),
         _LineItem(
           title: context.l10n.supportSomethingElse,
           accent: true,
-          onTap: () => guardedPush(
-            context,
-            RightToLeftTransition(SupportChat(ride: ride)),
-          ),
+          onTap: () => guardedPush(context, _step(SupportChat(ride: ride))),
         ),
         SupportTopicLines(ride: ride),
       ],
@@ -485,22 +479,29 @@ class SupportMessages extends StatelessWidget {
   }
 }
 
+/// A page on the way to a message (the ride, the issue, the message): gone
+/// from under the conversation once it is sent.
+const supportStep = RouteSettings(arguments: 'support-step');
+
+RightToLeftTransition<void> _step(Widget page) =>
+    RightToLeftTransition<void>(page, settings: supportStep);
+
 /// Sends a rider's message about a ride to Movera (`POST
 /// /rides/{id}/disputes`, the same review queue as "Report an issue" on the
 /// receipt).
 typedef SupportMessageSender =
-    Future<void> Function({
+    Future<dynamic> Function({
       required String rideId,
       required String reason,
       String? detail,
     });
 
 /// Sends a help request that is not about one ride.
-typedef SupportHelpSender = Future<void> Function({required String text});
+typedef SupportHelpSender = Future<dynamic> Function({required String text});
 
 /// v0.18.15: opens a ticket on an admin topic (tests replace it).
 typedef SupportTopicSender =
-    Future<Object?> Function({
+    Future<dynamic> Function({
       String? tripId,
       required String category,
       required String text,
@@ -560,11 +561,13 @@ class _SupportTopicLinesState extends State<SupportTopicLines> {
   /// safety begin with the ride. Not when it is chosen already, and not for a
   /// blocked rider ([SupportTopicLines.all]), who has no list of rides.
   void _open(String code) {
-    final ride = widget.ride;
+    // A topic that was closed: the ride chosen for it is still chosen.
+    final kept = widget.ride == null ? SupportDraft.takeRide() : null;
+    final ride = widget.ride ?? kept;
     unawaited(
       guardedPush(
         context,
-        RightToLeftTransition(
+        _step(
           ride == null && !widget.all && supportRideTopics.contains(code)
               ? SelectSupportRide(topic: code, loadRides: widget.loadRides)
               : SupportChat(ride: ride, topic: code),
@@ -711,10 +714,40 @@ class _SupportChatState extends State<SupportChat> {
     );
   }
 
+  /// SC-9: where this chat's words are kept on the phone.
+  late final String _draftChat = SupportDraft.newChat(
+    widget.topic ?? SelectIssue.codeFor(widget.issue),
+    _tripId,
+  );
+
+  /// SC-9: the words kept are put back only when nothing was typed yet.
+  bool _draftRead = false;
+
   @override
   void initState() {
     super.initState();
     _detail.addListener(_onDetailChanged);
+    unawaited(_readDraft());
+  }
+
+  Future<void> _readDraft() async {
+    final kept = _detail.text.isEmpty
+        ? await SupportDraft.read(_draftChat)
+        : '';
+    if (!mounted) return;
+    _draftRead = true;
+    if (kept.isNotEmpty && _detail.text.isEmpty) {
+      _detail.text = kept;
+    } else {
+      _keepDraft();
+    }
+  }
+
+  /// After sending the box is empty, so the kept words go too.
+  void _keepDraft() {
+    if (_draftRead && !_topicClosed) {
+      unawaited(SupportDraft.write(_draftChat, _detail.text));
+    }
   }
 
   @override
@@ -731,7 +764,10 @@ class _SupportChatState extends State<SupportChat> {
     _topicClosed = SupportDraft.isTopicClosed(error);
     widget.onOver?.call(_topicClosed);
     if (_topicClosed) {
-      SupportDraft.keep(_detail.text);
+      SupportDraft.keep(_detail.text, ride: widget.ride);
+      // SC-9: the words go with the rider to the next topic, so this closed
+      // chat keeps none on the phone.
+      unawaited(SupportDraft.write(_draftChat, ''));
       return widget.issue == null
           ? context.l10n.supportTopicClosed
           : context.l10n.supportTopicClosedNoChooser;
@@ -743,7 +779,8 @@ class _SupportChatState extends State<SupportChat> {
   }
 
   void _onDetailChanged() {
-    if (_topicClosed) SupportDraft.keep(_detail.text);
+    if (_topicClosed) SupportDraft.keep(_detail.text, ride: widget.ride);
+    _keepDraft();
     if (mounted) setState(() {});
   }
 
@@ -751,6 +788,34 @@ class _SupportChatState extends State<SupportChat> {
       !_sending &&
       !_sent &&
       (widget.issue != null || _detail.text.trim().isNotEmpty);
+
+  /// Sent (owner 2026-12-25: "after send it open conversation"): the ticket
+  /// the server made opens at once. Where the server makes none, the page
+  /// says that the message was sent, with [below] in the rider's bubble.
+  void _done(Object? answer, String words, {String? below}) {
+    if (!mounted) {
+      // The rider left while it was sent: the kept words go all the same.
+      unawaited(SupportDraft.write(_draftChat, ''));
+      return;
+    }
+    _sent = true;
+    _detail.clear();
+    if (answer is SupportTicketView && answer.id.isNotEmpty) {
+      openSupportConversation(
+        context,
+        answer.withFirstMessage(words),
+        repository: _tickets,
+        ride: widget.ride,
+      );
+      return;
+    }
+    widget.onOver?.call(true);
+    final own = below ?? words;
+    setState(() {
+      _sending = false;
+      _sentText = own.isEmpty ? null : own;
+    });
+  }
 
   Future<void> _submit() async {
     final topic = widget.topic;
@@ -768,17 +833,15 @@ class _SupportChatState extends State<SupportChat> {
     });
     try {
       if (help != null) {
-        await help(text: detail);
-        if (!mounted) return;
-        setState(() {
-          _sending = false;
-          _sent = true;
-          _sentText = detail;
-        });
-        _detail.clear();
+        _done(await help(text: detail), detail);
         return;
       }
       final rideId = tripId!;
+      final reason = SelectIssue.codeFor(widget.issue);
+      final words = [
+        if (widget.issue != null) widget.issue!,
+        if (detail.isNotEmpty) detail,
+      ].join('\n');
       final send =
           widget.send ??
           ({required String rideId, required String reason, String? detail}) =>
@@ -787,21 +850,11 @@ class _SupportChatState extends State<SupportChat> {
                 reason: reason,
                 detail: detail,
               );
-      await send(
-        rideId: rideId,
-        reason: SelectIssue.codeFor(widget.issue),
-        detail: [
-          if (widget.issue != null) widget.issue!,
-          if (detail.isNotEmpty) detail,
-        ].join('\n'),
+      _done(
+        await send(rideId: rideId, reason: reason, detail: words),
+        words,
+        below: detail,
       );
-      if (!mounted) return;
-      setState(() {
-        _sending = false;
-        _sent = true;
-        _sentText = detail.isEmpty ? null : detail;
-      });
-      _detail.clear();
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -813,7 +866,7 @@ class _SupportChatState extends State<SupportChat> {
 
   /// The ticket carries the trip id, and its text and subject the ride, as
   /// "Get help with this ride" writes them, so support sees both.
-  Future<void> _sendTopic(String topic, String words) async {
+  Future<Object?> _sendTopic(String topic, String words) async {
     final ride = widget.ride;
     final trip = ride?.reservation;
     final details = SupportRideDetails.of(ride);
@@ -842,12 +895,12 @@ class _SupportChatState extends State<SupportChat> {
               text: text,
             );
     try {
-      await send(tripId: _tripId, category: topic, text: text);
+      return await send(tripId: _tripId, category: topic, text: text);
     } on ApiError catch (error) {
       // A ride the server does not know must never stop a message (safety):
       // it goes without the trip id; the ride still stands in the text.
       if (_tripId == null || error.detail != 'trip_not_found') rethrow;
-      await send(category: topic, text: text);
+      return send(category: topic, text: text);
     }
   }
 
@@ -861,15 +914,7 @@ class _SupportChatState extends State<SupportChat> {
       _error = null;
     });
     try {
-      await _sendTopic(topic, detail);
-      widget.onOver?.call(true);
-      if (!mounted) return;
-      setState(() {
-        _sending = false;
-        _sent = true;
-        _sentText = detail;
-      });
-      _detail.clear();
+      _done(await _sendTopic(topic, detail), detail);
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -1050,10 +1095,7 @@ class _SupportChatState extends State<SupportChat> {
     }
     return _wideButton(
       label: context.l10n.supportChooseRide,
-      onPressed: () => guardedPush(
-        context,
-        RightToLeftTransition(const SelectSupportRide()),
-      ),
+      onPressed: () => guardedPush(context, _step(const SelectSupportRide())),
     );
   }
 
