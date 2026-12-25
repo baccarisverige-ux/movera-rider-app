@@ -323,6 +323,8 @@ void main() {
     final button = _key('support-ticket-reply-send');
     // Grey until there are words, as before the first message.
     expect(tester.widget<InkWell>(button).onTap, isNull);
+    final round = find.ancestor(of: button, matching: find.byType(Material));
+    expect(tester.widget<Material>(round.first).color, RiderLook.softButton);
     await tester.enterText(_key('support-ticket-reply'), 'It was 93 kr');
     await tester.pump();
     await tester.tap(button);
@@ -444,6 +446,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(server.bodyOf(server.posts.last)['category'], 'other');
     expect(find.text('Something else'), findsOneWidget);
+  });
+
+  testWidgets('10b. from "Lost items", and that topic was closed: the choices '
+      'are seen', (tester) async {
+    server.onPost = (_) async =>
+        SupportServer.refuse(409, 'conflict', 'topic_off');
+    await open(tester, topic: 'lost_item');
+    await tester.pumpAndSettle();
+    await send(tester, 'My keys');
+    await tester.pumpAndSettle();
+    expect(_key('ride-help-chosen'), findsNothing);
+    for (final code in ['payment', 'ride_dispute', 'other']) {
+      expect(seen(tester, _key('ride-help-choice-$code')), 1, reason: code);
+    }
   });
 
   testWidgets('11. a screen reader hears each new bubble', (tester) async {
