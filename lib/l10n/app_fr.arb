@@ -357,7 +357,7 @@
   "hereWrite": "Écrire",
   "hereWaiting": "Attente",
   "hereFreeWaiting": "Attente gratuite",
-  "herePayment": "Paiement : {line}",
+  "herePayment": "Paiement : {line}",
   "dpTripsSince": "{trips} courses · Depuis {year}",
   "dpSince": "Chauffeur Movera depuis {month}",
   "dpTrips": "Courses",

@@ -162,7 +162,7 @@ class HereShareMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SvgPicture.asset(
-    'assets/images/share_mark.svg',
+    'assets/images/share_arrow.svg',
     width: 21,
     height: 21,
     excludeFromSemantics: true,
