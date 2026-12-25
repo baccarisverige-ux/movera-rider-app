@@ -749,9 +749,6 @@ class _SelectRideState extends State<SelectRide>
             (await AppScope.instance.profilePaymentDefaults.defaultFor(
               business ? RideProfileKind.business : RideProfileKind.personal,
             )).brand,
-        chosenMethod: () => _selection.paymentKnown
-            ? _selection.selectedPaymentItem()?.brand
-            : null,
         useMethod: _useProfileMethod,
         maySwitch: () => mounted && !_bookingInFlight,
       )..addListener(() {
