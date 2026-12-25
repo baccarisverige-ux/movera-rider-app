@@ -16,10 +16,6 @@ const Duration homeStartWaitLimit = Duration(seconds: 3);
 /// rider when they are farther than this (metres) from its camera.
 const double homeKeptMapRecentreMeters = 200;
 
-/// Item 9: the city a refused-location map opens at, per zone country.
-const LatLng homeStockholm = LatLng(59.3293, 18.0686);
-const LatLng homeParis = LatLng(48.8566, 2.3522);
-
 extension _HomeStartCamera on _HomeState {
   /// The position this app session already knows (a Home built again after
   /// a trip or a sign-in) opens the map on the first frame. Otherwise the
@@ -129,11 +125,3 @@ extension _HomeStartCamera on _HomeState {
     ),
   );
 }
-
-/// Item 9: Stockholm for a Swedish zone, Paris for a French one, else the
-/// middle of the zone's box.
-LatLng homeZoneCity(RiderZone zone) => switch (zone.country?.toUpperCase()) {
-  'SE' => homeStockholm,
-  'FR' => homeParis,
-  _ => LatLng((zone.south + zone.north) / 2, (zone.west + zone.east) / 2),
-};
