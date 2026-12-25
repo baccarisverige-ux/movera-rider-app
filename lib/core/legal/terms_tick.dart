@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/storage/preferences_store.dart';
+import 'package:movera_rider/core/storage/run_trust.dart';
 
 /// The terms box ticked on the sign-in page: which terms the rider could
 /// open there at that moment, and when.
@@ -68,6 +69,11 @@ class TermsTick {
 /// A sign-out does not remove an unsent one (it is the proof of that
 /// account's yes); another account signing in here does. Only the account's
 /// fingerprint is stored. One write at a time, in order; never throws.
+///
+/// Always what is really saved: this run's own memory ([RunTrust.runOnly])
+/// is emptied by a sign-in, and the tick with it. In a run whose phone data
+/// is not trusted only [ticked] works: no record is given to an account,
+/// read or changed, so a later run still has it.
 abstract final class TermsTickStore {
   /// Ticked on the sign-in page, nobody signed in yet.
   static const tickedKey = 'movera_terms_ticked_v1';
@@ -89,7 +95,7 @@ abstract final class TermsTickStore {
     done = () async {
       if (before != null) await before;
       try {
-        return await body(await PreferencesStore.load());
+        return await body(await PreferencesStore.loadAsSaved());
       } catch (error) {
         AppLog.warning(
           'terms_tick.storage_failed',
@@ -123,6 +129,7 @@ abstract final class TermsTickStore {
   /// another account goes.
   static Future<void> claim(String account, String Function() newKey) =>
       _write((prefs) async {
+        if (!RunTrust.phoneData) return;
         final tick = TermsTick.decode(prefs.getString(tickedKey));
         final kept = TermsTick.decode(prefs.getString(keptKey));
         if (tick != null && !_isSent(prefs, account, tick)) {
@@ -141,6 +148,7 @@ abstract final class TermsTickStore {
 
   /// What [account] still has to send.
   static Future<TermsTick?> unsentOf(String account) => _run((prefs) async {
+    if (!RunTrust.phoneData) return null;
     final kept = TermsTick.decode(prefs.getString(keptKey));
     return kept?.account == account ? kept : null;
   });
@@ -153,6 +161,7 @@ abstract final class TermsTickStore {
     int version, {
     required bool sent,
   }) => _write((prefs) async {
+    if (!RunTrust.phoneData) return;
     if (sent) {
       final mark = _mark(account, country, version);
       final marks = [...?prefs.getStringList(sentKey)]..remove(mark);

@@ -20,7 +20,7 @@ class PreferencesStore {
   }
 
   /// What is really saved, trusted or not: for the owner check and the wipe
-  /// (`UserDataWipe`) only.
+  /// (`UserDataWipe`) and the terms tick (`TermsTickStore`) only.
   static Future<PreferencesStore> loadAsSaved() async =>
       PreferencesStore._asSaved(await SharedPreferences.getInstance());
 

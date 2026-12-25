@@ -513,9 +513,11 @@ abstract final class UserDataWipe {
     return recordedRider();
   }
 
-  /// The fingerprint of the rider whose data is on this device.
-  static Future<String?> recordedRider() async =>
-      (await PreferencesStore.load()).getString(riderFingerprintKey);
+  /// The fingerprint of the rider whose data is on this device; null when
+  /// that cannot be told in this run ([phoneDataTrusted]).
+  static Future<String?> recordedRider() async => phoneDataTrusted
+      ? (await PreferencesStore.loadAsSaved()).getString(riderFingerprintKey)
+      : null;
 
   static String? _subject(String? token) {
     if (token == null) return null;
