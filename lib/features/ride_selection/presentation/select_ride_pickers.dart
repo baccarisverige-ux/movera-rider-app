@@ -152,6 +152,18 @@ extension _SelectRidePickers on _SelectRideState {
     }
   }
 
+  /// The method of the profile just switched to; one this ride does not
+  /// offer: the ride keeps its own, as the Payment page does.
+  void _useProfileMethod(String? brand) {
+    final index = _selection.payments().indexWhere((p) => p.brand == brand);
+    _selection.selectPayment(index < 0 ? _selection.selectedPayment : index);
+  }
+
+  /// A booked ride being changed keeps the profile it was booked with: there
+  /// the button opens the ride's payment, as the line does.
+  bool get _profileSwitches =>
+      widget.editingReservationId == null || !_reservations.serverBacked;
+
   Future<void> _showPaymentPicker() async {
     if (await _changeBookedPayment() || !mounted) return;
     // Payment screens D-2 (pictures 3a / 3b / 3c / 4a / Ac / Ad): the
@@ -197,6 +209,10 @@ extension _SelectRidePickers on _SelectRideState {
       ),
       receipts: appReceiptsSection(),
     );
+    if (!mounted) return;
+    // The page may have switched the profile or changed its method: the
+    // button and the line change in one frame.
+    if (RideProfileChip.enabled()) await _profile.read();
     if (brand == null || !mounted) return;
     final index = _selection.payments().indexWhere((p) => p.brand == brand);
     if (index < 0) return;

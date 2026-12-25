@@ -137,14 +137,13 @@ void main() {
     }
   }
 
-  for (final target in const ['row', 'chip']) {
+  // Owner 2026-12-25: the chip switches the profile instead
+  // (choose_ride_direct_switch_test.dart).
+  for (final target in const ['row']) {
     testWidgets('D-7: a tap on the $target opens the full Payment screen '
         '(no "Ride as" pop-up)', (tester) async {
       await pumpPayRow(tester, PayRowState.payInCar);
-      final hit = target == 'row'
-          ? payRowPart('name')
-          : find.descendant(of: _row, matching: find.byType(RideProfileChip));
-      await tester.tap(hit);
+      await tester.tap(payRowPart('name'));
       await v38Frames(tester, 10);
       expect(find.byType(PaymentScreenPage), findsOneWidget);
       expect(find.text('Ride as'), findsNothing);
@@ -227,11 +226,14 @@ void main() {
     final area = find.byKey(const ValueKey('ride-profile-chip-tap-area'));
     expect(area, findsOneWidget);
     expect(tester.getSize(area).height, greaterThanOrEqualTo(44));
-    // A tap just below the outline (inside the 44 pt target) opens the
-    // Payment screen too.
+    // A tap just below the outline (inside the 44 pt target) switches too.
     await tester.tapAt(Offset(rect.center.dx, rect.bottom + 6));
     await v38Frames(tester, 10);
-    expect(find.byType(PaymentScreenPage), findsOneWidget);
+    expect(find.byType(PaymentScreenPage), findsNothing);
+    expect(
+      find.byKey(const ValueKey('ride-profile-chip-business')),
+      findsOneWidget,
+    );
     await v38Close(tester);
   });
 }

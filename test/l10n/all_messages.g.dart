@@ -1059,6 +1059,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'declinedChange': l.declinedChange,
   'walletAgreementTitle': l.walletAgreementTitle,
   'walletAgreementAgree': l.walletAgreementAgree,
+  'switchToProfile': l.switchToProfile('<profile>'),
   'priceUpdated': l.priceUpdated,
   'priceUpdatedBody': l.priceUpdatedBody('<now>', '<was>'),
   'priceUnavailableRefreshing': l.priceUnavailableRefreshing,
@@ -2510,6 +2511,7 @@ const messagePlaceholders = <String, List<String>>{
   'cardWillBeRemoved': ['card'],
   'voucherAdded': ['amount'],
   'declinedBody': ['card'],
+  'switchToProfile': ['profile'],
   'priceUpdatedBody': ['now', 'was'],
   'cardExpires': ['date'],
   'walletWrongCurrency': ['wallet', 'ride'],
@@ -4833,6 +4835,8 @@ class _Exhaustive implements AppLocalizations {
   String get walletAgreementTitle => '';
   @override
   String get walletAgreementAgree => '';
+  @override
+  String switchToProfile(String profile) => '';
   @override
   String get priceUpdated => '';
   @override

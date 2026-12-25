@@ -1261,9 +1261,16 @@ class RideSelectionController {
     return list[selectedPayment];
   }
 
+  /// How often the rider chose a method here.
+  int _choices = 0;
+
+  /// The method is the rider's: chosen here, or the default that was read.
+  bool get paymentKnown => _choices > 0 || (_defaultRead && _wanted == null);
+
   void selectPayment(int index) {
     final list = payments();
     if (list.isEmpty) return;
+    _choices++;
     selectedPayment = index;
     _wanted = null;
     _persistSelectedBrand();
@@ -1305,7 +1312,10 @@ class RideSelectionController {
 
   Future<void> restoreDefaultPayment() async {
     final store = _paymentStore;
+    final choices = _choices;
     final saved = store == null ? null : await store.read();
+    // Chosen meanwhile: the default that comes late never replaces it.
+    if (choices != _choices) return;
     final list = payments();
     if (saved == null || !list.any((item) => item.brand == saved)) {
       _selectDefaultPayment();

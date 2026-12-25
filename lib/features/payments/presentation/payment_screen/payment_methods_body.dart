@@ -126,17 +126,13 @@ class PaymentMethodsBody extends StatelessWidget {
                 l10n.paymentMethods,
                 key: const ValueKey('payment-methods-heading'),
               ),
-              if (savedFor != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                  child: Text(
-                    savedFor == RideProfileKind.business
-                        ? l10n.savedDefaultBusiness
-                        : l10n.savedDefaultPersonal,
-                    key: const ValueKey('payment-saved-default'),
-                    style: paymentText(12.5, color: RiderLook.muted),
-                  ),
-                ),
+              _SavedLine(
+                savedFor == null
+                    ? null
+                    : savedFor == RideProfileKind.business
+                    ? l10n.savedDefaultBusiness
+                    : l10n.savedDefaultPersonal,
+              ),
               // D-3: only where a card can be added now (card off: none).
               if (c.rows.isNotEmpty ||
                   (onAddPaymentMethod != null && c.canAddCard))
@@ -167,10 +163,24 @@ class PaymentMethodsBody extends StatelessWidget {
           ),
         ),
         // Receipts keeps its own sides (D-5).
-        if (c.business && receipts != null) ...[
-          const SizedBox(height: 44 / 3),
-          receipts!,
-        ],
+        if (receipts != null)
+          // It fades with a switch of the profile (owner 2026-12-25).
+          AnimatedSwitcher(
+            duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+                ? Duration.zero
+                : PayingAsCard.glide,
+            layoutBuilder: (child, before) => Stack(
+              alignment: Alignment.topCenter,
+              children: [...before, ?child],
+            ),
+            child: c.business
+                ? Padding(
+                    key: const ValueKey('payment-receipts'),
+                    padding: const EdgeInsets.only(top: 44 / 3),
+                    child: receipts,
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
         SizedBox(height: padding.bottom),
       ],
     );
@@ -306,4 +316,53 @@ class PaymentMethodsBody extends StatelessWidget {
     title: context.l10n.addPaymentMethod,
     onTap: onAddPaymentMethod,
   );
+}
+
+/// "Saved as your default for ... rides". Once shown it keeps its room, so
+/// the methods under it stand still when the profile is switched.
+class _SavedLine extends StatefulWidget {
+  const _SavedLine(this.text);
+
+  final String? text;
+
+  @override
+  State<_SavedLine> createState() => _SavedLineState();
+}
+
+class _SavedLineState extends State<_SavedLine> {
+  late String? _last = widget.text;
+
+  @override
+  void didUpdateWidget(_SavedLine old) {
+    super.didUpdateWidget(old);
+    _last = widget.text ?? _last;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final last = _last;
+    if (last == null) return const SizedBox.shrink();
+    final style = paymentText(12.5, color: RiderLook.muted);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      child: widget.text != null
+          ? Text(
+              last,
+              key: const ValueKey('payment-saved-default'),
+              style: style,
+            )
+          : ExcludeSemantics(
+              child: Opacity(
+                opacity: 0,
+                child: RichText(
+                  text: TextSpan(
+                    text: last,
+                    style: DefaultTextStyle.of(context).style.merge(style),
+                  ),
+                  textScaler: MediaQuery.textScalerOf(context),
+                ),
+              ),
+            ),
+    );
+  }
 }
