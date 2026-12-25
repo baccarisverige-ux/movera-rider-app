@@ -95,6 +95,8 @@ extension _WaitingAlerts on _WaitingForDriverState {
         ),
         content: _WaitingAlertText(
           text: waitingAlertText(context.l10n, kind),
+          // A touch takes it away, as a swipe does.
+          onTap: up.close,
           onFirst: () {
             up.first = true;
             if (!up.closed) return;
@@ -131,10 +133,15 @@ extension _WaitingAlerts on _WaitingForDriverState {
 
 /// The message's text; says when it comes on the screen.
 class _WaitingAlertText extends StatefulWidget {
-  const _WaitingAlertText({required this.text, required this.onFirst});
+  const _WaitingAlertText({
+    required this.text,
+    required this.onFirst,
+    required this.onTap,
+  });
 
   final String text;
   final VoidCallback onFirst;
+  final VoidCallback onTap;
 
   @override
   State<_WaitingAlertText> createState() => _WaitingAlertTextState();
@@ -148,24 +155,29 @@ class _WaitingAlertTextState extends State<_WaitingAlertText> {
   }
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      const SizedBox(
-        width: 32,
-        child: Center(child: RiderStickerIcon(RiderSticker.clock, size: 28)),
-      ),
-      const SizedBox(width: 12),
-      Expanded(
-        child: Text(
-          widget.text,
-          style: HereLook.text(
-            15.5,
-            line: 21,
-            weight: FontWeight.w500,
-            spacing: -.2,
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    excludeFromSemantics: true,
+    onTap: widget.onTap,
+    child: Row(
+      children: [
+        const SizedBox(
+          width: 32,
+          child: Center(child: RiderStickerIcon(RiderSticker.clock, size: 28)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            widget.text,
+            style: HereLook.text(
+              15.5,
+              line: 21,
+              weight: FontWeight.w500,
+              spacing: -.2,
+            ),
           ),
         ),
-      ),
-    ],
+      ],
+    ),
   );
 }

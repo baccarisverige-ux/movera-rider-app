@@ -27,7 +27,12 @@ extension _WaitingHere on _WaitingForDriverState {
   ({double closed, double open, double full}) _hereStops(MediaQueryData media) {
     final top = _sheetCeiling(media);
     final sizes = _hereSizes ?? (closed: 326.0, open: 474.0, whole: top);
-    final closed = math.min(sizes.closed, top * .74);
+    // The plate is seen in the closed sheet, but with very large text the
+    // map keeps a part of the page.
+    final closed = math.min(
+      sizes.closed,
+      media.textScaler.scale(10) > 13 ? top * .74 : top - 40,
+    );
     final open = math.max(closed + 40, math.min(sizes.open, top));
     return (
       closed: closed,

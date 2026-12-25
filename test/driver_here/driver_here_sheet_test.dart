@@ -19,6 +19,7 @@ import 'package:movera_rider/shared/widgets/deferred_screen.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
 import 'package:movera_rider/features/driver_arriving/presentation/driver_profile_page.dart';
+import 'package:movera_rider/features/safety/presentation/ride_safety_kit.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 import 'here_stand.dart';
@@ -54,6 +55,43 @@ void main() {
       expect(s.top, closeTo(t.getRect(safety).bottom + 4, 1.5));
       expect(safety.hitTestable(), findsOneWidget);
       await s.close();
+    });
+
+    testWidgets('one touch on the darkened Safety Kit button opens the kit; '
+        'the sheet stays open', (t) async {
+      final s = HereStand(t);
+      await s.open();
+      await s.arrive(payload: hereWaiting());
+      for (final up in [false, true]) {
+        if (up) await s.drag(-500, speed: 1500);
+        final at = s.top;
+        expect(s.dark, closeTo(1, .01));
+        await t.tap(safety);
+        await s.frames();
+        expect(find.byType(RideSafetyKitSheet), findsOneWidget);
+        expect(key('safety-sos'), findsOneWidget);
+        Navigator.of(t.element(find.byType(RideSafetyKitSheet))).pop();
+        await s.frames();
+        expect(s.top, closeTo(at, .5));
+      }
+      await s.close();
+    });
+
+    testWidgets('320 wide: the closed sheet shows the whole plate in every '
+        'language', (t) async {
+      for (final language in ['en', 'sv', 'fr']) {
+        final s = HereStand(t);
+        await s.open(phone: hereSmall, language: language);
+        expect(
+          t.getRect(find.byType(HerePlate)).bottom,
+          lessThan(568),
+          reason: language,
+        );
+        expect(t.getRect(key('driver-on-way-card')).bottom, lessThan(568));
+        expect(s.top, greaterThan(t.getRect(safety).bottom + 30));
+        expect(s.dark, 0);
+        await s.close();
+      }
     });
 
     testWidgets('it follows the finger, the map goes dark with it, and a '
@@ -475,7 +513,37 @@ void main() {
           ),
           findsOneWidget,
         );
+        // Call and chat are free again after one touch.
+        await t.tap(key('waiting-alert-$kind'));
+        await s.frames();
+        expect(key('waiting-alert-$kind'), findsNothing);
+        expect(key('waiting-call').hitTestable(), findsOneWidget);
         await s.close();
+      });
+
+      testWidgets('$kind goes by itself, and with a swipe', (t) async {
+        for (final swipe in [false, true]) {
+          final s = HereStand(t);
+          await s.open();
+          await s.arrive(
+            payload: {
+              ...hereWaiting(waited: 700),
+              waitingAlertsKey: [
+                {'kind': kind, 'at': DateTime.now().toUtc().toIso8601String()},
+              ],
+            },
+          );
+          await s.frames(12);
+          expect(key('waiting-alert-$kind'), findsOneWidget);
+          if (swipe) {
+            await t.drag(key('waiting-alert-$kind'), const Offset(0, 90));
+          } else {
+            await t.pump(const Duration(seconds: 5));
+          }
+          await s.frames();
+          expect(key('waiting-alert-$kind'), findsNothing);
+          await s.close();
+        }
       });
     }
   });

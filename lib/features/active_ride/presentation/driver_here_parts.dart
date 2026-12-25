@@ -403,8 +403,22 @@ class HereDriverCard extends StatelessWidget {
       d.vehicleColor ?? '',
     ].where((s) => s.trim().isNotEmpty).join(' · ');
     final plate = (d.plate ?? '').trim();
-    final badge = plate.isEmpty ? null : HerePlate(plate);
+    // A narrow phone: the plate, a little smaller, beside the name. Large
+    // text: under the car.
+    final narrow = tight && MediaQuery.textScalerOf(context).scale(1) < 1.45;
+    final badge = plate.isEmpty ? null : HerePlate(plate, small: narrow);
     final small = HereLook.text(13, line: 18, color: HereLook.quiet);
+    final name = Text(
+      d.displayFirstName,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: HereLook.text(
+        17.5,
+        line: 24,
+        weight: FontWeight.w600,
+        spacing: -.3,
+      ),
+    );
     final rating = d.ratingLabel;
     return Semantics(
       button: true,
@@ -425,32 +439,37 @@ class HereDriverCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Flexible(
-                          child: Text(
-                            d.displayFirstName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: HereLook.text(
-                              17.5,
-                              line: 24,
-                              weight: FontWeight.w600,
-                              spacing: -.3,
-                            ),
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: narrow
+                                    ? FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: name,
+                                      )
+                                    : name,
+                              ),
+                              const SizedBox(width: 5),
+                              Icon(
+                                Icons.verified_rounded,
+                                size: 18,
+                                color: RiderLook.blueText,
+                                semanticLabel: l.dpVerified,
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 5),
-                        Icon(
-                          Icons.verified_rounded,
-                          size: 18,
-                          color: RiderLook.blueText,
-                          semanticLabel: l.dpVerified,
-                        ),
+                        if (narrow && badge != null) ...[
+                          const SizedBox(width: 8),
+                          badge,
+                        ],
                       ],
                     ),
                     if (rating != null || trips != null)
-                      _stars(tight, rating, trips),
+                      _stars(tight && !narrow, rating, trips),
                     if (car.isNotEmpty) Text(car, style: small),
-                    if (tight && badge != null) ...[
+                    if (tight && !narrow && badge != null) ...[
                       const SizedBox(height: 6),
                       FittedBox(fit: BoxFit.scaleDown, child: badge),
                     ],
