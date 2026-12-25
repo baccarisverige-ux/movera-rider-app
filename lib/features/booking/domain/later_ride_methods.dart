@@ -1,36 +1,34 @@
 import 'package:flutter/foundation.dart';
+import 'package:movera_rider/features/payments/domain/app_payment_methods.dart';
 import 'package:movera_rider/features/payments/domain/wallet_agreement.dart';
 
 /// The ONE place that says which payment methods a ride booked for later
 /// offers, at its booking and when it is changed. A method that is not
 /// offered here is simply not listed (as one the zone does not have).
 ///
-/// Decision 2026-12-22: only Pay in car, until the server's repairs of the
-/// card hold (a refused card, the bank's question, a new price) are there.
-/// Owner 2026-12-24 (contract 0.18.278 `cardPayments.laterRides`: OPEN): the
-/// saved cards, Apple Pay and Google Pay too, as for a ride now. To close
-/// them again: [_cards] and [_wallets] to false. Klarna, Revolut Pay and Link
-/// stay closed for a later ride.
+/// Decision 2026-12-22: only Pay in car. A card is held days ahead and held
+/// again before the pickup without the rider; the server's repairs for a
+/// refused card, the bank's question and a new price must be live first.
+/// The booking itself already sends every method right (tripPaymentFields):
+/// then [_cards] (and, once proven, [_wallets]) becomes true.
 abstract final class LaterRideMethods {
-  /// The rider's saved cards.
-  static const bool _cards = true;
+  /// The rider's saved cards (and the methods held as a card).
+  static const bool _cards = false;
 
   /// Apple Pay and Google Pay.
-  static const bool _wallets = true;
+  static const bool _wallets = false;
 
   /// Tests only: the methods as if they were on.
   @visibleForTesting
   static bool debugAllOn = false;
 
-  /// Tests only: the closed rule (only Pay in car), as if closed again.
-  @visibleForTesting
-  static bool debugClosed = false;
-
   static bool offers(String brand) {
     if (brand == 'cash') return true;
-    if (debugClosed) return false;
     if (debugAllOn) return true;
     if (walletWireOf(brand) != null) return _wallets;
-    return (brand == 'cards' || brand.startsWith('card:')) && _cards;
+    if (brand == 'cards' || brand.startsWith('card:') || isAppMethod(brand)) {
+      return _cards;
+    }
+    return false;
   }
 }
