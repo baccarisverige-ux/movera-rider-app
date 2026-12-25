@@ -681,6 +681,43 @@
       document.head.appendChild(script);
     };
   </script>
+  <script id="movera-start-locale">
+    // L-RIDER-LOCALE-START: Flutter's engine makes an Intl.Locale of every
+    // navigator.languages entry before the app starts, and one code it
+    // cannot read (en-US@posix, C, sv_SE) ends the start: an empty page.
+    // Give it only codes it can read: sv_SE becomes sv-SE, what follows a
+    // "." or "@" goes, a code that still cannot be read is left out. The
+    // order stays. A browser with good codes is not touched at all.
+    (function() {
+      if (typeof Intl === 'undefined' || typeof Intl.Locale !== 'function') return;
+      var own = Object.getOwnPropertyDescriptor(navigator, 'languages') ||
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(navigator), 'languages');
+      if (!own || !own.get) return;
+      function readable(code) {
+        try { new Intl.Locale(code); return true; } catch (_) { return false; }
+      }
+      function given() { return own.get.call(navigator); }
+      function good(list) { return !list || Array.prototype.every.call(list, readable); }
+      function cleaned() {
+        var list = given();
+        if (good(list)) return list;
+        return Array.prototype.map.call(list, function(code) {
+          return readable(code) ? code : String(code).split(/[.@]/)[0].replace(/_/g, '-');
+        }).filter(readable);
+      }
+      var set = false;
+      function check() {
+        if (set || good(given())) return;
+        try {
+          Object.defineProperty(navigator, 'languages', { get: cleaned, configurable: true });
+          set = true;
+        } catch (_) {}
+      }
+      check();
+      // Before Flutter's own listener, which reads the languages again.
+      window.addEventListener('languagechange', check);
+    })();
+  </script>
   <script src="flutter_bootstrap.js" defer onerror="window.moveraBootFailed && window.moveraBootFailed()"></script>
   <script>
     // Fast start (REMINDERS 144/145): a rider whose last start opened Home
