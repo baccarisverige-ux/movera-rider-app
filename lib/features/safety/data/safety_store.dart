@@ -273,6 +273,21 @@ class SafetyStore {
     ];
   }
 
+  /// The server's contact list is replaced as a whole, so a change is made
+  /// only on the list read from it: a read that failed at the start is done
+  /// again ([_readContacts]). When it fails too, the change fails and
+  /// nothing is sent.
+  bool get _contactsUnread {
+    final remote = _remote;
+    return remote is ContractContactsRemoteDataSource && !remote.contactsRead;
+  }
+
+  Future<void> _readContacts() async {
+    final remote = _remote as ContractContactsRemoteDataSource;
+    _cache.contacts = await remote.syncContacts(_cache.contacts);
+    await _local.save(_cache);
+  }
+
   Future<SafetyPreferences> patchPreferences(SafetyPreferences next) {
     return _write(
       () => _remote.patchPreferences(next),
@@ -309,6 +324,7 @@ class SafetyStore {
     if (e164 == null) {
       throw SafetyException('INVALID_PHONE', L10n.current.contactInvalidPhone);
     }
+    if (_contactsUnread) await _readContacts();
     if (_cache.contacts.any((c) => c.phoneE164 == e164)) {
       throw SafetyException(
         'DUPLICATE_PHONE',
@@ -371,6 +387,8 @@ class SafetyStore {
     if (contact.name.trim().isEmpty) {
       throw SafetyException('INVALID_NAME', L10n.current.contactInvalidName);
     }
+    await _ensure();
+    if (_contactsUnread) await _readContacts();
     if (_cache.contacts.any((c) => c.phoneE164 == e164 && c.id != contact.id)) {
       throw SafetyException(
         'DUPLICATE_PHONE',
@@ -382,16 +400,17 @@ class SafetyStore {
       name: contact.name.trim(),
       updatedAt: DateTime.now().toUtc(),
     );
-    return _write(() => _remote.updateContact(next), next, (value) {
-      _cache.contacts = [
-        for (final item in _cache.contacts)
-          if (item.id == value.id) value else item,
-      ];
-    }, keep: _keepContacts);
+    return _write(
+      () => _remote.updateContact(next),
+      next,
+      (value) => _cache.contacts = _withContact(_cache.contacts, value),
+      keep: _keepContacts,
+    );
   }
 
   Future<void> deleteContact(String id) async {
     await _ensure();
+    if (_contactsUnread) await _readContacts();
     final previous = [..._cache.contacts];
     _cache.contacts = _cache.contacts.where((c) => c.id != id).toList();
     if (_cache.contacts.isNotEmpty &&
@@ -410,6 +429,7 @@ class SafetyStore {
 
   Future<List<EmergencyContact>> setPrimary(String id) async {
     await _ensure();
+    if (_contactsUnread) await _readContacts();
     final optimistic = [
       for (final item in _cache.contacts)
         item.copyWith(isPrimary: item.id == id),
@@ -959,6 +979,16 @@ class SafetyStore {
   }
 }
 
+/// [list] with [contact] in the place of its old row, or at the end when
+/// the row was removed on another phone: what the rider saved is kept.
+List<EmergencyContact> _withContact(
+  List<EmergencyContact> list,
+  EmergencyContact contact,
+) => [
+  for (final c in list) c.id == contact.id ? contact : c,
+  if (!list.any((c) => c.id == contact.id)) contact,
+];
+
 class RidePinRepository {
   RidePinRepository({SafetyStore? store})
     : _store = store ?? SafetyStore.shared;
@@ -1154,6 +1184,15 @@ class ContractContactsRemoteDataSource extends UnservedSafetyRemoteDataSource {
 
   List<EmergencyContact> _known = const <EmergencyContact>[];
 
+  /// The server's list was read (or first uploaded) in this session: only
+  /// then is [_known] the server's list and may a change be sent.
+  bool get contactsRead => _contactsRead;
+  bool _contactsRead = false;
+
+  Future<void> _readFirst() async {
+    if (!_contactsRead) await syncContacts(const []);
+  }
+
   /// The server's list; when the server never had one, [local] goes up once.
   Future<List<EmergencyContact>> syncContacts(
     List<EmergencyContact> local,
@@ -1161,9 +1200,12 @@ class ContractContactsRemoteDataSource extends UnservedSafetyRemoteDataSource {
     final answer = await _api.get(_path);
     if (answer['updatedAt'] == null) {
       if (local.isNotEmpty) await _put(local);
+      _contactsRead = true;
       return _known = local;
     }
-    return _known = merge(answer['items'], local);
+    _known = merge(answer['items'], local);
+    _contactsRead = true;
+    return _known;
   }
 
   /// Server rows as contacts, keeping the phone's extra fields by number.
@@ -1281,19 +1323,23 @@ class ContractContactsRemoteDataSource extends UnservedSafetyRemoteDataSource {
     EmergencyContact contact, {
     String? idempotencyKey,
   }) async {
+    await _readFirst();
     await _put([..._known.where((c) => c.id != contact.id), contact]);
     return contact;
   }
 
   @override
   Future<EmergencyContact> updateContact(EmergencyContact contact) async {
-    await _put([for (final c in _known) c.id == contact.id ? contact : c]);
+    await _readFirst();
+    await _put(_withContact(_known, contact));
     return contact;
   }
 
   @override
-  Future<void> deleteContact(String id) =>
-      _put(_known.where((c) => c.id != id).toList());
+  Future<void> deleteContact(String id) async {
+    await _readFirst();
+    await _put(_known.where((c) => c.id != id).toList());
+  }
 
   @override
   Future<List<EmergencyContact>> setPrimary(String id) async => [
