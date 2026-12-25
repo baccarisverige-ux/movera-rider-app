@@ -57,9 +57,11 @@ void main() {
     final open = find.byType(SupportTicketThread);
     expect(open, findsOneWidget);
     expect(tester.widget<SupportTicketThread>(open).ticketId, 'tkt_1');
-    expect(find.text('Subject tkt_1'), findsOneWidget);
+    // Owner 2026-12-25 (get-help-ride-3.mp4): the same page goes on.
+    expect(find.byKey(const ValueKey('ride-help-ride')), findsOneWidget);
+    expect(find.text('The price is wrong'), findsOneWidget);
     expect(find.byType(Scaffold), findsOneWidget);
-    expect(find.text(L10n.current.supportMessages), findsOneWidget);
+    expect(find.text(L10n.current.getHelpWithRide), findsOneWidget);
     await tester.tap(find.byTooltip(L10n.current.back));
     await tester.pumpAndSettle();
     expect(find.text('RIDES'), findsOneWidget);

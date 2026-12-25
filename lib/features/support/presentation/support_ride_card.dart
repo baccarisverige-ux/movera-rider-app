@@ -316,6 +316,7 @@ class SupportBubble extends StatelessWidget {
     required this.text,
     this.mine = true,
     this.below,
+    this.opening = false,
   });
 
   final String text;
@@ -323,6 +324,10 @@ class SupportBubble extends StatelessWidget {
   /// The rider wrote it.
   final bool mine;
   final String? below;
+
+  /// In "Get help with this ride" (its approved film): larger words, and
+  /// Movera's small corner is beside the car picture.
+  final bool opening;
 
   static const _round = Radius.circular(18);
   static const _corner = Radius.circular(5);
@@ -333,29 +338,34 @@ class SupportBubble extends StatelessWidget {
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 10),
+        padding: EdgeInsets.only(bottom: opening ? 15.3 : 10),
         child: Column(
           crossAxisAlignment: mine
               ? CrossAxisAlignment.end
               : CrossAxisAlignment.start,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              constraints: const BoxConstraints(maxWidth: 290),
+              padding: opening
+                  ? const EdgeInsets.symmetric(horizontal: 14.7, vertical: 10.7)
+                  : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              constraints: BoxConstraints(maxWidth: opening ? 283 : 290),
               decoration: BoxDecoration(
                 color: mine ? RiderLook.ink : RiderLook.card,
                 borderRadius: BorderRadius.only(
-                  topLeft: _round,
+                  topLeft: mine || !opening ? _round : _corner,
                   topRight: _round,
-                  bottomLeft: mine ? _round : _corner,
+                  bottomLeft: mine || opening ? _round : _corner,
                   bottomRight: mine ? _corner : _round,
                 ),
               ),
               child: Text(
                 text,
+                textWidthBasis: opening
+                    ? TextWidthBasis.longestLine
+                    : TextWidthBasis.parent,
                 style: SupportLook.text(
-                  14.5,
-                  height: 1.3,
+                  opening ? 14.7 : 14.5,
+                  height: opening ? 1.41 : 1.3,
                   color: mine ? Colors.white : RiderLook.ink,
                 ),
               ),

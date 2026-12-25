@@ -209,10 +209,12 @@ class LeftToRightTransition<T> extends PageRouteBuilder<T> {
 /// web build keeps the Movera transition; there the browser's own edge swipe
 /// is history back.
 class RightToLeftTransition<T> extends PageRouteBuilder<T> {
-  RightToLeftTransition(Widget page, {super.settings})
+  /// [inPlace]: it takes the place of the page in front without a movement,
+  /// for a page that goes on; back moves as always.
+  RightToLeftTransition(Widget page, {super.settings, bool inPlace = false})
     : super(
         pageBuilder: (context, animation, secondary) => page,
-        transitionDuration: MoveraDurations.normal,
+        transitionDuration: inPlace ? Duration.zero : MoveraDurations.normal,
         reverseTransitionDuration: MoveraDurations.micro,
         transitionsBuilder: (context, animation, secondary, child) {
           return _sideCover(context, animation, child, const Offset(0.06, 0));

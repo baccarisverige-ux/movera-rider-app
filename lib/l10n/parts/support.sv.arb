@@ -119,5 +119,7 @@
   "supportFilterCancelled": "Avbokade",
   "supportFilterEmpty": "Inga resor här. Välj en annan dag eller ett annat filter.",
   "supportClearDate": "Ta bort datum",
-  "supportWithoutRide": "Skriv utan resa"
+  "supportWithoutRide": "Skriv utan resa",
+  "rideHelpWelcome": "Hej, välkommen till Movera support.\nVad gäller det?",
+  "rideHelpTellUs": "Tack. Berätta vad som hände så hjälper vi dig."
 }

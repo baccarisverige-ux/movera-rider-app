@@ -145,6 +145,8 @@ void main() {
     // no longer as text in the rider's box; support still gets the lines.
     testWidgets('the ride card holds the details, his box is empty', (t) async {
       await pumpHelp(t);
+      await t.tap(find.text('Driver or car'));
+      await t.pumpAndSettle();
       final box = t.widget<TextField>(
         find.byKey(const ValueKey('ride-help-message')),
       );
@@ -195,9 +197,9 @@ void main() {
       final sent = await pumpHelp(t);
       final send = find.byKey(const ValueKey('ride-help-send'));
       // A topic and own words are both needed.
-      expect(t.widget<InkWell>(send).onTap, isNull);
+      expect(send, findsNothing);
       await t.tap(find.text('Driver or car'));
-      await t.pump();
+      await t.pumpAndSettle();
       expect(t.widget<InkWell>(send).onTap, isNull);
       await t.enterText(
         find.byKey(const ValueKey('ride-help-message')),

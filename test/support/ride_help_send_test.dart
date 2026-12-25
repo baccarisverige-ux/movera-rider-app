@@ -99,7 +99,13 @@ void main() {
   void notSent(WidgetTester tester, String text) {
     expect(thread, findsNothing);
     expect(_key('ride-help-sent'), findsNothing);
-    expect(find.byType(SupportBubble), findsNothing);
+    // Only Movera's two bubbles, none of his.
+    for (final bubble in tester.widgetList<SupportBubble>(
+      find.byType(SupportBubble),
+    )) {
+      expect(bubble.mine, isFalse);
+      expect(bubble.text, isNot(text));
+    }
     expect(_key('ride-help-error'), findsOneWidget);
     expect(words(tester), text);
   }
@@ -235,11 +241,12 @@ void main() {
         )
         .color;
     await pump(tester, topic: null);
+    // No topic, no button (get-help-ride-3.mp4).
+    expect(_key('ride-help-send'), findsNothing);
+    await tester.tap(_key('ride-help-choice-other'));
+    await tester.pumpAndSettle();
     expect(look(), RiderLook.softButton);
     await write(tester, 'Words');
-    expect(look(), RiderLook.softButton);
-    await tester.tap(_key('ride-help-choice-other'));
-    await tester.pump();
     expect(look(), RiderLook.ink);
     await write(tester, '  ');
     expect(look(), RiderLook.softButton);
@@ -247,10 +254,11 @@ void main() {
 
   testWidgets('a topic and own words are both needed', (tester) async {
     await pump(tester, topic: null);
+    expect(_key('ride-help-send'), findsNothing);
+    await tester.tap(_key('ride-help-choice-other'));
+    await tester.pumpAndSettle();
     await press(tester);
     await write(tester, '   ');
-    await tester.tap(_key('ride-help-choice-other'));
-    await tester.pump();
     await press(tester);
     expect(server.posts, isEmpty);
     await write(tester, 'Words');
@@ -259,9 +267,17 @@ void main() {
   });
 
   testWidgets('words without a topic are not sent', (tester) async {
+    // Kept from the last time; the field comes after the topic.
+    await SupportDraft.write(
+      SupportDraft.newChat('ride-help', 'trp_1'),
+      'Words',
+    );
     await pump(tester, topic: null);
-    await write(tester, 'Words');
-    await press(tester);
+    expect(_key('ride-help-message'), findsNothing);
+    expect(_key('ride-help-send'), findsNothing);
+    expect(server.posts, isEmpty);
+    await tester.tap(_key('ride-help-choice-other'));
+    await tester.pumpAndSettle();
     expect(server.posts, isEmpty);
     expect(words(tester), 'Words');
   });
@@ -333,13 +349,12 @@ void main() {
 
   testWidgets('for a screen reader and for the finger', (tester) async {
     final handle = tester.ensureSemantics();
-    await pump(tester);
+    await pump(tester, topic: null);
     expect(
       tester.getSemantics(_key('ride-help-choice-payment')),
       isSemantics(
         label: 'Price or payment',
         isButton: true,
-        isSelected: true,
         hasTapAction: true,
       ),
     );
@@ -360,7 +375,6 @@ void main() {
       tester.view.physicalSize = Size(width, 700);
       tester.view.viewInsets = const FakeViewPadding(bottom: 300);
       await tester.pumpAndSettle();
-      await write(tester, 'One\ntwo\nthree\nfour\nfive');
       await tester.scrollUntilVisible(
         _key('ride-help-choice-other'),
         60,
@@ -369,7 +383,8 @@ void main() {
       await tester.ensureVisible(_key('ride-help-choice-other'));
       await tester.pumpAndSettle();
       await tester.tap(_key('ride-help-choice-other'));
-      await tester.pump();
+      await tester.pumpAndSettle();
+      await write(tester, 'One\ntwo\nthree\nfour\nfive');
       expect(tester.takeException(), isNull);
       await press(tester);
       expect(server.bodyOf(server.posts.single)['category'], 'other');

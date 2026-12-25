@@ -15,6 +15,7 @@ import 'package:movera_rider/features/support/domain/support.dart';
 import 'package:movera_rider/features/support/presentation/newest_message_scroll.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/features/support/presentation/support_limits.dart';
+import 'package:movera_rider/features/support/presentation/support_opening.dart';
 import 'package:movera_rider/features/support/presentation/support_rating.dart';
 import 'package:movera_rider/features/support/presentation/support_ride_card.dart';
 import 'package:movera_rider/features/support/presentation/support_ride_details.dart';
@@ -307,6 +308,7 @@ void openSupportConversation(
   SupportTicketView ticket, {
   required SupportTicketRepository repository,
   SupportRide? ride,
+  SupportOpening? opening,
 }) {
   final sent = ModalRoute.of(context);
   unawaited(
@@ -319,7 +321,9 @@ void openSupportConversation(
           // The same message within a minute opens the ticket made first:
           // its own ride counts.
           ride: SupportController.tripIdOf(ride) == ticket.tripId ? ride : null,
+          opening: opening,
         ),
+        inPlace: opening != null,
         // Named as a push names it, so a push for this ticket finds it open.
         settings: RouteSettings(
           name: AppRoutes.supportTicket,
@@ -341,7 +345,11 @@ class SupportTicketThread extends StatefulWidget {
     required this.repository,
     this.opened,
     this.ride,
+    this.opening,
   });
+
+  /// The page this conversation began on: it goes on here.
+  final SupportOpening? opening;
 
   /// The ticket as the server answered when it was made: shown at once, and
   /// also when it cannot be read again.
@@ -358,7 +366,14 @@ class SupportTicketThread extends StatefulWidget {
 }
 
 class _SupportTicketThreadState extends State<SupportTicketThread>
-    with _SupportRead<SupportTicketThread, SupportTicketView> {
+    with
+        _SupportRead<SupportTicketThread, SupportTicketView>,
+        SingleTickerProviderStateMixin {
+  /// From the first message: his bubble, then the server's automatic answer.
+  late final AnimationController? _story = widget.opening == null
+      ? null
+      : supportClock(this, 2.3);
+
   @override
   Future<SupportTicketView> _fetch() => widget.repository.one(widget.ticketId);
 
@@ -389,6 +404,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
   void initState() {
     super.initState();
     if (widget.opened case final opened?) _show(opened);
+    _story?.forward();
     _reply.addListener(_keepDraft);
     _comment.addListener(_keepComment);
     unawaited(_readDraft());
@@ -471,6 +487,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
   @override
   void dispose() {
     _again?.cancel();
+    _story?.dispose();
     _reply
       ..removeListener(_keepDraft)
       ..dispose();
@@ -591,7 +608,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
 
   @override
   Widget build(BuildContext context) => RiderFixedTopPage(
-    title: context.l10n.supportMessages,
+    title: widget.opening?.title ?? context.l10n.supportMessages,
     backLabel: context.l10n.back,
     onBack: () => Navigator.maybePop(context),
     child: LayoutBuilder(
@@ -650,20 +667,24 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
       controller: _scroll,
       padding: EdgeInsets.fromLTRB(
         SupportLook.side,
-        RiderFixedTopPage.over(context) + 18,
+        RiderFixedTopPage.over(context) + (widget.opening == null ? 18 : 16),
         SupportLook.side,
         8,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SupportRideCard(
-            title: subject.title,
-            below: subject.below,
-            status: supportTicketStatus(l, ticket.status),
-            ride: ride,
-          ),
-          const SizedBox(height: 18),
+          if (widget.opening case final begun?)
+            begun.top
+          else ...[
+            SupportRideCard(
+              title: subject.title,
+              below: subject.below,
+              status: supportTicketStatus(l, ticket.status),
+              ride: ride,
+            ),
+            const SizedBox(height: 18),
+          ],
           for (final message in ticket.messages)
             if (message.isJoinedLine)
               SupportJoinedLine(text: message.text, name: message.supportName)
@@ -674,16 +695,56 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
                 alignment: message.fromSupport
                     ? Alignment.centerLeft
                     : Alignment.centerRight,
-                child: SupportBubble(
-                  key: ValueKey('support-ticket-message-${message.from}'),
+                child: _bubble(
+                  l,
+                  message,
+                  first: message == opening,
                   text: message == opening
                       ? first ?? message.text
                       : message.text,
-                  mine: !message.fromSupport,
-                  below: _underMessage(l, message),
                 ),
               ),
         ],
+      ),
+    );
+  }
+
+  Widget _bubble(
+    AppLocalizations l,
+    SupportTicketMessage message, {
+    required bool first,
+    required String text,
+  }) {
+    final key = ValueKey('support-ticket-message-${message.from}');
+    if (widget.opening == null) {
+      return SupportBubble(
+        key: key,
+        text: text,
+        mine: !message.fromSupport,
+        below: _underMessage(l, message),
+      );
+    }
+    final greeting = message.auto == 'person_wrote';
+    if (message.fromSupport) {
+      return SupportMoveraRow(
+        bubbleKey: key,
+        text: text,
+        below: greeting ? null : _underMessage(l, message),
+        clock: greeting ? _story : null,
+        pictureAt: .65,
+        dotsAt: .75,
+        bubbleAt: 1.83,
+      );
+    }
+    return SupportPop(
+      clock: first ? _story : null,
+      at: 0,
+      origin: Alignment.bottomRight,
+      child: SupportBubble(
+        key: key,
+        text: text,
+        below: first ? null : _underMessage(l, message),
+        opening: true,
       ),
     );
   }
@@ -796,31 +857,48 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
     );
   }
 
-  Widget _write(BuildContext context) => SafeArea(
-    top: false,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(
-        SupportLook.side,
-        6,
-        SupportLook.side,
-        12,
+  Widget _write(BuildContext context) {
+    final begun = widget.opening;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: begun == null
+            ? const EdgeInsets.fromLTRB(
+                SupportLook.side,
+                6,
+                SupportLook.side,
+                12,
+              )
+            : const EdgeInsets.fromLTRB(
+                SupportLook.side,
+                8,
+                SupportLook.side,
+                16,
+              ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_failed case final failed?) _error(failed),
+            ValueListenableBuilder(
+              valueListenable: _reply,
+              builder: (context, words, _) => SupportWriteField(
+                fieldKey: const ValueKey('support-ticket-reply'),
+                sendKey: const ValueKey('support-ticket-reply-send'),
+                controller: _reply,
+                hint: begun?.hint ?? context.l10n.supportReplyHint,
+                sendLabel: context.l10n.supportReplySend,
+                sending: _sending,
+                maxLength: 5000,
+                // The page it goes on from has a grey button without words.
+                closedLook: begun != null,
+                onSend: _sending || (begun != null && words.text.trim().isEmpty)
+                    ? null
+                    : _send,
+              ),
+            ),
+          ],
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (_failed case final failed?) _error(failed),
-          SupportWriteField(
-            fieldKey: const ValueKey('support-ticket-reply'),
-            sendKey: const ValueKey('support-ticket-reply-send'),
-            controller: _reply,
-            hint: context.l10n.supportReplyHint,
-            sendLabel: context.l10n.supportReplySend,
-            sending: _sending,
-            maxLength: 5000,
-            onSend: _sending ? null : _send,
-          ),
-        ],
-      ),
-    ),
-  );
+    );
+  }
 }

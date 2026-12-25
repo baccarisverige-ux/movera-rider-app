@@ -169,5 +169,9 @@
   "supportClearDate": "Clear date",
   "@supportClearDate": {"description": "Owner 2026-12-25. Select a ride: said for the cross on the date."},
   "supportWithoutRide": "Write without a ride",
-  "@supportWithoutRide": {"description": "Owner 2026-12-25. Select a ride: writes to support without choosing a ride."}
+  "@supportWithoutRide": {"description": "Owner 2026-12-25. Select a ride: writes to support without choosing a ride."},
+  "rideHelpWelcome": "Hi, welcome to Movera support.\nWhat is it about?",
+  "@rideHelpWelcome": {"description": "Owner 2026-12-25 (get-help-ride-3.mp4). Get help with this ride: Movera's first bubble, over the choices."},
+  "rideHelpTellUs": "Thank you. Tell us what happened and we will help you.",
+  "@rideHelpTellUs": {"description": "Owner 2026-12-25 (get-help-ride-3.mp4). Get help with this ride: Movera's bubble after the choice."}
 }
