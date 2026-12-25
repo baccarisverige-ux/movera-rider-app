@@ -63,19 +63,26 @@ class RideHelpScreen extends StatefulWidget {
         _ => l10n.supportTopicOther,
       };
 
+  static String paymentOf(AppLocalizations l10n, Reservation ride) =>
+      L10n.isCashLabel(ride.paymentMethod)
+      ? l10n.payCash
+      : paymentLabelFor(ride.paymentMethod);
+
   /// The message the rider starts from: the ride's details, one per line,
   /// then an empty line to write on.
-  static String prefill(AppLocalizations l10n, Reservation ride) {
-    final payment = L10n.isCashLabel(ride.paymentMethod)
-        ? l10n.payCash
-        : paymentLabelFor(ride.paymentMethod);
+  /// [price]: in place of the ride's fare (a cancelled ride's fee).
+  static String prefill(
+    AppLocalizations l10n,
+    Reservation ride, {
+    String? price,
+  }) {
     return [
       l10n.rideHelpLineType(rideNameFor(ride.categoryName)),
       l10n.rideHelpLineWhen(ReservationFormat.historyWhen(ride)),
       l10n.rideHelpLineFrom(ride.pickup.label),
       l10n.rideHelpLineTo(ride.destination.label),
-      l10n.rideHelpLinePrice(ReservationFormat.price(ride)),
-      l10n.rideHelpLinePayment(payment),
+      l10n.rideHelpLinePrice(price ?? ReservationFormat.price(ride)),
+      l10n.rideHelpLinePayment(paymentOf(l10n, ride)),
       '',
       '',
     ].join('\n');

@@ -133,9 +133,10 @@ void main() {
         loadRides: () async => [for (var d = 1; d < 25; d++) _ride(d)],
       ),
     );
-    final title = find.text(L10n.current.supportSelectRide);
+    final title = find.text(L10n.current.supportSelectARide);
     final before = tester.getTopLeft(title);
-    final month = find.text('December 2026');
+    // Owner 2026-12-25: the days are chosen at the top; no month titles.
+    final month = find.text(L10n.current.date);
     expect(tester.getTopLeft(month).dy, greaterThan(119));
     await tester.drag(find.byType(ListView), const Offset(0, -60));
     await tester.pump();

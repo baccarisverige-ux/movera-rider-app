@@ -14,7 +14,7 @@ import 'package:movera_rider/features/ride_booking/application/ride_restore_coor
 import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
+import 'package:movera_rider/shared/rider_look/rider_marks.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'job19_blocked_server.dart';
@@ -180,7 +180,7 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(find.text('half a sen').hitTestable(), findsOneWidget);
-    await tester.tap(find.byType(RiderCloseMark));
+    await tester.tap(find.byType(RiderBackMark));
     await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();

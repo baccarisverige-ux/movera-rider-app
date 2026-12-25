@@ -111,5 +111,11 @@
   "rideHelpLinePayment": "Paiement : {value}",
   "rideHelpSend": "Envoyer au support Movera",
   "rideHelpSent": "Envoyé au support Movera. Vous le retrouverez dans Messages au support.",
-  "rideHelpOpenMessages": "Ouvrir les messages au support"
+  "rideHelpOpenMessages": "Ouvrir les messages au support",
+  "supportFilterAll": "Tous",
+  "supportFilterFinished": "Terminés",
+  "supportFilterCancelled": "Annulés",
+  "supportFilterEmpty": "Aucun trajet ici. Choisissez un autre jour ou un autre filtre.",
+  "supportClearDate": "Effacer la date",
+  "supportWithoutRide": "Écrire sans trajet"
 }

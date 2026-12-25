@@ -111,5 +111,11 @@
   "rideHelpLinePayment": "Betalning: {value}",
   "rideHelpSend": "Skicka till Moveras support",
   "rideHelpSent": "Skickat till Moveras support. Du hittar det under Supportmeddelanden.",
-  "rideHelpOpenMessages": "Öppna supportmeddelanden"
+  "rideHelpOpenMessages": "Öppna supportmeddelanden",
+  "supportFilterAll": "Alla",
+  "supportFilterFinished": "Avslutade",
+  "supportFilterCancelled": "Avbokade",
+  "supportFilterEmpty": "Inga resor här. Välj en annan dag eller ett annat filter.",
+  "supportClearDate": "Ta bort datum",
+  "supportWithoutRide": "Skriv utan resa"
 }

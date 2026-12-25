@@ -1,6 +1,7 @@
 import 'package:movera_rider/shared/rider_look/rider_look_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
+import 'package:movera_rider/features/support/presentation/support_ride_card.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 
@@ -25,15 +26,10 @@ class SupportRating extends StatelessWidget {
   final VoidCallback onSend;
 
   static const _dark = RiderLook.ink;
-  static const _line = RiderLook.fieldFrame;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    OutlineInputBorder border(Color color) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: color),
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -42,7 +38,7 @@ class SupportRating extends StatelessWidget {
           textAlign: TextAlign.center,
           style: moveraFont(
             fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: _dark,
           ),
         ),
@@ -88,18 +84,8 @@ class SupportRating extends StatelessWidget {
           maxLength: 2000,
           minLines: 1,
           maxLines: 4,
-          decoration: InputDecoration(
-            hintText: l.supportCommentHint,
-            hintStyle: moveraFont(fontSize: 14, color: RiderLook.muted),
-            counterText: '',
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 10,
-            ),
-            border: border(_line),
-            enabledBorder: border(_line),
-            focusedBorder: border(_dark),
-          ),
+          style: SupportLook.text(15),
+          decoration: supportFieldLook(l.supportCommentHint),
         ),
         const SizedBox(height: 12),
         FilledButton(
@@ -107,6 +93,7 @@ class SupportRating extends StatelessWidget {
           style: FilledButton.styleFrom(
             backgroundColor: _dark,
             foregroundColor: Colors.white,
+            disabledBackgroundColor: const Color(0xFFC9CCD3),
             minimumSize: const Size.fromHeight(47),
             shape: const StadiumBorder(),
           ),
@@ -114,8 +101,8 @@ class SupportRating extends StatelessWidget {
           child: Text(
             l.supportReplySend,
             style: moveraFont(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
+              fontSize: 14.5,
+              fontWeight: FontWeight.w600,
               color: Colors.white,
             ),
           ),
