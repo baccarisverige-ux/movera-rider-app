@@ -3,6 +3,7 @@ import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_history.dart';
+import 'package:movera_rider/features/wallet/presentation/wallet_activity_scroll.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
@@ -15,9 +16,26 @@ import 'package:movera_rider/shared/formatters/money.dart';
 /// R2: nothing is worked out on the phone). "Show more" reads the next page
 /// with the server's cursor.
 class WalletHistorySection extends StatefulWidget {
-  const WalletHistorySection({super.key, required this.source});
+  const WalletHistorySection({
+    super.key,
+    required this.source,
+    this.ownScroll = false,
+  });
 
   final WalletHistorySource source;
+
+  /// The rows alone, without [heading], in a list that scrolls by itself
+  /// ([WalletActivityScroll]).
+  final bool ownScroll;
+
+  static Widget heading(AppLocalizations l10n) => Text(
+    l10n.walletHistoryTitle,
+    style: moveraFont(
+      fontSize: 16,
+      fontWeight: FontWeight.w700,
+      color: RiderLook.ink,
+    ),
+  );
 
   @override
   State<WalletHistorySection> createState() => _WalletHistorySectionState();
@@ -156,7 +174,7 @@ class _WalletHistorySectionState extends State<WalletHistorySection> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final Widget body;
+    final Widget? body;
     if (_loading) {
       body = const Padding(
         padding: EdgeInsets.symmetric(vertical: 16),
@@ -187,44 +205,64 @@ class _WalletHistorySectionState extends State<WalletHistorySection> {
         dense: true,
       );
     } else {
-      body = Column(
-        children: [
-          for (final (i, entry) in _items.indexed) ...[
-            if (i > 0) const Divider(height: 1, color: _line),
-            _row(entry),
-          ],
-          if (_moreFailed)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                l10n.walletHistoryLoadFailed,
-                style: _style(12, color: _muted),
-              ),
-            ),
-          if (_next != null)
-            TextButton(
-              key: const ValueKey('wallet-history-more'),
-              onPressed: _moreBusy ? null : _more,
-              child: _moreBusy
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(_moreFailed ? l10n.retry : l10n.walletHistoryMore),
-            ),
-        ],
-      );
+      body = null;
+    }
+    // The rows, then what follows them (the rows are built one by one).
+    final after = [
+      if (body == null && _moreFailed)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            l10n.walletHistoryLoadFailed,
+            textAlign: TextAlign.center,
+            style: _style(12, color: _muted),
+          ),
+        ),
+      if (body == null && _next != null)
+        Center(
+          child: TextButton(
+            key: const ValueKey('wallet-history-more'),
+            onPressed: _moreBusy ? null : _more,
+            child: _moreBusy
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(_moreFailed ? l10n.retry : l10n.walletHistoryMore),
+          ),
+        ),
+    ];
+    final rows = body == null ? _items.length : 1;
+    Widget item(BuildContext context, int i) {
+      if (body != null) {
+        return Align(
+          alignment: AlignmentDirectional.topStart,
+          heightFactor: 1,
+          child: body,
+        );
+      }
+      if (i >= rows) return after[i - rows];
+      final row = _row(_items[i]);
+      return i == 0
+          ? row
+          : Column(
+              children: [
+                const Divider(height: 1, color: _line),
+                row,
+              ],
+            );
+    }
+
+    if (widget.ownScroll) {
+      return WalletActivityList(count: rows + after.length, item: item);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.walletHistoryTitle,
-          style: _style(16, weight: FontWeight.w700),
-        ),
+        WalletHistorySection.heading(l10n),
         const SizedBox(height: 6),
-        body,
+        for (var i = 0; i < rows + after.length; i++) item(context, i),
       ],
     );
   }

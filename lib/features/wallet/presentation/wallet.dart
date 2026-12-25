@@ -24,6 +24,7 @@ import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 import 'package:movera_rider/features/wallet/presentation/card_debt_rows.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet_balance_text.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_history.dart';
+import 'package:movera_rider/features/wallet/presentation/wallet_activity_scroll.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet_history_section.dart';
 import 'package:movera_rider/features/wallet/application/rider_refunds_repository.dart';
 import 'package:movera_rider/features/wallet/presentation/refund_choice_page.dart';

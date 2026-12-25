@@ -1115,31 +1115,38 @@ extension _WalletTab on _WalletHomeState {
         ),
       );
     }
-    return SingleChildScrollView(
-      key: const ValueKey('wallet-tab-e'),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          WalletTabHeader(
-            title: l10n.walletTabTitle,
-            subtitle: l10n.walletTabSubtitle,
-          ),
-          const SizedBox(height: 21),
-          WalletTabSectionLabel(l10n.moveraBalance),
-          const SizedBox(height: 10),
-          body,
-          const SizedBox(height: 16),
-          WalletProtectedLine(text: l10n.paymentPrefsProtected),
-          if (_wallet.available) ...[
-            const SizedBox(height: 18),
-            WalletHistorySection(
+    final history = _wallet.available;
+    return WalletActivityScroll(
+      pageKey: const ValueKey('wallet-tab-e'),
+      top: Padding(
+        padding: EdgeInsets.fromLTRB(16, 16, 16, history ? 0 : 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            WalletTabHeader(
+              title: l10n.walletTabTitle,
+              subtitle: l10n.walletTabSubtitle,
+            ),
+            const SizedBox(height: 21),
+            WalletTabSectionLabel(l10n.moveraBalance),
+            const SizedBox(height: 10),
+            body,
+            const SizedBox(height: 16),
+            WalletProtectedLine(text: l10n.paymentPrefsProtected),
+            if (history) ...[
+              const SizedBox(height: 18),
+              WalletHistorySection.heading(l10n),
+            ],
+          ],
+        ),
+      ),
+      rows: history
+          ? WalletHistorySection(
               key: ValueKey('wallet-history-$_balance'),
               source: widget.history ?? AppScope.instance.walletHistory,
-            ),
-          ],
-        ],
-      ),
+              ownScroll: true,
+            )
+          : const SizedBox.shrink(),
     );
   }
 }
