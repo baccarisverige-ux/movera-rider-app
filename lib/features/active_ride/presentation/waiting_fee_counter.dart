@@ -3,9 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/core/contracts/money.dart';
-import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
+import 'package:movera_rider/features/active_ride/presentation/driver_here_parts.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/formatters/money.dart';
 
 /// Where the waiting clock is at one instant (owner Q41/Q42).
 class WaitingFeeState {
@@ -192,20 +191,14 @@ class _WaitingFeeCounterState extends State<WaitingFeeCounter> {
     ).inMinutes;
     final beforePickup = now.isBefore(since);
     final charging = !beforePickup && state.charging;
-    // Owner 2026-11-30 ("Now build all", arrived-waiting.png): ONE line,
-    // "⏱ Gratis väntetid m:ss" counting down, then "⏱ Väntetid +m:ss ·
-    // price/min" counting up; grey while free, green once it counts (no
-    // orange). The paused / before-pickup notes stay as a small line.
-    const muted = RiderLook.muted;
-    const green = Color(0xFF16A34A);
-    final title = beforePickup
+    // Owner 2026-12-25: the time only, never a price, free or paid. "Free
+    // waiting" counts down, "Waiting" counts up. The paused and
+    // before-pickup notes stay as a small line.
+    final l = context.l10n;
+    final title = beforePickup || !charging ? l.hereFreeWaiting : l.hereWaiting;
+    final time = beforePickup
         ? '−${formatWaitClock(since.difference(now) + const Duration(milliseconds: 999))}'
-        : charging
-        ? context.l10n.waitRowPaid(
-            formatWaitClock(state.over),
-            formatMoney(widget.perMin),
-          )
-        : context.l10n.waitRowFree(formatWaitClock(state.freeLeft));
+        : formatWaitClock(charging ? state.over : state.freeLeft);
     final String? detail = paused
         ? context.l10n.waitingPausedDriverAway
         : beforePickup
@@ -217,46 +210,24 @@ class _WaitingFeeCounterState extends State<WaitingFeeCounter> {
             formatWaitClock(state.over),
             '$freeMin',
           )
-        : title;
+        : '$title $time';
     return Semantics(
       container: true,
       liveRegion: charging,
       label: detail == null ? spoken : '$spoken. $detail',
       child: ExcludeSemantics(
-        child: Container(
+        child: HereRow(
           key: WaitingFeeCounter.counterKey,
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-          decoration: BoxDecoration(
-            color: charging ? const Color(0xFFEAF7EF) : RiderLook.card,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                Icons.timer_outlined,
-                size: 18,
-                color: charging ? green : muted,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: waitingText(
-                        14,
-                        weight: FontWeight.w600,
-                        color: charging ? green : RiderLook.pageSubtitle,
-                      ),
-                    ),
-                    if (detail != null)
-                      Text(detail, style: waitingText(12, color: muted)),
-                  ],
-                ),
-              ),
-            ],
+          drawing: RiderSticker.clock.asset,
+          title: title,
+          lines: [if (detail != null) Text(detail, style: HereRow.small)],
+          end: Text(
+            time,
+            maxLines: 1,
+            style: HereLook.text(
+              16.5,
+              weight: FontWeight.w600,
+            ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
           ),
         ),
       ),

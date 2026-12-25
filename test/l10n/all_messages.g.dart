@@ -360,6 +360,10 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'driveGameCoins': l.driveGameCoins('<coins>'),
   'raceName': l.raceName,
   'raceClose': l.raceClose,
+  'hereWrite': l.hereWrite,
+  'hereWaiting': l.hereWaiting,
+  'hereFreeWaiting': l.hereFreeWaiting,
+  'herePayment': l.herePayment('<line>'),
   'dpTripsSince': l.dpTripsSince('<trips>', '<year>'),
   'dpSince': l.dpSince('<month>'),
   'dpTrips': l.dpTrips,
@@ -605,12 +609,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'completeRateBody': l.completeRateBody,
   'readyForFeedback': l.readyForFeedback,
   'completeDefaultBody': l.completeDefaultBody,
-  'droppedPinLabel': l.droppedPinLabel(
-    '<lat>',
-    '<latSide>',
-    '<lng>',
-    '<lngSide>',
-  ),
+  'droppedPinLabel': l.droppedPinLabel('<lat>', '<latSide>', '<lng>', '<lngSide>'),
   'compassNorth': l.compassNorth,
   'compassSouth': l.compassSouth,
   'compassEast': l.compassEast,
@@ -1211,10 +1210,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cardRenewalPayInCarBody': l.cardRenewalPayInCarBody,
   'cardRenewalConfirmLine': l.cardRenewalConfirmLine('<time>'),
   'cardRenewalConfirmButton': l.cardRenewalConfirmButton,
-  'cardRefundRowTitleMethod': l.cardRefundRowTitleMethod(
-    '<amount>',
-    '<method>',
-  ),
+  'cardRefundRowTitleMethod': l.cardRefundRowTitleMethod('<amount>', '<method>'),
   'paymentNotForBusiness': l.paymentNotForBusiness,
   'paymentMethodRequiredFirst': l.paymentMethodRequiredFirst,
   'cardPaymentsDown': l.cardPaymentsDown,
@@ -2062,21 +2058,14 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'scSearchingEdit': l.scSearchingEdit,
   'scSearchingCancel': l.scSearchingCancel,
   'scUpgradeCardTitle': l.scUpgradeCardTitle,
-  'scUpgradeCardLine': l.scUpgradeCardLine(
-    '<category>',
-    '<price>',
-    '<minutes>',
-  ),
+  'scUpgradeCardLine': l.scUpgradeCardLine('<category>', '<price>', '<minutes>'),
   'scUpgradeCardLineNoEta': l.scUpgradeCardLineNoEta('<category>', '<price>'),
   'scUpgradeSwitch': l.scUpgradeSwitch,
   'scUpgradeConfirmTitle': l.scUpgradeConfirmTitle('<category>'),
   'scUpgradeConfirmBody': l.scUpgradeConfirmBody,
   'scUpgradeDifference': l.scUpgradeDifference,
   'scUpgradePickupLine': l.scUpgradePickupLine('<minutes>'),
-  'scUpgradePickupLineMethod': l.scUpgradePickupLineMethod(
-    '<minutes>',
-    '<method>',
-  ),
+  'scUpgradePickupLineMethod': l.scUpgradePickupLineMethod('<minutes>', '<method>'),
   'scUpgradePickupLineNoEta': l.scUpgradePickupLineNoEta,
   'scUpgradeConfirmButton': l.scUpgradeConfirmButton('<category>'),
   'scUpgradeKeep': l.scUpgradeKeep,
@@ -2243,10 +2232,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'supportExit': l.supportExit,
   'supportFailed': l.supportFailed,
   'supportPriceCancelled': l.supportPriceCancelled('<price>'),
-  'supportPriceCancelledExtra': l.supportPriceCancelledExtra(
-    '<price>',
-    '<extra>',
-  ),
+  'supportPriceCancelledExtra': l.supportPriceCancelledExtra('<price>', '<extra>'),
   'supportIssueAck': l.supportIssueAck,
   'supportFollowUp': l.supportFollowUp,
   'supportWelcomeRide': l.supportWelcomeRide,
@@ -2442,6 +2428,7 @@ const messagePlaceholders = <String, List<String>>{
   'cardDebtTryStopped': ['amount', 'date', 'last4'],
   'driveGameBest': ['score'],
   'driveGameCoins': ['coins'],
+  'herePayment': ['line'],
   'dpTripsSince': ['trips', 'year'],
   'dpSince': ['month'],
   'dpFromDriver': ['name'],
@@ -3449,6 +3436,14 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get raceClose => '';
   @override
+  String get hereWrite => '';
+  @override
+  String get hereWaiting => '';
+  @override
+  String get hereFreeWaiting => '';
+  @override
+  String herePayment(String line) => '';
+  @override
   String dpTripsSince(String trips, String year) => '';
   @override
   String dpSince(String month) => '';
@@ -3939,12 +3934,7 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get completeDefaultBody => '';
   @override
-  String droppedPinLabel(
-    String lat,
-    String latSide,
-    String lng,
-    String lngSide,
-  ) => '';
+  String droppedPinLabel(String lat, String latSide, String lng, String lngSide) => '';
   @override
   String get compassNorth => '';
   @override

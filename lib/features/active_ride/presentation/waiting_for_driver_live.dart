@@ -125,6 +125,7 @@ extension _WaitingLive on _WaitingForDriverState {
     try {
       if (await ActiveRideController.arrivalAnnounced(rideId)) {
         _arrivalAnnounced = true;
+        _hereSelfOpened = true;
       }
     } catch (_) {
       // Unknown: the sheet may show once more, as before.
@@ -162,6 +163,7 @@ extension _WaitingLive on _WaitingForDriverState {
     }
     _arrivalAnnounced = true;
     unawaited(_saveArrivalAnnounced(true));
+    _openHereByItself();
     _arrivedSheetShowing = true;
     final token = ++_arrivedSheetToken;
     unawaited(

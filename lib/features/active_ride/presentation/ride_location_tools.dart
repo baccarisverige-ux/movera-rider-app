@@ -8,11 +8,11 @@ import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/active_ride/application/adjust_pickup.dart';
 import 'package:movera_rider/features/active_ride/application/live_location_share.dart';
 import 'package:movera_rider/features/active_ride/application/ride_fix_watch.dart';
+import 'package:movera_rider/features/active_ride/presentation/driver_here_parts.dart';
 import 'package:movera_rider/features/finding_driver/presentation/adjust_pickup_banner.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/features/ride_booking/application/share_location_memory.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/design_system/tokens.dart';
 
 export 'package:movera_rider/features/active_ride/application/ride_fix_watch.dart'
     show RideFix;
@@ -705,7 +705,7 @@ class RideLocationToolsState extends State<RideLocationTools>
             preciseOff: _preciseOff && _sharing,
             onChanged: _switch,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
         ],
       ],
     );
@@ -737,63 +737,35 @@ class ShareLocationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final name = (driverName ?? '').trim();
-    return Container(
+    return HereRow(
       key: const Key('share-location-card'),
-      padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: MoveraTokens.line),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.my_location_rounded, color: MoveraTokens.accent),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.liveShareSwitch,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: MoveraTokens.ink,
-                  ),
-                ),
-                if (name.isNotEmpty)
-                  Text(
-                    l10n.liveRiderShareBody(name),
-                    style: const TextStyle(color: MoveraTokens.muted),
-                  ),
-                Text(
-                  l10n.livePrivacyNote,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: MoveraTokens.subtle,
-                  ),
-                ),
-                if (notAllowed || preciseOff)
-                  Text(
-                    notAllowed ? l10n.locOffTitle : l10n.locPreciseOffTitle,
-                    key: Key(
-                      notAllowed
-                          ? 'share-location-not-allowed'
-                          : 'share-location-precise-off',
-                    ),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: MoveraTokens.ink,
-                    ),
-                  ),
-              ],
+      drawing: 'assets/images/rider_look/target.svg',
+      drawingSize: 30,
+      title: l10n.liveShareSwitch,
+      // "Not saved" is said in the question before he shares.
+      lines: [
+        if (name.isNotEmpty)
+          Text(l10n.liveRiderShareBody(name), style: HereRow.small),
+        if (notAllowed || preciseOff)
+          Text(
+            notAllowed ? l10n.locOffTitle : l10n.locPreciseOffTitle,
+            key: Key(
+              notAllowed
+                  ? 'share-location-not-allowed'
+                  : 'share-location-precise-off',
             ),
+            style: HereLook.text(13, line: 18, weight: FontWeight.w600),
           ),
-          Switch(
-            key: const Key('share-location-switch'),
-            value: on,
-            activeTrackColor: MoveraTokens.accent,
-            onChanged: onChanged,
-          ),
-        ],
+      ],
+      end: Semantics(
+        label: l10n.liveShareSwitch,
+        child: Switch.adaptive(
+          key: const Key('share-location-switch'),
+          value: on,
+          activeTrackColor: HereLook.switchBlue,
+          padding: EdgeInsets.zero,
+          onChanged: onChanged,
+        ),
       ),
     );
   }

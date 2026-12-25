@@ -88,13 +88,16 @@ extension _WaitingDetails on _WaitingForDriverState {
 
   /// A pencil or "+" of Ride details: the route screen (driver Accept /
   /// Refuse as before), or the zone's "before pickup off" answer.
-  Future<void> _editRoute(BuildContext sheet, RouteChangeEntry entry) async {
+  ///
+  /// [sheet] null: "+ Stop" on the trip card, with no sheet to close.
+  Future<void> _editRoute(BuildContext? sheet, RouteChangeEntry entry) async {
+    if (_routeEditOpen || _leaving) return;
     // G7 live fix: before boarding, read the zone's switch again (the admin
     // may have changed it since this screen opened). `beforePickup` covers
     // only the destination and the stops: with it off, the pickup can still
     // move (owner decision), so the three dots open the pickup move.
     final off = await _routeChangeOffBeforePickup();
-    if (!mounted || !sheet.mounted) return;
+    if (!mounted || (sheet != null && !sheet.mounted)) return;
     switch (WaitingForDriver.detailsAction(
       beforePickupOff: off,
       pickupEditable: _pickupEditable,
@@ -102,7 +105,7 @@ extension _WaitingDetails on _WaitingForDriverState {
       case DetailsAction.routeScreen:
         await _changeRoute(sheet, entry);
       case DetailsAction.movePickup || DetailsAction.refused:
-        Navigator.pop(sheet);
+        if (sheet != null) Navigator.pop(sheet);
         _showRouteBeforePickupOff();
     }
   }

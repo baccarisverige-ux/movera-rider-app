@@ -25,7 +25,7 @@ extension _WaitingLayout on _WaitingForDriverState {
       _compactOn.value = open < 0.598;
       _compactTappable.value = open <= 0.476;
     }
-    final cover = offset != null && offset > _minSheet(media) + 12;
+    final cover = offset != null && offset > _mapStop(media) + 12;
     if (cover == _overlayOn) return;
     _overlayOn = cover;
     setWebOverlayOpen(cover);
@@ -40,8 +40,9 @@ extension _WaitingLayout on _WaitingForDriverState {
     final media = MediaQuery.maybeOf(context);
     final offset = _sheetController.metrics?.offset;
     if (media == null || offset == null) return;
-    final rest = _minSheet(media);
+    final rest = _mapStop(media);
     if (offset <= rest + 1.5) return;
+    if (!_isInTrip) return _moveHere(0);
     _sheetController.animateTo(
       SheetOffset.absolute(rest),
       duration: MoveraDurations.normal,
@@ -61,7 +62,7 @@ extension _WaitingLayout on _WaitingForDriverState {
     final target = MoveraSnapGrid(
       snaps: _snaps(media),
     ).targetFor(offset, n.dragDetails.velocityY);
-    _mapKey.currentState?.fitForSheet(math.min(target, _minSheet(media)));
+    _mapKey.currentState?.fitForSheet(math.min(target, _mapStop(media)));
   }
 
   /// job-rider-sheet-drag: the physics says the sheet landed (after the
@@ -85,6 +86,7 @@ extension _WaitingLayout on _WaitingForDriverState {
     final media = MediaQuery.maybeOf(context);
     final offset = _sheetController.metrics?.offset;
     if (media == null || offset == null) return;
+    if (!_isInTrip) _noteHereStop(media, offset);
     for (final snap in _snaps(media)) {
       if ((offset - snap).abs() > 1.5) continue;
       final last = _settledSheet.value;

@@ -87,53 +87,6 @@ extension _WaitingSheet on _WaitingForDriverState {
     );
   }
 
-  /// With very large text the header alone would fill the sheet: it then
-  /// takes half of it at most and scrolls, so the panel under it (the
-  /// driver, Safety Kit, cancel) can be reached.
-  Widget _roomForPanel(MediaQueryData media, Widget header) {
-    if (media.textScaler.scale(10) <= 15) return header;
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: _minSheet(media) / 2),
-      child: SingleChildScrollView(primary: false, child: header),
-    );
-  }
-
-  Widget _fixedPickupHeader(
-    MatchedDriver? driver,
-    String headline,
-    String subtitle,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 2, 20, 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(headline, style: waitingText(22, weight: FontWeight.w700)),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  style: waitingText(14, color: RiderLook.sheetSubtitle),
-                ),
-                const SizedBox(height: 12),
-                SearchProgressLine(value: _stageProgress(_tracking.status)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          WaitingShareButton(
-            rideId: _rideId,
-            status: _tracking.status,
-            driverShown: driver != null,
-          ),
-        ],
-      ),
-    );
-  }
-
   /// Owner 2026-11-30 ("Now build all"): the green line of each stage
   /// (searching → on the way → here → on trip); a stage marker, not a timer.
   double _stageProgress(RideStatus status) => switch (status) {
@@ -143,123 +96,36 @@ extension _WaitingSheet on _WaitingForDriverState {
     _ => 0.35,
   };
 
-  Widget _panel(MatchedDriver? driver) {
-    if (_isInTrip) {
-      return RiderInTripPanel(
-        headline: _tripHeadline(_tracking.eta, _tracking.status),
-        destinationAddress: _destinationAddress,
-        rideType: widget.rideType,
-        paymentMethod: _payment.label,
-        paymentName: _payName.name,
-        walletAmountMinor: widget.walletAmountMinor,
-        price: _price,
-        currency: widget.currency,
-        driver: driver,
-        rideId: _rideId,
-        status: _tracking.status,
-        onOpenProfile: _openProfile,
-        onCall: TripCallsOn.isOn(_rideId) ? _callDriver : null,
-        // v0.18.9 (G7 decision 3): the destination and the stops change
-        // on board too (the server prices it, the driver answers).
-        // Owner 2026-11-23: the menu is always there (end-trip row).
-        onMore: _openDetails,
-        stopNote: _stops.isEmpty || _tracking.terms == null
-            ? null
-            : TripTermsLines.stopWaitLine(_tracking.terms!),
-        // v0.18.108 (contract.json#autoArrive.stops, job C9b): the stop
-        // wait stands still while the driver is away from the stop.
-        stopPaused: _tracking.stopAway,
-        // Lane B job 1 (v0.18.209): the amount to pay in the car.
-        moveraCredit: _tracking.moveraCredit,
-        payInCar: _tracking.payInCar,
-        paidInCar: _payment.paidInCar,
-        longRide: _longRide?.controller,
-        onCancel: _confirmCancel,
-      );
-    }
-
-    return SingleChildScrollView(
-      // The sheet's own scroll controller, so the drag is shared.
-      primary: true,
-      // job-rider-sheet-drag (owner 2026-12-04 "gets stuck"): the drag
-      // counts from the finger-down point, so the sheet does not lose the
-      // first 18 px (touch slop) and trail the finger for the whole drag.
-      dragStartBehavior: DragStartBehavior.down,
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Owner 2026-11-30 (v0.18.192 searchingSheet.sheet): no radar /
-          // map animation at the top of any rider sheet (widget kept, unused).
-          const SizedBox(height: 8),
-          // v0.18.155 (contract.json#driverProfile, owner 2026-11-20 "Add
-          // card like that"): the new card in the same place; a tap opens
-          // the profile sheet. Zone switch off: the old block, as before.
-          if (DriverProfileSettings.current.on)
-            DriverOnWayCard(
-              driver: driver,
-              rideId: _rideId,
-              onOpenProfile: _openProfile,
-              onCall: TripCallsOn.isOn(_rideId) ? _callDriver : null,
-              onMore: _moreAction,
-            )
-          else
-            WaitingDriverCard(
-              driver: driver,
-              rideId: _rideId,
-              onOpenProfile: _openProfile,
-              onCall: TripCallsOn.isOn(_rideId) ? _callDriver : null,
-              onMore: _moreAction,
-            ),
-          const SizedBox(height: 12),
-          _locationTools(driver),
-          if (_tracking.showPin) ...[
-            TripPinCard(pin: _tracking.pickupPin!),
-            const SizedBox(height: 12),
-          ],
-          // Row L-LIVE-CARD-RENEWAL-NOTE: the booked ride's card note.
-          if (_shownRenewal case final renewal?) ...[
-            CardRenewalNote(
-              renewal: renewal,
-              timeZone: widget.timeZone,
-              // The pickup zone, read once; not known = the whole body.
-              payInCarOffered: _zoneCash,
-              onChange: () => _changeRenewalCard(context),
-              onConfirm: _confirmRenewalCard,
-            ),
-          ],
-          if (_waitingFeeCounter() case final counter?) ...[
-            counter,
-            const SizedBox(height: 12),
-          ],
-          WaitingRideDetailsCard(
-            rideType: widget.rideType,
-            pickupAddress: _pickupAddress,
-            destinationAddress: _destinationAddress,
-            inTrip: _isInTrip,
-            paymentMethod: _payment.label,
-            walletAmountMinor: widget.walletAmountMinor,
-            price: _price,
-            currency: widget.currency,
-            onMore: _rideCardMore,
-          ),
-          if (_termsLines() case final lines?) ...[
-            const SizedBox(height: 12),
-            TripTermsNote(lines: lines),
-          ],
-          WaitingNotesAndPin(notes: widget.notes, rideId: _rideId),
-          // Owner 2026-11-23: the games row at the bottom of this sheet too
-          // (stops when the trip starts or ends).
-          const SizedBox(height: 16),
-          // Owner 2026-11-30 (decision 1): the same 3D card stack.
-          RideSheetCardStack(
-            rideId: _rideId,
-            paymentName: _payName.name,
-            onDetails: _openDetails,
-            active: !_tracking.status.isTerminal,
-          ),
-        ],
-      ),
-    );
-  }
+  /// The in-trip panel; until pickup see [_WaitingHere].
+  Widget _panel(MatchedDriver? driver) => RiderInTripPanel(
+    headline: _tripHeadline(_tracking.eta, _tracking.status),
+    destinationAddress: _destinationAddress,
+    rideType: widget.rideType,
+    paymentMethod: _payment.label,
+    paymentName: _payName.name,
+    walletAmountMinor: widget.walletAmountMinor,
+    price: _price,
+    currency: widget.currency,
+    driver: driver,
+    rideId: _rideId,
+    status: _tracking.status,
+    onOpenProfile: _openProfile,
+    onCall: TripCallsOn.isOn(_rideId) ? _callDriver : null,
+    // v0.18.9 (G7 decision 3): the destination and the stops change
+    // on board too (the server prices it, the driver answers).
+    // Owner 2026-11-23: the menu is always there (end-trip row).
+    onMore: _openDetails,
+    stopNote: _stops.isEmpty || _tracking.terms == null
+        ? null
+        : TripTermsLines.stopWaitLine(_tracking.terms!),
+    // v0.18.108 (contract.json#autoArrive.stops, job C9b): the stop
+    // wait stands still while the driver is away from the stop.
+    stopPaused: _tracking.stopAway,
+    // Lane B job 1 (v0.18.209): the amount to pay in the car.
+    moveraCredit: _tracking.moveraCredit,
+    payInCar: _tracking.payInCar,
+    paidInCar: _payment.paidInCar,
+    longRide: _longRide?.controller,
+    onCancel: _confirmCancel,
+  );
 }

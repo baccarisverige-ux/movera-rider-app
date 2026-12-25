@@ -30,6 +30,7 @@ extension _WaitingTripChat on _WaitingForDriverState {
     final resting = _minSheet(media);
     final offset = _sheetController.metrics?.offset;
     if (offset == null || offset >= resting - 1) return;
+    if (!_isInTrip) return _moveHere(1);
     _sheetController.animateTo(
       SheetOffset.absolute(resting),
       duration: MoveraDurations.normal,

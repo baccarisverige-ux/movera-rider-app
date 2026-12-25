@@ -67,25 +67,6 @@ extension _WaitingChanges on _WaitingForDriverState {
     return realtime is ApiRideRealtime && realtime.contractWire;
   }
 
-  /// The three dots on the driver card and the ride card: the route
-  /// screen (demo), or the pickup move until the driver is there (hidden
-  /// after arrival, `pickupWaiting.pickupMove`).
-  ///
-  /// Owner 2026-11-23: the driver card's ⋯ ALWAYS opens the ride details
-  /// menu (live too, after arrival too, with route changes off too); the
-  /// pickup move is a row inside it where it is allowed, and cancelling /
-  /// ending is always its last red row.
-  VoidCallback get _moreAction => _openDetails;
-
-  /// G7 live fix 2: the ride card's three dots. On the server wire they
-  /// follow the zone's `routeChange.beforePickup` ([_openDetails]: the
-  /// route screen when on, the pickup move when off); the driver card's
-  /// dots stay the pickup move ([_moreAction]).
-  VoidCallback? get _rideCardMore {
-    if (_serverPickupMove && widget.routeChangeSupported) return _openDetails;
-    return _moreAction;
-  }
-
   /// The pickup as booked: the server measures a move from it. The
   /// session keeps it per trip (a reopened screen may start from an
   /// already moved pickup); this screen's first pickup otherwise.
@@ -320,6 +301,8 @@ extension _WaitingChanges on _WaitingForDriverState {
   /// Room the map keeps clear at the bottom: the resting sheet, but never so
   /// much that the route shrinks to a sliver when the sheet is fully up.
   double _cameraClearance(MediaQueryData media) {
+    // The open driver sheet darkens the map, which then stays as it was.
+    if (!_isInTrip) return _mapStop(media);
     final resting = _settledSheet.value ?? _minSheet(media);
     // Rider job 3 (Fable): the resting stop's height; the full stop is
     // framed as the middle one (cameraMiddleSheet).
@@ -327,7 +310,9 @@ extension _WaitingChanges on _WaitingForDriverState {
   }
 
   /// Low stop: the handle and one compact row (ETA, driver, plate).
-  double _collapsedSheet(MediaQueryData media) => 118 + media.padding.bottom;
+  /// Until pickup the driver sheet has its own three ([_hereStops]).
+  double _collapsedSheet(MediaQueryData media) =>
+      _isInTrip ? 118 + media.padding.bottom : _hereStops(media).closed;
 
   /// Owner 2026-11-23: + the approved panel animation's slot (96 + 8 px)
   /// at the top, so the driver card shows as before.
@@ -335,13 +320,15 @@ extension _WaitingChanges on _WaitingForDriverState {
   /// Owner reference 2026-12-04: the middle stop is 60.2 % of the screen
   /// and the top stop at most 86.8 % (as on SEARCH), never lower than the
   /// approved panel (494 + inset).
-  double _minSheet(MediaQueryData media) => math.min(
-    math.max(
-      494 + media.padding.bottom,
-      media.size.height * SearchSheetStops.mid,
-    ),
-    _sheetCeiling(media),
-  );
+  double _minSheet(MediaQueryData media) => _isInTrip
+      ? math.min(
+          math.max(
+            494 + media.padding.bottom,
+            media.size.height * SearchSheetStops.mid,
+          ),
+          _sheetCeiling(media),
+        )
+      : _hereStops(media).open;
 
   /// L-SAFETY-SMALL-SCREEN: no stop is higher than 8 points under the
   /// Safety Kit button, as on the searching screen (rider-u110); on a short
@@ -357,6 +344,7 @@ extension _WaitingChanges on _WaitingForDriverState {
       math.max(48.0, media.textScaler.scale(13.8) * 1.5 + 16);
 
   double _maxSheet(MediaQueryData media) {
+    if (!_isInTrip) return _hereStops(media).full;
     final minH = _minSheet(media);
     final maxH = math.min(
       media.size.height * SearchSheetStops.high,

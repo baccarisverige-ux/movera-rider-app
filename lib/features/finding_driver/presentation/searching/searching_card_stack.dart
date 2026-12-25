@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show max;
 
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
@@ -35,7 +36,59 @@ class SearchingCardStack extends StatefulWidget {
     this.autoAdvanceSeconds = 10,
     this.cardHeight = 360,
     this.swipeBlocked,
+    this.row = false,
   });
+
+  /// The driver sheet (owner 2026-12-25): the cards stand side by side and
+  /// slide with the finger, instead of one behind the other.
+  final bool row;
+
+  static const _rowGap = 10.0;
+
+  /// The height of the cards in a [row] of [width]: the picture whole, and
+  /// room for the longest words under it.
+  static double rowHeight(
+    BuildContext context,
+    List<SearchingCardSettings> cards,
+    String lang,
+    double width,
+  ) {
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.1);
+    double high(String text, TextStyle style, int lines) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+        maxLines: lines,
+      )..layout(maxWidth: width - 40);
+      final height = painter.height;
+      painter.dispose();
+      return height;
+    }
+
+    var words = 0.0;
+    for (final card in cards) {
+      words = max(
+        words,
+        high(card.titleIn(lang), _titleStyle, 1) +
+            high(card.textIn(lang), _textStyle, 2),
+      );
+    }
+    return (width * 406 / 846 + 14 + words + 4 + 6 + 48 + 8).ceilToDouble();
+  }
+
+  static final _titleStyle = moveraFont(
+    fontSize: 21.5,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -.5,
+    color: RiderLook.ink,
+  );
+  static final _textStyle = moveraFont(
+    fontSize: 14.5,
+    letterSpacing: -.15,
+    height: 1.4,
+    color: RiderLook.sheetSubtitle,
+  );
 
   /// True while something else (the Filbyte game round) captures horizontal
   /// drags: the cards then do not swipe and do not join the gesture arena.
@@ -176,7 +229,11 @@ class SearchingCardStackState extends State<SearchingCardStack>
   }
 
   /// The distance (px) the finger moves for a full change.
-  double get _travel => 0.35 * (_width > 0 ? _width : widget.cardHeight);
+  double get _travel {
+    final width = _width > 0 ? _width : widget.cardHeight;
+    return widget.row ? width + SearchingCardStack._rowGap : 0.35 * width;
+  }
+
   double _width = 0;
 
   void _onDragStart(DragStartDetails _) {
@@ -276,7 +333,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
-              height: h + 16,
+              height: widget.row ? h + 6 : h + 16,
               child: LayoutBuilder(
                 builder: (context, c) {
                   _width = c.maxWidth;
@@ -298,6 +355,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
   Widget _layers(double h) {
     final n = widget.cards.length;
     final t = _t.value;
+    if (widget.row) return _row(h, t);
     final current = widget.cards[_index];
     final incoming = widget.cards[_wrap(_index + _dir)];
     final tc = t.clamp(0.0, 1.08);
@@ -341,6 +399,34 @@ class SearchingCardStackState extends State<SearchingCardStack>
     return ClipRect(
       clipper: const _TopClip(),
       child: Stack(clipBehavior: Clip.none, children: children),
+    );
+  }
+
+  /// One card beside the other. Only the one in place is touched and read.
+  Widget _row(double h, double t) {
+    final step = _travel;
+    final many = widget.cards.length > 1;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        for (final at in many ? const [-1, 1, 0] : const [0])
+          Positioned(
+            key: ValueKey('row-place-$at'),
+            top: 0,
+            left: 0,
+            right: 0,
+            child: Transform.translate(
+              offset: Offset((at - _dir * t) * step, 0),
+              child: IgnorePointer(
+                ignoring: at != 0,
+                child: ExcludeSemantics(
+                  excluding: at != 0,
+                  child: _card(widget.cards[_wrap(_index + at)], h, shadow: 1),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -389,7 +475,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
             key: ValueKey('stack-dot-$i'),
             duration: const Duration(milliseconds: 300),
             margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
-            width: i == active ? 16 : 6,
+            width: i == active ? (widget.row ? 18 : 16) : 6,
             height: 6,
             decoration: BoxDecoration(
               color: i == active ? RiderLook.ink : const Color(0xFFC9CDD5),
@@ -401,7 +487,10 @@ class SearchingCardStackState extends State<SearchingCardStack>
   }
 
   Widget _card(SearchingCardSettings card, double h, {required double shadow}) {
-    final imageH = h * 178 / 360;
+    final imageH = widget.row && _width > 0
+        ? _width * 406 / 846
+        : h * 178 / 360;
+    final corner = BorderRadius.circular(widget.row ? 20 : 26);
     // A fixed-size card (Smart Stack): large text is capped so the band
     // never overflows; the texts are short (title 1 line, text 2 lines).
     // The card body repaints alone (the moving layers only re-composite it).
@@ -412,9 +501,17 @@ class SearchingCardStackState extends State<SearchingCardStack>
         key: ValueKey('searching-card-${card.id}'),
         height: h,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: corner,
           color: Colors.white,
-          boxShadow: shadow > 0
+          boxShadow: widget.row
+              ? const [
+                  BoxShadow(
+                    color: Color(0x12263454),
+                    blurRadius: 20,
+                    offset: Offset(0, 6),
+                  ),
+                ]
+              : shadow > 0
               ? [
                   BoxShadow(
                     color: const Color(
@@ -428,7 +525,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
         ),
         // Painted over the picture; it takes no room.
         foregroundDecoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: corner,
           border: Border.all(color: RiderLook.cardFrame),
         ),
         clipBehavior: Clip.antiAlias,
@@ -457,12 +554,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
                   child: Text(
                     card.titleIn(widget.lang),
                     maxLines: 1,
-                    style: moveraFont(
-                      fontSize: 21.5,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -.5,
-                      color: RiderLook.ink,
-                    ),
+                    style: SearchingCardStack._titleStyle,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -470,12 +562,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
                   card.textIn(widget.lang),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: moveraFont(
-                    fontSize: 14.5,
-                    letterSpacing: -.15,
-                    height: 1.4,
-                    color: RiderLook.sheetSubtitle,
-                  ),
+                  style: SearchingCardStack._textStyle,
                 ),
                 const Spacer(),
                 // A 48 px tap area (a11y) around the visual pill.

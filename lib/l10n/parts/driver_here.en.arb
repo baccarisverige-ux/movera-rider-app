@@ -1,0 +1,23 @@
+{
+  "hereWrite": "Write",
+  "@hereWrite": {
+    "description": "Last answer under a driver's message on the driver sheet: opens the chat. (owner 2026-12-25)"
+  },
+  "hereWaiting": "Waiting",
+  "@hereWaiting": {
+    "description": "Driver sheet: the paid waiting row; the time stands at its end. (owner 2026-12-25)"
+  },
+  "hereFreeWaiting": "Free waiting",
+  "@hereFreeWaiting": {
+    "description": "Driver sheet: the free waiting row, counting down. (owner 2026-12-25)"
+  },
+  "herePayment": "Payment: {line}",
+  "@herePayment": {
+    "description": "Driver sheet, trip card: the payment method and the price. (owner 2026-12-25)",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  }
+}

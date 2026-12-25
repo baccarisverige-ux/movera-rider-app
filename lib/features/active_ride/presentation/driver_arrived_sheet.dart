@@ -1,9 +1,8 @@
-import 'package:movera_rider/shared/widgets/button_min_height.dart';
+import 'dart:math' as math;
+
 import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
-import 'package:movera_rider/features/active_ride/presentation/trip_pin_card.dart';
-import 'package:movera_rider/app/theme/app_font.dart';
+import 'package:movera_rider/features/active_ride/presentation/driver_here_parts.dart';
 import 'package:flutter/material.dart';
-import 'package:movera_rider/features/driver_profile/presentation/driver_on_way_card.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
@@ -11,9 +10,6 @@ import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-
-const Color _ink = RiderLook.ink;
-const Color _muted = RiderLook.sheetSubtitle;
 
 /// Announced once, when the driver reaches the pickup point.
 ///
@@ -33,6 +29,8 @@ Future<void> showDriverArrivedSheet(
 }) {
   return MoveraSheet.show<void>(
     context: context,
+    barrierColor: const Color(0x4D121214),
+    radius: HereLook.radius,
     builder: (sheetContext) {
       final route = ModalRoute.of(sheetContext);
       if (route != null) onRoute?.call(route);
@@ -92,139 +90,159 @@ class DriverArrivedSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final inset = MediaQuery.paddingOf(context).bottom;
-    // M1 (large text, from 1.6): the plate and car wrap, and the button
-    // grows with its words. Below 1.6 exactly as before.
+    // M1 (large text, from 1.6): the plate stands above the car.
     final large = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
-    final onWayButton = FilledButton(
-      key: const ValueKey('driver-arrived-on-way'),
-      onPressed: () => _sendOnWayAndClose(context),
-      style: FilledButton.styleFrom(
-        backgroundColor: _ink,
-        shape: const StadiumBorder(),
-      ),
-      child: Text(
-        context.l10n.imOnTheWay,
-        textAlign: large ? TextAlign.center : null,
-        style: moveraFont(
-          fontSize: 15,
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
-        ),
-      ),
-    );
     final d = driver;
     final name = d?.firstName;
-    final plate = d?.plate;
+    final plate = d?.plate?.trim() ?? '';
     final car = [
-      d?.vehicleColor,
-      d?.vehicleMake,
-      d?.vehicleModel,
-    ].whereType<String>().where((s) => s.trim().isNotEmpty).join(' ');
+      [
+        d?.vehicleMake,
+        d?.vehicleModel,
+      ].whereType<String>().where((s) => s.trim().isNotEmpty).join(' '),
+      d?.vehicleColor ?? '',
+    ].where((s) => s.trim().isNotEmpty).join(' · ');
+    final carText = Text(
+      car,
+      textAlign: TextAlign.center,
+      style: HereLook.text(14, line: 20, weight: FontWeight.w500),
+    );
 
-    // Owner 2026-11-30 ("Now build all", arrived-popup-small.mp4): the
-    // same content, compact: a 42 px ringer with a swinging bell, title 19,
-    // subtitle 13, the white plate badge + car, the grey PIN row with the
-    // white PIN badge, a black 46 px "Jag är på väg".
+    // Owner 2026-12-25 (driver-here-popup.png): plain white, a grey row for
+    // the code, a black button. The same words and functions as before.
     return PointerInterceptor(
-      // The sheet itself keeps its corners and its size.
-      child: Container(
-        decoration: riderSheetGround(radius: 0),
-        padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + inset),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SwingingBell(),
-            const SizedBox(height: 8),
-            Text(
-              name == null
-                  ? context.l10n.driverIsHere
-                  : context.l10n.nameIsHere(name),
-              textAlign: TextAlign.center,
-              style: moveraFont(
-                fontSize: 19,
-                fontWeight: FontWeight.w700,
-                color: _ink,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              context.l10n.driverWaitingAtPickup,
-              textAlign: TextAlign.center,
-              style: moveraFont(fontSize: 13, color: _muted),
-            ),
-            if (d != null &&
-                ((plate != null && plate.isNotEmpty) || car.isNotEmpty)) ...[
-              const SizedBox(height: 12),
-              if (large)
-                Wrap(
-                  key: const ValueKey('arrived-car-row'),
-                  alignment: WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 10,
-                  runSpacing: 6,
-                  children: [
-                    if (plate != null && plate.isNotEmpty)
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: SwedishPlate(text: plate, small: true),
-                      ),
-                    if (car.isNotEmpty)
+      child: ColoredBox(
+        color: Colors.white,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, 12, 20, math.max(16, inset)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Very large text scrolls; the button always stands.
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SwingingBell(),
+                      const SizedBox(height: 2),
                       Text(
-                        car,
+                        name == null
+                            ? context.l10n.driverIsHere
+                            : context.l10n.nameIsHere(name),
                         textAlign: TextAlign.center,
-                        style: moveraFont(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: _ink,
+                        style: HereLook.text(
+                          21.5,
+                          line: 28,
+                          weight: FontWeight.w600,
+                          spacing: -.5,
                         ),
                       ),
-                  ],
-                )
-              else
-                Row(
-                  key: const ValueKey('arrived-car-row'),
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (plate != null && plate.isNotEmpty)
-                      SwedishPlate(text: plate, small: true),
-                    if (car.isNotEmpty) ...[
-                      const SizedBox(width: 10),
-                      Flexible(
-                        child: Text(
-                          car,
-                          maxLines: 2,
-                          style: moveraFont(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: _ink,
-                          ),
+                      Text(
+                        context.l10n.driverWaitingAtPickup,
+                        textAlign: TextAlign.center,
+                        style: HereLook.text(
+                          14,
+                          line: 22,
+                          color: HereLook.quiet,
                         ),
                       ),
+                      if (plate.isNotEmpty || car.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        (large ? Column.new : Row.new)(
+                          key: const ValueKey('arrived-car-row'),
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (plate.isNotEmpty)
+                              if (large)
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: HerePlate(plate, small: true),
+                                )
+                              else
+                                HerePlate(plate, small: true),
+                            if (plate.isNotEmpty && car.isNotEmpty)
+                              SizedBox.square(dimension: large ? 6 : 9),
+                            if (car.isNotEmpty)
+                              if (large) carText else Flexible(child: carText),
+                          ],
+                        ),
+                      ],
+                      if (pin case final code?) ...[
+                        const SizedBox(height: 10),
+                        _code(context, code, large),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-            ],
-            if (pin case final code?) ...[
-              const SizedBox(height: 10),
-              TripPinCard(pin: code, compact: true),
-            ],
-            const SizedBox(height: 14),
-            if (large)
+              ),
+              const SizedBox(height: 12),
               ConstrainedBox(
                 constraints: const BoxConstraints(
                   minWidth: double.infinity,
-                  minHeight: 46,
+                  minHeight: 50,
                 ),
-                child: onWayButton,
-              )
-            else
-              ButtonMinHeight(
-                width: double.infinity,
-                height: 46,
-                child: onWayButton,
+                child: FilledButton(
+                  key: const ValueKey('driver-arrived-on-way'),
+                  onPressed: () => _sendOnWayAndClose(context),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF1B1C20),
+                    minimumSize: const Size.fromHeight(50),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    context.l10n.imOnTheWay,
+                    textAlign: TextAlign.center,
+                    style: HereLook.text(
+                      16,
+                      weight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
               ),
-          ],
+            ],
+          ),
         ),
+      ),
+    );
+  }
+
+  static Widget _code(BuildContext context, String code, bool large) {
+    final tell = Text(
+      context.l10n.tripPinTellDriver,
+      style: HereLook.text(14.5, line: 20, weight: FontWeight.w500),
+    );
+    final digits = HereCode(code, spacing: 5);
+    return Semantics(
+      container: true,
+      label: '${context.l10n.tripPinTellDriver}: ${code.split('').join(' ')}',
+      excludeSemantics: true,
+      child: Container(
+        key: const ValueKey('trip-pin-card'),
+        width: double.infinity,
+        constraints: const BoxConstraints(minHeight: 46),
+        alignment: AlignmentDirectional.centerStart,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF3F3F5),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: large
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  tell,
+                  FittedBox(fit: BoxFit.scaleDown, child: digits),
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(child: tell),
+                  const SizedBox(width: 10),
+                  digits,
+                ],
+              ),
       ),
     );
   }

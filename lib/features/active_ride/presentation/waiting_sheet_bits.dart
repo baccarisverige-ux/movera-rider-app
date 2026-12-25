@@ -12,6 +12,7 @@ import 'package:movera_rider/core/contracts/ride_status.dart';
 import 'package:movera_rider/features/safety/presentation/share_trip_sheet.dart';
 import 'package:movera_rider/features/messages/application/messages_controller.dart';
 import 'package:movera_rider/app/deferred_screens.dart';
+import 'package:movera_rider/features/active_ride/presentation/driver_here_parts.dart';
 import 'package:movera_rider/shared/accessibility/a11y.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
 import 'package:movera_rider/shared/design_system/tokens.dart';
@@ -65,7 +66,11 @@ class WaitingShareButton extends StatelessWidget {
     this.rideId,
     this.status,
     this.driverShown = true,
+    this.here = false,
   });
+
+  /// The round button of the driver sheet's head (owner 2026-12-25).
+  final bool here;
 
   final String? rideId;
 
@@ -121,20 +126,22 @@ class WaitingShareButton extends StatelessWidget {
       button: true,
       label: context.l10n.shareTrip,
       child: Material(
-        color: RiderLook.softButton,
+        color: here ? HereLook.button : RiderLook.softButton,
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: () => showShareTripSheet(context, rideId: rideId),
           // rider-u64 / D5 (V39-7): the 48 px Android floor (the 20 px icon
           // was a 40 px target, then 44).
-          child: const SizedBox.square(
+          child: SizedBox.square(
             dimension: A11y.minTap,
-            child: Icon(
-              Icons.ios_share_rounded,
-              size: 20,
-              color: RiderLook.blueText,
-            ),
+            child: here
+                ? const Center(child: HereShareMark())
+                : const Icon(
+                    Icons.ios_share_rounded,
+                    size: 20,
+                    color: RiderLook.blueText,
+                  ),
           ),
         ),
       ),
@@ -549,7 +556,15 @@ class _WaitingDriverCardState extends State<WaitingDriverCard> {
 }
 
 class WaitingNotesAndPin extends StatelessWidget {
-  const WaitingNotesAndPin({super.key, required this.notes, this.rideId});
+  const WaitingNotesAndPin({
+    super.key,
+    required this.notes,
+    this.rideId,
+    this.safetyRow = true,
+  });
+
+  /// False: the Safety Kit has its own row on that sheet.
+  final bool safetyRow;
 
   final RideNotes notes;
 
@@ -651,8 +666,10 @@ class WaitingNotesAndPin extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: 12),
-        SafetyKitSheetRow(rideId: rideId ?? AppScope.instance.ride.rideId),
+        if (safetyRow) ...[
+          const SizedBox(height: 12),
+          SafetyKitSheetRow(rideId: rideId ?? AppScope.instance.ride.rideId),
+        ],
       ],
     );
   }

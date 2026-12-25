@@ -84,6 +84,15 @@ extension _WaitingAlerts on _WaitingForDriverState {
     final bar = up.bar = messenger.showSnackBar(
       SnackBar(
         key: ValueKey('waiting-alert-$kind'),
+        // Owner 2026-12-25: a small white card with the clock.
+        backgroundColor: Colors.white,
+        elevation: 6,
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 13, 16, 13),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(HereLook.cardRadius)),
+        ),
         content: _WaitingAlertText(
           text: waitingAlertText(context.l10n, kind),
           onFirst: () {
@@ -139,5 +148,24 @@ class _WaitingAlertTextState extends State<_WaitingAlertText> {
   }
 
   @override
-  Widget build(BuildContext context) => Text(widget.text);
+  Widget build(BuildContext context) => Row(
+    children: [
+      const SizedBox(
+        width: 32,
+        child: Center(child: RiderStickerIcon(RiderSticker.clock, size: 28)),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Text(
+          widget.text,
+          style: HereLook.text(
+            15.5,
+            line: 21,
+            weight: FontWeight.w500,
+            spacing: -.2,
+          ),
+        ),
+      ),
+    ],
+  );
 }
