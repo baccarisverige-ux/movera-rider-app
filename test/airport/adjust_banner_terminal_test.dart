@@ -91,8 +91,11 @@ void main() {
     bool? moved;
     unawaited(tools.onAdjust(to).then((v) => moved = v));
     for (var i = 0; i < 40 && moved == null; i++) {
-      // The street lookup (refused in a test) ends in real time.
-      await t.runAsync(() => Future<void>.delayed(Duration.zero));
+      // The street lookup (refused in a test) ends in real time, so each
+      // look gives it some: 40 instant ones were over before it in a full run.
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
       await t.pump(const Duration(milliseconds: 250));
     }
     (AppScope.instance.rideRealtime as MockRideRealtime).holdAssignment();
