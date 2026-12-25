@@ -6,34 +6,20 @@ part of 'select_ride.dart';
 /// moves and the push counts as before.
 ///
 /// The rows' boxes touch each other; the cards leave [_apart] free at the top
-/// and at the bottom. In the push the boxes come over each other until the
-/// words nearly touch: the two cards then give way by as much, each up to its
-/// own words, so no card ever lies over the words of the next.
+/// and at the bottom, the same at every height of the sheet.
 class _RowGround extends CustomPainter {
-  _RowGround({required this.item, required this.moves}) : super(repaint: moves);
-
-  final int item;
-  final ValueListenable<({int? into, Map<int, double> moves})> moves;
+  const _RowGround();
 
   static const double _apart = 3.5;
 
-  /// The least room left between a card's edge and its box: up to the words.
-  static const double _most = 15;
-
   @override
   void paint(Canvas canvas, Size size) {
-    final drawn = moves.value.moves;
-    double at(int i) => drawn[i] ?? 0;
-    double inset(double over) =>
-        (_apart + math.max(0, over) / 2).clamp(_apart, _most);
-    final top = item == 0 ? _apart : inset(at(item - 1) - at(item));
-    final bottom = inset(at(item) - at(item + 1));
-    if (size.height <= top + bottom) return;
+    if (size.height <= _apart * 2) return;
     final card = RRect.fromLTRBR(
       0,
-      top,
+      _apart,
       size.width,
-      size.height - bottom,
+      size.height - _apart,
       const Radius.circular(_v38Radius),
     );
     canvas
@@ -48,7 +34,7 @@ class _RowGround extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RowGround old) => old.item != item || old.moves != moves;
+  bool shouldRepaint(_RowGround old) => false;
 }
 
 /// The small person before the seats: blue with a black outline (rider look).

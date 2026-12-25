@@ -2,17 +2,15 @@
 
 part of 'select_ride.dart';
 
-/// The push (owner 2026-12-23, his words in [PushChain]): the list goes down
-/// with the sheet; the chosen ride's frame is stuck when it reaches the
-/// payment line, and the rows over it come down onto it, touch by touch.
-/// Opening is the same way back. A tap on a ride moves nothing.
+/// The push (the owner's words are in [PushChain]): the list goes down with
+/// the sheet in one piece; the chosen ride's frame is stuck when it reaches
+/// the payment line, and the cards over it go under the sheet's top, a little
+/// hold and a light tick each. Opening is the same way back. A tap on a ride moves nothing.
 ///
 /// ONE place holds both positions: below the full stop the list's own scroll
-/// is always 0 and [PushChain.lifts] says how far each row is drawn over its
-/// own place; at full the rows are in their own places and the scroll says
+/// is always 0 and [PushChain.lift] says how far the rows are drawn over their
+/// own places; at full the rows are in their own places and the scroll says
 /// it. The change from one to the other is made in one frame and is not seen.
-///
-/// Reduce motion keeps the old swap ([_r5SwapSelected]).
 extension _SelectRidePush on _SelectRideState {
   /// The finger moves the sheet now, wherever it is laid on it.
   bool get _fingerOnSheet => _sheetFingerDown || _headerDragging;
@@ -34,7 +32,9 @@ extension _SelectRidePush on _SelectRideState {
       push.list = list;
       push.slots.clear();
       push.base = null;
-      push.chain.clear();
+      push.chain
+        ..clear()
+        ..forget();
     }
     final other = push.chosen != chosen;
     push.chosen = chosen;
@@ -81,7 +81,9 @@ extension _SelectRidePush on _SelectRideState {
       push.ownHome = true;
       push.base = null;
       _r5.under.value = false;
-      _drawPush(rows.length, chosen, media, glide: false);
+      _r5.edge.value = 0;
+      _pushTick(rows, lift: push.home, px: px, silent: true);
+      _drawPush(rows.length, media);
       return;
     }
     if (push.full) {
@@ -90,13 +92,16 @@ extension _SelectRidePush on _SelectRideState {
       push.home = position.pixels;
       push.ownHome = true;
       push.chain.clear();
+      // The cards the rider scrolled away at full: no ticks for them.
+      _pushTick(rows, lift: push.home, px: px, silent: true);
+      push.px = full;
       // How far its frame is under the line with the sheet still at full
       // (this frame may already be further down).
       push.under = (
         by: math.max(
           0,
           top +
-              rows[chosen].height -
+              _chosenHeight(rows[chosen].height, media, full) -
               push.home -
               (full - _footerHeight(media) - _pushHeader() - _v38ListTop),
         ),
@@ -106,14 +111,12 @@ extension _SelectRidePush on _SelectRideState {
     } else if (position.pixels != 0 && !_fingerOnSheet) {
       position.forcePixels(0);
     }
-    // A tap moves nothing: every row keeps the lift it has. From there the
+    // A tap moves nothing: the list keeps the lift it has. From there the
     // new choice is stuck when IT reaches the line, and while the sheet opens
-    // the rows go back to their own places.
+    // the list goes back to its own place.
     if (other) {
       push.ownHome = false;
-      if (push.chain.lifts.length == rows.length) {
-        push.base = (lifts: [...push.chain.lifts], at: px);
-      }
+      push.base = (lift: push.chain.lift, at: px);
       push.under = null;
     }
     if (px <= low + 0.5) {
@@ -134,75 +137,67 @@ extension _SelectRidePush on _SelectRideState {
     final part = kept == null || full - kept.at < 1
         ? 0.0
         : ((full - px) / (full - kept.at)).clamp(0.0, 1.0);
-    final base = [
-      for (var i = 0; i < rows.length; i++)
-        kept == null
-            ? push.home
-            : push.home + (kept.lifts[i] - push.home) * part,
-    ];
+    var base = kept == null
+        ? push.home
+        : push.home + (kept.lift - push.home) * part;
     // The chosen ride stands over the list's top edge (the list was scrolled
     // on): while the sheet closes the list comes down with it, softly, so it
     // is in view long before the low stop.
-    final hidden = base[chosen] - top;
+    final hidden = base - top;
     if (hidden > 0) {
       final from = kept?.at ?? full;
       final way = ((from - px) / math.max(1, (from - low) * 0.6)).clamp(
         0.0,
         1.0,
       );
-      final down = hidden * Curves.easeInOut.transform(way);
-      for (var i = 0; i < base.length; i++) {
-        base[i] -= down;
-      }
+      base -= hidden * Curves.easeInOut.transform(way);
     }
-    // How much the frame's lower edge would be under the line.
-    final frame =
+    // How much the frame's lower edge would be under the line, with the sheet
+    // drawn [held] higher than the finger has it.
+    double underLine(double held) =>
         media.size.height -
-        px +
+        px -
+        held +
         _pushHeader() +
         _v38ListTop +
         top +
-        rows[chosen].height;
-    var stuck = frame - _payLineAt(media);
+        _chosenHeight(rows[chosen].height, media, px + held) -
+        _payLineAt(media, px + held);
+    var stuck = underLine(0);
+    var soften = 0.0;
     // Chosen while it was half under the payment part: it stays there (a tap
     // moves nothing) and comes up onto the line softly while the sheet closes.
-    final under = push.under ??= (
-      by: math.max(0.0, stuck - base[chosen]),
-      at: px,
-    );
+    final under = push.under ??= (by: math.max(0.0, stuck - base), at: px);
     if (under.by > 0) {
       // A ride scrolled far below the view is in view at the middle stop.
       final toMiddle = under.at - _midSheet(media);
       final soft = under.by * 1.2 + 30;
       final span = toMiddle > 24 ? math.min(soft, toMiddle) : soft;
       final way = ((under.at - px) / span).clamp(0.0, 1.0);
-      stuck -= under.by * (1 - Curves.easeInOut.transform(way));
+      soften = under.by * (1 - Curves.easeInOut.transform(way));
+      stuck -= soften;
     }
     push.chain.move(
       base: base,
-      chosen: chosen,
-      gaps: _pushGaps(rows, chosen),
       stuck: stuck,
       sheet: full - px,
-      tuck: (1 - (px - low) / 60).clamp(0.0, 1.0),
-      edge: _v38ListTop + 1,
+      pushes: chosen > 0,
     );
-    push.chain.drawnHeldBack(_pushHold());
-    _r5.under.value =
-        px > low + 2 && push.chain.lifts.first > rows.first.at + 1;
-    _drawPush(rows.length, chosen, media, glide: false);
-    if (push.felt != push.chain.touches) {
-      push.felt = push.chain.touches;
-      // One light tap a touch; the web has none.
-      if (!kIsWeb) HapticFeedback.selectionClick();
-    }
-    // Rows that change their height (the description, the badge; another
-    // choice takes its frame a while) are read again once they are laid out.
+    _pushTick(rows, lift: push.chain.lift, px: px, silent: other);
+    push.chain.drawnStuckAt(underLine(_pushHold()) - soften);
+    final lift = push.chain.lift;
+    _r5.under.value = px > low + 2 && lift > rows.first.at + 1;
+    // At the low stop only the chosen card shows: the edge comes down over the
+    // foot of the card above it, up to the chosen one's frame (less a hair:
+    // rounding to whole pixels never cuts the frame).
+    final last = (1 - (px - low) / 24).clamp(0.0, 1.0);
+    _r5.edge.value = chosen == 0 ? 0 : (_v38ListTop - 0.4) * last;
+    _drawPush(rows.length, media);
+    // Rows that change their height (another choice takes its frame and its
+    // badge) are read again once they are laid out.
     if (other) push.looks = 40;
-    if (!listEquals(rows, push.seen) || push.foot != _r5.foot.value) {
-      // The frame's own growth (3.3 pt at the low stop) takes 340 ms.
+    if (!listEquals(rows, push.seen)) {
       push.seen = rows;
-      push.foot = _r5.foot.value;
       push.looks = 40;
       push.still = 0;
     } else {
@@ -218,13 +213,11 @@ extension _SelectRidePush on _SelectRideState {
     }
   }
 
-  /// Where the payment line is on the screen, for the sheet where it is
+  /// Where the payment line is on the screen, for a sheet [drawn] high
   /// ([_footer] draws it there).
-  double _payLineAt(MediaQueryData media) {
+  double _payLineAt(MediaQueryData media, double drawn) {
     final mid = _midValue(media);
     final low = _minSheet(media);
-    // The footer goes by the drawn sheet.
-    final drawn = _sheetController.pixels + _pushHold();
     final slide = (drawn - low) / (_maxSheet(media) - low);
     final t = mid <= 0 ? 1.0 : (slide / mid).clamp(0.0, 1.0);
     return media.size.height - _footerHeight(media) + _payLineDown(media, t);
@@ -239,37 +232,47 @@ extension _SelectRidePush on _SelectRideState {
     return body.size.height - list.size.height;
   }
 
-  /// Each row's lift goes to the screen, on whole pixels.
-  void _drawPush(
-    int count,
-    int chosen,
-    MediaQueryData media, {
-    required bool glide,
+  /// One light tick when the chosen card comes onto the line and begins to
+  /// push, and one for each card that goes under the sheet's top or comes back,
+  /// while the sheet moves ([silent]: a tap or the list's own scroll).
+  /// More in one frame are one. The web has none, nor has reduce motion.
+  void _pushTick(
+    List<({double at, double height})> rows, {
+    required double lift,
+    required double px,
+    required bool silent,
   }) {
-    final chain = _r5.push.chain;
-    final px = media.devicePixelRatio;
-    double drawn(int i) {
-      final lift = i < chain.lifts.length ? chain.lifts[i] : 0.0;
-      return -(lift * px).roundToDouble() / px;
-    }
+    final push = _r5.push;
+    final still = push.px == px;
+    push.px = px;
+    final crossed = push.chain.crossed({
+      for (var i = 0; i < rows.length; i++)
+        if (_r5.swapItems[i] != null)
+          i: _v38ListTop + rows[i].at + rows[i].height / 2 - lift,
+    });
+    final landed = push.landings != push.chain.landings;
+    push.landings = push.chain.landings;
+    if ((crossed == 0 && !landed) || silent || still || kIsWeb) return;
+    if (MoveraMotion.reduced(context)) return;
+    HapticFeedback.selectionClick();
+  }
 
+  /// The list's lift goes to the screen, on whole pixels.
+  void _drawPush(int count, MediaQueryData media) {
+    final px = media.devicePixelRatio;
+    final dy = -(_r5.push.chain.lift * px).roundToDouble() / px;
     final moves = <int, double>{
-      for (var i = 0; i < count; i++)
-        if (drawn(i) != 0) i: drawn(i),
+      if (dy != 0)
+        for (var i = 0; i < count; i++) i: dy,
     };
-    if (glide) _r5.push.turn++;
-    final next = (into: _r5.push.turn, moves: moves);
     final was = _r5.swaps.value;
-    if (was.into != next.into || !mapEquals(was.moves, next.moves)) {
-      _r5.swaps.value = next;
+    if (was.into != null || !mapEquals(was.moves, moves)) {
+      _r5.swaps.value = (into: null, moves: moves);
     }
     // The touch is felt as long as the sheet is held; let go, it is gone.
+    final chain = _r5.push.chain;
     final felt = chain.hold <= 0 ? 0.0 : _pushHold() / chain.hold;
-    final press = {
-      for (var i = 0; i <= chosen; i++)
-        if (chain.pressOn(i) * felt > 0.01) i: chain.pressOn(i) * felt,
-    };
-    if (!mapEquals(press, _r5.press.value)) _r5.press.value = press;
+    _r5.press.value = chain.force * felt > 0.01 ? chain.force * felt : 0;
   }
 
   /// How far the sheet is drawn behind the finger now: only while a finger
@@ -297,6 +300,28 @@ extension _SelectRidePush on _SelectRideState {
     final gone = (_frameTime - since).inMicroseconds / 160000;
     return gone >= 1 ? 0 : held * (1 - gone);
   }
+
+  /// The chosen card's height under a sheet [sheet] high. Its description and
+  /// its badge come in towards full, so the card laid out last ([laidOut]) is
+  /// one frame behind; counted, its frame never leaves the line.
+  double _chosenHeight(double laidOut, MediaQueryData media, double sheet) {
+    final low = _lowCardHeight;
+    if (low == null || _r5.fullCard <= 0) return laidOut;
+    final down = _minSheet(media);
+    final range = _maxSheet(media) - down;
+    if (range <= 0) return laidOut;
+    final slide = ((sheet - down) / range).clamp(0.0, 1.0);
+    final mid = _midValue(media);
+    final room = _noteRoom.transform(_DetailReveal(mid).transform(slide));
+    final plain = low - _lowFoot;
+    return plain +
+        (_r5.fullCard - plain) * room +
+        _chosenFoot(mid <= 0 ? 1.0 : (slide / mid).clamp(0.0, 1.0));
+  }
+
+  /// The chosen card's foot: 0 at the middle stop and above ([reveal] 1).
+  double _chosenFoot(double reveal) =>
+      (_lowFoot * (1 - reveal) * 100).roundToDouble() / 100;
 
   /// The rows as they are laid out in the list, without any move: place and
   /// height. Null: not laid out yet.
@@ -345,30 +370,6 @@ extension _SelectRidePush on _SelectRideState {
   String _slotKey(int item) =>
       'select-ride-slot-${_r5.swapItems.elementAtOrNull(item) ?? 'h$item'}';
 
-  /// The empty space under each row over the chosen one, from the rows' own
-  /// padding. The heading is one part with the row under it.
-  List<double> _pushGaps(List<({double at, double height})> rows, int chosen) =>
-      [
-        for (var i = 0; i < chosen; i++)
-          if (_r5.swapItems[i] == null)
-            0.0
-          else
-            math.max(
-              0.0,
-              rows[i + 1].at -
-                  rows[i].at -
-                  rows[i].height +
-                  _v38RowPadding.bottom +
-                  _v38Border +
-                  (_r5.swapItems[i + 1] == null
-                      ? _v38HeadingTop
-                      : i + 1 == chosen
-                      ? 0
-                      : _v38RowPadding.top + _v38Border) -
-                  _v38PushTouch,
-            ),
-      ];
-
   /// How far the list must stand up, with the sheet [sheet] high, to show the
   /// chosen ride whole over the pay row.
   double _pushNeeded(
@@ -380,6 +381,9 @@ extension _SelectRidePush on _SelectRideState {
     return math.max(0, row.at + row.height - view);
   }
 }
+
+/// final-set-v2: the chosen card is this much higher at its foot at LOW.
+const double _lowFoot = 3.3;
 
 /// What the push keeps between two frames.
 class _PushState {
@@ -396,19 +400,22 @@ class _PushState {
   int? chosen;
   String? list;
 
-  /// Every row's lift at the last tap below full, and the sheet's height
+  /// The list's lift at the last tap below full, and the sheet's height
   /// then; null: the list as it is under the sheet's top.
-  ({List<double> lifts, double at})? base;
+  ({double lift, double at})? base;
 
-  /// One more for every other choice below full: those glide.
-  int turn = 0;
+  /// [PushChain.landings] at the last look.
+  int landings = 0;
+
+  /// When the finger left the sheet; null: it is on it.
+  Duration? lifted = Duration.zero;
+
+  /// The sheet's height at the last look: a tick only while it moves.
+  double? px;
 
   /// How far the chosen ride's frame was under the payment line when it was
   /// chosen, and the sheet's height then; null: not looked at yet.
   ({double by, double at})? under;
-
-  /// The chosen row's foot at the last look.
-  double foot = 0;
 
   /// The rows as they were laid out at the last look.
   List<({double at, double height})>? seen;
@@ -422,60 +429,52 @@ class _PushState {
   /// How many looks in a row found every row with the same height.
   int still = 0;
 
-  /// The touches the finger has felt.
-  int felt = 0;
-
-  /// When the finger left the sheet; null: it is on it.
-  Duration? lifted = Duration.zero;
   final Map<String, Element> slots = {};
 }
 
-/// A row that comes down onto the next gives a little (3 % at most); the ride
-/// on the line has a light shadow.
-class _PushPress extends StatelessWidget {
-  const _PushPress({
-    required this.press,
-    required this.item,
-    required this.chosen,
-    required this.child,
-  });
+/// The chosen card has a light shadow while it pushes.
+class _PushShadow extends StatelessWidget {
+  const _PushShadow({required this.press, required this.child});
 
-  final ValueListenable<Map<int, double>> press;
-  final int item;
-  final bool chosen;
+  /// Null: a card that is not chosen.
+  final ValueListenable<double>? press;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: press,
-    builder: (context, press, child) {
-      final own = press[item] ?? 0;
-      final any = chosen
-          ? press.values.fold<double>(0, (a, b) => math.max(a, b))
-          : 0.0;
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(_v38Radius),
-          boxShadow: any == 0
-              ? null
-              : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.18 * any),
-                    blurRadius: 12 * any,
-                    offset: Offset(0, -4 * any),
-                  ),
-                ],
-        ),
-        child: Transform(
-          // It stands on the line, or on the row under it.
-          alignment: Alignment.bottomCenter,
-          transform: Matrix4.diagonal3Values(1, 1 - 0.03 * own, 1),
-          child: child,
-        ),
-      );
-    },
+    valueListenable: press ?? const AlwaysStoppedAnimation<double>(0),
+    builder: (context, press, child) => DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(_v38Radius),
+        boxShadow: press == 0
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.18 * press),
+                  blurRadius: 12 * press,
+                  offset: Offset(0, -4 * press),
+                ),
+              ],
+      ),
+      child: child,
+    ),
     child: child,
   );
+}
+
+/// The list's upper edge: 0, and at the low stop as far down as the chosen
+/// card's frame ([_SelectRideR5.edge]).
+class _ListEdge extends CustomClipper<Rect> {
+  _ListEdge(this.edge) : super(reclip: edge);
+
+  final ValueListenable<double> edge;
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(0, edge.value, size.width, size.height);
+
+  @override
+  bool shouldReclip(_ListEdge old) => old.edge != edge;
 }
 
 /// Draws [child] moved down by [dy]. A swap (a new [step]: the chosen row

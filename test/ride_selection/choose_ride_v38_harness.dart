@@ -232,9 +232,14 @@ Rect v38ListTileRect(WidgetTester tester, String id) =>
 /// by their swap) inside the visible window, from the list's top (under
 /// the sheet's fixed header) down to the pay row's top.
 List<String> v38RowsSeen(WidgetTester tester) {
-  final top = tester
-      .getRect(find.byKey(const ValueKey('select-ride-list-stack')))
-      .top;
+  final stack = tester.getRect(
+    find.byKey(const ValueKey('select-ride-list-stack')),
+  );
+  // At the low stop the list is drawn from the chosen card's frame down.
+  final edge = tester.widget<ClipRect>(
+    find.byKey(const ValueKey('select-ride-list-edge')),
+  );
+  final top = stack.top + edge.clipper!.getClip(stack.size).top;
   final bottom = tester
       .getRect(find.byKey(const ValueKey('select-ride-payment')))
       .top;

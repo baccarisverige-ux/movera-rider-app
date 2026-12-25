@@ -859,13 +859,16 @@ extension _SelectRideSheetControl on _SelectRideState {
   /// the next row up; at LOW it is the one row shown, on the pay card.
   /// Opening swaps them back; at HIGH every row is in its own place.
   ///
-  /// Owner 2026-12-23: the push took the swap's place ([_pushSelected]);
-  /// with reduce motion it stays the swap.
+  /// Owner 2026-12-23: the push took the swap's place ([_pushSelected]); since
+  /// 2026-12-25 (no card changes its size or its distance) with reduce motion
+  /// too: the push only follows the finger.
   void _r5GlideSelected() {
     _measureListEnd();
-    MoveraMotion.reduced(context) ? _r5SwapSelected() : _pushSelected();
+    _pushSelected();
   }
 
+  // Kept (Rule 21): the push took its place.
+  // ignore: unused_element
   void _r5SwapSelected({bool again = false}) {
     final media = _media;
     final scroll = _r5.scroll;
@@ -1029,7 +1032,7 @@ extension _SelectRideSheetControl on _SelectRideState {
     // At the low stop the list is hidden and kept at its top.
     if (_sheetSlide.value < 0.02 || _settledStop == 0) return;
     // The push shows the chosen ride at the list's top below full.
-    if (!MoveraMotion.reduced(context) && !_r5.push.full) return;
+    if (!_r5.push.full) return;
     if (scroll == null || !scroll.hasClients) return;
     final position = scroll.positions.last;
     final viewport = position.context.notificationContext;
@@ -1169,6 +1172,9 @@ class _SelectRideR5 {
   /// notifies only when it changes, so above MIDDLE no row rebuilds.
   final ValueNotifier<double> foot = ValueNotifier(0);
 
+  /// How far under the list's top its rows begin to show ([_ListEdge]).
+  final ValueNotifier<double> edge = ValueNotifier(0);
+
   /// Owner 2026-12-10: the HIGH chips' choice (Recommended / Delivery /
   /// Fastest).
   _RideSort sort = _RideSort.recommended;
@@ -1198,10 +1204,10 @@ class _SelectRideR5 {
   final ValueNotifier<double> sheetTop = ValueNotifier(double.nan);
 
   /// The push of the list, how far the sheet is held back at a touch, how
-  /// hard each row is touched, and whether rows are under the list's edge.
+  /// hard the chosen card is felt, and whether rows are under the list's edge.
   final _PushState push = _PushState();
   final ValueNotifier<double> hold = ValueNotifier(0);
-  final ValueNotifier<Map<int, double>> press = ValueNotifier(const {});
+  final ValueNotifier<double> press = ValueNotifier(0);
   final ValueNotifier<bool> under = ValueNotifier(false);
   final GlobalKey bodyKey = GlobalKey();
   final GlobalKey listKey = GlobalKey();

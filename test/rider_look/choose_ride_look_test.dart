@@ -154,10 +154,12 @@ void main() {
           )
           .first,
     );
+    final apart = title(ids[1]).top - note(ids[0]).bottom;
+    expect(apart, greaterThan(24));
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey('select-ride-sheet-handle'))),
     );
-    var squeezed = 0;
+    var looked = 0;
     for (var i = 0; i < 24; i++) {
       await gesture.moveBy(const Offset(0, 18));
       await v38Frames(tester, 2);
@@ -172,7 +174,9 @@ void main() {
         final words = note(upper);
         final next = title(lower);
         if (words.top < list.top + 2 || next.bottom > footer) continue;
-        if (next.top - words.bottom < 12) squeezed++;
+        // Owner 2026-12-25: they never come together, the space stays.
+        looked++;
+        expect(next.top - words.bottom, closeTo(apart, 0.5));
         // The darkest point of the line is still the words' own grey.
         var darkest = 1.0;
         for (var y = words.top; y < words.bottom; y++) {
@@ -190,7 +194,7 @@ void main() {
         );
       }
     }
-    expect(squeezed, greaterThan(0), reason: 'the cars came together');
+    expect(looked, greaterThan(4));
     await gesture.up();
     await v38Frames(tester, 40);
     await close(tester);

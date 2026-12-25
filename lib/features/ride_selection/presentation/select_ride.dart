@@ -853,7 +853,7 @@ class _SelectRideState extends State<SelectRide>
     }
     final mid = _midValue(media);
     final reveal = mid <= 0 ? 1.0 : (_sheetSlide.value / mid).clamp(0.0, 1.0);
-    _r5.foot.value = (3.3 * (1 - reveal) * 100).roundToDouble() / 100;
+    _r5.foot.value = _chosenFoot(reveal);
     _r5.sheetTop.value = media.size.height - drawn - _promoBandRise;
     _mapFollowsTheSheet();
   }

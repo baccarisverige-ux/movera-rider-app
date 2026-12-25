@@ -11,14 +11,14 @@ extension _SelectRideTiles on _SelectRideState {
   /// (docs/select-ride-sheet-performance.md).
   Widget _sheetBody(MediaQueryData media, ScrollController scroll) {
     final mid = _midValue(media);
-    // 0 at the middle → 1 at full: descriptions and badges.
-    final detail = _sheetSlide.drive(_DetailReveal(mid));
     // Owner 2026-12-10: the HIGH-only top (chips, shadow, dimmed bar).
     // A list shorter than the sheet: they open over the whole way from the
     // middle, as the sheet does, so no empty space opens under the list.
     final high = _sheetSlide.drive(
       _listIsShort(media) ? _HighReveal(mid) : const _HighReveal(),
     );
+    // 0 at the middle → 1 at full: the chosen ride's description and badge.
+    final detail = _sheetSlide.drive(_DetailReveal(mid));
     final selectedRide = _selectedRideOrNull;
     // Owner v38 (IMG_9651): no "Rides for you" / "Premium" headings.
     // Exact-v2 mockup: one heading, "More options", before the fourth ride
@@ -132,91 +132,96 @@ extension _SelectRideTiles on _SelectRideState {
                   right: 0,
                   top: 0,
                   bottom: -room,
-                  child: _PushTaps(
-                    rows: _rowSlots,
-                    child: ListView.builder(
-                      key: const ValueKey('select-ride-list'),
-                      controller: scroll,
-                      // Rows below the view are laid out, so the chosen one can
-                      // swap in from there.
-                      scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
-                      padding: EdgeInsets.fromLTRB(
-                        _v38Inset,
-                        // Exact-v2 mockup: 18 under the title's line (room for
-                        // the edge badge's top half).
-                        _v38ListTop,
-                        _v38Inset,
-                        // Owner 2026-12-23: no empty space between the end of
-                        // the list and the payment part.
-                        _footerHeight(media) + room,
-                      ),
-                      itemCount: items.length + (topRated ? 2 : 1),
-                      // Each ride keeps its own row (and its price's state)
-                      // when the chips reorder or filter the list.
-                      findChildIndexCallback: (key) {
-                        if (key is! ValueKey<String>) return null;
-                        final v = key.value;
-                        if (!v.startsWith('select-ride-row-')) return null;
-                        final id = v.substring(16);
-                        final i = items.indexWhere((e) => e.ride?.id == id);
-                        return i < 0 ? null : i + 1;
-                      },
-                      itemBuilder: (context, index) {
-                        // Exact-v2 mockup: towards FULL the list opens 28 pt
-                        // more under the title (46 at FULL, 18 below).
-                        if (index == 0) {
-                          // Owner 2026-12-10: the chips hold HIGH's room above
-                          // the list now (was 28 pt more here).
-                          return const SizedBox(
-                            key: ValueKey('select-ride-full-top-room'),
+                  child: ClipRect(
+                    key: const ValueKey('select-ride-list-edge'),
+                    clipper: _ListEdge(_r5.edge),
+                    child: _PushTaps(
+                      rows: _rowSlots,
+                      child: ListView.builder(
+                        key: const ValueKey('select-ride-list'),
+                        controller: scroll,
+                        // Rows below the view are laid out, so the chosen one can
+                        // swap in from there.
+                        scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
+                        padding: EdgeInsets.fromLTRB(
+                          _v38Inset,
+                          // Exact-v2 mockup: 18 under the title's line (room for
+                          // the edge badge's top half).
+                          _v38ListTop,
+                          _v38Inset,
+                          // Owner 2026-12-23: no empty space between the end of
+                          // the list and the payment part.
+                          _footerHeight(media) + room,
+                        ),
+                        itemCount: items.length + (topRated ? 2 : 1),
+                        // Each ride keeps its own row (and its price's state)
+                        // when the chips reorder or filter the list.
+                        findChildIndexCallback: (key) {
+                          if (key is! ValueKey<String>) return null;
+                          final v = key.value;
+                          if (!v.startsWith('select-ride-row-')) return null;
+                          final id = v.substring(16);
+                          final i = items.indexWhere((e) => e.ride?.id == id);
+                          return i < 0 ? null : i + 1;
+                        },
+                        itemBuilder: (context, index) {
+                          // Exact-v2 mockup: towards FULL the list opens 28 pt
+                          // more under the title (46 at FULL, 18 below).
+                          if (index == 0) {
+                            // Owner 2026-12-10: the chips hold HIGH's room above
+                            // the list now (was 28 pt more here).
+                            return const SizedBox(
+                              key: ValueKey('select-ride-full-top-room'),
+                            );
+                          }
+                          index -= 1;
+                          if (index == items.length) {
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: _swapSlot(
+                                index,
+                                const TopRatedRow(bleed: _v38Inset),
+                              ),
+                            );
+                          }
+                          final ride = items[index].ride;
+                          if (ride == null) {
+                            return _swapSlot(index, _moreOptionsHeading());
+                          }
+                          final chosen = ride.id == _selection.selectedRideId;
+                          Widget row({double foot = 0}) => _rideTile(
+                            ride,
+                            detail: detail,
+                            // Exact-v2 mockup: no lines between the rows.
+                            divider: false,
+                            // Owner v38 ("Same distance between cars except
+                            // first"): every card after the first keeps a badge
+                            // row's room at FULL, badge or not.
+                            badgeSlot: index > 0,
+                            listFoot: foot,
                           );
-                        }
-                        index -= 1;
-                        if (index == items.length) {
-                          return Padding(
-                            padding: const EdgeInsets.only(top: 6),
+                          // final-set-v2: the chosen card's 3.3 pt foot at LOW.
+                          // Every row is built the same way, so choosing one keeps
+                          // its state (its price does not roll in again).
+                          return KeyedSubtree(
+                            key: ValueKey('select-ride-row-${ride.id}'),
                             child: _swapSlot(
                               index,
-                              const TopRatedRow(bleed: _v38Inset),
+                              AnimatedBuilder(
+                                // Only the chosen row follows the sheet (its
+                                // LOW foot); the others never rebuild on a drag
+                                // tick. Same widget either way, so choosing
+                                // keeps state.
+                                animation: chosen
+                                    ? _r5.foot
+                                    : kAlwaysCompleteAnimation,
+                                builder: (context, _) =>
+                                    row(foot: chosen ? _r5.foot.value : 0),
+                              ),
                             ),
                           );
-                        }
-                        final ride = items[index].ride;
-                        if (ride == null) {
-                          return _swapSlot(index, _moreOptionsHeading());
-                        }
-                        final chosen = ride.id == _selection.selectedRideId;
-                        Widget row({double foot = 0}) => _rideTile(
-                          ride,
-                          detail: detail,
-                          // Exact-v2 mockup: no lines between the rows.
-                          divider: false,
-                          // Owner v38 ("Same distance between cars except
-                          // first"): every card after the first keeps a badge
-                          // row's room at FULL, badge or not.
-                          badgeSlot: index > 0,
-                          listFoot: foot,
-                        );
-                        // final-set-v2: the chosen card's 3.3 pt foot at LOW.
-                        // Every row is built the same way, so choosing one keeps
-                        // its state (its price does not roll in again).
-                        return KeyedSubtree(
-                          key: ValueKey('select-ride-row-${ride.id}'),
-                          child: _swapSlot(
-                            index,
-                            AnimatedBuilder(
-                              // Only the chosen row follows the sheet (its LOW
-                              // foot); the others never rebuild on a drag tick.
-                              // Same widget either way, so choosing keeps state.
-                              animation: chosen
-                                  ? _r5.foot
-                                  : kAlwaysCompleteAnimation,
-                              builder: (context, _) =>
-                                  row(foot: chosen ? _r5.foot.value : 0),
-                            ),
-                          ),
-                        );
-                      },
+                        },
+                      ),
                     ),
                   ),
                 ),
@@ -406,17 +411,14 @@ extension _SelectRideTiles on _SelectRideState {
           // The grey card of the ride, under its words.
           child: _r5.swapItems.elementAtOrNull(item) == null
               ? row!
-              : CustomPaint(
-                  painter: _RowGround(item: item, moves: _r5.swaps),
-                  child: row,
-                ),
+              : CustomPaint(painter: const _RowGround(), child: row),
         ),
         // Its own layer: a slide only moves it, it is not painted again.
-        child: _PushPress(
-          press: _r5.press,
-          item: item,
-          chosen:
-              _r5.swapItems.elementAtOrNull(item) == _selection.selectedRideId,
+        child: _PushShadow(
+          press:
+              _r5.swapItems.elementAtOrNull(item) == _selection.selectedRideId
+              ? _r5.press
+              : null,
           child: RepaintBoundary(child: child),
         ),
       ),
@@ -760,7 +762,7 @@ extension _SelectRideTiles on _SelectRideState {
     bool badgeSlot = false,
     // final-set-v2: the LOW card's foot (3.3); the chosen list row grows
     // it near LOW.
-    double lowFoot = 3.3,
+    double lowFoot = _lowFoot,
     double listFoot = 0,
   }) {
     final selected = ride.id == _selection.selectedRideId;
@@ -801,9 +803,7 @@ extension _SelectRideTiles on _SelectRideState {
                         bottom: _v38ChosenPadding.bottom + lowFoot,
                       )
                     : selected
-                    ? _v38ChosenPadding.copyWith(
-                        bottom: _v38ChosenPadding.bottom + listFoot,
-                      )
+                    ? _v38ChosenPadding
                     : _v38RowPadding,
                 decoration: BoxDecoration(
                   // Only the framed card is white of its own; the others let
@@ -818,37 +818,41 @@ extension _SelectRideTiles on _SelectRideState {
                     width: _v38Border,
                   ),
                 ),
-                child: Row(
-                  // CHOOSE-RIDE-REDESIGN 3: the car centred in the row.
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // Owner round 2: the white car like the other ride
-                    // apps, with what tells the type apart beside it.
-                    // CHOOSE-RIDE-REDESIGN 3: drawn 12 pt further left.
-                    Transform.translate(
-                      key: ValueKey('select-ride-car-${ride.id}'),
-                      offset: const Offset(-_v38CarShiftLeft, 0),
-                      child: RidePicture(
-                        rideId: ride.id,
-                        glyph: ride.glyphKey,
-                        glyphIcon: ride.glyph,
-                        imageKey: ride.image,
+                child: Padding(
+                  // The LOW foot goes with the sheet, never after it.
+                  padding: EdgeInsets.only(bottom: listFoot),
+                  child: Row(
+                    // CHOOSE-RIDE-REDESIGN 3: the car centred in the row.
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      // Owner round 2: the white car like the other ride
+                      // apps, with what tells the type apart beside it.
+                      // CHOOSE-RIDE-REDESIGN 3: drawn 12 pt further left.
+                      Transform.translate(
+                        key: ValueKey('select-ride-car-${ride.id}'),
+                        offset: const Offset(-_v38CarShiftLeft, 0),
+                        child: RidePicture(
+                          rideId: ride.id,
+                          glyph: ride.glyphKey,
+                          glyphIcon: ride.glyph,
+                          imageKey: ride.image,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: _v38PictureGap),
-                    Expanded(
-                      child: _rideTexts(
-                        detail,
-                        lowCard,
-                        badgeSlot,
-                        ride,
-                        selected,
-                        price,
-                        discount,
-                        applied,
+                      const SizedBox(width: _v38PictureGap),
+                      Expanded(
+                        child: _rideTexts(
+                          detail,
+                          lowCard,
+                          badgeSlot,
+                          ride,
+                          selected,
+                          price,
+                          discount,
+                          applied,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               // Owner after TestFlight 92: the badge left the frame's edge;
@@ -1053,10 +1057,10 @@ extension _SelectRideTiles on _SelectRideState {
           if (_badgeOf(ride) case final badge?)
             SizeTransition(
               key: ValueKey('select-ride-badge-reveal-${ride.id}'),
-              sizeFactor: detail,
+              sizeFactor: detail.drive(_noteRoom),
               alignment: AlignmentDirectional.topStart,
               child: FadeTransition(
-                opacity: detail,
+                opacity: detail.drive(_noteWords),
                 child: _badgeLine(ride, badge),
               ),
             ),
@@ -1086,9 +1090,9 @@ extension _SelectRideTiles on _SelectRideState {
     );
     return SizeTransition(
       key: ValueKey('select-ride-note-reveal-${ride.id}'),
-      sizeFactor: detail,
+      sizeFactor: detail.drive(_noteRoom),
       alignment: AlignmentDirectional.topStart,
-      child: FadeTransition(opacity: detail, child: whole),
+      child: FadeTransition(opacity: detail.drive(_noteWords), child: whole),
     );
   }
 
