@@ -338,18 +338,21 @@ void main() {
     // SPEC-DRIVER-HERE.md (owner 2026-12-25): + the words of the driver sheet
     // (driver_here area): en 3321 -> 3329 with their @ notes, fr and sv 2321 -> 2325;
     // hashes recomputed.
+    // The Personal / Business button (owner 2026-12-25): + switchToProfile:
+    // en 3329 -> 3331 with its @ note, fr and sv 2325 -> 2326; hashes
+    // recomputed.
     const before = {
       'en': (
-        'c9f137e3bdff7bbd683a9e06f74a53c2a8101064e0bf0118ba1c93ed98076f84',
-        3329,
+        '930ffb9c1475315cc3fa5f3d500919b203d0162e79f6a557c49b298efe69f6fe',
+        3331,
       ),
       'fr': (
-        '3a2e0d6f2a37cfee29e5a1cd17d563ec3248520f8b05b80bc61cd843dbbf3020',
-        2325,
+        '94ecdb6d7cdc4a9bd8680019aac36f0db2fb5ebe892f7f0ae3d6ee0210287760',
+        2326,
       ),
       'sv': (
-        '0af79683a74aaf25267272ae5f06a390b11cceaa948fb067b4f631dca3739841',
-        2325,
+        '8b7d6574a3d5476d12be4eaf1cd7c08c915a6f9b21adde9b0b584628a423b506',
+        2326,
       ),
     };
     for (final lang in _langs) {

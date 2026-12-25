@@ -223,7 +223,8 @@ class _RideProfileChipState extends State<RideProfileChip>
       wordOf(business),
       maxLines: 1,
       softWrap: false,
-      overflow: TextOverflow.ellipsis,
+      // No "…" that comes and goes while the width follows.
+      overflow: _turn.isAnimating ? TextOverflow.clip : TextOverflow.ellipsis,
       style: style,
     );
     if (!_turn.isAnimating) return word(_business);

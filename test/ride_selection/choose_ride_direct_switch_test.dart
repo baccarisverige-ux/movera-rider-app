@@ -85,6 +85,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(words[0], findsOneWidget);
     expect(words[1], findsOneWidget);
+    // Never a "…" that comes and goes while the width follows.
+    for (final word in words) {
+      expect(tester.widget<Text>(word).overflow, TextOverflow.clip);
+    }
     // The old one goes up, the new one comes from below.
     expect(
       tester.getCenter(words[0]).dy,
