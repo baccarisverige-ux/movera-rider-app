@@ -197,6 +197,114 @@
     };
   </script>
   <script>
+    // Start watchdog (L-RIDER-SAFARI-START; owner 2026-12-24 12:04). A net,
+    // not a cure. In WebKit the drawing engine (CanvasKit, WebAssembly)
+    // sometimes fails inside its wasm at the start; the page then stays
+    // empty or shows only the tab bar. This reloads the page ONCE, and only
+    // when BOTH hold: the engine error was seen AND, a short wait later,
+    // nothing is drawn (what the canvas shows, never Flutter's first-frame
+    // event; never by time or by the error alone). Only in the first 30 s,
+    // only on a plain address (no query, no fragment: sign-in, payment and
+    // links with a code are left alone; the address is never changed), never
+    // after a touch or key press, and never without sessionStorage: the mark
+    // is written BEFORE the reload, so a second empty start stays as it is
+    // (no loop). It cannot help a page whose process crashed or froze.
+    // window.moveraStartWatchdog tells the app what happened (one line for
+    // the crash reports; no rider data).
+    (function() {
+      var KEY = 'movera_start_watchdog';
+      var START_WINDOW_MS = 30000; // errors later than this are not the start
+      var WAIT_MS = 3000;          // the empty starts had their error at 1.3 to 2.2 s
+      var DRAWN_COLOURS = 20;      // empty pages had 1 to 13 colours, drawn ones 28+
+      var t0 = Date.now();
+      var touched = false;
+      var seen = null;
+      var store = null;
+      try {
+        sessionStorage.setItem(KEY + '_probe', '1');
+        sessionStorage.removeItem(KEY + '_probe');
+        store = sessionStorage;
+      } catch (_) { store = null; }
+      var plain = location.search === '' && location.hash === '';
+
+      function text(x) {
+        try { return String((x && x.dartException) || x || ''); } catch (_) { return ''; }
+      }
+      function engineError(x) {
+        return /RuntimeError|Out of bounds memory access|Unreachable code|call_indirect/.test(text(x));
+      }
+      // The most colours in the top 70% of Flutter's canvases; -1 = cannot tell.
+      function colours() {
+        var all = [];
+        (function walk(n) {
+          if (!n) return;
+          if (n.tagName === 'CANVAS') all.push(n);
+          if (n.shadowRoot) walk(n.shadowRoot);
+          var kids = n.children || [];
+          for (var i = 0; i < kids.length; i++) walk(kids[i]);
+        })(document.documentElement);
+        var best = 0, read = false;
+        for (var j = 0; j < all.length; j++) {
+          var cv = all[j];
+          if (!cv.width || !cv.height) continue;
+          try {
+            var t = document.createElement('canvas');
+            t.width = 32; t.height = 32;
+            var g = t.getContext('2d');
+            g.drawImage(cv, 0, 0, 32, 32);
+            var d = g.getImageData(0, 0, 32, 22).data, s = {}, n = 0;
+            for (var k = 0; k < d.length; k += 4) {
+              var c = d[k] + ',' + d[k + 1] + ',' + d[k + 2] + ',' + d[k + 3];
+              if (!s[c]) { s[c] = 1; n++; }
+            }
+            read = true;
+            if (n > best) best = n;
+          } catch (_) {}
+        }
+        return all.length && !read ? -1 : best;
+      }
+      function drawn() {
+        var n = colours();
+        return n < 0 || n >= DRAWN_COLOURS; // cannot tell = treat as drawn
+      }
+      function check() {
+        if (touched || !plain || !store) return;
+        if (store.getItem(KEY)) return;  // once only
+        if (drawn()) return;
+        try {
+          store.setItem(KEY, JSON.stringify({ state: 'reloaded', error: seen.slice(0, 120), at: Date.now() }));
+        } catch (_) { return; }        // no mark = no reload
+        location.reload();
+      }
+      function onError(x) {
+        if (seen !== null || !engineError(x)) return;
+        if (Date.now() - t0 > START_WINDOW_MS) return;
+        seen = text(x);
+        setTimeout(check, WAIT_MS);
+      }
+      window.addEventListener('error', function(e) { onError(e.error || e.message); }, true);
+      window.addEventListener('unhandledrejection', function(e) { onError(e.reason); });
+      ['pointerdown', 'touchstart', 'keydown'].forEach(function(name) {
+        window.addEventListener(name, function() { touched = true; }, true);
+      });
+
+      // After the reload: did the second start draw? Written once, for the app.
+      window.moveraStartWatchdog = null;
+      if (store) {
+        try {
+          var mark = JSON.parse(store.getItem(KEY) || 'null');
+          if (mark && mark.state === 'reloaded') {
+            setTimeout(function() {
+              mark.state = drawn() ? 'reloaded_drawn' : 'reloaded_still_empty';
+              try { store.setItem(KEY, JSON.stringify(mark)); } catch (_) {}
+              window.moveraStartWatchdog = { reloaded: true, worked: mark.state === 'reloaded_drawn', error: mark.error };
+            }, 10000);
+          }
+        } catch (_) {}
+      }
+    })();
+  </script>
+  <script>
     // WebGL context losses, counted at the window (capture phase, so a
     // canvas inside Flutter's view or a Google map reports here too). Safari
     // evicts the oldest WebGL context past about 16 a page and under memory

@@ -36,6 +36,7 @@ import 'package:movera_rider/features/notifications/application/push_coordinator
 import 'package:movera_rider/features/notifications/presentation/notifications.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/app/config/env.dart';
+import 'package:movera_rider/core/web/start_draw_signal.dart';
 import 'package:movera_rider/features/ride_booking/application/rider_trip_watch.dart';
 import 'package:movera_rider/features/wallet/data/wallet_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/web_ride_seed.dart';
@@ -290,6 +291,9 @@ Future<void> _bootSteps() async {
   // last run's unclean end, the running marker, the freeze watch, the main
   // isolate's errors, the unsent reports and the zone's crashReports.on.
   await bootStep('crash_catcher', startCrashCatcher);
+  // L-RIDER-SAFARI-START: the page's sign that a frame was really drawn,
+  // for the start watchdog in web/index.html (web only; prints nothing).
+  await bootStep('start_draw_signal', () async => installStartDrawSignal());
 
   // Owner 2026-11-07 ("5. Mouchard redémarrage"): proof of a page that iOS
   // restarts from zero (live web builds only: the sink is release-only).
