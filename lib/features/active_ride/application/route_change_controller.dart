@@ -485,10 +485,10 @@ class RouteChangeController {
     );
   }
 
-  /// A repeat after the bank's check whose answer was lost: the next try of
-  /// the same quote is that same request (same body, same key). In memory
+  /// A repeat after the bank's check or the wallet's sheet whose answer was
+  /// lost: the next try of the same quote is that same request (same body, same key). In memory
   /// only: nothing is kept over a restart.
-  ({String quoteId, String intentId, int? version})? _kept;
+  ({String quoteId, String? intentId, String? approved, int? version})? _kept;
 
   /// [call], once more when its answer was lost.
   static Future<T> _onceMoreIfLost<T>(Future<T> Function() call) async {
@@ -520,6 +520,18 @@ class RouteChangeController {
     final version = kept == null
         ? _session?.projectionVersionOf(id) ?? quote.expectedVersion
         : kept.version;
+    // An Apple Pay / Google Pay ride: the rider approves the new total in
+    // the sheet when more must be held.
+    final wallet = WalletApprovedSend(
+      brand: ride.paymentMethodId ?? ride.paymentMethod,
+      total: quote.newTotalMinor == null
+          ? Money.fromLegacyMajor(quote.newPriceKr, quote.currency)
+          : Money(quote.newTotalMinor!, quote.currency),
+      pickupLat: ride.pickupLat,
+      pickupLng: ride.pickupLng,
+      approval: _walletApproval,
+      approved: kept?.approved,
+    );
     Future<Map<String, dynamic>> patch([String? checked]) => _api.patch(
       '/api/v1/trips/${Uri.encodeComponent(id)}',
       body: {
@@ -527,20 +539,35 @@ class RouteChangeController {
         'routeQuoteId': quoteId,
         // contract.json#cardPayments.routeChangeHold: the checked hold.
         'paymentIntentId': ?checked,
+        // contract.json#cardPayments.walletRiderApproval.
+        'walletPaymentMethodId': ?wallet.approved,
       },
       // Another body is another request, with its own key.
-      idempotencyKey: checked == null
-          ? stableIdempotencyKey('route-change', quoteId)
-          : stableIdempotencyKey('route-change-checked', '$quoteId:$checked'),
+      idempotencyKey: switch ((checked, wallet.approved)) {
+        (null, null) => stableIdempotencyKey('route-change', quoteId),
+        (final id?, null) => stableIdempotencyKey(
+          'route-change-checked',
+          '$quoteId:$id',
+        ),
+        (final id, final pm?) => stableIdempotencyKey(
+          'route-change-approved',
+          '$quoteId:$pm:${id ?? ''}',
+        ),
+      },
     );
-    Future<Map<String, dynamic>> repeat(String checked) async {
-      _kept = (quoteId: quoteId, intentId: checked, version: version);
+    Future<Map<String, dynamic>> repeat(String? checked) async {
+      _kept = (
+        quoteId: quoteId,
+        intentId: checked,
+        approved: wallet.approved,
+        version: version,
+      );
       try {
         final answer = await _onceMoreIfLost(() => patch(checked));
         _kept = null;
         return answer;
       } on ApiError catch (error) {
-        // Answered: the checked hold is refused or not wanted any more.
+        // Answered: the hold is refused or not wanted any more.
         if (!error.isRetryable) _kept = null;
         rethrow;
       }
@@ -551,7 +578,11 @@ class RouteChangeController {
     final sent = await _send(
       () => CardCheckedSend(_confirmer ?? StripeCardActionConfirmer(api: _api))
           .send(
-            kept == null ? patch : () => repeat(kept.intentId),
+            kept == null
+                ? () => wallet.send(
+                    () => wallet.approved == null ? patch() : repeat(null),
+                  )
+                : () => repeat(kept.intentId),
             repeat: repeat,
           ),
       paidWith: ride.paymentMethodId ?? ride.paymentMethod,
@@ -835,6 +866,8 @@ class RouteChangeController {
               ? RouteChangeFailure.refused
               : RouteChangeFailure.network,
       });
+    } on WalletApprovalClosed {
+      throw const RouteChangeException(RouteChangeFailure.closed);
     } catch (_) {
       throw const RouteChangeException(RouteChangeFailure.network);
     }

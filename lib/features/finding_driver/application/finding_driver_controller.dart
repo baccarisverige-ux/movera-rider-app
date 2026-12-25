@@ -157,6 +157,10 @@ class FindingDriverController {
   final Duration serverCheckEvery;
   final MutationAttempt _pickupMutation = MutationAttempt('ride-pickup');
   final MutationAttempt _priceMutation = MutationAttempt('ride-price');
+
+  /// The rider's Apple Pay / Google Pay approval of the raise sent under
+  /// [key]: sent again with it when its answer was lost.
+  ({String key, String approved})? _raiseApproval;
   final MutationAttempt _reasonMutation = MutationAttempt('ride-cancel-reason');
   Timer? _tick;
   StreamSubscription<RideRealtimeEvent>? _sub;

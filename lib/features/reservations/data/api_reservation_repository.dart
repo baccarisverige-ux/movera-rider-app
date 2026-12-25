@@ -462,7 +462,7 @@ class ApiReservationRepository
     // change of its own replaces it (the trip's version guards the order).
     if (earlier != null && earlier.attempt.intentKey == intent) {
       final trip = await _refusals(
-        () => _cardChecked(() => _sendChange(reservationId, earlier)),
+        () => _changeApproved(reservationId, patch, earlier),
       );
       _changes.remove(reservationId);
       final version = trip['version'];
@@ -503,11 +503,61 @@ class ApiReservationRepository
       },
     );
     final trip = await _refusals(
-      () => _cardChecked(() => _sendChange(reservationId, change)),
+      () => _changeApproved(reservationId, patch, change),
     );
     final kept = _keep(trip, signIn: signIn);
     _changes.remove(reservationId);
     return kept;
+  }
+
+  /// [first] is sent. An Apple Pay / Google Pay ride: when more must be held
+  /// the rider approves the new price in the sheet, and the approved change
+  /// goes as a request of its own
+  /// (contract.json#cardPayments.walletRiderApproval).
+  Future<Map<String, dynamic>> _changeApproved(
+    String reservationId,
+    ReservationPatch patch,
+    _Sent first,
+  ) {
+    final current = _byId[reservationId];
+    final pickup = patch.pickup ?? current?.pickup;
+    final approved = first.body['walletPaymentMethodId'];
+    var sending = first;
+    late final WalletApprovedSend wallet;
+    wallet = WalletApprovedSend(
+      brand: current?.paymentBrand,
+      total: TripDiscount.less(
+        Money.fromLegacyMajor(
+          patch.price ?? current?.price ?? 0,
+          patch.currency ?? current?.currency ?? Money.defaultCurrency,
+        ),
+        patch.price == null
+            ? current?.moveraDiscountMinor ?? 0
+            : patch.moveraDiscountMinor ?? 0,
+      ),
+      pickupLat: pickup?.lat,
+      pickupLng: pickup?.lng,
+      approval: _walletApproval,
+      approved: approved is String ? approved : null,
+      onApproved: () => sending = _Sent(
+        attempt: BookingAttempt(
+          intentKey: first.attempt.intentKey,
+          startedAt: _now(),
+        ),
+        account: first.account,
+        path: first.path,
+        signIn: first.signIn,
+        body: {
+          ...first.body,
+          'expectedVersion':
+              _versions[reservationId] ?? first.body['expectedVersion'],
+          'walletPaymentMethodId': wallet.approved,
+        },
+      ),
+    );
+    return _cardChecked(
+      () => wallet.send(() => _sendChange(reservationId, sending)),
+    );
   }
 
   /// 0.18.252 (bookLater.rider.changeCardHold): a change to a dearer ride
