@@ -19,7 +19,6 @@ class RideCheckReportReceipt {
     required this.checkId,
     this.answer,
     this.incidentId,
-    this.detailsStored = false,
   });
 
   factory RideCheckReportReceipt.fromJson(
@@ -29,22 +28,17 @@ class RideCheckReportReceipt {
     checkId: json['checkId'] as String? ?? checkId,
     answer: json['answer'] as String?,
     incidentId: json['incidentId'] as String?,
-    detailsStored: json['detailsStored'] == true,
   );
 
   final String checkId;
   final String? answer;
   final String? incidentId;
-
-  /// The server kept the check's `details`; absent on an older server.
-  final bool detailsStored;
 }
 
 /// Contract v0.12.0 §22: `POST /rider/trips/{tripId}/ride-check`. The app
 /// reports a check once when the card shows (no answer; Movera's 2-minute
 /// clock starts) and once with the answer. One Idempotency-Key per report,
-/// kept for every retry. The answer carries what the rider said as `details`
-/// (contract 0.18.285); a server that refuses them gets the report without.
+/// kept for every retry.
 class RideCheckReporter {
   RideCheckReporter(
     this._api, {
@@ -71,9 +65,8 @@ class RideCheckReporter {
     required RideCheckTrigger trigger,
     required DateTime at,
     RideCheckWireAnswer? answer,
-    Map<String, dynamic>? details,
   }) async {
-    var key = newIdempotencyKey('ride-check');
+    final key = newIdempotencyKey('ride-check');
     SosPosition? position;
     try {
       position = await _locate();
@@ -86,7 +79,6 @@ class RideCheckReporter {
       'at': at.toUtc().toIso8601String(),
       if (answer != null) 'answer': answer.wire,
       if (position != null) 'position': position.toJson(),
-      if (details != null) 'details': details,
     };
     final path =
         '/api/v1/rider/trips/${Uri.encodeComponent(tripId)}/ride-check';
@@ -97,13 +89,6 @@ class RideCheckReporter {
       } on ApiError catch (error) {
         if (error.statusCode == 409 || error.code == 'invalid_transition') {
           return null;
-        }
-        // Refused with the details: the same report at once without them, so
-        // the answer is never lost. Another body, so another key.
-        if (error.statusCode == 400 && body.remove('details') != null) {
-          key = newIdempotencyKey('ride-check');
-          attempt = -1;
-          continue;
         }
         if (!_retryable(error) || attempt >= retryDelays.length) rethrow;
         await _sleep(retryDelays[attempt]);

@@ -27,7 +27,6 @@ import 'package:movera_rider/features/safety/data/safety_repository.dart';
 import 'package:movera_rider/features/safety/data/safety_store.dart';
 import 'package:movera_rider/features/safety/data/sos_sender.dart';
 import 'package:movera_rider/features/safety/domain/ride_check_monitor.dart';
-import 'package:movera_rider/features/safety/domain/ride_check_questions.dart';
 import 'package:movera_rider/features/safety/domain/ride_check_record.dart';
 import 'package:movera_rider/features/safety/domain/ride_check_trigger.dart';
 import 'package:movera_rider/features/safety/presentation/ride_check_card.dart';
@@ -51,7 +50,6 @@ void main() {
 
   late List<http.Request> sent;
   late List<int> statuses;
-  late bool detailsStored;
 
   ApiClient api() => ApiClient(
     env: staging,
@@ -66,18 +64,12 @@ void main() {
               if (asked['answer'] != null) 'answer': asked['answer'],
               'receivedAt': '2026-10-28T10:00:01Z',
               if (asked['answer'] == 'need_help') 'incidentId': 'inc_0007',
-              if (detailsStored && asked['details'] != null)
-                'detailsStored': true,
             }
           : {
-              'code': switch (status) {
-                400 => 'invalid_body',
-                409 => 'invalid_transition',
-                _ => 'unavailable',
-              },
+              'code': status == 409 ? 'invalid_transition' : 'unavailable',
               'message': 'x',
               'requestId': 'r',
-              'retryable': status >= 500,
+              'retryable': status != 409,
             };
       return http.Response(jsonEncode(body), status);
     }),
@@ -92,7 +84,6 @@ void main() {
   setUp(() {
     sent = [];
     statuses = [];
-    detailsStored = false;
     SharedPreferences.setMockInitialValues({});
     SafetyStore.resetShared();
     SafetyRepository.resetShared();
@@ -209,213 +200,6 @@ void main() {
       expect(body(sent.last)['answer'], 'need_help');
     },
   );
-
-  // W1-1: what the rider answers on the card goes with the report as
-  // `details { reasonCode, answers, note }`.
-  group('the answers reach Movera', () {
-    late SafetyStore store;
-    late RideCheckController rideCheck;
-
-    Future<void> open(RideCheckTrigger trigger) async {
-      store = liveStore();
-      final safety = SafetyController(
-        session: store,
-        emergency: EmergencyCallService(dialer: RecordingEmergencyDialer()),
-        audio: SafetyAudioService(store: store),
-      );
-      await safety.load();
-      rideCheck = RideCheckController.forSafety(safety);
-      addTearDown(rideCheck.dispose);
-      await rideCheck.open(trigger, rideId: 'trp_0001');
-      await rideCheck.settle();
-    }
-
-    Map<String, dynamic> savedPayload() => store.rideCheckEvents.single.payload;
-
-    test('asked to leave the car: ok with the reason', () async {
-      await open(RideCheckTrigger.droppedFar);
-      rideCheck
-        ..chooseRow(RideCheckRowId.askedToLeave)
-        ..done();
-      await rideCheck.settle();
-      expect(sent, hasLength(2));
-      expect(body(sent.first).containsKey('details'), isFalse);
-      expect(body(sent.last)['answer'], 'ok');
-      expect(body(sent.last)['details'], {'reasonCode': 'asked_to_leave'});
-    });
-
-    test(
-      'a red row: the alert has the reason, the close all answers',
-      () async {
-        await open(RideCheckTrigger.longStop);
-        rideCheck.chooseRow(RideCheckRowId.accident);
-        await rideCheck.settle();
-        expect(body(sent.last)['answer'], 'need_help');
-        expect(body(sent.last)['details'], {'reasonCode': 'accident'});
-        rideCheck
-          ..choose('anyone_hurt', RideCheckOptionId.no)
-          ..choose('car_safe_place', RideCheckOptionId.yes)
-          ..choose('other_person_ok', RideCheckOptionId.notSure)
-          ..done();
-        await rideCheck.settle();
-        expect(body(sent.last)['answer'], 'need_help');
-        expect(body(sent.last)['details'], {
-          'reasonCode': 'accident',
-          'answers': [
-            {'questionId': 'anyone_hurt', 'optionId': 'no'},
-            {'questionId': 'car_safe_place', 'optionId': 'yes'},
-            {'questionId': 'other_person_ok', 'optionId': 'not_sure'},
-          ],
-        });
-      },
-    );
-
-    test('own words are trimmed and go with the reason', () async {
-      await open(RideCheckTrigger.offRoute);
-      rideCheck
-        ..chooseRow(RideCheckRowId.somethingElse)
-        ..setNote('  The road was closed ')
-        ..done();
-      await rideCheck.settle();
-      expect(body(sent.last)['answer'], 'ok');
-      expect(body(sent.last)['details'], {
-        'reasonCode': 'something_else',
-        'note': 'The road was closed',
-      });
-    });
-
-    test('a plain "I am OK" and Call 112 alone send no details', () async {
-      await open(RideCheckTrigger.longStop);
-      await rideCheck.call112();
-      await rideCheck.settle();
-      expect(body(sent.last)['answer'], 'need_help');
-      rideCheck.imOk();
-      await rideCheck.settle();
-      expect(sent.map(body).where((b) => b.containsKey('details')), isEmpty);
-    });
-
-    test(
-      'refused with 400: the same report again at once without details',
-      () async {
-        await open(RideCheckTrigger.longStop);
-        sent.clear();
-        statuses = [400];
-        rideCheck.chooseRow(RideCheckRowId.unsafe);
-        await rideCheck.settle();
-        expect(sent, hasLength(2));
-        final first = body(sent.first);
-        expect(first.remove('details'), {'reasonCode': 'feel_unsafe'});
-        expect(body(sent.last), first);
-        expect(body(sent.last)['answer'], 'need_help');
-        // Another body needs another key; the first was never taken.
-        expect(
-          sent.last.headers['Idempotency-Key'],
-          isNot(sent.first.headers['Idempotency-Key']),
-        );
-        expect(rideCheck.session?.alertState, RideCheckAlertState.sent);
-      },
-    );
-
-    test('after a refusal the report still has all its retries', () async {
-      statuses = [503, 503, 503, 400, 503, 503, 503];
-      final receipt =
-          await RideCheckReporter(
-            api(),
-            sleep: (_) async {},
-            locate: () async => gps,
-          ).report(
-            tripId: 'trp_0001',
-            checkId: 'rc_8',
-            trigger: RideCheckTrigger.longStop,
-            at: DateTime.utc(2026, 12, 25, 10),
-            answer: RideCheckWireAnswer.needHelp,
-            details: {'reasonCode': 'accident'},
-          );
-      expect(receipt?.incidentId, 'inc_0007');
-      expect(sent, hasLength(8));
-    });
-
-    test('a 400 without details is still an error', () async {
-      statuses = [400];
-      await expectLater(
-        reporter().report(
-          tripId: 'trp_0001',
-          checkId: 'rc_9',
-          trigger: RideCheckTrigger.longStop,
-          at: DateTime.utc(2026, 12, 25, 10),
-        ),
-        throwsA(anything),
-      );
-      expect(sent, hasLength(1));
-    });
-
-    test('detailsStored is kept on the saved check, only when said', () async {
-      await open(RideCheckTrigger.droppedFar);
-      rideCheck
-        ..chooseRow(RideCheckRowId.wrongPlace)
-        ..done();
-      await rideCheck.settle();
-      expect(savedPayload().containsKey('detailsStored'), isFalse);
-
-      SafetyStore.resetShared();
-      detailsStored = true;
-      await open(RideCheckTrigger.longStop);
-      rideCheck.chooseRow(RideCheckRowId.accident);
-      await rideCheck.settle();
-      expect(savedPayload()['detailsStored'], isTrue);
-      // The close did not arrive: its answers are not stored.
-      statuses = [503, 503, 503, 503];
-      rideCheck
-        ..choose('anyone_hurt', RideCheckOptionId.no)
-        ..done();
-      await rideCheck.settle();
-      expect(savedPayload().containsKey('detailsStored'), isFalse);
-      expect(savedPayload()['answers'], hasLength(2));
-    });
-
-    test('at most 6 answers and 280 characters, never half a character', () {
-      final at = DateTime.utc(2026, 12, 25, 10);
-      Map<String, dynamic>? details(List<RideCheckAnswer> answers) =>
-          RideCheckSubmission(
-            checkId: 'rc_10',
-            trigger: RideCheckTrigger.longStop,
-            shownAt: at,
-            answers: answers,
-            context: const RideCheckTripContext(rideId: 'trp_0001'),
-          ).details;
-      RideCheckAnswer row(RideCheckRowId id) =>
-          RideCheckAnswer.row(rideCheckRow(id), at);
-      final long = details([
-        row(RideCheckRowId.somethingElse),
-        for (var i = 0; i < 8; i++)
-          RideCheckAnswer(
-            kind: RideCheckAnswerKind.question,
-            id: 'q$i',
-            label: 'Yes',
-            value: 'yes',
-            at: at,
-          ),
-        RideCheckAnswer.note('${'a' * 279}\u{1F697} more', at),
-      ])!;
-      expect(long['answers'], hasLength(6));
-      expect(long['note'], 'a' * 279);
-      expect(
-        details([
-          row(RideCheckRowId.somethingElse),
-          RideCheckAnswer.note('  ', at),
-        ]),
-        {'reasonCode': 'something_else'},
-      );
-      // A card brought back after a restart: the red row stays the reason.
-      expect(
-        details([
-          row(RideCheckRowId.accident),
-          row(RideCheckRowId.carBrokeDown),
-        ])!['reasonCode'],
-        'accident',
-      );
-    });
-  });
 
   test('the demo (mock) store reports nothing to movera-server', () async {
     final store = SafetyStore(
