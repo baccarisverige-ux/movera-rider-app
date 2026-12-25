@@ -975,7 +975,8 @@ class FindingDriverController {
   ///   search keeps listening and resyncs, so a match that raced the cancel
   ///   moves the rider to the matched screen.
   ///
-  /// The optional reason is usually sent afterwards with [sendCancelReason].
+  /// [reasonId], picked before the cancel, goes in its body; one picked
+  /// afterwards is sent with [sendCancelReason].
   Future<SearchCancelResult> cancelSearch({String? reasonId}) async {
     if (_cancelled ||
         _cancelInFlight ||

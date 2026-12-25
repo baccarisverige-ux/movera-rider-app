@@ -140,9 +140,8 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
   }
 
   /// Cancel-first (CODE-3): Cancel request commits the cancel once the
-  /// server confirms it — History archived, snapshot cleared — and only then
-  /// offers the optional why-sheet, whose reason is sent as feedback. A
-  /// reload while that sheet is open therefore lands on Home. Offline the
+  /// server confirms it — History archived, snapshot cleared. The optional
+  /// reason picked on the sheet goes with the cancel (A 6b). Offline the
   /// request waits in the outbox and the search shows "Cancelling…" until
   /// the server answers (RC-03). If the server says a driver already accepted (RIDE-4), nothing is
   /// cancelled and the deferred match moves the rider on to Waiting.
@@ -170,7 +169,9 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
       // A long search's cancel says "waited too long", as the step's "stop"
       // did on the server (owner decision 24).
       final result = await (request ??= _match.cancelSearch(
-        reasonId: late ? CancellationReason.waitTooLong.id : null,
+        reasonId: late
+            ? CancellationReason.waitTooLong.id
+            : _cancelReason.value,
       ));
       return _isCommitted(result);
     }
@@ -323,15 +324,9 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     _terminalPending = null;
     _matchedPending = false;
     setState(() {});
-    // v0.18.186 (contract.json#cancelScreens): a reason picked on the cancel
-    // sheet is sent at once; without one the optional why-sheet asks.
-    // The reasons are on the cancel sheet itself now (mockup d), so the
-    // separate why-sheet (showCancelReasonSheet committed) is not shown here.
-    final reason = _cancelReason.value;
-    if (reason != null && !RiderModeration.noRideChanges) {
-      unawaited(_match.sendCancelReason(reason));
-    }
-    if (!mounted) return;
+    // v0.18.186 (contract.json#cancelScreens, mockup d): the reasons are on
+    // the cancel sheet itself, so no why-sheet is shown here, and the picked
+    // one went with the cancel (A 6b): nothing more is sent.
     // Mockup e: "Resan är avbokad · Ingen avgift" with Beställ igen.
     final again = await showRideCancelledSheet(
       context,
