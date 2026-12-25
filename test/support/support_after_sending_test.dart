@@ -180,7 +180,8 @@ void main() {
         tester,
         RideHelpScreen(ride: supportTrip('trp_1'), initialChoice: 'payment'),
       );
-      await tester.ensureVisible(_key('ride-help-send'));
+      await tester.enterText(_key('ride-help-message'), 'Too much');
+      await tester.pump();
       await tap(tester, 'ride-help-send');
       expect(thread, findsOneWidget);
       expect(find.byType(SupportRideCard), findsOneWidget);
@@ -409,11 +410,7 @@ void main() {
           return supportTopicLabel(L10n.current, 'lost_item');
         }(),
     ];
-    expect(names, [
-      'Lost item',
-      'Borttappad sak',
-      'Objet perdu',
-    ]);
+    expect(names, ['Lost item', 'Borttappad sak', 'Objet perdu']);
   });
 
   testWidgets('after an error the page asks less often', (tester) async {

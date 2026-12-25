@@ -767,7 +767,11 @@ void main() {
     );
     await t.pumpAndSettle();
     final send = find.byKey(const ValueKey('ride-help-send'));
-    await t.ensureVisible(send);
+    await t.enterText(
+      find.byKey(const ValueKey('ride-help-message')),
+      'My keys',
+    );
+    await t.pump();
     await t.tap(send);
     await t.pumpAndSettle();
     expect(sentCategory, 'lost_item');

@@ -45,6 +45,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('RIDES'));
     await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('ride-help-message')),
+      'The price is wrong',
+    );
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('ride-help-send')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

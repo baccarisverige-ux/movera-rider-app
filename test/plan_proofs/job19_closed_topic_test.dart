@@ -113,6 +113,8 @@ void main() {
       RideHelpScreen(ride: completedRides.first, initialChoice: 'payment'),
     );
     final box = find.byKey(const ValueKey('ride-help-message'));
+    await tester.enterText(box, 'The price is wrong');
+    await tester.pump();
     final before = tester.widget<TextField>(box).controller!.text;
     await tester.tap(find.byKey(const ValueKey('ride-help-send')));
     await tester.pumpAndSettle();

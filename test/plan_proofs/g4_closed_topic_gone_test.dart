@@ -52,6 +52,8 @@ void main() {
     final box = find.byKey(const ValueKey('ride-help-message'));
     final send = find.byKey(const ValueKey('ride-help-send'));
     expect(payment, findsOneWidget);
+    await tester.enterText(box, 'My words');
+    await tester.pump();
     final words = tester.widget<TextField>(box).controller!.text;
 
     await tester.tap(send);

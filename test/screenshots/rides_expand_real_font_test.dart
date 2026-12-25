@@ -91,7 +91,7 @@ void main() {
     debugDisableShadows = true;
   });
 
-  testWidgets('real-font 402x874 Get help pre-filled', (t) async {
+  testWidgets('real-font 402x874 Get help, chosen and written', (t) async {
     debugDisableShadows = false;
     t.view.physicalSize = const Size(402, 874);
     t.view.devicePixelRatio = 1;
@@ -123,6 +123,11 @@ void main() {
     );
     await t.pumpAndSettle();
     await t.tap(find.text('Price or payment'));
+    await t.pumpAndSettle();
+    await t.enterText(
+      find.byKey(const ValueKey('ride-help-message')),
+      'The price is wrong',
+    );
     await t.pumpAndSettle();
     await snap(t, 'get_help_prefilled');
     debugDisableShadows = true;
