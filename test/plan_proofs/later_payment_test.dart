@@ -449,15 +449,17 @@ void main() {
     useBlankMaps();
   });
 
-  tearDown(() => LaterRideMethods.debugAllOn = false);
+  tearDown(() {
+    LaterRideMethods.debugAllOn = false;
+    LaterRideMethods.debugClosed = false;
+  });
 
   Future<(_App, _Server)> later(
     WidgetTester tester,
     String brand, {
     void Function(_Server server)? before,
   }) async {
-    // The finished booking of every method, still off for the rider.
-    LaterRideMethods.debugAllOn = true;
+    // Contract 0.18.278: open for the rider; no test switch is set.
     final server = _Server();
     before?.call(server);
     final app = await _pumpSelect(tester, server, scheduledFor: tomorrow());
@@ -683,7 +685,6 @@ void main() {
     testWidgets('book for later with $brand: the method and its id', (
       tester,
     ) async {
-      LaterRideMethods.debugAllOn = true;
       await _onPhone(platform, () async {
         final (app, server) = await later(tester, brand);
         expect(find.text(L10n.current.confirmAndSchedule), findsNothing);
@@ -711,7 +712,8 @@ void main() {
   ]) {
     testWidgets('later offers only Pay in car: $name is chosen for now, the '
         'row says Pay in car before Confirm and that is what is booked; back '
-        'to now it is $name again', (tester) async {
+        'to now it is $name again (the closed rule)', (tester) async {
+      LaterRideMethods.debugClosed = true;
       await _onPhone(platform, () async {
         final server = _Server();
         final app = await _pumpSelect(tester, server);
@@ -766,6 +768,7 @@ void main() {
 
   testWidgets('a method the rider chooses while later wins over the one of '
       'now', (tester) async {
+    LaterRideMethods.debugClosed = true;
     await _onPhone(TargetPlatform.iOS, () async {
       final app = await _pumpSelect(tester, _Server());
       await _pay(tester, app, 'card:demo-visa-4242');
@@ -778,7 +781,10 @@ void main() {
   });
 
   testWidgets('a booked ride paid by card shows its card when it is changed; '
-      'nothing else is offered but Pay in car', (tester) async {
+      'nothing else is offered but Pay in car (the closed rule)', (
+    tester,
+  ) async {
+    LaterRideMethods.debugClosed = true;
     await _onPhone(TargetPlatform.iOS, () async {
       final server = _Server();
       final reservations = ReservationController(
@@ -987,9 +993,46 @@ void main() {
     );
   });
 
+  // Owner 2026-12-24 (contract 0.18.278 cardPayments.laterRides: OPEN).
+  test('the opening: a later ride offers the saved cards, Apple Pay and '
+      'Google Pay; Klarna, Revolut Pay and Link stay closed', () {
+    for (final brand in [
+      'cash',
+      'cards',
+      'card:demo-visa-4242',
+      'apple',
+      'google_pay',
+    ]) {
+      expect(LaterRideMethods.offers(brand), isTrue, reason: brand);
+    }
+    for (final brand in ['klarna', 'revolut_pay', 'link']) {
+      expect(LaterRideMethods.offers(brand), isFalse, reason: brand);
+    }
+  });
+
+  testWidgets('the opening: Choose a ride for later lists the cards and '
+      'Apple Pay', (tester) async {
+    await _onPhone(TargetPlatform.iOS, () async {
+      final app = await _pumpSelect(
+        tester,
+        _Server(),
+        scheduledFor: tomorrow(),
+      );
+      app.selection.setZonePaymentMethods(_zone);
+      app.selection.setPlatformPayReady(true);
+      await settle(tester, 3);
+      expect(
+        app.selection.payments().map((p) => p.brand),
+        containsAll(['cash', 'card:demo-visa-4242', 'card:pm_mc', 'apple']),
+      );
+      await close(tester);
+    });
+  });
+
   for (final brand in ['card:demo-visa-4242', 'apple', 'google_pay']) {
     test('a draft with $brand that comes past the list is refused: nothing '
-        'is asked or booked', () async {
+        'is asked or booked (the closed rule)', () async {
+      LaterRideMethods.debugClosed = true;
       final server = _Server();
       final repository = ApiReservationRepository(
         api: ApiClient(client: server.client, env: _staging),
@@ -1004,7 +1047,10 @@ void main() {
   }
 
   testWidgets('a zone without Pay in car: for later the rider reads that no '
-      'method is available, and nothing is sent', (tester) async {
+      'method is available, and nothing is sent (the closed rule)', (
+    tester,
+  ) async {
+    LaterRideMethods.debugClosed = true;
     await _onPhone(TargetPlatform.iOS, () async {
       final server = _Server();
       final app = await _pumpSelect(tester, server, scheduledFor: tomorrow());

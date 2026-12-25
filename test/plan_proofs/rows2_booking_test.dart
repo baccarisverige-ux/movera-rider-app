@@ -567,7 +567,7 @@ void main() {
         tester,
       ) async {
         // Later rides offer cards only once that is switched on
-        // (LaterRideMethods, off today): the proof is ready for that day.
+        // (LaterRideMethods; on since contract 0.18.278).
         LaterRideMethods.debugAllOn = later;
         addTearDown(() => LaterRideMethods.debugAllOn = false);
         await _onPhone(TargetPlatform.iOS, () async {
