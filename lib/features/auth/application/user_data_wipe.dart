@@ -8,6 +8,7 @@ import 'package:movera_rider/core/api/safety_mock_api.dart';
 import 'package:movera_rider/core/auth/token_store.dart';
 import 'package:movera_rider/core/location/location_repository.dart';
 import 'package:movera_rider/core/location/start_warmup.dart';
+import 'package:movera_rider/core/legal/terms_tick.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/maps/quoted_route.dart';
 import 'package:movera_rider/core/realtime/leg_route_hub.dart';
@@ -53,6 +54,8 @@ import 'package:movera_rider/features/driver_arriving/application/driver_photo.d
 ///   every other step succeeded, see [run]),
 ///   `movera_name_owed_v1` is NOT removed here ([nameOwedKey]: the next
 ///   rider's own, taken at their first accepted sign-in),
+///   [TermsTickStore.keys] are NOT removed here (an account's yes to the
+///   terms the server does not have yet; only a fingerprint in it),
 ///   `movera_rider_session_started_at` (since when, rider-r5-44).
 /// - `movera_home_address`, `movera_work_address`, `movera_saved_places`,
 ///   `movera_recent_addresses`, `movera_recent_points_v1`,
@@ -176,7 +179,8 @@ abstract final class UserDataWipe {
       key.startsWith('movera_') &&
           !deviceKeys.contains(key) &&
           key != riderFingerprintKey &&
-          key != nameOwedKey;
+          key != nameOwedKey &&
+          !TermsTickStore.keys.contains(key);
 
   /// Every per-user key except [riderFingerprintKey]. A key that cannot be
   /// removed does not stop the others; the store is then read again, so a
@@ -499,6 +503,19 @@ abstract final class UserDataWipe {
       return null;
     }
   }
+
+  /// The signed-in rider's fingerprint: the session token's own rider, else
+  /// the one recorded here; null without a session.
+  static Future<String?> sessionRider(TokenStore tokens) async {
+    final access = await tokens.readAccess();
+    if (access == null || access.isEmpty) return null;
+    if (riderIdFor(accessToken: access) case final id?) return _fingerprint(id);
+    return recordedRider();
+  }
+
+  /// The fingerprint of the rider whose data is on this device.
+  static Future<String?> recordedRider() async =>
+      (await PreferencesStore.load()).getString(riderFingerprintKey);
 
   static String? _subject(String? token) {
     if (token == null) return null;

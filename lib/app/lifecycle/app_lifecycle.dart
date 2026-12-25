@@ -81,6 +81,7 @@ class AppLifecycleObserver with WidgetsBindingObserver {
         // v0.18.5 legal.read: again when the app comes back (no stream
         // event carries it).
         unawaited(AppScope.instance.legal.load());
+        unawaited(AppScope.instance.legal.sendTick());
         // Owner 2026-11-10 (§21): the kept zone list is read again too, so a
         // zone opened while the app was away is not missed.
         unawaited((_zonesSeam ?? AppScope.instance.zones).refresh());

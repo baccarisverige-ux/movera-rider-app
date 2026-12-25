@@ -1,3 +1,7 @@
+import 'package:movera_rider/core/config/rider_zones.dart';
+import 'package:movera_rider/core/location/location_repository.dart';
+import 'package:movera_rider/core/location/start_warmup.dart';
+import 'package:movera_rider/features/home/domain/home_zone_city.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:dotted_line/dotted_line.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
@@ -113,6 +117,10 @@ class _ScheduleRideState extends State<ScheduleRide> {
   bool _nextInFlight = false;
   bool _mapParked = false;
 
+  /// The changed ride came without a zone and none was known for its pickup
+  /// yet: its booked moment, not a clock time, is taken to the next page.
+  bool _zoneUnknown = false;
+
   /// The pickup zone's time zone from its config, once read (Q9).
   String? _pickupTimeZone;
 
@@ -126,7 +134,10 @@ class _ScheduleRideState extends State<ScheduleRide> {
       // rider-63: the booked time in its own pickup zone (owner decision
       // 9: a ride with no zone is read on the home zone's clock it is
       // edited in, not as the phone's wall time).
-      final zone = editing.timeZone ?? ZoneClock.stockholm;
+      // None kept: the pickup place's zone, as the next page reads it.
+      final place = RiderZones.find(editing.pickup.lat, editing.pickup.lng);
+      _zoneUnknown = editing.timeZone == null && place == null;
+      final zone = editing.timeZone ?? (place ?? RiderZones.home).timeZone;
       _session.captureSchedule(
         ZoneClock.wallTime(zone, editing.scheduledPickupAt),
         timezone: zone,
@@ -236,13 +247,26 @@ class _ScheduleRideState extends State<ScheduleRide> {
     }
   }
 
+  /// Where the pin page opens when the pickup was not found: the last place
+  /// the app knows, else the city of the rider's zone (as Home's map).
+  Future<LatLng> _defaultStart() async {
+    final known =
+        StartWarmup.startPoint() ??
+        await AppScope.instance.location.readLastGoodFix();
+    if (known != null) return LatLng(known.latitude, known.longitude);
+    return homeZoneCity(
+      await LocationRepository.readLastZone() ?? RiderZones.home,
+    );
+  }
+
   Future<void> _confirmPickupThenCalendar() async {
     // Only the camera start for the pin screen: the rider confirms the real
-    // spot there (CODE-5), so a missing fix just opens the default view.
-    final start =
-        _pickedPoint(_pickupController) ??
-        await resolveScheduledPoint(_pickupLabel) ??
-        _initialPosition.target;
+    // spot there (CODE-5). Without a found point it opens on a default one,
+    // which Confirm does not take until the pin moved or a fix arrived.
+    final label = _pickupLabel;
+    final found =
+        _pickedPoint(_pickupController) ?? await resolveScheduledPoint(label);
+    final start = found ?? await _defaultStart();
     if (!mounted) return;
     final spot = await ConfirmPickupSpot.open(
       context,
@@ -251,6 +275,9 @@ class _ScheduleRideState extends State<ScheduleRide> {
           ? 'Current location'
           : _pickupLabel.trim(),
       confirmLabel: context.l10n.confirmPickupSpot,
+      positionIsFallback: found == null,
+      // The position may only have been slow; never for a typed address.
+      refreshCurrentLocation: found == null && label == 'Current location',
     );
     if (spot == null || !mounted) return;
     // The drop-off must be a real place before choosing a time; its distance
@@ -286,6 +313,13 @@ class _ScheduleRideState extends State<ScheduleRide> {
       spot.position.longitude,
     );
     if (!mounted) return;
+    if (widget.editing case final editing? when _zoneUnknown) {
+      _zoneUnknown = false;
+      _session.captureSchedule(
+        ZoneClock.wallTime(timeZone, editing.scheduledPickupAt),
+        timezone: timeZone,
+      );
+    }
     setState(() {
       _pickupTimeZone = timeZone;
       currentStep = 1;

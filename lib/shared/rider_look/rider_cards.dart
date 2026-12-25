@@ -222,6 +222,7 @@ class RiderThinRow extends StatelessWidget {
     required this.icon,
     required this.title,
     this.value,
+    this.trailing,
     this.onTap,
     this.last = false,
   });
@@ -230,6 +231,9 @@ class RiderThinRow extends StatelessWidget {
   final Widget icon;
   final String title;
   final String? value;
+
+  /// In place of the arrow: a switch.
+  final Widget? trailing;
   final VoidCallback? onTap;
   final bool last;
 
@@ -258,7 +262,10 @@ class RiderThinRow extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 176 / 3),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                padding: EdgeInsets.symmetric(
+                  // A switch keeps its 48 points inside the row's height.
+                  vertical: trailing == null ? 10 : 4,
+                ),
                 child: Row(
                   children: [
                     icon,
@@ -277,7 +284,7 @@ class RiderThinRow extends StatelessWidget {
                             ),
                     ),
                     const SizedBox(width: 12),
-                    const RiderChevron(),
+                    trailing ?? const RiderChevron(),
                   ],
                 ),
               ),

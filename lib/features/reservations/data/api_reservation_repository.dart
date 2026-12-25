@@ -6,6 +6,7 @@ import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/payments/application/card_checked_send.dart';
 import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
+import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/cancel_preview.dart';
@@ -758,11 +759,12 @@ class ApiReservationRepository
         ? Money.fromWire(cancellation['fee'])
         : null;
     final stops = trip['stops'];
+    final pickup = place(trip['pickup'], draft?.pickup);
     return Reservation(
       reservationId: id,
       createdAt: WireTime.tryParse(trip['createdAt']) ?? DateTime.now(),
       scheduledPickupAt: at,
-      pickup: place(trip['pickup'], draft?.pickup),
+      pickup: pickup,
       destination: place(trip['dropoff'], draft?.destination),
       stops: [
         if (stops is List)
@@ -813,7 +815,10 @@ class ApiReservationRepository
           ? WireTime.tryParse(cancellation['at'])
           : null,
       cancellationFee: cancelFee,
-      timeZone: draft?.timeZone,
+      // Booked elsewhere or before this start: the clock of the pickup's own
+      // zone; none known = none said.
+      timeZone:
+          draft?.timeZone ?? RiderZones.find(pickup.lat, pickup.lng)?.timeZone,
       // v0.18.92 (BQ-M22): the server's cancel preview of the booked ride.
       cancelPreview: CancelPreview.fromWire(
         trip['cancelPreview'],

@@ -33,7 +33,8 @@ class SosPosition {
 }
 
 /// The phone's last position, without waiting for a new fix: an SOS goes out
-/// at once. The OS's last known fix first, then the app's own last good fix;
+/// at once. The OS's last known fix first, then the app's own last good fix
+/// with the time it was saved (a fix without a readable time is not sent);
 /// null when the phone has none (the SOS is sent without a position). It
 /// never waits long: after [sosLocateLimit] the SOS goes without one.
 Future<SosPosition?> lastSosPosition() =>
@@ -56,12 +57,12 @@ Future<SosPosition?> _lastSosPosition() async {
   } catch (_) {
     // Web and plugin errors: try the app's own fix.
   }
-  final saved = await const LocationRepository().readLastGoodFix();
+  final saved = await LocationRepository.readLastGoodFixAndTime();
   if (saved == null) return null;
   return SosPosition(
-    lat: saved.latitude,
-    lng: saved.longitude,
-    at: DateTime.now().toUtc(),
+    lat: saved.point.latitude,
+    lng: saved.point.longitude,
+    at: saved.savedAt,
   );
 }
 

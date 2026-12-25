@@ -6,6 +6,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/auth/signed_out_notice.dart';
+import 'package:movera_rider/core/legal/rider_legal.dart';
+import 'package:movera_rider/core/legal/terms_tick.dart';
 import 'package:movera_rider/features/auth/application/auth_controller.dart';
 import 'package:movera_rider/features/auth/application/auth_error_message.dart';
 import 'package:movera_rider/features/auth/application/phone_country_default.dart';
@@ -28,9 +30,12 @@ import 'package:movera_rider/l10n/l10n.dart';
 /// Step 1 for everyone: one phone field for new and returning riders, with
 /// Apple and Google underneath.
 class SignIn extends StatefulWidget {
-  const SignIn({super.key, this.controller});
+  const SignIn({super.key, this.controller, this.legal});
 
   final AuthController? controller;
+
+  /// The terms this page's links open; the app's own by default.
+  final RiderLegalController? legal;
 
   @override
   State<SignIn> createState() => _SignInState();
@@ -91,10 +96,12 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
   late final _privacyTap = TapGestureRecognizer()
     ..onTap = () => _openLegal('privacy');
 
+  RiderLegalController get _legal => widget.legal ?? AppScope.instance.legal;
+
   void _openLegal(String kind) {
-    Navigator.of(
-      context,
-    ).push(RightToLeftTransition(AccountLegalPage(kind: kind)));
+    Navigator.of(context).push(
+      RightToLeftTransition(AccountLegalPage(kind: kind, legal: widget.legal)),
+    );
   }
 
   _Busy? _busy;
@@ -107,6 +114,9 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
 
   /// Owner round 3: the terms box must be ticked before any sign-in path.
   bool _agreed = false;
+
+  /// The terms the rider could open when the box was ticked; null when none.
+  TermsTick? _tick;
   bool _consentNudge = false;
   String? _providerError;
 
@@ -149,6 +159,7 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
 
   void _toggleAgreed() => setState(() {
     _agreed = !_agreed;
+    _tick = _agreed ? _legal.tickNow() : null;
     if (_agreed) _consentNudge = false;
   });
 
@@ -184,6 +195,7 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
     });
     // v0.18.5 auth.signedOut: the rider is signing in again.
     SignedOutNotice.clear();
+    unawaited(TermsTickStore.ticked(_tick));
     try {
       final challenge = await _auth.requestOtp(phone: number);
       if (!mounted) return;
@@ -213,6 +225,7 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
       _providerError = null;
       _phoneError = null;
     });
+    unawaited(TermsTickStore.ticked(_tick));
     try {
       final result = await _auth.signIn(provider: provider);
       if (!mounted) return;

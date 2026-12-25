@@ -151,7 +151,19 @@ class LocationRepository {
 
   /// The app's own last good fix, saved by [saveLastGoodFix]. Works on every
   /// platform, including web. Null on first run or unreadable data.
-  Future<GeoPoint?> readLastGoodFix() async {
+  Future<GeoPoint?> readLastGoodFix() async => (await _readSavedFix())?.point;
+
+  /// The same fix with the time it was saved, for a caller that says when
+  /// the rider was there (an SOS). Null without a readable time.
+  static Future<({GeoPoint point, DateTime savedAt})?>
+  readLastGoodFixAndTime() async {
+    final fix = await _readSavedFix();
+    final savedAt = fix?.savedAt;
+    if (fix == null || savedAt == null) return null;
+    return (point: fix.point, savedAt: savedAt);
+  }
+
+  static Future<({GeoPoint point, DateTime? savedAt})?> _readSavedFix() async {
     try {
       final prefs = await PreferencesStore.load();
       final raw = prefs.getString(lastGoodFixKey);
@@ -162,7 +174,12 @@ class LocationRepository {
       final lng = (map['lng'] as num?)?.toDouble();
       if (lat == null || lng == null) return null;
       final point = GeoPoint(lat, lng);
-      return point.isValid ? point : null;
+      if (!point.isValid) return null;
+      final savedAt = map['savedAt'];
+      return (
+        point: point,
+        savedAt: savedAt is String ? DateTime.tryParse(savedAt) : null,
+      );
     } catch (_) {
       return null;
     }

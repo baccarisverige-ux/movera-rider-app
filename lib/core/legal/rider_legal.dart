@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/idempotency.dart';
+import 'package:movera_rider/core/legal/terms_tick.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/storage/preferences_store.dart';
 
@@ -204,6 +205,7 @@ class RiderLegalController extends ChangeNotifier {
     ValueListenable<bool>? onTrip,
     required this.country,
     this.zoneId,
+    this.account,
   }) : _store = store ?? const PrefsLegalStore(),
        onTrip = onTrip ?? ValueNotifier(false) {
     this.onTrip.addListener(_changed);
@@ -230,6 +232,9 @@ class RiderLegalController extends ChangeNotifier {
   /// G6: the rider's current zone id (sent as `?zoneId=` so the terms show
   /// the zone's waiting rules); null or failing = no zone.
   final Future<String?> Function(String country)? zoneId;
+
+  /// The signed-in account's fingerprint; null when signed out or unknown.
+  final Future<String?> Function()? account;
 
   LegalTexts? _texts;
   LegalTexts? get texts => _texts;
@@ -260,6 +265,8 @@ class RiderLegalController extends ChangeNotifier {
     // The server refused a booking (409 terms_not_accepted): ask, whatever
     // this device remembers.
     if (_refused == armed.version && armed.version > 0) return true;
+    // The box ticked at this sign-in is on its way to the server.
+    if (_tickFirst) return false;
     // Contract v0.18.5 legal.accept: reacceptFrom counts (accepting it or
     // any later version), not the live version's own reaccept flag.
     final from = armed.reacceptFrom;
@@ -275,9 +282,15 @@ class RiderLegalController extends ChangeNotifier {
     _changed();
   }
 
-  /// Sign-out: nothing to accept for nobody.
+  /// Sign-out: nothing to accept for nobody. An unsent tick stays kept for
+  /// its own account ([TermsTickStore]).
   void signedOut() {
     _signedIn = false;
+    _session += 1;
+    _tickFirst = false;
+    _tickRetry?.cancel();
+    _tickRetry = null;
+    _tickTries = 0;
     // The next rider on this device has accepted nothing here yet; what
     // they accepted is read again from the store (wiped at sign-out).
     _accepted.clear();
@@ -344,6 +357,128 @@ class RiderLegalController extends ChangeNotifier {
     }
   }
 
+  /// The terms box was ticked on the sign-in page: the country and version
+  /// of the terms the rider could open there at that moment. Null when none
+  /// could be opened (nothing read and nothing kept, or the demo).
+  TermsTick? tickNow() {
+    final shown = _texts;
+    if (api == null || shown == null) return null;
+    return TermsTick(
+      country: shown.country,
+      version: shown.version,
+      at: DateTime.now().toUtc(),
+    );
+  }
+
+  /// Waits between tries while the app stays open (the last one repeats);
+  /// a start, a return to the app and a reconnected stream try at once.
+  static const tickRetryDelays = [
+    Duration(seconds: 15),
+    Duration(minutes: 1),
+    Duration(minutes: 5),
+  ];
+
+  int _session = 0;
+  int _tickTries = 0;
+  Timer? _tickRetry;
+  Future<void>? _tickSending;
+
+  /// The first try after a sign-in or a start runs: "New terms" waits for
+  /// it, so the rider is not asked twice for the same terms.
+  bool _tickFirst = false;
+
+  /// Sends the signed-in account's tick from the sign-in page, if the
+  /// server does not have it yet (`POST /account/legal/accept`). [first]:
+  /// after a sign-in and at a start.
+  Future<void> sendTick({bool first = false}) {
+    if (api == null || account == null || !_signedIn || _disposed) {
+      return Future.value();
+    }
+    if (_tickSending case final running?) return running;
+    _tickRetry?.cancel();
+    _tickRetry = null;
+    _tickFirst = first;
+    if (first) _changed();
+    final session = _session;
+    late final Future<void> run;
+    run = _sendTick(session).whenComplete(() {
+      if (!identical(_tickSending, run)) return;
+      _tickSending = null;
+      if (_tickFirst) {
+        _tickFirst = false;
+        _changed();
+      }
+    });
+    return _tickSending = run;
+  }
+
+  Future<void> _sendTick(int session) async {
+    final who = await _account();
+    if (who == null) return;
+    // An app stopped between the sign-in and [TermsTickStore.claim].
+    if (_tickFirst) await TermsTickStore.claim(who, _newAcceptKey);
+    final tick = await TermsTickStore.unsentOf(who);
+    if (tick == null || session != _session) return;
+    try {
+      await api!.post(
+        acceptPath,
+        body: {'country': tick.country, 'version': tick.version},
+        idempotencyKey: tick.key ?? _newAcceptKey(),
+      );
+    } catch (error) {
+      AppLog.warning(
+        'rider_legal.tick_not_sent',
+        extra: {'error': error.runtimeType.toString()},
+      );
+      if (error is ApiError && error.detail == 'terms_version_not_current') {
+        // Newer terms were published after the tick: this one can never be
+        // stored. "New terms" asks when they need a new yes.
+        await TermsTickStore.settled(
+          who,
+          tick.country,
+          tick.version,
+          sent: false,
+        );
+        if (session != _session) return;
+        await load();
+        if (session == _session) _armed = _texts;
+        return;
+      }
+      if (session != _session || _disposed) return;
+      final last = tickRetryDelays.length - 1;
+      final wait = tickRetryDelays[_tickTries < last ? _tickTries : last];
+      _tickTries += 1;
+      _tickRetry = Timer(wait, () => unawaited(sendTick()));
+      return;
+    }
+    await TermsTickStore.settled(who, tick.country, tick.version, sent: true);
+    if (session != _session) return;
+    _tickTries = 0;
+    await _remember(tick.country, tick.version);
+  }
+
+  static String _newAcceptKey() => newIdempotencyKey('legal-accept');
+
+  Future<String?> _account() async {
+    try {
+      return await account?.call();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The server has the yes of this rider to [version].
+  Future<void> _remember(String country, int version) async {
+    if ((_accepted[country] ?? -1) < version) _accepted[country] = version;
+    if (_refused == version) _refused = null;
+    try {
+      await _store.writeAccepted(country, _accepted[country]!);
+    } catch (error) {
+      AppLog.warning('rider_legal.ignored', extra: {'error': '$error'});
+    }
+    _changed();
+  }
+
   /// The server refused a booking with `409 terms_not_accepted`.
   Future<void> onTermsNotAccepted() async {
     await load();
@@ -358,11 +493,15 @@ class RiderLegalController extends ChangeNotifier {
     final armed = _armed;
     final client = api;
     if (armed == null || client == null) return true;
+    // Never the same yes twice: a tick on its way may be this one.
+    await _tickSending;
+    if (!mustAccept && _accepted[armed.country] == armed.version) return true;
+    final who = await _account();
     try {
       await client.post(
         acceptPath,
         body: {'country': armed.country, 'version': armed.version},
-        idempotencyKey: newIdempotencyKey('legal-accept'),
+        idempotencyKey: _newAcceptKey(),
       );
     } catch (error) {
       if (error is ApiError && error.detail == 'terms_version_not_current') {
@@ -374,14 +513,16 @@ class RiderLegalController extends ChangeNotifier {
       AppLog.warning('rider_legal.accept_failed', extra: {'error': '$error'});
       return false;
     }
-    _accepted[armed.country] = armed.version;
-    _refused = null;
-    try {
-      await _store.writeAccepted(armed.country, armed.version);
-    } catch (error) {
-      AppLog.warning('rider_legal.ignored', extra: {'error': '$error'});
+    if (who != null) {
+      await TermsTickStore.settled(
+        who,
+        armed.country,
+        armed.version,
+        sent: true,
+      );
     }
-    _changed();
+    _refused = null;
+    await _remember(armed.country, armed.version);
     return true;
   }
 
@@ -392,6 +533,7 @@ class RiderLegalController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _tickRetry?.cancel();
     onTrip.removeListener(_changed);
     super.dispose();
   }
