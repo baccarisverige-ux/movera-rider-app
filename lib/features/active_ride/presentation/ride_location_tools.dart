@@ -102,7 +102,12 @@ class RideLocationTools extends StatefulWidget {
     this.ask,
     this.request,
     this.stillComing,
+    this.preciseOff,
   });
+
+  /// Whether the phone gives only an approximate place: nothing is sent then,
+  /// and the card says why. It starts by itself once Precise is on.
+  final Future<bool> Function()? preciseOff;
 
   /// The phone's place that goes on with the app away; null (a browser):
   /// sharing pauses while the app is away and comes back (decision 274).
@@ -489,7 +494,9 @@ class RideLocationToolsState extends State<RideLocationTools>
         await _setSharing(true);
         return;
       }
+      final vague = _sharing && (await widget.preciseOff?.call() ?? false);
       if (!mounted) return;
+      _preciseOff = vague;
       // setState: a banner built on the old fix hides.
       setState(() => _lastReadFailed = true);
       return;
@@ -499,6 +506,7 @@ class RideLocationToolsState extends State<RideLocationTools>
       _fix = fix;
       _fixAt = DateTime.now();
       _lastReadFailed = false;
+      _preciseOff = false;
     });
     // Indoors a read can fail for a while: the first good one goes out now.
     if (was) unawaited(_sender?.tick());
@@ -546,6 +554,9 @@ class RideLocationToolsState extends State<RideLocationTools>
 
   /// The last turn-on found location not allowed: the card says so.
   bool _notAllowed = false;
+
+  /// Sharing is on, but Precise Location is off on the phone.
+  bool _preciseOff = false;
 
   /// The live sender (tests).
   @visibleForTesting
@@ -691,6 +702,7 @@ class RideLocationToolsState extends State<RideLocationTools>
             on: _sharing,
             driverName: widget.driverName,
             notAllowed: _notAllowed && !_sharing,
+            preciseOff: _preciseOff && _sharing,
             onChanged: _switch,
           ),
           const SizedBox(height: 12),
@@ -708,7 +720,11 @@ class ShareLocationCard extends StatelessWidget {
     required this.onChanged,
     this.driverName,
     this.notAllowed = false,
+    this.preciseOff = false,
   });
+
+  /// On, but the phone gives only an approximate place: one line says so.
+  final bool preciseOff;
 
   final bool on;
   final String? driverName;
@@ -755,10 +771,14 @@ class ShareLocationCard extends StatelessWidget {
                     color: MoveraTokens.subtle,
                   ),
                 ),
-                if (notAllowed)
+                if (notAllowed || preciseOff)
                   Text(
-                    l10n.locOffTitle,
-                    key: const Key('share-location-not-allowed'),
+                    notAllowed ? l10n.locOffTitle : l10n.locPreciseOffTitle,
+                    key: Key(
+                      notAllowed
+                          ? 'share-location-not-allowed'
+                          : 'share-location-precise-off',
+                    ),
                     style: const TextStyle(
                       fontWeight: FontWeight.w600,
                       color: MoveraTokens.ink,

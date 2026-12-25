@@ -29,6 +29,7 @@ class _Gps extends GeolocatorPlatform {
   int asked = 0;
   int opened = 0;
   bool allowed = true;
+  bool precise = true;
 
   @override
   Future<LocationPermission> checkPermission() async =>
@@ -42,7 +43,7 @@ class _Gps extends GeolocatorPlatform {
 
   @override
   Future<LocationAccuracyStatus> getLocationAccuracy() async =>
-      LocationAccuracyStatus.precise;
+      precise ? LocationAccuracyStatus.precise : LocationAccuracyStatus.reduced;
   @override
   Future<Position> getCurrentPosition({LocationSettings? locationSettings}) =>
       Future.error(TimeoutException('no place'));
@@ -99,6 +100,7 @@ void main() {
     String trip, {
     String? guest,
     bool read = true,
+    List<AppLifecycleState> before = const [],
   }) async {
     if (read) {
       GuestNames.instance.readTrip({'tripId': trip, 'guestName': ?guest});
@@ -111,6 +113,9 @@ void main() {
       ..restoreFromBackend(RideStatus.driverAssigned, id: trip);
     nav = GlobalKey<NavigatorState>();
     await t.pumpWidget(MaterialApp(navigatorKey: nav, home: const Scaffold()));
+    for (final s in before) {
+      t.binding.handleAppLifecycleStateChanged(s);
+    }
     unawaited(
       nav.currentState!.push(
         MaterialPageRoute<void>(
@@ -257,6 +262,54 @@ void main() {
       await end(t);
     });
   }
+
+  const away = [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+  ];
+  const front = [
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ];
+
+  testWidgets('the driver accepts (or a booked ride goes live) while the app '
+      'is locked or closed: nothing starts there; the moment the rider opens '
+      'it, it starts by itself', (t) async {
+    SharedPreferences.setMockInitialValues({
+      ShareLocationMemory.answerKey: 'yes',
+    });
+    await ride(t, 'opens-1', before: away);
+    await t.pump(const Duration(minutes: 2));
+    expect(gps.opened, 0, reason: 'neither phone allows a start from there');
+    for (final s in front) {
+      t.binding.handleAppLifecycleStateChanged(s);
+    }
+    await settle(t);
+    expect(gps.opened, 1);
+    expect(RidePositionStream.running, isNotNull);
+    expect(sheet, findsNothing);
+    expect(t.widget<Switch>(toggle).value, isTrue);
+    await end(t);
+  });
+
+  testWidgets('Precise Location is off: the card says so in the words the app '
+      'has; on again, the line goes', (t) async {
+    SharedPreferences.setMockInitialValues({
+      ShareLocationMemory.answerKey: 'yes',
+    });
+    gps.precise = false;
+    final line = find.text('Precise location is off', skipOffstage: false);
+    await ride(t, 'precise-1');
+    expect(t.widget<Switch>(toggle).value, isTrue);
+    expect(line, findsOneWidget);
+    gps.precise = true;
+    await t.pump(const Duration(seconds: 9));
+    await settle(t);
+    expect(line, findsNothing);
+    await end(t);
+  });
 
   testWidgets('the account is blocked while it is on: stops', (t) async {
     SharedPreferences.setMockInitialValues({

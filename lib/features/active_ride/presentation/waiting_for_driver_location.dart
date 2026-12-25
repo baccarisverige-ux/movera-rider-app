@@ -43,6 +43,7 @@ extension _WaitingLocation on _WaitingForDriverState {
       watch: phoneRideFixWatch,
       ask: _askShareOnce,
       request: requestRideLocation,
+      preciseOff: () => const LocationRepository().isApproximateOnly(),
       stillComing: () =>
           mounted &&
           _driverComing &&
