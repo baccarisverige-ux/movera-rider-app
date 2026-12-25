@@ -147,6 +147,9 @@ final _pages = <String, Future<void> Function(WidgetTester, LookCase)>{
   'who': (tester, c) => _over(tester, c, showWhoIsRidingSheet),
   'someone': (tester, c) => _over(tester, c, showAddSomeoneSheet),
   'location': (tester, c) => _over(tester, c, showShareLocationSheet),
+  // Owner 2026-12-24: the once-only question, for every ride.
+  'location_always': (tester, c) =>
+      _over(tester, c, (page) => askShareLocation(page, always: true)),
   'call': (tester, c) => _call(tester, c),
   'call_muted': (tester, c) async {
     await _call(tester, c);

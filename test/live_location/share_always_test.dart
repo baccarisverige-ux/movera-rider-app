@@ -66,6 +66,7 @@ class _Phone {
   int status = 200;
   String reason = '';
   int oneShots = 0;
+  int looks = 0;
 
   late ApiClient api = ApiClient(
     env: const AppEnv(
@@ -107,7 +108,10 @@ class _Phone {
     settings: settings,
     senders: liveLocationSenders(api),
     onAdjust: (_) async => false,
-    allowed: () async => allowed,
+    allowed: () async {
+      looks++;
+      return allowed;
+    },
     fix: () async {
       oneShots++;
       // The phone gives no one-time place in the background.
@@ -274,6 +278,23 @@ void main() {
       await end(t);
     });
 
+    testWidgets('switched on just before the question: a no stops it', (
+      t,
+    ) async {
+      phone
+        ..thinking = Completer()
+        ..says = false;
+      await show(t);
+      await t.tap(toggle);
+      await settle(t);
+      expect(on(t), isTrue);
+      phone.thinking!.complete();
+      await settle(t);
+      expect(on(t), isFalse);
+      expect(phone.watching, isFalse);
+      await end(t);
+    });
+
     testWidgets('could not be asked now: tried again, then once', (t) async {
       phone.says = null;
       await show(t);
@@ -325,8 +346,11 @@ void main() {
       expect(phone.phoneAsked, 1);
       expect(on(t), isFalse);
       expect(find.text('Location access is off'), findsOneWidget);
+      final looks = phone.looks;
       await show(t); // drawn again: no loop
+      await show(t);
       await wait(t, 20);
+      expect(phone.looks, looks);
       expect(phone.phoneAsked, 1);
       // Allowed in the phone's settings meanwhile.
       go(t, leave);
@@ -551,6 +575,7 @@ void main() {
   testWidgets('never on two rides at once: the second waits; by hand it takes '
       'over', (t) async {
     answered('yes');
+    await show(t, phone.app(key: const Key('a')));
     final both = phone.app(
       key: const Key('a'),
       more: [phone.tools(trip: 'trp_2', key: const Key('b'))],
@@ -558,7 +583,10 @@ void main() {
     await show(t, both);
     await wait(t, 20);
     expect(phone.watches.where((w) => w.running), hasLength(1));
-    expect({for (final p in phone.points) p['path']}, hasLength(1));
+    expect(
+      {for (final p in phone.points) p['path']},
+      {'/api/v1/trips/trp_1/live-location'},
+    );
     await t.tap(toggle.last);
     await settle(t);
     final from = phone.points.length;

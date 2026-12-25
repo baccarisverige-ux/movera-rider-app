@@ -307,7 +307,12 @@ class RideLocationToolsState extends State<RideLocationTools>
     }
     _answer = answer;
     await ShareLocationMemory.rememberAnswer(answer);
-    if (!mounted || !answer) return;
+    if (!mounted) return;
+    if (!answer) {
+      // Switched on just before the question came: the no is the newer word.
+      if (_wantedFor == widget.tripId) _switch(false);
+      return;
+    }
     await widget.request?.call();
     if (!mounted) return;
     _comeBack();
