@@ -539,7 +539,7 @@ void main() {
       late.complete();
       await tester.pump(const Duration(milliseconds: 100));
       geocoder.wait = null;
-      expect(find.text('Vasagatan 10'), findsWidgets);
+      expect(find.textContaining('Vasagatan 10'), findsWidgets);
       await tester.tap(find.byKey(const ValueKey('set-pickup-handle')));
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));

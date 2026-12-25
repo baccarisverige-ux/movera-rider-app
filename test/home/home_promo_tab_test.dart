@@ -1,5 +1,7 @@
 // Owner 2026-12-11: the promotion tab on Home replaces the sheet's
 // promotion row; with a promotion a tap opens the "Where to?" search.
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +11,7 @@ import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
+import 'package:movera_rider/features/home/presentation/widgets/places_popup.dart';
 import 'package:movera_rider/features/reservations/presentation/home_reservation_chrono.dart';
 import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
 import 'package:movera_rider/features/promotions/presentation/promo_tab.dart';
@@ -23,6 +26,10 @@ const _promotion = RiderPromotion(
   ridesLeft: 4,
   ridesTotal: 5,
 );
+
+void unawaitedPush(Route<void> route) {
+  moveraNavigatorKey.currentState!.push(route);
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -202,5 +209,98 @@ void main() {
 
   test('the old sheet row is off', () {
     expect(HomePromotionRow.enabled, isFalse);
+  });
+
+  testWidgets('another screen over Home: no tab is built under it; back on '
+      'Home the tab returns', (t) async {
+    await pumpHome(t, _promotion);
+    expect(find.byType(PromoTab), findsOneWidget);
+    // A screen pushed over Home (as Set pickup, then Finding your driver).
+    unawaitedPush(
+      MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(body: Text('covering screen')),
+      ),
+    );
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('covering screen'), findsOneWidget);
+    // Not merely offstage: Home builds no tab at all while covered.
+    expect(find.byType(PromoTab, skipOffstage: false), findsNothing);
+    expect(
+      find.byKey(const ValueKey('promo-tab-hidden'), skipOffstage: false),
+      findsOneWidget,
+    );
+    moveraNavigatorKey.currentState!.pop();
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(PromoTab), findsOneWidget);
+    await unmount(t);
+  });
+
+  testWidgets('the places popup over Home: Home still shows round it, so the '
+      'tab stays where it is', (t) async {
+    await pumpHome(t, _promotion);
+    final before = t.getRect(find.byType(PromoTab));
+    unawaited(
+      PlacesPopup.open(
+        t.element(find.byType(PromoTab)),
+        places: const [],
+        recent: const [],
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.byType(PromoTab), findsOneWidget, reason: 'step $i');
+    }
+    expect(find.byType(PlacesPopup), findsOneWidget);
+    expect(t.getRect(find.byType(PromoTab)), before);
+    moveraNavigatorKey.currentState!.pop();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.byType(PromoTab), findsOneWidget);
+    await unmount(t);
+  });
+
+  for (final status in [
+    RideStatus.bookingRequested,
+    RideStatus.findingDriver,
+    RideStatus.driverArriving,
+    RideStatus.tripInProgress,
+  ]) {
+    testWidgets('a ride ${status.name}: Home builds no tab', (t) async {
+      AppScope.instance.ride.status = status;
+      addTearDown(() => AppScope.instance.ride.status = RideStatus.idle);
+      await pumpHome(t, _promotion);
+      expect(find.byType(PromoTab, skipOffstage: false), findsNothing);
+      AppScope.instance.ride
+        ..status = RideStatus.idle
+        ..rideId = null;
+      await unmount(t);
+    });
+  }
+
+  testWidgets('a ride that ends while Home stays on top: the tab comes back '
+      'with no other trigger', (t) async {
+    AppScope.instance.ride.status = RideStatus.findingDriver;
+    addTearDown(() => AppScope.instance.ride.status = RideStatus.idle);
+    await pumpHome(t, _promotion);
+    expect(find.byType(PromoTab, skipOffstage: false), findsNothing);
+    AppScope.instance.ride.status = RideStatus.idle;
+    await t.pump();
+    expect(find.byType(PromoTab), findsOneWidget);
+    await unmount(t);
+  });
+
+  testWidgets('a ride that starts while Home stays on top: the tab goes at '
+      'once', (t) async {
+    await pumpHome(t, _promotion);
+    expect(find.byType(PromoTab), findsOneWidget);
+    AppScope.instance.ride.status = RideStatus.bookingRequested;
+    addTearDown(() => AppScope.instance.ride.status = RideStatus.idle);
+    await t.pump();
+    expect(find.byType(PromoTab, skipOffstage: false), findsNothing);
+    AppScope.instance.ride.status = RideStatus.idle;
+    await unmount(t);
   });
 }

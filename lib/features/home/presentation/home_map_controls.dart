@@ -367,20 +367,47 @@ extension _HomeLowStopMap on _HomeState {
   /// 2026-12-25); under the sheet, which never moves.
   /// A tap with a promotion opens the "Where to?" search.
   Widget _promoTabLayer() => Positioned.fill(
-    child: ValueListenableBuilder<RiderPromotion?>(
-      valueListenable: AppScope.instance.promotion,
-      builder: (context, _, _) => PromoTab(
-        promotion: AppScope.instance.promotion.active,
-        onOpenSearch: _handleDestinationTap,
-        imageOrigin: AppScope.instance.environment.apiBaseUrl,
-        // Owner 2026-12-13: dragged up, the tab's top stops level with
-        // the menu/places buttons (same top as in home.dart).
-        topLimit: ResSize.h * PremiumTopActions.topDesign,
-        startMiddle:
-            ResSize.h * PremiumTopActions.topDesign +
-            PremiumTopActions.visibleHeight +
-            PromoTab.underButtons,
-      ),
+    child: ListenableBuilder(
+      // The promotion, and a ride that starts or ends while Home stays on
+      // top (review 2026-12-12: no route change rebuilds the layer then).
+      listenable: Listenable.merge([
+        AppScope.instance.promotion,
+        AppScope.instance.ride.statusListenable,
+      ]),
+      builder: (context, _) {
+        // TestFlight 116 (owner screenshot 2026-12-12): the OFFERS tab stood
+        // over the Finding your driver title. Every screen above Home is an
+        // opaque route, so Flutter does not paint Home there; on iOS the tab
+        // sits above Home's native map, which stays mounted while covered
+        // (G25), and its native overlay could stay on screen. Home builds no
+        // tab at all while another screen covers it (ModalRoute rebuilds
+        // this on every cover/uncover) or a ride is booked, searching,
+        // matched or on the trip.
+        final status = AppScope.instance.ride.status;
+        final rideOn =
+            status.index >= RideStatus.bookingRequested.index &&
+            status.index <= RideStatus.approachingDropoff.index;
+        // Under a popup (the places popup) Home still shows, and so does the
+        // tab: only a whole screen over Home stops its tickers.
+        final covered =
+            !(ModalRoute.of(context)?.isCurrent ?? true) &&
+            !TickerMode.valuesOf(context).enabled;
+        if (rideOn || covered) {
+          return const SizedBox.shrink(key: ValueKey('promo-tab-hidden'));
+        }
+        return PromoTab(
+          promotion: AppScope.instance.promotion.active,
+          onOpenSearch: _handleDestinationTap,
+          imageOrigin: AppScope.instance.environment.apiBaseUrl,
+          // Owner 2026-12-13: dragged up, the tab's top stops level with
+          // the menu/places buttons (same top as in home.dart).
+          topLimit: ResSize.h * PremiumTopActions.topDesign,
+          startMiddle:
+              ResSize.h * PremiumTopActions.topDesign +
+              PremiumTopActions.visibleHeight +
+              PromoTab.underButtons,
+        );
+      },
     ),
   );
 
