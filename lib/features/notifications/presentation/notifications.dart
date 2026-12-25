@@ -1,13 +1,19 @@
-import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:movera_rider/core/notifications/push_payload.dart';
+import 'package:movera_rider/core/notifications/push_permission_gate.dart';
 import 'package:movera_rider/features/notifications/application/notification_navigation.dart';
 import 'package:movera_rider/features/notifications/application/notifications_controller.dart';
 import 'package:movera_rider/features/notifications/domain/notifications.dart';
-import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
+import 'package:movera_rider/features/history/presentation/ride_receipt_page.dart';
+import 'package:movera_rider/features/notifications/application/receipts_feed.dart';
+import 'package:movera_rider/features/notifications/domain/notice_rows.dart';
+import 'package:movera_rider/features/notifications/presentation/notice_chips.dart';
+import 'package:movera_rider/features/notifications/presentation/notice_section_parts.dart';
+import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
+import 'package:movera_rider/shared/design_system/movera_loader.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/shared/widgets/push_permission_primer.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -16,7 +22,7 @@ import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/features/notifications/application/card_debt_notice.dart';
 
-class NotificationScreen extends StatelessWidget {
+class NotificationScreen extends StatefulWidget {
   const NotificationScreen({
     super.key,
     this.controller,
@@ -25,6 +31,9 @@ class NotificationScreen extends StatelessWidget {
     this.openRefund,
     this.openWallet,
     this.openSupport,
+    this.readRides,
+    this.openReceipt,
+    this.pushGate,
   });
 
   final NotificationsController? controller;
@@ -41,11 +50,209 @@ class NotificationScreen extends StatelessWidget {
   /// [openSupportTicketFromNotification] without.
   final NotificationRideOpener? openSupport;
 
+  /// Where a tap on an ended ride goes (FLOW-18); defaults to Ride History.
+  final void Function(BuildContext context)? openHistory;
+
+  /// One page of the rider's past rides, for the receipts (tests give
+  /// their own); the Rides page's own without.
+  final RidePageReader? readRides;
+
+  /// Opens a receipt; the app's [RideReceiptPage] without.
+  final void Function(BuildContext context, NoticeRow row)? openReceipt;
+
+  /// Behind the grey bell card; the app's own without.
+  final PushPermissionGate? pushGate;
+
+  @override
+  State<NotificationScreen> createState() => _NotificationScreenState();
+}
+
+class _NotificationScreenState extends State<NotificationScreen> {
+  late final NotificationsController _notices =
+      widget.controller ?? NotificationsController(fetch: _serverFetch());
+  late final _receipts = ReceiptsFeed(read: widget.readRides);
+  NoticeSection _section = NoticeSection.all;
+  bool _loading = true;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _receipts.addListener(_changed);
+    _receipts.load();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _receipts.dispose();
+    super.dispose();
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  /// One server read per opening of the screen (v0.18.14 account language).
+  Future<void> _load() async {
+    final read = await _notices.refreshFromServer();
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _failed = !read;
+    });
+  }
+
+  void _retryNotices() {
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    _load();
+  }
+
+  @override
+  Widget build(BuildContext context) => RiderFixedTopPage(
+    title: context.l10n.notification,
+    backLabel: context.l10n.back,
+    onBack: () => Navigator.pop(context),
+    child: StreamBuilder<List<AppNotification>>(
+      stream: _notices.watch(),
+      // rider-r5-45: the stream only says when to rebuild; the
+      // feed is read on every build, so its time labels follow a
+      // language switch instead of the last emitted copy.
+      builder: (context, _) {
+        final notices = _notices.feed();
+        return Padding(
+          padding: EdgeInsets.only(top: RiderFixedTopPage.over(context)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              NoticeChips(
+                selected: _section,
+                onSelect: (section) => setState(() => _section = section),
+                unreadMessages: NoticeRows.unreadMessages(notices),
+              ),
+              Expanded(child: _list(context, notices)),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+
+  Widget _list(BuildContext context, List<AppNotification> notices) {
+    final rows = switch (_section) {
+      NoticeSection.all => NoticeRows.all(notices, _receipts.rides),
+      NoticeSection.messages => NoticeRows.messages(notices),
+      NoticeSection.receipts => NoticeRows.receipts(notices, _receipts.rides),
+      NoticeSection.promotions => const <NoticeRow>[],
+    };
+    // A receipt sent again is a notice, but its ride is read on its own.
+    final ofNotices =
+        _section == NoticeSection.all || _section == NoticeSection.messages;
+    final ofRides =
+        _section == NoticeSection.all || _section == NoticeSection.receipts;
+    final loading = (ofNotices && _loading) || (ofRides && _receipts.loading);
+    final noticesFailed = ofNotices && _failed;
+    final receiptsFailed = ofRides && _receipts.failed;
+    final foot = <Widget>[
+      if (noticesFailed)
+        NoticeLoadFailed(
+          context.l10n.noticeLoadFailed,
+          key: const ValueKey('notices-failed'),
+          onRetry: _retryNotices,
+        ),
+      if (receiptsFailed)
+        NoticeLoadFailed(
+          context.l10n.noticeReceiptsLoadFailed,
+          key: const ValueKey('receipts-failed'),
+          onRetry: _receipts.load,
+        )
+      else if (ofRides && !_receipts.loading && _receipts.more)
+        // Built only when the list nears its end: the older rides are read.
+        NoticeReadOn(key: ValueKey(_receipts.rides.length), _receipts.load)
+      else if (loading)
+        rows.isEmpty
+            ? const MoveraLoader(key: ValueKey('notices-loading'))
+            : const NoticeLoading(),
+    ];
+    final empty = rows.isEmpty && foot.isEmpty;
+    return ListView.builder(
+      key: PageStorageKey(_section),
+      padding: EdgeInsets.only(bottom: RiderPageFrame.end(context)),
+      itemCount: rows.length + 1,
+      itemBuilder: (context, index) {
+        final item = index < rows.length
+            ? _row(context, rows[index])
+            : empty
+            ? NoticeSectionEmpty(_section)
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: foot,
+              );
+        if (index > 0 || _section != NoticeSection.all) return item;
+        // The grey bell card stands only here; with the first row, because a
+        // list drops an item of no height, and the card may come later.
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PushStatusBanner(
+              gate: widget.pushGate ?? AppScope.instance.pushPermission,
+            ),
+            item,
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _row(BuildContext context, NoticeRow row) {
+    if (!row.isReceipt) {
+      final notice = row.notice!;
+      return NotificationLookRow(
+        notice,
+        onTap: () => _open(context, _notices, notice),
+      );
+    }
+    final l10n = context.l10n;
+    final ride = row.ride;
+    final at = row.at;
+    return NotificationLookRow(
+      AppNotification(
+        kind: 'receipt',
+        title: row.notice?.title ?? l10n.noticeReceiptTitle,
+        subtitle: ride == null
+            ? row.notice!.subtitle
+            : l10n.noticeReceiptBody(
+                _notices.dayOf(ride.scheduledPickupAt),
+                ReservationFormat.price(ride),
+              ),
+        time: at == null ? '' : _notices.dayLabel(at),
+        // A receipt is nothing to have read: no dot.
+        read: true,
+      ),
+      onTap: () => _openReceipt(context, row),
+    );
+  }
+
+  void _openReceipt(BuildContext context, NoticeRow row) {
+    _notices.markRead(row.notice?.messageId);
+    final open = widget.openReceipt;
+    if (open != null) return open(context, row);
+    final tripId = row.tripId;
+    if (tripId == null) return;
+    guardedPush(
+      context,
+      RightToLeftTransition(RideReceiptPage(tripId: tripId, ride: row.ride)),
+    );
+  }
+
   /// Whether the waiting refund of [trip] opened; false also when the
   /// refunds cannot be read.
   Future<bool> _refundOpened(String trip) async {
     try {
-      return await (openRefund ?? openRefundFromNotification)(trip);
+      return await (widget.openRefund ?? openRefundFromNotification)(trip);
     } catch (error) {
       AppLog.warning(
         'notifications.refund_open_failed',
@@ -53,69 +260,6 @@ class NotificationScreen extends StatelessWidget {
       );
       return false;
     }
-  }
-
-  /// Where a tap on an ended ride goes (FLOW-18); defaults to Ride History.
-  final void Function(BuildContext context)? openHistory;
-
-  @override
-  Widget build(BuildContext context) {
-    final notificationController =
-        controller ?? NotificationsController(fetch: _serverFetch());
-    _ServerRead.once(notificationController);
-
-    final banner = PushStatusBanner(gate: AppScope.instance.pushPermission);
-    return RiderFixedTopPage(
-      title: context.l10n.notification,
-      backLabel: context.l10n.back,
-      onBack: () => Navigator.pop(context),
-      child: StreamBuilder<List<AppNotification>>(
-        stream: notificationController.watch(),
-        initialData: notificationController.feed(),
-        // rider-r5-45: the stream only says when to rebuild; the
-        // feed is read on every build, so its time labels follow a
-        // language switch instead of the last emitted copy.
-        builder: (context, _) {
-          final items = notificationController.feed();
-          final over = RiderFixedTopPage.over(context);
-          if (items.isEmpty) {
-            return Padding(
-              padding: EdgeInsets.only(top: over),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  banner,
-                  Expanded(
-                    child: MoveraEmptyState(
-                      drawing: RiderSticker.bell.asset,
-                      title: context.l10n.allCaughtUp,
-                      message: context.l10n.notificationsEmptyBody,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }
-          return ListView.builder(
-            padding: EdgeInsets.only(
-              top: over + 7,
-              bottom: RiderPageFrame.end(context),
-            ),
-            itemCount: items.length + 1,
-            itemBuilder: (context, index) => index == 0
-                ? banner
-                : NotificationLookRow(
-                    items[index - 1],
-                    onTap: () => _open(
-                      context,
-                      notificationController,
-                      items[index - 1],
-                    ),
-                  ),
-          );
-        },
-      ),
-    );
   }
 
   Future<void> _open(
@@ -137,7 +281,7 @@ class NotificationScreen extends StatelessWidget {
         return;
       }
       // Nothing waits any more: the Wallet.
-      if (await (openWallet ?? openWalletFromNotification)()) {
+      if (await (widget.openWallet ?? openWalletFromNotification)()) {
         return;
       }
       if (!context.mounted) return;
@@ -148,13 +292,13 @@ class NotificationScreen extends StatelessWidget {
       deepLink: notification.deepLink,
     ).routedTicketId;
     if (ticketId != null) {
-      await (openSupport ?? openSupportTicketFromNotification)(ticketId);
+      await (widget.openSupport ?? openSupportTicketFromNotification)(ticketId);
       return;
     }
     // v0.18.228 (debtWallet.notices): a card debt
     // notice opens the Wallet.
     if (PushPayload.opensWalletFor(notification.kind, notification.deepLink) &&
-        await (openWallet ?? openWalletFromNotification)()) {
+        await (widget.openWallet ?? openWalletFromNotification)()) {
       return;
     }
     if (!context.mounted) return;
@@ -166,8 +310,8 @@ class NotificationScreen extends StatelessWidget {
     await openNotificationRide(
       context,
       rideId,
-      open: openRide,
-      onEnded: () => (openHistory ?? _openHistory)(context),
+      open: widget.openRide,
+      onEnded: () => (widget.openHistory ?? _openHistory)(context),
     );
   }
 
@@ -189,22 +333,5 @@ Future<Map<String, dynamic>> Function(String)? _serverFetch() {
     };
   } catch (_) {
     return null;
-  }
-}
-
-/// One server read per opening of the screen (v0.18.14 account language).
-abstract final class _ServerRead {
-  static NotificationsController? _last;
-  static DateTime? _at;
-
-  static void once(NotificationsController controller) {
-    final now = DateTime.now();
-    if (identical(_last, controller) ||
-        (_at != null && now.difference(_at!) < const Duration(seconds: 2))) {
-      return;
-    }
-    _last = controller;
-    _at = now;
-    controller.refreshFromServer();
   }
 }

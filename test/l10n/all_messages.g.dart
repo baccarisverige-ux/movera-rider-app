@@ -1007,6 +1007,19 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'receiptPaidToDriver': l.receiptPaidToDriver,
   'receiptMoveraPromotionNote': l.receiptMoveraPromotionNote('<trip>'),
   'receiptNumberLabel': l.receiptNumberLabel,
+  'noticeAll': l.noticeAll,
+  'noticeUnreadCount': l.noticeUnreadCount(37),
+  'noticeAllEmptyBody': l.noticeAllEmptyBody,
+  'noticeMessagesEmpty': l.noticeMessagesEmpty,
+  'noticeMessagesEmptyBody': l.noticeMessagesEmptyBody,
+  'noticeReceiptsEmpty': l.noticeReceiptsEmpty,
+  'noticeReceiptsEmptyBody': l.noticeReceiptsEmptyBody,
+  'noticePromotionsEmpty': l.noticePromotionsEmpty,
+  'noticePromotionsEmptyBody': l.noticePromotionsEmptyBody,
+  'noticeLoadFailed': l.noticeLoadFailed,
+  'noticeReceiptsLoadFailed': l.noticeReceiptsLoadFailed,
+  'noticeReceiptTitle': l.noticeReceiptTitle,
+  'noticeReceiptBody': l.noticeReceiptBody('<date>', '<amount>'),
   'payingAs': l.payingAs,
   'moveraBalance': l.moveraBalance,
   'moveraCreditAmount': l.moveraCreditAmount('<amount>'),
@@ -2340,6 +2353,7 @@ Map<String, String> allMessagesWithOne(AppLocalizations l) => {
   'retrySeconds': l.retrySeconds(1),
   'retryMinutes': l.retryMinutes(1),
   'promoTabRidesLeft': l.promoTabRidesLeft(1),
+  'noticeUnreadCount': l.noticeUnreadCount(1),
   'pickupWalkMinutes': l.pickupWalkMinutes(1),
   'pickupWalkSpoken': l.pickupWalkSpoken(1),
   'promoInfoRidesLeft': l.promoInfoRidesLeft('<left>', 1),
@@ -2505,6 +2519,8 @@ const messagePlaceholders = <String, List<String>>{
   'longRideClosed': ['agreed'],
   'longRideAccepted': ['max'],
   'receiptMoveraPromotionNote': ['trip'],
+  'noticeUnreadCount': [],
+  'noticeReceiptBody': ['date', 'amount'],
   'moveraCreditAmount': ['amount'],
   'usedFirstRestPaidWith': ['method'],
   'cardWillBeRemoved': ['card'],
@@ -2697,6 +2713,7 @@ const messageCounts = <String, List<String>>{
   'retrySeconds': ['count'],
   'retryMinutes': ['count'],
   'promoTabRidesLeft': ['count'],
+  'noticeUnreadCount': ['count'],
   'pickupWalkMinutes': ['minutes'],
   'pickupWalkSpoken': ['minutes'],
   'promoInfoRidesLeft': ['total'],
@@ -4729,6 +4746,32 @@ class _Exhaustive implements AppLocalizations {
   String receiptMoveraPromotionNote(String trip) => '';
   @override
   String get receiptNumberLabel => '';
+  @override
+  String get noticeAll => '';
+  @override
+  String noticeUnreadCount(int count) => '';
+  @override
+  String get noticeAllEmptyBody => '';
+  @override
+  String get noticeMessagesEmpty => '';
+  @override
+  String get noticeMessagesEmptyBody => '';
+  @override
+  String get noticeReceiptsEmpty => '';
+  @override
+  String get noticeReceiptsEmptyBody => '';
+  @override
+  String get noticePromotionsEmpty => '';
+  @override
+  String get noticePromotionsEmptyBody => '';
+  @override
+  String get noticeLoadFailed => '';
+  @override
+  String get noticeReceiptsLoadFailed => '';
+  @override
+  String get noticeReceiptTitle => '';
+  @override
+  String noticeReceiptBody(String date, String amount) => '';
   @override
   String get payingAs => '';
   @override

@@ -41,6 +41,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Messages'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Reply from Movera Support'));
     await tester.pumpAndSettle();
     expect(find.byType(SupportTicketThread), findsOneWidget);

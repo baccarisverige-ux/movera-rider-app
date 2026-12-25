@@ -325,10 +325,9 @@ void main() {
         final store = NotificationsRepository()
           ..ingest(
             const PushPayload(
-              type: 'ride.driver_arrived',
+              type: 'card_debt_paid',
               title: 'Movera',
               messageId: 'r51-push',
-              rideId: 'r51-ride',
             ),
             read: false,
           );
@@ -338,7 +337,7 @@ void main() {
           NotificationScreen(controller: NotificationsController(store: store)),
         );
         expect(find.text('Movera'), findsWidgets);
-        expect(find.text('ride.driver_arrived'), findsNothing);
+        expect(find.text('card_debt_paid'), findsNothing);
       });
 
       test('rider-54: the dropped pin pickup label is translated', () {

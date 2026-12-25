@@ -25,6 +25,7 @@ class ApiRideHistoryRepository
     implements
         RideHistoryRepository,
         PagedRideHistoryRepository,
+        SingleRideHistoryRepository,
         ServerBackedRepository {
   ApiRideHistoryRepository({
     required ApiClient api,
@@ -82,6 +83,10 @@ class ApiRideHistoryRepository
       nextCursor: next is String && next.isNotEmpty ? next : null,
     );
   }
+
+  @override
+  Future<Reservation?> loadRide(String tripId) async =>
+      _record(await _api.get(_api.tripPath(tripId)));
 
   static Object? _cancelledAt(Map<String, dynamic> trip) {
     final cancellation = trip['cancellation'];

@@ -1,0 +1,15 @@
+{
+  "noticeAll": "Alla",
+  "noticeUnreadCount": "{count} olästa",
+  "noticeAllEmptyBody": "Kvitton och nyheter om dina pengar och ditt konto visas här.",
+  "noticeMessagesEmpty": "Inga meddelanden än",
+  "noticeMessagesEmptyBody": "När Movera Support skriver till dig ser du det här.",
+  "noticeReceiptsEmpty": "Inga kvitton än",
+  "noticeReceiptsEmptyBody": "Efter varje resa hittar du kvittot här.",
+  "noticePromotionsEmpty": "Inga kampanjer just nu",
+  "noticePromotionsEmptyBody": "När vi har ett erbjudande till dig ser du det här.",
+  "noticeLoadFailed": "Kunde inte ladda aviseringar",
+  "noticeReceiptsLoadFailed": "Kunde inte ladda kvitton",
+  "noticeReceiptTitle": "Ditt kvitto",
+  "noticeReceiptBody": "Kvittot för din resa {date}: {amount}."
+}

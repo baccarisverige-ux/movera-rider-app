@@ -1,0 +1,15 @@
+{
+  "noticeAll": "Tout",
+  "noticeUnreadCount": "{count} non lus",
+  "noticeAllEmptyBody": "Vos reçus et les infos sur votre argent et votre compte apparaîtront ici.",
+  "noticeMessagesEmpty": "Pas encore de message",
+  "noticeMessagesEmptyBody": "Quand le support Movera vous écrit, vous le voyez ici.",
+  "noticeReceiptsEmpty": "Pas encore de reçu",
+  "noticeReceiptsEmptyBody": "Après chaque course, vous trouvez son reçu ici.",
+  "noticePromotionsEmpty": "Pas de promotion pour le moment",
+  "noticePromotionsEmptyBody": "Quand nous avons une offre pour vous, vous la voyez ici.",
+  "noticeLoadFailed": "Impossible de charger les notifications",
+  "noticeReceiptsLoadFailed": "Impossible de charger les reçus",
+  "noticeReceiptTitle": "Votre reçu",
+  "noticeReceiptBody": "Le reçu de votre course du {date} : {amount}."
+}

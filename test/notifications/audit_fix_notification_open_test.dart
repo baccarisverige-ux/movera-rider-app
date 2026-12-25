@@ -61,16 +61,16 @@ void main() {
     expect(find.text('HOME-ROOT'), findsOneWidget);
   });
 
-  testWidgets('an ended ride row says so, and a double tap opens once', (
+  testWidgets('a row of an ended ride says so, and a double tap opens once', (
     tester,
   ) async {
     final store = NotificationsRepository();
     final controller = NotificationsController(store: store);
     controller.ingest(
       const PushPayload(
-        type: 'ride.completed',
-        title: 'Ride finished',
-        body: 'Thanks for riding.',
+        type: 'card_confirm_needed',
+        title: 'Confirm your card',
+        body: 'For your booked ride.',
         messageId: 'nav10',
         rideId: 'ride-ended',
       ),
@@ -90,9 +90,9 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Ride finished'));
+    await tester.tap(find.text('Confirm your card'));
     await tester.pump();
-    await tester.tap(find.text('Ride finished'));
+    await tester.tap(find.text('Confirm your card'));
     await tester.pump();
     expect(calls, 1);
 

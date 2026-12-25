@@ -27,6 +27,7 @@ import 'package:movera_rider/features/driver_arriving/presentation/driver_profil
 import 'package:movera_rider/features/history/application/trip_details_model.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:movera_rider/features/history/presentation/trip_details_page.dart';
+import 'package:movera_rider/features/history/presentation/ride_receipt_page.dart';
 import 'package:movera_rider/features/history/presentation/trip_receipt_screen.dart';
 import 'package:movera_rider/features/home/presentation/address_picker_layout.dart';
 import 'package:movera_rider/features/home/presentation/side_menu.dart';
@@ -129,6 +130,14 @@ final _pages = <String, Widget Function()>{
   // Rides and their pages.
   'RideHistory': () => const RideHistory(),
   'TripDetailsPage': () => TripDetailsPage(
+    ride: testRide(),
+    source: FakeSource(
+      receipt: receiptJson('trip_arlanda'),
+      tripJson: const {'tripId': 'trip_arlanda', 'status': 'completed'},
+    ),
+  ),
+  'RideReceiptPage': () => RideReceiptPage(
+    tripId: 'trip_arlanda',
     ride: testRide(),
     source: FakeSource(
       receipt: receiptJson('trip_arlanda'),
@@ -416,7 +425,9 @@ void main() {
         }
         if (name == 'RiderMenuPage') continue;
         // Under the top (and the shadow of a fixed one): white.
-        expect(at(x, fixed ? 160 : 130), Colors.white, reason: 'under it');
+        // The grey chips of the Notification page stand right under it.
+        final under = name == 'NotificationScreen' ? 176.0 : 160.0;
+        expect(at(x, fixed ? under : 130), Colors.white, reason: 'under it');
       }
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(minutes: 2));

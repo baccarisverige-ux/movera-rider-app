@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/core/notifications/push_payload.dart';
 import 'package:movera_rider/features/home/data/home_repository.dart';
+import 'package:movera_rider/features/history/domain/ride_history_repository.dart';
 import 'package:movera_rider/features/notifications/application/notifications_controller.dart';
 import 'package:movera_rider/features/notifications/data/notifications_repository.dart';
 import 'package:movera_rider/features/notifications/presentation/notifications.dart';
+import 'package:movera_rider/features/reservations/domain/reservation.dart';
+import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/safety/application/safety_controller.dart';
 import 'package:movera_rider/features/safety/data/safety_data_sources.dart';
 import 'package:movera_rider/features/safety/data/safety_store.dart';
@@ -70,8 +74,8 @@ Widget _feed({bool empty = false}) {
           (
             '1',
             PushPayload.supportReplyKind,
-            'Movera Support',
-            'Your message is answered.',
+            'Support has answered',
+            'Open the conversation to read the answer.',
             '2026-11-02T10:55:00Z',
             false,
           ),
@@ -85,7 +89,7 @@ Widget _feed({bool empty = false}) {
           ),
           (
             '3',
-            'trip_driver_assigned',
+            'trip_update',
             'Driver found',
             'Your driver is on the way.',
             '2026-11-01T10:00:00Z',
@@ -93,9 +97,9 @@ Widget _feed({bool empty = false}) {
           ),
           (
             '4',
-            'trip_completed',
-            'Ride completed',
-            'Your receipt is ready.',
+            'card_debt_paid',
+            'Payment received',
+            '50 kr is paid.',
             '2026-10-31T10:00:00Z',
             true,
           ),
@@ -111,8 +115,45 @@ Widget _feed({bool empty = false}) {
       ],
     });
   }
-  return NotificationScreen(controller: NotificationsController(store: store));
+  return NotificationScreen(
+    controller: NotificationsController(store: store),
+    readRides: (_) async => RideHistoryPage([
+      if (!empty) ...[
+        _ride('trp_1', DateTime(2026, 11, 2, 9, 10), 259),
+        _ride('trp_2', DateTime(2026, 10, 31, 17, 45), 189),
+      ],
+    ]),
+  );
 }
+
+Reservation _ride(String id, DateTime ended, double price) => Reservation(
+  reservationId: 'ondemand-$id',
+  createdAt: ended,
+  scheduledPickupAt: ended,
+  pickup: const ReservationPlace(label: 'Odenplan'),
+  destination: const ReservationPlace(label: 'Slussen'),
+  categoryId: 'movera',
+  categoryName: 'Movera',
+  categoryImage: 'assets/images/rides/movera.webp',
+  price: price,
+  paymentMethod: 'Cash',
+  status: ReservationStatus.completed,
+);
+
+/// Under one of the page's chips.
+LookPage _section(String name, {bool empty = false}) => LookPage(
+  'notification_$name${empty ? '_empty' : ''}',
+  () => _feed(empty: empty),
+  sky: LookPage.fixed,
+  after: (tester) async {
+    final chip = find.byKey(ValueKey('notice-chip-$name'));
+    await tester.ensureVisible(chip);
+    await tester.pump();
+    await tester.tap(chip);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+  },
+);
 
 void main() => lookTests([
   LookPage(
@@ -163,4 +204,9 @@ void main() => lookTests([
   ),
   LookPage('notification', _feed, sky: LookPage.fixed),
   LookPage('notification_empty', () => _feed(empty: true), sky: LookPage.fixed),
+  _section('messages'),
+  _section('receipts'),
+  _section('messages', empty: true),
+  _section('receipts', empty: true),
+  _section('promotions', empty: true),
 ]);

@@ -116,7 +116,8 @@ void main() {
   });
 
   test(
-    'opened ride push resync route is requested and marks feed read',
+    'opened ride push resync route is requested; only a notice of the page is '
+    'kept, and it is read',
     () async {
       final push = _FakePushService();
       addTearDown(push.dispose);
@@ -148,6 +149,21 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(openedRideIds, ['ride-authoritative']);
+      expect(notificationOpens, 0);
+      expect(store.all(), isEmpty);
+
+      push.opened.add(
+        const PushPayload(
+          type: 'card_confirm_needed',
+          deepLink: 'movera-rider://trips/ride-booked',
+          title: 'Confirm your card',
+          messageId: 'message-2b',
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(openedRideIds, ['ride-authoritative', 'ride-booked']);
       expect(notificationOpens, 0);
       expect(store.all(), hasLength(1));
       expect(store.all().single.read, isTrue);
@@ -215,7 +231,7 @@ void main() {
     },
   );
 
-  test('data-only ride push never fabricates notification copy', () async {
+  test('a data-only push never fabricates notification copy', () async {
     final push = _FakePushService();
     addTearDown(push.dispose);
     final store = NotificationsRepository();
@@ -234,6 +250,9 @@ void main() {
         rideId: 'ride-data-only',
         messageId: 'message-4',
       ),
+    );
+    push.foreground.add(
+      const PushPayload(type: 'wallet_credit', messageId: 'message-5'),
     );
     await Future<void>.delayed(Duration.zero);
 

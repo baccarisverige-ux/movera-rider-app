@@ -338,18 +338,21 @@ void main() {
     // SPEC-DRIVER-HERE.md (owner 2026-12-25): + the words of the driver sheet
     // (driver_here area): en 3321 -> 3329 with their @ notes, fr and sv 2321 -> 2325;
     // hashes recomputed.
+    // The Notification page's four sections (owner 2026-12-25): the new area
+    // notification_page: en 3329 -> 3355 with their @ notes, fr and sv 2325 ->
+    // 2338; hashes recomputed.
     const before = {
       'en': (
-        'c9f137e3bdff7bbd683a9e06f74a53c2a8101064e0bf0118ba1c93ed98076f84',
-        3329,
+        'e34f73b709c3e0cf0e7ee9db77499e9c0e2e70f7a756b83de9457cc5992cafe5',
+        3355,
       ),
       'fr': (
-        '3a2e0d6f2a37cfee29e5a1cd17d563ec3248520f8b05b80bc61cd843dbbf3020',
-        2325,
+        '71098c7018d4c3ad56efcffea63c6675e3ce0dc038bb3b5b544e2c639317fbb9',
+        2338,
       ),
       'sv': (
-        '0af79683a74aaf25267272ae5f06a390b11cceaa948fb067b4f631dca3739841',
-        2325,
+        '62a4f5cabcc397cb490492dd65005f98189669fdb5528263de1271e291967a7c',
+        2338,
       ),
     };
     for (final lang in _langs) {

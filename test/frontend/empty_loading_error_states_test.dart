@@ -630,7 +630,7 @@ void main() {
     (
       'Notifications',
       "You're all caught up.",
-      'Ride and account updates will appear here when they arrive.',
+      'Receipts and news about your money and account appear here.',
       null,
     ),
     (

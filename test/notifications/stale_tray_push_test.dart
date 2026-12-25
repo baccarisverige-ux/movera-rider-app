@@ -44,10 +44,10 @@ void main() {
 
     push.opened.add(
       PushPayload(
-        type: 'ride.driver_arriving',
+        type: 'refund',
         rideId: 'ride-of-rider-a',
-        title: 'Ahmed is arriving',
-        body: 'At Storgatan 5',
+        title: 'Refund',
+        body: 'For your ride to Storgatan 5',
         messageId: 'a-1',
         sentAt: DateTime.now().subtract(const Duration(hours: 1)),
       ),

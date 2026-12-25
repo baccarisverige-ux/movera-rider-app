@@ -27,3 +27,10 @@ class RideHistoryPage {
 abstract interface class PagedRideHistoryRepository {
   Future<RideHistoryPage> loadOnDemandPage({String? cursor});
 }
+
+/// A [RideHistoryRepository] that can read one finished ride by its trip id
+/// (the receipt of a ride whose page is not read yet).
+abstract interface class SingleRideHistoryRepository {
+  /// Null when it is not a finished ride.
+  Future<Reservation?> loadRide(String tripId);
+}

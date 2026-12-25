@@ -10,6 +10,7 @@ import 'package:movera_rider/features/notifications/application/notifications_co
 import 'package:movera_rider/features/notifications/application/push_coordinator.dart';
 import 'package:movera_rider/features/notifications/data/notifications_repository.dart';
 import 'package:movera_rider/features/notifications/presentation/notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _Push implements PushService {
   final opened = StreamController<PushPayload>.broadcast();
@@ -29,6 +30,9 @@ class _Push implements PushService {
 /// rider chose already, or it went back to the card) opens the Wallet, where
 /// the money is, not the Notifications list.
 void main() {
+  // The page reads the rides kept on the phone too, for their receipts.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   const refund = PushPayload(

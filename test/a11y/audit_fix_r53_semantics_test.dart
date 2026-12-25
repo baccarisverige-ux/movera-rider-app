@@ -200,7 +200,7 @@ void main() {
     final controller = NotificationsController(store: NotificationsRepository())
       ..ingest(
         const PushPayload(
-          type: 'ride.completed',
+          type: 'refund',
           title: 'New one',
           body: 'Not read yet.',
           messageId: 'a11y-unread',
@@ -209,7 +209,7 @@ void main() {
       )
       ..ingest(
         const PushPayload(
-          type: 'ride.completed',
+          type: 'refund',
           title: 'Old one',
           body: 'Already read.',
           messageId: 'a11y-read',

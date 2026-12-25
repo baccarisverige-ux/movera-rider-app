@@ -5,10 +5,14 @@ import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/notifications/application/notifications_controller.dart';
 import 'package:movera_rider/features/notifications/data/notifications_repository.dart';
 import 'package:movera_rider/features/notifications/presentation/notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../rider_look/find_drawing.dart';
 
 void main() {
+  // The page reads the rides kept on the phone too, for their receipts.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   test('fresh notifications feed contains no seeded demo events', () {
     final repository = NotificationsRepository();
     final controller = NotificationsController(store: repository);
@@ -37,7 +41,7 @@ void main() {
     expect(findDrawing(RiderSticker.bell.asset), findsOneWidget);
     expect(find.text("You're all caught up."), findsOneWidget);
     expect(
-      find.text('Ride and account updates will appear here when they arrive.'),
+      find.text('Receipts and news about your money and account appear here.'),
       findsOneWidget,
     );
 
