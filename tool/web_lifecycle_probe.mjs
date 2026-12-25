@@ -476,9 +476,9 @@ const UI = {
   selectRide: [195, 808],
   // No X at the top left any more (owner 2026-12-23, decision 293): Cancel is
   // the last but one button of Ride details, behind the ride card's three
-  // points. A tap on the free map first: it closes the short story that
-  // stands over a search just booked.
-  findingFreeMap: [100, 90],
+  // points. The card over a search just booked first: only its button
+  // "I understand" closes it (owner 2026-12-24).
+  storyUnderstood: [195, 804],
   findingMenu: [342, 705],
   findingCancelTrip: [195, 746],
   // Cancel sheet (decisions 301 to 304): "Keep ride" (black) above
@@ -589,7 +589,7 @@ async function book(cycle) {
 async function cancelSearch(cycle) {
   phase = `cancel c${cycle}`;
   await dismissMapsDialog();
-  await tap(...UI.findingFreeMap);
+  await press('I understand', UI.storyUnderstood, { timeout: 1000 });
   await page.waitForTimeout(800);
   if (shots) await page.screenshot({ path: path.join(shots, `c${cycle}-finding.png`) });
   await press('Ride menu', UI.findingMenu, { timeout: 1000 });
