@@ -111,16 +111,17 @@ void main() {
     );
   }
 
-  group('before Confirm: a ride paid in the app takes the debt', () {
+  group('before Confirm: a ride paid by card takes the debt', () {
     const debt = Money(18000, 'SEK');
     // The brands of the ride list (ride_selection_repository.dart), and what
-    // the server takes a debt with: cardDebtRetry.ts:41 CARD_METHODS.
-    for (final brand in ['card:pm_1', 'apple', 'google_pay']) {
+    // the server takes a debt with: a card, never Apple Pay / Google Pay
+    // (contract cardPayments.walletNeverAutomatic).
+    for (final brand in ['card:pm_1', 'card']) {
       test('$brand: the rider reads it', () {
         expect(cardDebtForMethod(brand, debt), debt);
       });
     }
-    for (final brand in ['cash', 'wallet']) {
+    for (final brand in ['cash', 'wallet', 'apple', 'google_pay']) {
       test('control, $brand: no line, the server takes none', () {
         expect(cardDebtForMethod(brand, debt), isNull);
       });

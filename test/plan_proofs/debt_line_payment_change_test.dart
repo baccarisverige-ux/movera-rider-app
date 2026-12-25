@@ -103,10 +103,10 @@ void main() {
 
   for (final (brand, platform) in [
     ('card:pm_visa', TargetPlatform.iOS),
-    ('apple', TargetPlatform.iOS),
-    ('google_pay', TargetPlatform.android),
+    ('card:pm_visa', TargetPlatform.android),
   ]) {
-    testWidgets('to $brand: the debt is there before Confirm', (tester) async {
+    testWidgets('to $brand, ${platform.name}: the debt is there before '
+        'Confirm', (tester) async {
       final asked = await open(tester, platform: platform);
       expect(line, findsNothing, reason: 'nothing chosen yet');
       await pick(tester, brand);
@@ -128,6 +128,22 @@ void main() {
               .dy,
         ),
       );
+    });
+  }
+
+  // The server takes no older debt with such a ride (contract
+  // cardPayments.walletNeverAutomatic): the line would be untrue.
+  for (final (brand, platform) in [
+    ('apple', TargetPlatform.iOS),
+    ('google_pay', TargetPlatform.android),
+  ]) {
+    testWidgets('to $brand: no line', (tester) async {
+      await open(tester, platform: platform);
+      await pick(tester, 'card:pm_visa');
+      expect(line, findsOneWidget, reason: 'control: a card takes it');
+      await pick(tester, brand);
+      expect(line, findsNothing);
+      expect(find.byKey(const ValueKey('payment-switch-confirm')), findsOne);
     });
   }
 
