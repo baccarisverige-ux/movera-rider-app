@@ -53,7 +53,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ride-help-send')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.byType(SupportTicketThread), findsOneWidget);
+    // The ticket the server made of this message, and no other.
+    final open = find.byType(SupportTicketThread);
+    expect(open, findsOneWidget);
+    expect(tester.widget<SupportTicketThread>(open).ticketId, 'tkt_1');
+    expect(find.text('Subject tkt_1'), findsOneWidget);
     expect(find.byType(Scaffold), findsOneWidget);
     expect(find.text(L10n.current.supportMessages), findsOneWidget);
     await tester.tap(find.byTooltip(L10n.current.back));

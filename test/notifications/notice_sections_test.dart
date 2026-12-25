@@ -387,6 +387,37 @@ void main() {
     expect(find.text(_receipt('26 Oct')), findsOneWidget);
   });
 
+  testWidgets('a page of the server with nothing new: it reads on, and the '
+      'sign of waiting goes', (tester) async {
+    final asked = <String?>[];
+    await _pump(
+      tester,
+      _page(
+        notices: const [],
+        rides: (cursor) async {
+          asked.add(cursor);
+          return switch (cursor) {
+            null => RideHistoryPage([
+              _ride('trp_1', DateTime(2026, 12, 24)),
+            ], nextCursor: 'b'),
+            'b' => RideHistoryPage([
+              _ride('trp_1', DateTime(2026, 12, 24)),
+            ], nextCursor: 'c'),
+            _ => RideHistoryPage([_ride('trp_2', DateTime(2026, 12, 20))]),
+          };
+        },
+      ),
+      settle: false,
+    );
+    await tester.tap(_chip(NoticeSection.receipts));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(asked, [null, 'b', 'c']);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Your receipt'), findsNWidgets(2));
+  });
+
   testWidgets('a cancelled ride with a fee has its receipt, with the fee; '
       'without a fee, or paid back, none', (tester) async {
     const off = ReservationStatus.cancelled;

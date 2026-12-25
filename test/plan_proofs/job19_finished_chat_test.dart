@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:movera_rider/shared/rider_look/rider_look_colors.dart';
 import 'package:movera_rider/app/screen_scale.dart';
+import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/features/support/presentation/support_tickets.dart';
@@ -28,6 +29,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    SupportDraft.clear();
     server = SupportServer()..install();
     addTearDown(() => SupportTicketRepository.debugApi = null);
   });
@@ -178,6 +180,55 @@ void main() {
       expect(again, findsNothing);
       await pump(tester, const SupportMessages());
       expect(find.text('Solved'), findsOneWidget);
+    });
+
+    testWidgets('words he had not sent are no comment on the support', (
+      tester,
+    ) async {
+      server.status = 'open';
+      await thread(tester);
+      await tester.enterText(
+        find.byKey(const ValueKey('support-ticket-reply')),
+        'My phone is 070',
+      );
+      server.status = 'resolved';
+      await tester.pump(const Duration(seconds: 21));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(comment).controller!.text, isEmpty);
+      expect(find.text('My phone is 070'), findsOneWidget);
+      answerWithFeedback('');
+      await tester.ensureVisible(star(5));
+      await tester.tap(star(5));
+      await tester.pump();
+      await tester.ensureVisible(send);
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(server.bodyOf(server.posts.single), {'stars': 5});
+      // They still go along to a new message.
+      final again = find.byKey(const ValueKey('support-ticket-new'));
+      await tester.ensureVisible(again);
+      await tester.tap(again);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(
+              find.byKey(const ValueKey('support-message-field')),
+            )
+            .controller!
+            .text,
+        'My phone is 070',
+      );
+    });
+
+    testWidgets('a comment is there again after closing the page', (
+      tester,
+    ) async {
+      await thread(tester);
+      await tester.enterText(comment, 'Quick help');
+      await tester.pumpAndSettle();
+      await pump(tester, const SizedBox());
+      await thread(tester);
+      expect(tester.widget<TextField>(comment).controller!.text, 'Quick help');
     });
 
     testWidgets('Send waits for the stars', (tester) async {

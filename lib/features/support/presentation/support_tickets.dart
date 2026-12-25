@@ -306,6 +306,9 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
   bool _concerns(String ticketId) => ticketId == widget.ticketId;
 
   final _reply = TextEditingController();
+
+  /// The comment beside the stars; what he had not sent stays in [_reply].
+  final _comment = TextEditingController();
   final _scroll = NewestMessageScroll();
   bool _sending = false;
 
@@ -326,6 +329,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
     super.initState();
     if (widget.opened case final opened?) _show(opened);
     _reply.addListener(_keepDraft);
+    _comment.addListener(_keepComment);
     unawaited(_readDraft());
     _waitToRead();
   }
@@ -349,11 +353,14 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
   /// put back only when nothing was typed yet.
   bool _draftRead = false;
   late final String _draftChat = SupportDraft.ticketChat(widget.ticketId);
+  late final String _commentChat = SupportDraft.ratingChat(widget.ticketId);
 
   Future<void> _readDraft() async {
     final kept = _reply.text.isEmpty ? await SupportDraft.read(_draftChat) : '';
+    final comment = await SupportDraft.read(_commentChat);
     if (!mounted) return;
     _draftRead = true;
+    if (_comment.text.isEmpty) _comment.text = comment;
     if (kept.isNotEmpty && _reply.text.isEmpty) {
       _reply.text = kept;
       // Closed while he was away: the words can go to a new ticket.
@@ -368,6 +375,10 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
   /// After sending the box is empty, so the kept words go too.
   void _keepDraft() {
     if (_draftRead) unawaited(SupportDraft.write(_draftChat, _reply.text));
+  }
+
+  void _keepComment() {
+    if (_draftRead) unawaited(SupportDraft.write(_commentChat, _comment.text));
   }
 
   /// SC-13: the ticket did not load; read it again.
@@ -401,6 +412,9 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
     _again?.cancel();
     _reply
       ..removeListener(_keepDraft)
+      ..dispose();
+    _comment
+      ..removeListener(_keepComment)
       ..dispose();
     _scroll.dispose();
     super.dispose();
@@ -487,11 +501,10 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
       final next = await widget.repository.rate(
         widget.ticketId,
         stars: _stars,
-        text: _reply.text,
+        text: _comment.text,
       );
       if (!mounted) return;
-      _reply.clear();
-      _closedWhileWriting = false;
+      _comment.clear();
       _show(next);
     } on ApiError catch (error) {
       failed = switch (error.detail) {
@@ -672,12 +685,20 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
                 SupportRating(
                   stars: _stars,
                   onStars: (stars) => setState(() => _stars = stars),
-                  comment: _reply,
+                  comment: _comment,
                   sending: _sending,
                   onSend: _rate,
                 ),
               if (_failed case final failed?) _error(failed),
               if (_closedWhileWriting) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _reply.text.trim(),
+                  key: const ValueKey('support-ticket-unsent'),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: SupportLook.text(14.5, height: 1.35),
+                ),
                 const SizedBox(height: 8),
                 RiderRoundButton(
                   key: const ValueKey('support-ticket-new'),

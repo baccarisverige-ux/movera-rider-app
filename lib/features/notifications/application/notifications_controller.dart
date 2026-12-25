@@ -15,8 +15,12 @@ class NotificationsController {
   static const _pageRows = 50;
   static const serverPath = '/api/v1/notifications?limit=$_pageRows';
 
-  /// The most pages read for one opening: 500 rows.
-  static const _maxPages = 10;
+  /// The pages after the first: the most the server gives at once, so that
+  /// many ride moments cost few calls.
+  static const _nextPath = '/api/v1/notifications?limit=200';
+
+  /// The most pages read for one opening: 650 rows.
+  static const _maxPages = 4;
 
   /// v0.18.14: the server's list, in the account's language (refund
   /// notices included). Keeps the feed as it is when the server cannot
@@ -45,7 +49,7 @@ class NotificationsController {
           break;
         }
         cursor = next;
-        path = '$serverPath&cursor=${Uri.encodeQueryComponent(next)}';
+        path = '$_nextPath&cursor=${Uri.encodeQueryComponent(next)}';
       }
       return true;
     } catch (_) {

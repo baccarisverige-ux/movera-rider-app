@@ -241,6 +241,7 @@ abstract final class UserDataWipe {
     DriverPhotos.clear();
     LastCompletedRide.clear();
     SupportDraft.clear();
+    scope.support.clearLocal();
     RideProfileChoice.forget();
     // Follow-up 2026-11-26: no trip line of the last rider stays.
     QuotedRoutes.clear();

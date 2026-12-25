@@ -25,6 +25,7 @@ class SupportController {
   /// FLOW-8: the rides Support can be asked about are the ones Ride History
   /// shows (finished and cancelled, on-demand and scheduled), newest first.
   Future<List<SupportRide>> loadRides() async {
+    final signIn = _signIn;
     final onDemand = await (_onDemand ?? _history.load)();
     final scheduled =
         (_scheduled ?? () => AppScope.instance.reservations.all)();
@@ -32,7 +33,7 @@ class SupportController {
       ..._history.combine(scheduled, onDemand, completed: true),
       ..._history.combine(scheduled, onDemand, completed: false),
     ]..sort((a, b) => b.scheduledPickupAt.compareTo(a.scheduledPickupAt));
-    return [for (final ride in rides) _remember(rideFor(ride))];
+    return [for (final ride in rides) _remember(rideFor(ride), signIn)];
   }
 
   /// One page of the same rides, for "Select a ride": older rides are read
@@ -40,6 +41,7 @@ class SupportController {
   Future<SupportRidesPage> ridesPage({String? cursor}) async {
     final custom = _onDemand;
     if (custom != null) return (rides: await loadRides(), next: null);
+    final signIn = _signIn;
     final page = await _history.loadPage(cursor: cursor);
     final scheduled = cursor == null
         ? (_scheduled ?? () => AppScope.instance.reservations.all)()
@@ -49,7 +51,7 @@ class SupportController {
       ..._history.combine(scheduled, page.items, completed: false),
     ]..sort((a, b) => b.scheduledPickupAt.compareTo(a.scheduledPickupAt));
     return (
-      rides: [for (final ride in rides) _remember(rideFor(ride))],
+      rides: [for (final ride in rides) _remember(rideFor(ride), signIn)],
       next: page.nextCursor,
     );
   }
@@ -57,9 +59,18 @@ class SupportController {
   /// The rides read so far, by trip id. In memory only.
   final Map<String, SupportRide> _known = {};
 
-  SupportRide _remember(SupportRide ride) {
+  /// Counts the sign-outs: a list asked before one is not kept after it.
+  int _signIn = 0;
+
+  /// Sign-out: the next rider gets none of these rides.
+  void clearLocal() {
+    _signIn++;
+    _known.clear();
+  }
+
+  SupportRide _remember(SupportRide ride, int signIn) {
     final trip = tripIdOf(ride);
-    if (trip != null) _known[trip] = ride;
+    if (trip != null && signIn == _signIn) _known[trip] = ride;
     return ride;
   }
 

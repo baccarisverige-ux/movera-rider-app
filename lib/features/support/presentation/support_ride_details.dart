@@ -65,10 +65,17 @@ class SupportRideDetails {
         : ReservationFormat.price(full);
   }
 
-  /// [words] with the ride's lines before them.
-  static String message(Reservation ride, String price, String words) =>
-      '${RideHelpScreen.prefill(L10n.current, ride, price: price)}$words'
-          .trim();
+  /// [words] with the ride's lines before them. The words alone when only
+  /// the lines make the message too long: the ticket itself names the ride.
+  static String message(Reservation ride, String price, String words) {
+    final whole =
+        '${RideHelpScreen.prefill(L10n.current, ride, price: price)}$words'
+            .trim();
+    const most = SupportTicketRepository.maxText;
+    return whole.runes.length > most && words.runes.length <= most
+        ? words
+        : whole;
+  }
 
   /// The ride's lines at the start of [text], in any language of the app,
   /// and the words after them. Null when the lines are not all there, in

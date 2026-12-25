@@ -21,6 +21,9 @@ class ReceiptsFeed extends ChangeNotifier {
   bool loading = false;
   bool failed = false;
   String? _next;
+
+  /// Answers read so far: one that brings nothing new still counts.
+  int pages = 0;
   bool _begun = false;
   bool _disposed = false;
 
@@ -43,6 +46,7 @@ class ReceiptsFeed extends ChangeNotifier {
       ];
       _next = page.nextCursor == _next ? null : page.nextCursor;
       _begun = true;
+      pages++;
     } catch (error) {
       AppLog.warning('notifications.receipts_read', extra: {'error': '$error'});
       failed = true;

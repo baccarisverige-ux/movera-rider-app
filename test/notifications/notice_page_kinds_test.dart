@@ -143,7 +143,7 @@ void main() {
     ]);
     await controller.refreshFromServer();
     expect(store.all().map((n) => n.messageId), ['answer', 'credit']);
-    expect(server.asked, hasLength(3));
+    expect(server.asked, hasLength(2));
     expect(server.asked.first, NotificationsController.serverPath);
   });
 
@@ -163,7 +163,8 @@ void main() {
     ]);
     await controller.refreshFromServer();
     expect(store.all(), isEmpty);
-    expect(server.asked, hasLength(10));
+    // Up to 650 rows in four calls (Fable 1 on 168: it was ten).
+    expect(server.asked, hasLength(4));
   });
 
   test('an answer without a new cursor ends the reading', () async {

@@ -25,7 +25,7 @@ abstract final class SupportDraft {
   static Map<String, String>? _chats;
 
   /// The ride of that message: chosen already for the next topic (owner
-  /// 2026-12-25).
+  /// 2026-12-25). It goes with the words, never alone.
   static SupportRide? _ride;
 
   static void keep(String text, {SupportRide? ride}) {
@@ -44,6 +44,7 @@ abstract final class SupportDraft {
   static String take() {
     final text = _text;
     _text = '';
+    _ride = null;
     return text;
   }
 
@@ -58,6 +59,9 @@ abstract final class SupportDraft {
 
   /// A reply on ticket [id].
   static String ticketChat(String id) => 'ticket:$id';
+
+  /// The comment on the support under the finished ticket [id].
+  static String ratingChat(String id) => 'rating:$id';
 
   /// A new message on [kind] (topic, problem or help), about [tripId].
   static String newChat(String kind, String? tripId) =>

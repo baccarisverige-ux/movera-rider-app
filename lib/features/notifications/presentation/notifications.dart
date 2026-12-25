@@ -180,7 +180,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
         )
       else if (ofRides && !_receipts.loading && _receipts.more)
         // Built only when the list nears its end: the older rides are read.
-        NoticeReadOn(key: ValueKey(_receipts.rides.length), _receipts.load)
+        NoticeReadOn(key: ValueKey(_receipts.pages), _receipts.load)
       else if (loading)
         rows.isEmpty
             ? const MoveraLoader(key: ValueKey('notices-loading'))

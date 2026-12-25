@@ -563,7 +563,8 @@ class _SupportTopicLinesState extends State<SupportTopicLines> {
   void _open(String code) {
     // A topic that was closed: the ride chosen for it is still chosen.
     final kept = widget.ride == null ? SupportDraft.takeRide() : null;
-    final ride = widget.ride ?? kept;
+    // Never for Safety: a report must not name an earlier ride unasked.
+    final ride = widget.ride ?? (code == 'safety' ? null : kept);
     unawaited(
       guardedPush(
         context,

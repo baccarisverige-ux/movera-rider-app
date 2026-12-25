@@ -273,6 +273,57 @@ void main() {
     expect(find.byType(SelectSupportRide), findsOneWidget);
   });
 
+  group('the ride of a closed topic', () {
+    Future<void> closedPayment(WidgetTester tester) async {
+      final open = server.onPost!;
+      server.onPost = (request) async =>
+          server.bodyOf(request)['category'] == 'payment'
+          ? SupportServer.refuse(400, 'invalid_request', 'topic_off')
+          : open(request);
+      await pump(tester, help());
+      await tap(tester, 'support-topic-payment');
+      await tap(tester, 'support-ride-ondemand-trp_1');
+      await send(tester, 'Charged twice');
+      await back(tester);
+    }
+
+    testWidgets('is never taken for Safety: he chooses; the words go along', (
+      tester,
+    ) async {
+      await closedPayment(tester);
+      await tap(tester, 'support-topic-safety');
+      expect(find.byType(SelectSupportRide), findsOneWidget);
+      await tap(tester, 'support-ride-ondemand-trp_1');
+      expect(find.text('Charged twice'), findsOneWidget);
+      await back(tester);
+      await back(tester);
+      // It is gone with that, for every topic.
+      await tap(tester, 'support-topic-ride_dispute');
+      expect(find.byType(SelectSupportRide), findsOneWidget);
+    });
+
+    test('goes with its words: taken together, never the ride alone', () {
+      SupportDraft.keep('Charged twice', ride: pictureRides().first);
+      expect(SupportDraft.take(), 'Charged twice');
+      expect(SupportDraft.takeRide(), isNull);
+    });
+  });
+
+  testWidgets("a long message is sent whole; the ride's lines give way", (
+    tester,
+  ) async {
+    await pump(tester, help());
+    await tap(tester, 'support-topic-lost_item');
+    await tap(tester, 'support-ride-ondemand-trp_1');
+    final words = 'a' * 5000;
+    await send(tester, words);
+    final sent = server.bodyOf(server.posts.single);
+    expect(sent['text'], words);
+    // The ticket still names the ride.
+    expect(sent['tripId'], 'trp_1');
+    expect(sent['subject'], startsWith('Lost item · '));
+  });
+
   group('a blocked rider', () {
     const refused = 'account_suspended';
 
