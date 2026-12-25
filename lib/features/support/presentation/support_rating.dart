@@ -36,11 +36,7 @@ class SupportRating extends StatelessWidget {
         Text(
           l.supportRatingTitle,
           textAlign: TextAlign.center,
-          style: moveraFont(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: _dark,
-          ),
+          style: SupportLook.text(16, weight: FontWeight.w600),
         ),
         const SizedBox(height: 4),
         Row(

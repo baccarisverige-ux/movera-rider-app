@@ -338,18 +338,21 @@ void main() {
     // SPEC-DRIVER-HERE.md (owner 2026-12-25): + the words of the driver sheet
     // (driver_here area): en 3321 -> 3329 with their @ notes, fr and sv 2321 -> 2325;
     // hashes recomputed.
+    // Support screens (owner 2026-12-25): + supportFilterAll, -Finished,
+    // -Cancelled, -Empty, supportClearDate, supportWithoutRide: en 3329 ->
+    // 3341 with their @ notes, fr and sv 2325 -> 2331; hashes recomputed.
     const before = {
       'en': (
-        'c9f137e3bdff7bbd683a9e06f74a53c2a8101064e0bf0118ba1c93ed98076f84',
-        3329,
+        'e39960273d6a00e6acc9235a793b33a4f478e95be13a0803728e059afa9ff7ca',
+        3341,
       ),
       'fr': (
-        '3a2e0d6f2a37cfee29e5a1cd17d563ec3248520f8b05b80bc61cd843dbbf3020',
-        2325,
+        'f5108b3cc4163eacf1e79cc61d50467b1e76052615cdf54a8ccace83e99bd643',
+        2331,
       ),
       'sv': (
-        '0af79683a74aaf25267272ae5f06a390b11cceaa948fb067b4f631dca3739841',
-        2325,
+        '8e9e54594b0bfd35795c9639adeaff13f9aeeefa29daa90c8a61592b1ef4f92e',
+        2331,
       ),
     };
     for (final lang in _langs) {
