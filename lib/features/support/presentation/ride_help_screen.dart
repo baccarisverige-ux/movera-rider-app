@@ -351,6 +351,7 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
     enabled: !_sending,
     sending: _sending,
     onSend: _canSend ? _sendTicket : null,
+    closedLook: true,
     onDone: () {
       if (_canSend) unawaited(_sendTicket());
     },
