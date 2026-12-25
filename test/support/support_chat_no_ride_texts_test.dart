@@ -36,7 +36,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Berätta vad du behöver hjälp med.'), findsOneWidget);
+    // Movera's approved words (chat-2, get-help-ride-3); no ride card.
+    expect(find.text(L10n.current.rideHelpWelcome), findsOneWidget);
+    expect(find.text(L10n.current.rideHelpTellUs), findsOneWidget);
+    expect(find.byIcon(Icons.directions_car_outlined), findsNothing);
+    expect(find.text(L10n.current.supportWelcomeRide), findsNothing);
     expect(find.text(L10n.current.supportWelcomeGeneral), findsNothing);
     expect(find.text(L10n.current.supportIssueAck), findsNothing);
     await sendText(tester);
@@ -63,8 +67,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Berätta vad som hände på resan.'), findsOneWidget);
-    expect(find.text(L10n.current.supportIssueAck), findsOneWidget);
+    expect(find.text(L10n.current.rideHelpWelcome), findsOneWidget);
+    expect(find.text(L10n.current.rideHelpTellUs), findsOneWidget);
+    expect(find.byIcon(Icons.directions_car_outlined), findsOneWidget);
+    expect(find.text('Till Odenplan'), findsOneWidget);
     await sendText(tester);
     expect(
       find.text(

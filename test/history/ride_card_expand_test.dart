@@ -143,31 +143,30 @@ void main() {
 
     // Owner 2026-12-25 (get-help-ride-1.png): the ride stands in its card,
     // no longer as text in the rider's box; support still gets the lines.
-    testWidgets('the ride card holds the details, his box is empty', (t) async {
-      await pumpHelp(t);
-      await t.tap(find.text('Driver or car'));
-      await t.pumpAndSettle();
-      final box = t.widget<TextField>(
-        find.byKey(const ValueKey('ride-help-message')),
-      );
-      expect(box.controller!.text, isEmpty);
-      final card = find.byKey(const ValueKey('ride-help-ride'));
-      for (final part in [
-        'Comfort',
-        'Odenplan, 113 22 Stockholm',
-        'Stockholm Arlanda Airport, Terminal 5',
-      ]) {
-        expect(
-          find.descendant(of: card, matching: find.text(part)),
-          findsOneWidget,
-          reason: part,
+    testWidgets(
+      'the ride card holds the place and the topic, his box is empty',
+      (t) async {
+        await pumpHelp(t);
+        await t.tap(find.text('Driver or car'));
+        await t.pumpAndSettle();
+        final box = t.widget<TextField>(
+          find.byKey(const ValueKey('ride-help-message')),
         );
-      }
-      expect(
-        find.descendant(of: card, matching: find.textContaining('Apple Pay')),
-        findsOneWidget,
-      );
-    });
+        expect(box.controller!.text, isEmpty);
+        final card = find.byKey(const ValueKey('ride-help-ride'));
+        for (final part in [
+          // chat-2-2: where it went and what it is about.
+          'Stockholm Arlanda Airport, Terminal 5',
+          'Driver or car',
+        ]) {
+          expect(
+            find.descendant(of: card, matching: find.text(part)),
+            findsOneWidget,
+            reason: part,
+          );
+        }
+      },
+    );
 
     testWidgets('only the server topics that are on, Something else always', (
       t,

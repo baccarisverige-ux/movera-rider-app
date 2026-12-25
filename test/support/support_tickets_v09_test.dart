@@ -181,8 +181,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('support-ticket-tkt_1')));
     await tester.pumpAndSettle();
     expect(find.text('We found it, call us.'), findsOneWidget);
-    // Picture admin-support-chat-5: the first name and the time.
-    expect(find.textContaining(RegExp(r'^Nora · \d\d:\d\d$')), findsOneWidget);
+    // chat-2-5: the first name in the top bar, the time under the bubble.
+    expect(find.text('Nora'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^\d\d:\d\d$')), findsWidgets);
   });
 
   testWidgets('v0.18.15 (owner QO-1): the rider answers in the ticket', (

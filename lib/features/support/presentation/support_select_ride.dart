@@ -160,6 +160,7 @@ class _SelectSupportRideState extends State<SelectSupportRide> {
 
   @override
   Widget build(BuildContext context) {
+    SupportPages.mark(context);
     final rides = _rides.where(_fits).toList();
     final none = rides.isEmpty && !_more && !_reading;
     final free =

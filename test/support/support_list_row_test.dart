@@ -47,25 +47,22 @@ void main() {
         await open(tester, {
           'lastMessageAt': stamp(DateTime(year, 12, 21, 21, 52)),
         });
-        expect(tester.widget<Text>(when).data, '$day · 21:52');
+        expect(tester.widget<Text>(when).data, day);
       });
     }
 
-    testWidgets('today it is the same', (tester) async {
+    testWidgets('today: the time', (tester) async {
       final now = DateTime.now();
       final at = DateTime(now.year, now.month, now.day, 8, 5);
       await open(tester, {'lastMessageAt': stamp(at)});
-      expect(
-        tester.widget<Text>(when).data,
-        '${L10n.formatDate(at, 'd MMM')} · 08:05',
-      );
+      expect(tester.widget<Text>(when).data, '08:05');
     });
 
     testWidgets('another year is named', (tester) async {
       await open(tester, {
         'lastMessageAt': stamp(DateTime(year - 1, 3, 4, 9, 5)),
       });
-      expect(tester.widget<Text>(when).data, '4 Mar ${year - 1} · 09:05');
+      expect(tester.widget<Text>(when).data, '4 Mar ${year - 1}');
     });
 
     for (final at in [null, 'soon']) {
@@ -136,7 +133,7 @@ void main() {
       });
     }
 
-    testWidgets('long words take two lines, also on a small phone', (
+    testWidgets('long words take one line, also on a small phone', (
       tester,
     ) async {
       tester.view
@@ -145,7 +142,7 @@ void main() {
       addTearDown(tester.view.reset);
       await open(tester, last('support', 'We are asking the driver. ' * 12));
       expect(tester.takeException(), isNull);
-      expect(tester.getSize(words).height, lessThan(40));
+      expect(tester.getSize(words).height, lessThan(20));
     });
   });
 }

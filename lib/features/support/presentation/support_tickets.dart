@@ -14,6 +14,7 @@ import 'package:movera_rider/features/support/application/support_updates.dart';
 import 'package:movera_rider/features/support/domain/support.dart';
 import 'package:movera_rider/features/support/presentation/newest_message_scroll.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
+import 'package:movera_rider/features/support/presentation/support_chat_page.dart';
 import 'package:movera_rider/features/support/presentation/support_limits.dart';
 import 'package:movera_rider/features/support/presentation/support_opening.dart';
 import 'package:movera_rider/features/support/presentation/support_rating.dart';
@@ -21,9 +22,6 @@ import 'package:movera_rider/features/support/presentation/support_ride_card.dar
 import 'package:movera_rider/features/support/presentation/support_ride_details.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/pull_end.dart';
-import 'package:movera_rider/shared/rider_look/rider_look.dart';
-import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 
@@ -167,17 +165,29 @@ class _SupportTicketListState extends State<SupportTicketList>
   }
 }
 
-/// "21 Dec · 21:52" on this phone's clock; the year only when it is not this
-/// year's.
+/// "21:52" today, "21 Dec" before; the year only when it is not this year's.
 String _messageWhen(DateTime at) {
   final local = at.toLocal();
-  final thisYear = local.year == ServerClock.now().year;
-  final day = L10n.formatDate(local, thisYear ? 'd MMM' : 'd MMM yyyy');
-  return '$day · ${L10n.formatTime(local)}';
+  final now = ServerClock.now().toLocal();
+  if (DateUtils.isSameDay(local, now)) return L10n.formatTime(local);
+  return L10n.formatDate(
+    local,
+    local.year == now.year ? 'd MMM' : 'd MMM yyyy',
+  );
 }
 
-/// "You: …" or "Movera Support: …"; without the ride's lines under the
-/// rider's own words. Null when there are none.
+/// The first name of who wrote for Movera; null without one. Never an e-mail.
+String? supportPerson(SupportTicketMessage? message) {
+  final name = message?.supportName?.trim() ?? '';
+  return name.isEmpty || name.contains('@') ? null : name;
+}
+
+/// Who wrote it: the first name, or "Movera Support" without one.
+String supportSenderLine(AppLocalizations l, SupportTicketMessage message) =>
+    supportPerson(message) ?? l.supportMovera;
+
+/// "You: …", "Muhammad: …" or "Movera Support: …"; without the ride's lines
+/// under the rider's own words. Null when there are none.
 String? _lastWords(AppLocalizations l, SupportTicketMessage? last) {
   if (last == null || last.isJoinedLine) return null;
   final own = last.fromSupport ? null : SupportRideDetails.read(last.text);
@@ -185,14 +195,15 @@ String? _lastWords(AppLocalizations l, SupportTicketMessage? last) {
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
   if (words.isEmpty) return null;
-  return last.fromSupport
-      ? l.supportMoveraWrote(words)
-      : l.supportYouWrote(words);
+  if (!last.fromSupport) return l.supportYouWrote(words);
+  final line = l.supportMoveraWrote(words);
+  final person = supportPerson(last);
+  return person == null ? line : line.replaceFirst(l.supportMovera, person);
 }
 
-/// A white row as on Help (approved picture support-messages-1): what it is
-/// about, the ride and the last words under it, the status, the last
-/// message's date and time, and the arrow.
+/// One conversation (approved picture chat-2-7): a white card with the
+/// picture of who answers, what it is about, the last words, when, and the
+/// status or the blue dot.
 class _TicketRow extends StatelessWidget {
   const _TicketRow({super.key, required this.ticket, required this.onTap});
 
@@ -202,103 +213,150 @@ class _TicketRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final subject = supportSubject(ticket.subject);
-    final status = Text(
-      supportTicketStatus(l, ticket.status),
-      style: SupportLook.text(13, color: SupportLook.muted),
+    final unread = ticket.unread;
+    final last = _lastWords(l, ticket.lastMessage);
+    // Beside large words the time and the status would leave them no room.
+    final large = SupportLook.large(context);
+    final title = Text(
+      supportSubject(ticket.subject).title,
+      style: SupportLook.text(
+        46 / 3,
+        weight: FontWeight.w700,
+        letterSpacing: -.23,
+        color: SupportLook.ink,
+      ),
+    );
+    final words = Text(
+      last ?? '',
+      key: ValueKey('support-ticket-last-${ticket.id}'),
+      maxLines: large ? 3 : 1,
+      overflow: TextOverflow.ellipsis,
+      style: SupportLook.text(
+        13,
+        height: 1.3,
+        letterSpacing: -.1,
+        weight: unread ? FontWeight.w500 : FontWeight.w400,
+        color: unread ? SupportLook.ink : SupportLook.grey,
+      ),
     );
     final when = switch (ticket.lastMessageAt) {
       final at? => Text(
         _messageWhen(at),
         key: ValueKey('support-ticket-when-${ticket.id}'),
-        textAlign: TextAlign.end,
-        style: SupportLook.text(12, color: SupportLook.muted),
+        style: SupportLook.text(34 / 3, color: SupportLook.grey),
       ),
-      null => null,
+      null => const SizedBox.shrink(),
     };
-    // Beside large words the status would leave them no room.
-    final large = SupportLook.large(context);
-    return RiderLineRow(
-      icon: supportTopicIcon(ticket.category),
-      // The page has its own sides.
-      side: 0,
-      onTap: onTap,
-      words: [
-        RiderWholeWords(
-          subject.title,
-          style: RiderLineRow.titleStyleOf(FontWeight.w500),
-        ),
-        if (subject.below case final below?) ...[
-          const SizedBox(height: 2),
-          Text(below, style: SupportLook.text(13, color: SupportLook.muted)),
-        ],
-        if (_lastWords(l, ticket.lastMessage) case final last?) ...[
-          const SizedBox(height: 2),
-          Text(
-            last,
-            key: ValueKey('support-ticket-last-${ticket.id}'),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: SupportLook.text(13, height: 1.3),
+    final state = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // New words in an open conversation: the dot says enough.
+        if (!unread || ticket.isClosed)
+          Flexible(
+            child: Text(
+              supportTicketStatus(l, ticket.status),
+              style: SupportLook.text(35 / 3, color: SupportLook.grey),
+            ),
           ),
-        ],
-        if (large) ...[status, ?when],
+        if (unread)
+          Semantics(
+            label: l.notificationUnread,
+            child: Container(
+              key: ValueKey('support-ticket-unread-${ticket.id}'),
+              width: 26 / 3,
+              height: 26 / 3,
+              margin: EdgeInsets.only(left: ticket.isClosed ? 6 : 0),
+              decoration: const BoxDecoration(
+                color: Color(0xFF048BFF),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
       ],
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (ticket.unread)
-            Semantics(
-              label: l.notificationUnread,
-              child: Container(
-                key: ValueKey('support-ticket-unread-${ticket.id}'),
-                width: 8,
-                height: 8,
-                margin: const EdgeInsets.only(right: 6),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFE5484D),
-                  shape: BoxShape.circle,
+    );
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 28 / 3),
+          child: DecoratedBox(
+            decoration: SupportLook.card(),
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(SupportLook.round),
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 40 / 3,
+                    vertical: 38 / 3,
+                  ),
+                  child: Row(
+                    children: [
+                      SupportPicture(
+                        size: 124 / 3,
+                        name: supportPerson(ticket.lastMessage),
+                      ),
+                      const SizedBox(width: 34 / 3),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: 8 / 3,
+                          children: large
+                              ? [
+                                  title,
+                                  if (last != null) words,
+                                  Wrap(
+                                    spacing: 10,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      if (ticket.lastMessageAt != null) when,
+                                      state,
+                                    ],
+                                  ),
+                                ]
+                              : [
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.baseline,
+                                    textBaseline: TextBaseline.alphabetic,
+                                    spacing: 10,
+                                    children: [
+                                      Expanded(child: title),
+                                      when,
+                                    ],
+                                  ),
+                                  Row(
+                                    spacing: 10,
+                                    children: [
+                                      Expanded(
+                                        child: last == null
+                                            ? const SizedBox.shrink()
+                                            : words,
+                                      ),
+                                      state,
+                                    ],
+                                  ),
+                                ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          if (!large) ...[
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 90),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                spacing: 2,
-                children: [status, ?when],
-              ),
-            ),
-            const SizedBox(width: 8),
-          ],
-          const RiderChevron(),
-        ],
+          ),
+        ),
       ),
     );
   }
 }
 
-/// Who wrote it (approved picture admin-support-chat-5): the first name, or
-/// "Movera Support" without one; never an e-mail.
-String supportSenderLine(AppLocalizations l, SupportTicketMessage message) {
-  final name = message.supportName?.trim();
-  return name == null || name.isEmpty || name.contains('@')
-      ? l.supportMovera
-      : name;
-}
-
-/// Under a bubble: "Muhammad · 22:10", and the time alone under the rider's
-/// own. Null when there is nothing to say.
-String? _underMessage(AppLocalizations l, SupportTicketMessage message) {
-  final line = [
-    if (message.fromSupport) supportSenderLine(l, message),
-    // The server named no time: none is made up.
-    if (message.at.year > 0) L10n.formatTime(message.at.toLocal()),
-  ].join(' · ');
-  return line.isEmpty ? null : line;
-}
+/// The clock under a bubble; null when the server named no time: none is
+/// made up.
+String? _clockOf(SupportTicketMessage message) =>
+    message.at.year > 0 ? L10n.formatTime(message.at.toLocal()) : null;
 
 /// Opens the ticket the server just made (owner 2026-12-25). The pages the
 /// message was written on go: back from the conversation is Help, or the page
@@ -606,156 +664,188 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
     });
   }
 
+  /// Who has joined, the newest one; null: Movera alone.
+  String? _person(SupportTicketView? ticket) => ticket?.messages.reversed
+      .where((message) => message.fromSupport || message.isJoinedLine)
+      .map(supportPerson)
+      .nonNulls
+      .firstOrNull;
+
   @override
-  Widget build(BuildContext context) => RiderFixedTopPage(
-    title: widget.opening?.title ?? context.l10n.supportMessages,
-    backLabel: context.l10n.back,
-    onBack: () => Navigator.maybePop(context),
-    child: LayoutBuilder(
-      builder: (context, page) {
-        final ticket = _shown;
-        if (ticket == null) {
-          return PullEndRoom.middle(
-            child: _failedToLoad
-                ? Padding(
-                    padding: const EdgeInsets.all(24),
-                    // SC-13: Try again, as the ticket list has it.
-                    child: Column(
-                      key: const ValueKey('support-ticket-error'),
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          context.l10n.supportTicketsFailed,
-                          textAlign: TextAlign.center,
-                          style: SupportLook.text(15),
-                        ),
-                        RiderTextLink(context.l10n.retry, onPressed: _retry),
-                      ],
-                    ),
-                  )
-                : const CircularProgressIndicator(),
-          );
-        }
-        return Column(
-          children: [
-            Expanded(child: _conversation(context, ticket)),
-            // Owner 2026-11-02 "Can't write": solved and closed tickets take
-            // no more messages; the rider opens a new one.
-            if (ticket.isClosed)
-              _closed(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, page) {
+      final ticket = _shown;
+      return SupportChatPage(
+        person: _person(ticket),
+        // Owner 2026-11-02 "Can't write": solved and closed tickets take no
+        // more messages; the rider opens a new one.
+        foot: ticket == null
+            ? null
+            : ticket.isClosed
+            // Smaller than the page: with the keyboard up it scrolls.
+            ? _closed(
                 context,
                 ticket,
-                // Smaller than the page: with the keyboard up it scrolls.
-                page.maxHeight - RiderFixedTopPage.over(context),
+                page.maxHeight -
+                    MediaQuery.viewInsetsOf(context).bottom -
+                    SupportChatPage.over(context),
               )
-            else
-              _write(context),
-          ],
-        );
-      },
-    ),
+            : _write(context),
+        child: ticket == null
+            ? _notRead(context)
+            : _conversation(context, ticket),
+      );
+    },
+  );
+
+  Widget _notRead(BuildContext context) => PullEndRoom.middle(
+    child: _failedToLoad
+        ? Padding(
+            padding: const EdgeInsets.all(24),
+            // SC-13: Try again, as the ticket list has it.
+            child: Column(
+              key: const ValueKey('support-ticket-error'),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  context.l10n.supportTicketsFailed,
+                  textAlign: TextAlign.center,
+                  style: SupportLook.text(15),
+                ),
+                RiderTextLink(context.l10n.retry, onPressed: _retry),
+              ],
+            ),
+          )
+        : const CircularProgressIndicator(),
   );
 
   Widget _conversation(BuildContext context, SupportTicketView ticket) {
     final l = context.l10n;
-    final subject = supportSubject(ticket.subject);
+    final begun = widget.opening;
     final (:ride, :first) = supportFirstMessage(ticket, _ride);
     final opening = ticket.spoken.firstOrNull;
-    _scroll.opensAtEnd = ticket.spoken.length > 1;
+    final person = _person(ticket);
+    _scroll.opensAtEnd = begun != null || ticket.spoken.length > 1;
+    var day = begun?.day;
+    final messages = <Widget>[];
+    for (final (i, message) in ticket.messages.indexed) {
+      final own = message == opening && first != null;
+      var words = own ? first : message.text;
+      // His choice stands over it already.
+      if (own && begun?.chosen != null) {
+        words = '$words\n'.startsWith('${begun!.chosen}\n')
+            ? words.substring(begun.chosen!.length).trim()
+            : words;
+      }
+      if (own && words.isEmpty) continue;
+      final at = message.at.toLocal();
+      if (message.at.year > 0 && !DateUtils.isSameDay(day, at)) {
+        messages.add(SupportDateLine(at));
+        day = at;
+      }
+      if (message.isJoinedLine) {
+        messages.add(
+          SupportSystemPill(
+            message.text,
+            textKey: const ValueKey('support-joined-line'),
+          ),
+        );
+        continue;
+      }
+      messages.add(
+        // Not the list's own child: the same key on several children of a
+        // list breaks it when a message comes.
+        KeyedSubtree(
+          child: _bubble(
+            message,
+            words,
+            first: message == opening,
+            person: person,
+            before: i == 0 ? null : ticket.messages[i - 1],
+            after: ticket.messages.elementAtOrNull(i + 1),
+          ),
+        ),
+      );
+    }
     // SC-14: from the newest message, and it follows a new one.
-    return SingleChildScrollView(
+    return SupportMessagesArea(
       controller: _scroll,
-      padding: EdgeInsets.fromLTRB(
-        SupportLook.side,
-        RiderFixedTopPage.over(context) + (widget.opening == null ? 18 : 16),
-        SupportLook.side,
-        8,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (widget.opening case final begun?)
-            begun.top
-          else ...[
-            SupportRideCard(
-              title: subject.title,
-              below: subject.below,
-              status: supportTicketStatus(l, ticket.status),
-              ride: ride,
-            ),
-            const SizedBox(height: 18),
-          ],
-          for (final message in ticket.messages)
-            if (message.isJoinedLine)
-              SupportJoinedLine(text: message.text, name: message.supportName)
-            else if (message != opening || first == null || first.isNotEmpty)
-              // Not on the list's own child: the same key on several children
-              // of a list breaks it when a message comes.
-              Align(
-                alignment: message.fromSupport
-                    ? Alignment.centerLeft
-                    : Alignment.centerRight,
-                child: _bubble(
-                  l,
-                  message,
-                  first: message == opening,
-                  text: message == opening
-                      ? first ?? message.text
-                      : message.text,
-                ),
-              ),
-        ],
-      ),
+      children: [
+        if (begun != null) ...begun.top else _card(ticket, ride),
+        ...messages,
+        if (ticket.isClosed)
+          SupportSystemPill(
+            supportTicketStatus(l, ticket.status),
+            textKey: const ValueKey('support-ticket-status'),
+          ),
+      ],
     );
   }
+
+  Widget _card(SupportTicketView ticket, SupportRideDetails? ride) {
+    final subject = supportSubject(ticket.subject);
+    final to = ride?.to.trim() ?? '';
+    return SupportRideCard(
+      place: to.isEmpty ? null : to,
+      line: subject.below,
+      topic: subject.title.isEmpty ? null : subject.title,
+    );
+  }
+
+  /// Whether [next] is the same person's, in the same minute: the time then
+  /// stands under the last one only.
+  bool _goesOn(SupportTicketMessage? message, SupportTicketMessage? next) =>
+      message != null &&
+      next != null &&
+      message.fromSupport &&
+      next.fromSupport &&
+      !message.isJoinedLine &&
+      !next.isJoinedLine &&
+      message.at.year > 0 &&
+      supportPerson(message) == supportPerson(next) &&
+      DateUtils.isSameDay(message.at.toLocal(), next.at.toLocal()) &&
+      _clockOf(message) == _clockOf(next);
 
   Widget _bubble(
-    AppLocalizations l,
-    SupportTicketMessage message, {
+    SupportTicketMessage message,
+    String text, {
     required bool first,
-    required String text,
+    required String? person,
+    required SupportTicketMessage? before,
+    required SupportTicketMessage? after,
   }) {
-    final key = ValueKey('support-ticket-message-${message.from}');
-    if (widget.opening == null) {
-      return SupportBubble(
-        key: key,
-        text: text,
-        mine: !message.fromSupport,
-        below: _underMessage(l, message),
-      );
-    }
-    final greeting = message.auto == 'person_wrote';
-    if (message.fromSupport) {
-      return SupportMoveraRow(
-        bubbleKey: key,
-        text: text,
-        below: greeting ? null : _underMessage(l, message),
-        clock: greeting ? _story : null,
-        pictureAt: .65,
+    final writer = supportPerson(message);
+    final bubble = SupportBubble(
+      key: ValueKey('support-ticket-message-${message.from}'),
+      text: text,
+      mine: !message.fromSupport,
+      sent: !message.fromSupport,
+      near: _goesOn(before, message),
+      below: _goesOn(message, after)
+          ? null
+          : [
+              // The top bar names the newest one only.
+              if (writer != null && writer != person) writer,
+              ?_clockOf(message),
+            ].join(' · '),
+    );
+    if (message.auto == 'person_wrote') {
+      return SupportWritten(
+        clock: _story,
         dotsAt: .75,
         bubbleAt: 1.83,
+        bubble: bubble,
       );
     }
-    return SupportPop(
-      clock: first ? _story : null,
-      at: 0,
-      origin: Alignment.bottomRight,
-      child: SupportBubble(
-        key: key,
-        text: text,
-        below: first ? null : _underMessage(l, message),
-        opening: true,
-      ),
-    );
+    return first && !message.fromSupport
+        ? SupportPop(
+            clock: _story,
+            at: 0,
+            origin: Alignment.bottomRight,
+            child: bubble,
+          )
+        : bubble;
   }
-
-  Widget _error(String text) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-    child: Text(
-      text,
-      style: SupportLook.text(13, color: const Color(0xFFB42318)),
-    ),
-  );
 
   Widget _closed(
     BuildContext context,
@@ -768,7 +858,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
       constraints: BoxConstraints(maxHeight: height > 0 ? height : 0),
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(top: BorderSide(color: RiderLook.line)),
+        boxShadow: [SupportLook.barShadow],
       ),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
@@ -783,25 +873,17 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (!ticket.saysFinished) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 11,
-                  ),
-                  decoration: BoxDecoration(
-                    color: RiderLook.card,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Text(
-                    l.supportTicketClosedNote,
-                    style: SupportLook.text(
-                      13.3,
-                      height: 1.35,
-                      color: RiderTripLook.cardWords,
-                    ),
+                Text(
+                  // A line for each sentence, as in the approved picture.
+                  l.supportTicketClosedNote.replaceFirst('. ', '.\n'),
+                  textAlign: TextAlign.center,
+                  style: SupportLook.text(
+                    13,
+                    height: 54 / 39,
+                    color: SupportLook.grey,
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 38 / 3),
               ],
               if (ticket.feedback case final given?)
                 Text(
@@ -820,7 +902,10 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
                   sending: _sending,
                   onSend: _rate,
                 ),
-              if (_failed case final failed?) _error(failed),
+              if (_failed case final failed?) ...[
+                const SizedBox(height: 8),
+                SupportErrorLine(failed),
+              ],
               if (_closedWhileWriting) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -831,12 +916,9 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
                   style: SupportLook.text(14.5, height: 1.35),
                 ),
                 const SizedBox(height: 8),
-                RiderRoundButton(
+                SupportWideButton(
                   key: const ValueKey('support-ticket-new'),
                   label: l.supportNewTicket,
-                  kind: RiderButtonKind.grey,
-                  height: 47,
-                  fontSize: 14.5,
                   onPressed: () {
                     final words = _reply.text;
                     // They go along to the new ticket.
@@ -857,48 +939,24 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
     );
   }
 
-  Widget _write(BuildContext context) {
-    final begun = widget.opening;
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: begun == null
-            ? const EdgeInsets.fromLTRB(
-                SupportLook.side,
-                6,
-                SupportLook.side,
-                12,
-              )
-            : const EdgeInsets.fromLTRB(
-                SupportLook.side,
-                8,
-                SupportLook.side,
-                16,
-              ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_failed case final failed?) _error(failed),
-            ValueListenableBuilder(
-              valueListenable: _reply,
-              builder: (context, words, _) => SupportWriteField(
-                fieldKey: const ValueKey('support-ticket-reply'),
-                sendKey: const ValueKey('support-ticket-reply-send'),
-                controller: _reply,
-                hint: begun?.hint ?? context.l10n.supportReplyHint,
-                sendLabel: context.l10n.supportReplySend,
-                sending: _sending,
-                maxLength: 5000,
-                // The page it goes on from has a grey button without words.
-                closedLook: begun != null,
-                onSend: _sending || (begun != null && words.text.trim().isEmpty)
-                    ? null
-                    : _send,
-              ),
-            ),
-          ],
-        ),
+  Widget _write(BuildContext context) => SupportWriteBar(
+    error: switch (_failed) {
+      final failed? => SupportErrorLine(failed),
+      null => null,
+    },
+    field: ValueListenableBuilder(
+      valueListenable: _reply,
+      builder: (context, words, _) => SupportWriteField(
+        fieldKey: const ValueKey('support-ticket-reply'),
+        sendKey: const ValueKey('support-ticket-reply-send'),
+        controller: _reply,
+        hint: context.l10n.supportReplyHint,
+        sendLabel: context.l10n.supportReplySend,
+        sending: _sending,
+        maxLength: 5000,
+        empty: words.text.trim().isEmpty,
+        onSend: _sending ? null : _send,
       ),
-    );
-  }
+    ),
+  );
 }

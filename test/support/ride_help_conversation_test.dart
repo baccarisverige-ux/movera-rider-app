@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -13,7 +14,6 @@ import 'package:movera_rider/features/support/presentation/ride_help_screen.dart
 import 'package:movera_rider/features/support/presentation/support_ride_card.dart';
 import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../plan_proofs/job19_support_server.dart';
@@ -134,13 +134,10 @@ void main() {
     await tester.pump();
   }
 
-  Color? faceOf(WidgetTester tester, String words) {
+  Color? faceOf(WidgetTester tester, Finder words) {
     final box = tester
         .widgetList<DecoratedBox>(
-          find.ancestor(
-            of: find.text(words),
-            matching: find.byType(DecoratedBox),
-          ),
+          find.ancestor(of: words, matching: find.byType(DecoratedBox)),
         )
         .first;
     return (box.decoration as BoxDecoration).color;
@@ -164,45 +161,52 @@ void main() {
     for (final code in RideHelpScreen.choiceCodes) {
       expect(seen(tester, _key('ride-help-choice-$code')), 1, reason: code);
     }
-    // The car stands beside Movera's bubble.
-    expect(_key('support-movera-picture'), findsOneWidget);
+    // The car stands in the top bar (chat-2).
+    expect(_key('support-picture'), findsOneWidget);
+    expect(find.text('Movera Support'), findsOneWidget);
     expect(find.text(L10n.current.rideHelpWhatAbout), findsNothing);
     expect(field, findsNothing);
     expect(_key('ride-help-send'), findsNothing);
   });
 
-  testWidgets('2. his choice goes right and black, dots, the second bubble, '
-      'then the field', (tester) async {
-    await open(tester);
-    await tester.pumpAndSettle();
-    final start = tester.getRect(find.text('Lost item'));
-    await choose(tester, 'lost_item');
-    // It begins where it was touched.
-    final chosen = _key('ride-help-chosen');
-    final words = find.descendant(of: chosen, matching: find.text('Lost item'));
-    expect(tester.getRect(words).left, closeTo(start.left, 3));
-    expect(tester.getRect(words).top, closeTo(start.top, 3));
-    await after(tester, 750);
-    expect(tester.getRect(chosen).right, closeTo(402 - 16, .5));
-    expect(faceOf(tester, 'Lost item'), RiderLook.ink);
-    for (final code in RideHelpScreen.choiceCodes) {
-      expect(_key('ride-help-choice-$code'), findsNothing, reason: code);
-    }
-    expect(find.text('Price or payment'), findsNothing);
-    await after(tester, 600);
-    expect(dots, findsOneWidget);
-    expect(seen(tester, find.text(_tell)), 0);
-    expect(field, findsNothing);
-    await after(tester, 1150);
-    expect(dots, findsNothing);
-    expect(seen(tester, find.text(_tell)), 1);
-    expect(field, findsNothing);
-    await tester.pumpAndSettle();
-    expect(field, findsOneWidget);
-    expect(tester.getRect(field).bottom, lessThanOrEqualTo(874));
-    expect(find.text(L10n.current.supportTellWhatHappened), findsOneWidget);
-    expect(server.posts, isEmpty);
-  });
+  testWidgets(
+    '2. his choice goes right and light blue, dots, the second bubble, '
+    'then the field',
+    (tester) async {
+      await open(tester);
+      await tester.pumpAndSettle();
+      final start = tester.getRect(find.text('Lost item'));
+      await choose(tester, 'lost_item');
+      // It begins where it was touched.
+      final chosen = _key('ride-help-chosen');
+      final words = find.descendant(
+        of: chosen,
+        matching: find.text('Lost item'),
+      );
+      expect(tester.getRect(words).left, closeTo(start.left, 3));
+      expect(tester.getRect(words).top, closeTo(start.top, 3));
+      await after(tester, 750);
+      expect(tester.getRect(chosen).right, closeTo(402 - 16, .5));
+      expect(faceOf(tester, words), const Color(0xFFE6F3FF));
+      for (final code in RideHelpScreen.choiceCodes) {
+        expect(_key('ride-help-choice-$code'), findsNothing, reason: code);
+      }
+      expect(find.text('Price or payment'), findsNothing);
+      await after(tester, 600);
+      expect(dots, findsOneWidget);
+      expect(seen(tester, find.text(_tell)), 0);
+      expect(field, findsNothing);
+      await after(tester, 1150);
+      expect(dots, findsNothing);
+      expect(seen(tester, find.text(_tell)), 1);
+      expect(field, findsNothing);
+      await tester.pumpAndSettle();
+      expect(field, findsOneWidget);
+      expect(tester.getRect(field).bottom, lessThanOrEqualTo(874));
+      expect(find.text(L10n.current.supportTellWhatHappened), findsOneWidget);
+      expect(server.posts, isEmpty);
+    },
+  );
 
   for (final code in RideHelpScreen.choiceCodes) {
     testWidgets('2b. $code glides from where it was touched', (tester) async {
@@ -214,7 +218,7 @@ void main() {
       final chosen = _key('ride-help-chosen');
       var last = -1.0;
       for (var i = 0; i < 16; i++) {
-        final left = tester.getRect(chosen).left + 14.5;
+        final left = tester.getRect(chosen).left + 46 / 3;
         if (i < 3) expect(left, closeTo(start, 12), reason: '$i');
         expect(left, greaterThanOrEqualTo(last - 3), reason: '$i');
         last = left;
@@ -231,18 +235,25 @@ void main() {
     await tester.pumpAndSettle();
     await choose(tester, 'payment');
     await tester.pumpAndSettle();
-    final welcome = tester.getRect(find.text(_welcome));
-    final tell = tester.getRect(find.text(_tell));
+    final between =
+        tester.getRect(find.text(_tell)).top -
+        tester.getRect(find.text(_welcome)).top;
     final box = tester.getRect(field);
     await send(tester, 'The price is wrong');
     // The same page to the eye: nothing jumps, no other page slides in.
     expect(thread, findsOneWidget);
     expect(find.byType(RideHelpScreen), findsNothing);
-    expect(tester.getRect(find.text(_welcome)), welcome);
-    expect(tester.getRect(find.text(_tell)), tell);
+    // The older messages go up together, for the new one.
+    expect(
+      tester.getRect(find.text(_tell)).top -
+          tester.getRect(find.text(_welcome)).top,
+      closeTo(between, .5),
+    );
     final reply = _key('support-ticket-reply');
-    expect(tester.getRect(reply), box);
-    expect(find.text(L10n.current.getHelpWithRide), findsOneWidget);
+    // (Its words are shorter now, so it can be a line lower.)
+    expect(tester.getRect(reply).bottomLeft, box.bottomLeft);
+    expect(tester.getRect(reply).right, box.right);
+    expect(find.text('Movera Support'), findsOneWidget);
     await after(tester, 500);
     final mine = find.widgetWithText(SupportBubble, 'The price is wrong');
     expect(seen(tester, mine), 1);
@@ -254,9 +265,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(dots, findsNothing);
     expect(seen(tester, auto), 1);
-    expect(_key('support-movera-picture'), findsNWidgets(3));
-    expect(find.text('Price or payment'), findsOneWidget);
-    expect(find.text(L10n.current.supportTellWhatHappened), findsOneWidget);
+    expect(_key('support-picture'), findsOneWidget);
+    // As his message, and in the card.
+    expect(find.text('Price or payment'), findsNWidgets(2));
+    expect(find.text(L10n.current.supportReplyHint), findsOneWidget);
     expect(find.text(L10n.current.rideHelpOpenMessages), findsNothing);
     // A push for this ticket finds it open.
     final route = ModalRoute.of(tester.element(thread))!.settings;
@@ -279,7 +291,7 @@ void main() {
     }
     await tester.pumpAndSettle();
     expect(find.text('The price is wrong'), findsOneWidget);
-    expect(_key('support-movera-picture'), findsNWidgets(2));
+    expect(find.byType(SupportBubble), findsNWidgets(3));
     expect(_key('support-ticket-reply'), findsOneWidget);
   });
 
@@ -322,9 +334,12 @@ void main() {
     await tester.pumpAndSettle();
     final button = _key('support-ticket-reply-send');
     // Grey until there are words, as before the first message.
-    expect(tester.widget<InkWell>(button).onTap, isNull);
+    final posts = server.posts.length;
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(server.posts, hasLength(posts));
     final round = find.ancestor(of: button, matching: find.byType(Material));
-    expect(tester.widget<Material>(round.first).color, RiderLook.softButton);
+    expect(tester.widget<Material>(round.first).color, const Color(0xFFF1F3F6));
     await tester.enterText(_key('support-ticket-reply'), 'It was 93 kr');
     await tester.pump();
     await tester.tap(button);
@@ -375,7 +390,7 @@ void main() {
       expect(_key('ride-help-choice-payment'), findsNothing);
     }
     expect(seen(tester, _key('ride-help-chosen')), 1);
-    expect(find.text('Lost item'), findsOneWidget);
+    expect(find.text('Lost item'), findsNWidgets(2));
     await tester.pumpAndSettle();
     await send(tester, 'My keys');
     await tester.pumpAndSettle();
@@ -386,7 +401,8 @@ void main() {
     tester,
   ) async {
     await open(tester, still: true);
-    final places = <Finder, Rect>{};
+    var places = <Finder, Rect>{};
+    var there = <Finder>{};
     final order = <Finder>[];
     final story = [
       find.text(_welcome),
@@ -401,9 +417,16 @@ void main() {
         if (strength == 0) continue;
         expect(strength, 1, reason: 'no fading: $part');
         if (!order.contains(part)) order.add(part);
-        final at = tester.getRect(part);
-        expect(at, places.putIfAbsent(part, () => at), reason: '$part moved');
       }
+      // The older ones make room at once when something new is there, and
+      // stand still between.
+      final now = {
+        for (final part in [...story, _key('ride-help-chosen')])
+          if (seen(tester, part) > 0) part: tester.getRect(part),
+      };
+      if (setEquals(now.keys.toSet(), there)) expect(now, places);
+      there = now.keys.toSet();
+      places = now;
     }
 
     for (var i = 0; i < 40; i++) {
@@ -411,12 +434,10 @@ void main() {
       look();
     }
     await choose(tester, 'payment');
-    final chosen = tester.getRect(_key('ride-help-chosen'));
-    expect(chosen.right, 402 - 16);
+    expect(tester.getRect(_key('ride-help-chosen')).right, 402 - 16);
     for (var i = 0; i < 80; i++) {
       await tester.pump(const Duration(milliseconds: 50));
       look();
-      expect(tester.getRect(_key('ride-help-chosen')), chosen);
     }
     expect(order, story);
   });
@@ -445,7 +466,7 @@ void main() {
     await tester.tap(_key('ride-help-send'));
     await tester.pumpAndSettle();
     expect(server.bodyOf(server.posts.last)['category'], 'other');
-    expect(find.text('Something else'), findsOneWidget);
+    expect(find.text('Something else'), findsNWidgets(2));
   });
 
   testWidgets('10b. from "Lost items", and that topic was closed: the choices '
@@ -470,16 +491,14 @@ void main() {
     await after(tester, 1400);
     expect(find.bySemanticsLabel(_tell), findsNothing);
     await tester.pumpAndSettle();
-    expect(
-      tester.getSemantics(find.text(_tell)),
-      isSemantics(label: _tell, isLiveRegion: true),
-    );
+    final told = tester.getSemantics(find.text(_tell));
+    expect(told, isSemantics(isLiveRegion: true));
+    expect(told.label, startsWith(_tell));
     await send(tester, 'The price is wrong');
     await tester.pumpAndSettle();
-    expect(
-      tester.getSemantics(find.text(_auto)),
-      isSemantics(label: _auto, isLiveRegion: true),
-    );
+    final stored = tester.getSemantics(find.text(_auto));
+    expect(stored, isSemantics(isLiveRegion: true));
+    expect(stored.label, startsWith(_auto));
     handle.dispose();
   });
 

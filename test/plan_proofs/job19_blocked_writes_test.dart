@@ -167,6 +167,21 @@ void main() {
     expect(contact.hitTestable(), findsOneWidget);
   });
 
+  testWidgets('the X of the chat goes to the blocked screen, no further', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(contact);
+    await tester.pumpAndSettle();
+    await openTopic(tester, 'account');
+    await write(tester, 'Why am I paused?');
+    expect(find.byType(SupportTicketThread), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('support-chat-close')));
+    await tester.pumpAndSettle();
+    expect(contact.hitTestable(), findsOneWidget);
+    expect(find.text('HOME').hitTestable(), findsNothing);
+  });
+
   testWidgets('the block changes while writing: the words stay', (
     tester,
   ) async {

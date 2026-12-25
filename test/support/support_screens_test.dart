@@ -14,7 +14,6 @@ import 'package:movera_rider/features/support/presentation/support_ride_details.
 import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_marks.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../plan_proofs/job19_support_server.dart';
@@ -81,6 +80,7 @@ void main() {
         expect(read!.words, 'Hej\nhej');
         expect(read.ride.from, 'Sergels torg 1, 111 57 Stockholm');
         expect(read.ride.to, 'Odenplan 2, 113 22 Stockholm');
+        expect(read.ride.money, '259,00 kr · Apple Pay');
         expect(read.ride.tellsOf(ride), isTrue, reason: code);
         // The reader's language does not matter.
         L10n.use('en');
@@ -178,20 +178,44 @@ void main() {
   });
 
   group('the list of tickets', () {
-    testWidgets('icon, topic, ride, status and arrow; heard as a button', (
+    testWidgets('picture, topic, last words, day and dot; heard as a button', (
       tester,
     ) async {
       final heard = tester.ensureSemantics();
-      server.unread = true;
+      await pump(tester, const SupportMessages());
+      expect(find.text('Open'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      server
+        ..unread = true
+        ..more = {
+          ...server.more,
+          'lastMessageAt': '2025-12-21T21:52:00',
+          'lastMessage': {
+            'from': 'support',
+            'text': 'We found it.',
+            'supportName': 'Muhammad',
+          },
+        };
       await pump(tester, const SupportMessages());
       expect(find.text('Lost item'), findsOneWidget);
-      expect(find.text('Movera · Mon, 21 Dec · 21:38'), findsOneWidget);
-      expect(find.text('Open'), findsOneWidget);
-      final row = tester.widget<RiderLineRow>(find.byType(RiderLineRow));
-      expect(row.icon, RiderLineIcon.helpBag);
+      // chat-2-7: with new words the dot, not the status.
+      expect(find.text('Open'), findsNothing);
+      expect(find.text('Muhammad: We found it.'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(SupportPicture),
+          matching: find.text('M'),
+        ),
+        findsOneWidget,
+      );
       final said = tester.getSemantics(_key('support-ticket-tkt_1'));
       expect(said.flagsCollection.isButton, isTrue);
-      for (final part in ['Lost item', '21 Dec', 'Open', 'Unread']) {
+      for (final part in [
+        'Lost item',
+        '21 Dec 2025',
+        'We found it.',
+        'Unread',
+      ]) {
         expect(said.label, contains(part));
       }
       heard.dispose();
@@ -233,12 +257,9 @@ void main() {
       await thread(tester);
       final card = find.byType(SupportRideCard);
       for (final words in [
+        // chat-2-2: where it went and what it is about, no more.
         'Lost item',
-        'Movera · Mon, 21 Dec · 21:38',
-        'Sergels torg 1, 111 57 Stockholm',
         'Odenplan 2, 113 22 Stockholm',
-        '3,00 kr · Apple Pay',
-        'Open',
       ]) {
         expect(
           find.descendant(of: card, matching: find.text(words)),
@@ -249,8 +270,8 @@ void main() {
       expect(find.text('I lost my phone'), findsOneWidget);
       // Only the first message carries the ride.
       expect(find.text(supportFirstText), findsOneWidget);
-      // Under the bubble, with the time.
-      expect(find.textContaining('Movera Support · '), findsOneWidget);
+      // In the top bar; the time alone is under the bubble.
+      expect(find.text('Movera Support'), findsOneWidget);
     });
 
     testWidgets('clock and battery are dark on the light top', (tester) async {
@@ -366,7 +387,7 @@ void main() {
         expect(find.text('Select a ride'), findsOneWidget);
         await tap(tester, 'support-ride-ondemand-trp_1');
         expect(find.byType(SupportRideCard), findsOneWidget);
-        expect(find.text('259,00 kr · Apple Pay'), findsOneWidget);
+        expect(find.text('Odenplan 2, 113 22 Stockholm'), findsOneWidget);
         await tester.enterText(_key('support-message-field'), 'My words');
         await tester.pump();
         await tap(tester, 'support-message-send');

@@ -13,6 +13,8 @@ import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/features/support/application/support_contact.dart';
 import 'package:movera_rider/features/support/application/support_controller.dart';
 import 'package:movera_rider/features/support/application/support_draft.dart';
+import 'package:movera_rider/features/support/presentation/support_chat_page.dart';
+import 'package:movera_rider/features/support/presentation/support_opening.dart';
 import 'package:movera_rider/features/support/presentation/support_ride_card.dart';
 
 import 'package:movera_rider/features/support/presentation/support_ride_details.dart';
@@ -79,6 +81,7 @@ class SupportHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SupportPages.mark(context);
     final support = contact ?? const SupportContact();
     final l = context.l10n;
     final help = AppScope.instance.content.help;
@@ -274,6 +277,7 @@ class HowCanWeHelp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SupportPages.mark(context);
     return _RideHelpPage(
       title: context.l10n.supportHowHelp,
       children: [
@@ -328,6 +332,7 @@ class SelectIssue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SupportPages.mark(context);
     return RiderInsidePage(
       title: context.l10n.supportSelectIssue,
       trailing: _exit(context),
@@ -371,6 +376,7 @@ class HelpArticles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SupportPages.mark(context);
     return RiderInsidePage(
       title: context.l10n.helpArticles,
       trailing: _exit(context),
@@ -411,6 +417,7 @@ class HelpArticle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SupportPages.mark(context);
     if (sticker != null) return _LookArticle(this);
     return RiderInsidePage(
       title: title,
@@ -455,26 +462,33 @@ class SupportMessages extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RiderInsidePage(
+    return SupportChatPage(
       title: context.l10n.supportMessagesTitle,
-      room: 13,
-      children: [
-        // Contract v0.9.0: the rider's tickets and Movera's answers come
-        // from movera-server. The demo transport has none (rider-u229: it
-        // never says "No active cases" to a rider who just sent one).
-        if (SupportTicketRepository().available) ...[
-          const SupportTicketList(),
-          if (canWrite) ...[
-            const SizedBox(height: 16),
-            const SupportTopicLines(all: true),
-          ],
-        ] else
-          _EmptyCard(
-            drawing: RiderSticker.chat.asset,
-            title: context.l10n.supportCasesNotListed,
-            subtitle: context.l10n.supportActiveBody,
-          ),
-      ],
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(
+          40 / 3,
+          50 / 3,
+          40 / 3,
+          24 + MediaQuery.paddingOf(context).bottom,
+        ),
+        children: [
+          // Contract v0.9.0: the rider's tickets and Movera's answers come
+          // from movera-server. The demo transport has none (rider-u229: it
+          // never says "No active cases" to a rider who just sent one).
+          if (SupportTicketRepository().available) ...[
+            const SupportTicketList(),
+            if (canWrite) ...[
+              const SizedBox(height: 16),
+              const SupportTopicLines(all: true),
+            ],
+          ] else
+            _EmptyCard(
+              drawing: RiderSticker.chat.asset,
+              title: context.l10n.supportCasesNotListed,
+              subtitle: context.l10n.supportActiveBody,
+            ),
+        ],
+      ),
     );
   }
 }
@@ -685,6 +699,8 @@ class SupportChat extends StatefulWidget {
 }
 
 class _SupportChatState extends State<SupportChat> {
+  final _story = GlobalKey<SupportStoryState>();
+
   late final TextEditingController _detail = TextEditingController(
     text: widget.initialText.isEmpty ? SupportDraft.take() : widget.initialText,
   );
@@ -807,6 +823,7 @@ class _SupportChatState extends State<SupportChat> {
         answer.withFirstMessage(words),
         repository: _tickets,
         ride: widget.ride,
+        opening: _story.currentState?.opening(),
       );
       return;
     }
@@ -925,134 +942,58 @@ class _SupportChatState extends State<SupportChat> {
     }
   }
 
+  /// What he picked on the page before; null after a closed conversation,
+  /// whose words go on here.
+  String? get _chosen {
+    final topic = widget.topic;
+    if (widget.issue case final issue?) return issue;
+    if (topic != null) return supportTopicLabel(context.l10n, topic);
+    return widget.initialText.isEmpty
+        ? context.l10n.supportSomethingElse
+        : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final ride = widget.ride;
-    final issue = widget.issue;
     final canSend = _tripId != null || _helpSender != null;
     final contact = widget.contact ?? const SupportContact();
     final script = AppScope.instance.support.chat(
       ride: canSend ? ride : null,
       ticket: ride == null && _helpSender != null,
     );
-    return RiderFixedTopPage(
-      title: context.l10n.supportHelp,
-      backLabel: context.l10n.back,
-      onBack: () => Navigator.pop(context),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  RiderFixedTopPage.over(context) + (ride == null ? 20 : 16),
-                  16,
-                  12,
-                ),
-                children: [
-                  if (ride != null) ...[
-                    _card(context, ride),
-                    const SizedBox(height: 18),
-                  ],
-                  // The approved picture: only the card, then the words.
-                  if (ride != null && widget.topic != null)
-                    ..._sentWords(script.followUp)
-                  else
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const _MiraMark(),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                script.welcome,
-                                style: SupportHome.text(15, height: 1.45),
-                              ),
-                              if (issue != null) ...[
-                                const SizedBox(height: 14),
-                                _Bubble(text: issue),
-                              ],
-                              if (canSend &&
-                                  !_sent &&
-                                  script.issueAck.isNotEmpty) ...[
-                                const SizedBox(height: 12),
-                                Text(
-                                  script.issueAck,
-                                  style: SupportHome.text(15, height: 1.45),
-                                ),
-                              ],
-                              if (_sent) ...[
-                                if (_sentText != null) ...[
-                                  const SizedBox(height: 12),
-                                  _Bubble(text: _sentText!),
-                                ],
-                                const SizedBox(height: 12),
-                                Text(
-                                  script.followUp,
-                                  key: const ValueKey('support-message-sent'),
-                                  style: SupportHome.text(15, height: 1.45),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-                child: Text(
-                  _error!,
-                  key: const ValueKey('support-message-error'),
-                  style: SupportHome.text(13, color: const Color(0xFFB42318)),
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: canSend
-                  ? (_sent ? _doneButton(context) : _composer())
-                  : _noRideActions(context, contact),
-            ),
-          ],
-        ),
+    final to = SupportRideDetails.of(ride)?.to.trim() ?? '';
+    return SupportStory(
+      key: _story,
+      name: 'support',
+      place: to.isEmpty ? null : to,
+      line: ride?.title,
+      chosen: canSend ? _chosen : widget.issue,
+      instead: canSend ? null : script.welcome,
+      after: [
+        if (_sent) ...[
+          if (_sentText case final text?) SupportBubble(text: text),
+          SupportBubble(
+            key: const ValueKey('support-message-sent'),
+            text: script.followUp,
+            mine: false,
+          ),
+        ],
+      ],
+      foot: SupportWriteBar(
+        error: switch (_error) {
+          final error? => SupportErrorLine(
+            error,
+            key: const ValueKey('support-message-error'),
+          ),
+          null => null,
+        },
+        field: !canSend
+            ? _noRideActions(context, contact)
+            : _sent && !_sending
+            ? _doneButton(context)
+            : _composer(),
       ),
-    );
-  }
-
-  List<Widget> _sentWords(String followUp) => [
-    if (_sent) ...[
-      if (_sentText case final text?) SupportBubble(text: text),
-      const SizedBox(height: 6),
-      Text(
-        followUp,
-        key: const ValueKey('support-message-sent'),
-        style: SupportHome.text(15, height: 1.45),
-      ),
-    ],
-  ];
-
-  /// The approved card (help-ride-first-1): what it is about and the ride.
-  Widget _card(BuildContext context, SupportRide ride) {
-    final l = context.l10n;
-    final topic = widget.topic;
-    final details = SupportRideDetails.of(ride);
-    return SupportRideCard(
-      title:
-          widget.issue ??
-          (topic == null
-              ? l.supportSomethingElse
-              : supportTopicLabel(l, topic)),
-      ride: details,
-      below: details == null ? '${ride.title} · ${ride.whenLabel}' : null,
-      money: details == null ? ride.priceLabel : null,
     );
   }
 
@@ -1100,27 +1041,8 @@ class _SupportChatState extends State<SupportChat> {
     );
   }
 
-  Widget _wideButton({required String label, required VoidCallback onPressed}) {
-    return ButtonMinHeight(
-      width: double.infinity,
-      height: 52,
-      child: FilledButton(
-        onPressed: onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: RiderLook.ink,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(26),
-          ),
-        ),
-        child: Text(
-          label,
-          style: SupportHome.text(
-            15.5,
-            weight: FontWeight.w600,
-            color: Colors.white,
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _wideButton({
+    required String label,
+    required VoidCallback onPressed,
+  }) => SupportWideButton(label: label, onPressed: onPressed);
 }

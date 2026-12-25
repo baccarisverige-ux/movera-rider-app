@@ -61,7 +61,7 @@ void main() {
     expect(find.byKey(const ValueKey('ride-help-ride')), findsOneWidget);
     expect(find.text('The price is wrong'), findsOneWidget);
     expect(find.byType(Scaffold), findsOneWidget);
-    expect(find.text(L10n.current.getHelpWithRide), findsOneWidget);
+    expect(find.text(L10n.current.supportMovera), findsOneWidget);
     await tester.tap(find.byTooltip(L10n.current.back));
     await tester.pumpAndSettle();
     expect(find.text('RIDES'), findsOneWidget);

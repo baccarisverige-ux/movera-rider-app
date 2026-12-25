@@ -17,6 +17,7 @@ import '../../trip_details/trip_details_test.dart'
 import '../../vouchers/voucher_controller_test.dart' show FakeVouchers;
 import '../../responsive/responsive_harness.dart';
 import 'page_pictures.dart';
+import '../../support/picture_clock.dart';
 
 /// The trip pages in the rider look (approved 2026-12-24, ov-trip.png).
 Map<String, dynamic> _facts(
@@ -58,7 +59,7 @@ Widget _help() => RideHelpScreen(
         subject: subject,
         category: category,
         status: 'open',
-        updatedAt: DateTime(2026, 12, 21),
+        updatedAt: DateTime(2026, 12, 25),
         tripId: tripId,
         messages: [
           for (final (from, words) in [
@@ -71,7 +72,7 @@ Widget _help() => RideHelpScreen(
             SupportTicketMessage(
               from: from,
               text: words,
-              at: DateTime(2026, 12, 21, 20, 41),
+              at: DateTime(2026, 12, 25, 20, 41),
               auto: from == 'support' ? 'person_wrote' : null,
             ),
         ],
@@ -132,6 +133,7 @@ Future<void> _addCode(WidgetTester tester) async {
 }
 
 void main() {
+  pictureClock();
   testWidgets('the voucher field keeps its name for a screen reader', (
     tester,
   ) async {

@@ -1,16 +1,60 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
-import 'package:movera_rider/features/support/presentation/support_ride_details.dart';
+import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 
-/// Words on the support pages (the approved pictures of 2026-12-25).
+/// The parts of every support chat (owner 2026-12-25 23:27, the approved
+/// pictures chat-2-1 to chat-2-8; their pixels divided by 3). Each is there
+/// once, so that all support chats look the same.
 abstract final class SupportLook {
   /// Grey words on white and on the grey cards.
   static const muted = RiderLook.muted;
   static const side = 16.0;
+
+  static const ink = Color(0xFF161A22);
+
+  /// The time, the date and the small grey pills.
+  static const grey = Color(0xFF6E7683);
+
+  /// His bubble and the circle with a first letter.
+  static const mine = Color(0xFFE6F3FF);
+
+  /// The other side's bubble.
+  static const theirs = Color(0xFFF4F5F8);
+  static const ring = Color(0xFFEDF0F4);
+  static const field = Color(0xFFF1F4F8);
+  static const hint = Color(0xFF8A93A0);
+  static const blue = Color(0xFF0573E0);
+
+  /// The round button, and Send under the stars, when it can be pressed.
+  static const ready = Color(0xFFD9EDFF);
+
+  /// The corners of a bubble and of a card, and the small corner.
+  static const round = 46 / 3;
+  static const corner = 14 / 3;
+
+  /// Between two messages.
+  static const gap = 34 / 3;
+
+  /// Under a white card, the top bar and the write bar.
+  static const cardShadow = BoxShadow(
+    color: Color(0x0A1C355E),
+    blurRadius: 22 / 3,
+    offset: Offset(0, 8 / 3),
+  );
+  static const barShadow = BoxShadow(
+    color: Color(0x141C355E),
+    blurRadius: 22 / 3,
+  );
+
+  static BoxDecoration card() => BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(round),
+    border: Border.all(color: ring, width: 2 / 3),
+    boxShadow: const [cardShadow],
+  );
 
   static TextStyle text(
     double size, {
@@ -26,169 +70,429 @@ abstract final class SupportLook {
     letterSpacing: letterSpacing,
   );
 
+  static TextStyle bubble({Color color = ink}) =>
+      text(46 / 3, height: 66 / 46, letterSpacing: -.2, color: color);
+
   /// From here on words stand under each other, not side by side.
   static bool large(BuildContext context) =>
       MediaQuery.textScalerOf(context).scale(1) >= 1.4;
 }
 
-/// The grey card at the top of a conversation and of a new message: the car,
-/// what it is about, the ride, its places, price and payment, and the status.
-class SupportRideCard extends StatelessWidget {
-  const SupportRideCard({
-    super.key,
-    required this.title,
-    this.below,
-    this.when,
-    this.status,
-    this.ride,
-    this.money,
-  });
+/// Movera's picture: the car. With a [name] its first letter.
+class SupportPicture extends StatelessWidget {
+  const SupportPicture({super.key, this.name, this.size = 44});
 
-  final String title;
-
-  /// The line under the title; the ride's own when there is a [ride].
-  final String? below;
-
-  /// In place of the ride's own line, where [title] is its name already.
-  final String? when;
-  final String? status;
-  final SupportRideDetails? ride;
-
-  /// In place of the ride's own price and payment.
-  final String? money;
+  final String? name;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    final l = context.l10n;
-    final trip = ride;
-    final under = when ?? trip?.below ?? below;
-    final paid = trip?.money ?? money;
-    final state = status == null
-        ? null
-        : Text(
-            status!,
-            key: const ValueKey('support-card-status'),
-            style: SupportLook.text(13, color: SupportLook.muted),
-          );
-    final large = SupportLook.large(context);
-    return Container(
-      key: const ValueKey('support-ride-card'),
-      padding: const EdgeInsets.fromLTRB(14, 13, 14, 15),
-      decoration: BoxDecoration(
-        color: RiderLook.card,
-        borderRadius: BorderRadius.circular(19),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          MergeSemantics(
-            child: Row(
-              children: [
-                const RiderStickerIcon(RiderSticker.carHeadset, size: 56),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      RiderWholeWords(
-                        title,
-                        style: SupportLook.text(
-                          16,
-                          weight: FontWeight.w600,
-                          letterSpacing: -.13,
-                        ),
-                      ),
-                      if (under != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          under,
-                          style: SupportLook.text(13, color: SupportLook.muted),
-                        ),
-                      ],
-                      if (large) ?state,
-                    ],
-                  ),
-                ),
-                if (!large && state != null) ...[
-                  const SizedBox(width: 8),
-                  // Beside the title, not the whole head.
-                  SizedBox(
-                    height: 44,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 90),
-                      child: Align(
-                        alignment: const Alignment(1, -.75),
-                        widthFactor: 1,
-                        child: state,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          if (trip != null || paid != null) ...[
-            Container(
-              height: 1,
-              margin: const EdgeInsets.only(top: 11, bottom: 6),
-              color: RiderLook.cardLine,
-            ),
-            if (trip != null) ...[
-              _place(context, trip.from, l.rideHelpLineFrom, round: true),
-              _place(context, trip.to, l.rideHelpLineTo, round: false),
-            ],
-            if (paid != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  paid,
-                  style: SupportLook.text(13, color: SupportLook.muted),
+    final who = name?.trim() ?? '';
+    return ExcludeSemantics(
+      child: Container(
+        key: const ValueKey('support-picture'),
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(
+          color: SupportLook.mine,
+          shape: BoxShape.circle,
+        ),
+        child: who.isEmpty
+            ? RiderStickerIcon(RiderSticker.carHeadset, size: size * .8)
+            : Text(
+                who.characters.first.toUpperCase(),
+                textScaler: TextScaler.noScaling,
+                style: SupportLook.text(
+                  size * .42,
+                  weight: FontWeight.w700,
+                  color: SupportLook.blue,
                 ),
               ),
+      ),
+    );
+  }
+}
+
+/// The small card over the first message: where the ride went, and what the
+/// conversation is about. Long words wrap; nothing is cut.
+class SupportRideCard extends StatelessWidget {
+  const SupportRideCard({
+    super.key,
+    this.place,
+    this.line,
+    this.topic,
+    this.topicBuilder,
+  });
+
+  final String? place;
+
+  /// The ride's own line where its [place] is not known.
+  final String? line;
+  final String? topic;
+
+  /// Round the row of the topic, when it comes after his choice.
+  final Widget Function(Widget row)? topicBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    final address = place;
+    final to = address ?? line;
+    final about = topic;
+    final second = about == null
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (to != null)
+                const ColoredBox(
+                  color: SupportLook.ring,
+                  child: SizedBox(height: 2 / 3),
+                ),
+              _row(Icons.sell_outlined, about),
+            ],
+          );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Container(
+        key: const ValueKey('support-ride-card'),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        decoration: SupportLook.card(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (to != null)
+              _row(
+                Icons.directions_car_outlined,
+                to,
+                said: address == null
+                    ? null
+                    : context.l10n.rideHelpLineTo(address),
+              ),
+            if (second != null) topicBuilder?.call(second) ?? second,
           ],
-        ],
+        ),
       ),
     );
   }
 
-  Widget _place(
-    BuildContext context,
-    String place,
-    String Function(String) said, {
-    required bool round,
-  }) => Padding(
-    padding: const EdgeInsets.only(top: 5),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // In the middle of the first line, also with large text.
-        SizedBox(
-          height: MediaQuery.textScalerOf(context).scale(13.3) * 1.25,
-          child: Center(
-            child: Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(
-                border: Border.all(color: RiderLook.ink, width: 1.7),
-                borderRadius: BorderRadius.circular(round ? 3.5 : 1.2),
+  Widget _row(IconData icon, String words, {String? said}) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 36),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: const Color(0xFF3E4550)),
+          const SizedBox(width: 28 / 3),
+          Expanded(
+            child: Text(
+              words,
+              semanticsLabel: said,
+              style: SupportLook.text(
+                40 / 3,
+                height: 1.35,
+                letterSpacing: -.1,
+                color: const Color(0xFF3E4550),
               ),
             ),
           ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// "Friday 25 December", in the middle, over the first message of a day.
+class SupportDateLine extends StatelessWidget {
+  const SupportDateLine(this.day, {super.key});
+
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = L10n.formatDate(day, 'EEEE d MMMM');
+    final thisYear = day.year == ServerClock.now().year;
+    return Padding(
+      padding: const EdgeInsets.only(top: 44 / 3),
+      child: Text(
+        thisYear ? words : '$words ${day.year}',
+        key: const ValueKey('support-date-line'),
+        textAlign: TextAlign.center,
+        style: SupportLook.text(12, color: SupportLook.grey),
+      ),
+    );
+  }
+}
+
+/// What nobody wrote: "Muhammad has joined the conversation", "Closed".
+class SupportSystemPill extends StatelessWidget {
+  const SupportSystemPill(this.text, {super.key, this.textKey});
+
+  final String text;
+  final Key? textKey;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 44 / 3),
+    child: Center(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 38 / 3, vertical: 6),
+        decoration: BoxDecoration(
+          color: SupportLook.theirs,
+          borderRadius: BorderRadius.circular(40 / 3),
         ),
-        const SizedBox(width: 9),
-        Expanded(
+        child: Text(
+          text,
+          key: textKey,
+          textAlign: TextAlign.center,
+          style: SupportLook.text(12, color: SupportLook.grey, height: 1.3),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The time under a bubble; [sent]: the two ticks, only on a message the
+/// server has.
+class SupportTimeLine extends StatelessWidget {
+  const SupportTimeLine(this.text, {super.key, this.sent = false});
+
+  final String text;
+  final bool sent;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // As high as the ticks: nothing moves when they come.
+        const SizedBox(height: 44 / 3),
+        Flexible(
           child: Text(
-            place,
-            semanticsLabel: said(place),
-            style: SupportLook.text(13.3, height: 1.25),
+            text,
+            style: SupportLook.text(11, color: SupportLook.grey, height: 1.2),
           ),
         ),
+        if (sent) ...[
+          const SizedBox(width: 10 / 3),
+          const ExcludeSemantics(
+            child: CustomPaint(
+              key: ValueKey('support-sent-ticks'),
+              size: Size.square(44 / 3),
+              painter: _Ticks(),
+            ),
+          ),
+        ],
       ],
     ),
   );
 }
 
-/// The writing field and the round send button, as in the driver chat.
+class _Ticks extends CustomPainter {
+  const _Ticks();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas
+      ..scale(size.width / 24)
+      ..drawPath(
+        Path()
+          ..moveTo(2.5, 12.5)
+          ..lineTo(7, 17)
+          ..lineTo(15.5, 8)
+          ..moveTo(11, 16)
+          ..lineTo(12, 17)
+          ..lineTo(21, 8),
+        Paint()
+          ..color = const Color(0xFF7DB9F0)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_Ticks old) => false;
+}
+
+/// One message: his very light blue at the right, the others' light grey at
+/// the left; [below] is the time.
+class SupportBubble extends StatelessWidget {
+  const SupportBubble({
+    super.key,
+    required this.text,
+    this.mine = true,
+    this.below,
+    this.sent = false,
+    this.near = false,
+  });
+
+  final String text;
+
+  /// The same person goes on: closer to the message above.
+  final bool near;
+
+  /// The rider wrote it.
+  final bool mine;
+  final String? below;
+
+  /// The server has it.
+  final bool sent;
+
+  static const inside = EdgeInsets.symmetric(horizontal: 46 / 3, vertical: 12);
+
+  static BorderRadius shape({required bool mine}) {
+    const round = Radius.circular(SupportLook.round);
+    const corner = Radius.circular(SupportLook.corner);
+    return BorderRadius.only(
+      topLeft: round,
+      topRight: round,
+      bottomLeft: mine ? round : corner,
+      bottomRight: mine ? corner : round,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final line = below;
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Padding(
+        padding: EdgeInsets.only(top: near ? 4 : SupportLook.gap),
+        child: Column(
+          crossAxisAlignment: mine
+              ? CrossAxisAlignment.end
+              : CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: inside,
+              constraints: const BoxConstraints(maxWidth: 880 / 3),
+              decoration: BoxDecoration(
+                color: mine ? SupportLook.mine : SupportLook.theirs,
+                borderRadius: shape(mine: mine),
+              ),
+              child: Text(
+                text,
+                textWidthBasis: TextWidthBasis.longestLine,
+                style: SupportLook.bubble(),
+              ),
+            ),
+            if (line != null || (mine && sent))
+              SupportTimeLine(line ?? '', sent: mine && sent),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One choice: a white pill with a thin line. [his] of the way it is his
+/// message ([SupportBubble]) already.
+class SupportChoicePill extends StatelessWidget {
+  const SupportChoicePill({super.key, required this.label, this.his = 0});
+
+  final String label;
+  final double his;
+
+  static const _high = 112 / 3;
+
+  /// [_high] to the eye, 44 to the finger: this much above and below.
+  static const touch = (44 - _high) / 2;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: BoxConstraints(
+      minHeight: _high + his * 9,
+      minWidth: 44,
+      maxWidth: his == 0 ? double.infinity : 880 / 3,
+    ),
+    padding: EdgeInsets.lerp(
+      const EdgeInsets.symmetric(horizontal: 44 / 3, vertical: 7),
+      SupportBubble.inside,
+      his,
+    ),
+    decoration: BoxDecoration(
+      color: Color.lerp(Colors.white, SupportLook.mine, his),
+      border: Border.all(
+        color: Color.lerp(const Color(0xFFE1E5EB), SupportLook.mine, his)!,
+      ),
+      borderRadius: BorderRadius.lerp(
+        BorderRadius.circular(56 / 3),
+        SupportBubble.shape(mine: true),
+        his,
+      ),
+    ),
+    child: Center(
+      widthFactor: 1,
+      heightFactor: 1,
+      child: Text(
+        label,
+        textAlign: his == 0 ? TextAlign.center : TextAlign.start,
+        style: TextStyle.lerp(
+          SupportLook.text(
+            44 / 3,
+            weight: FontWeight.w500,
+            letterSpacing: -.2,
+            color: SupportLook.ink,
+          ),
+          SupportLook.bubble(),
+          his,
+        ),
+      ),
+    ),
+  );
+}
+
+/// The white bar at the foot: [error] and the field over a soft shadow.
+class SupportWriteBar extends StatelessWidget {
+  const SupportWriteBar({super.key, required this.field, this.error});
+
+  final Widget field;
+  final Widget? error;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      boxShadow: [SupportLook.barShadow],
+    ),
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(40 / 3, 40 / 3, 40 / 3, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [?error, field],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Why something did not go through, over the field.
+class SupportErrorLine extends StatelessWidget {
+  const SupportErrorLine(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+    child: Semantics(
+      liveRegion: true,
+      child: Text(
+        text,
+        style: SupportLook.text(13, color: const Color(0xFFB42318)),
+      ),
+    ),
+  );
+}
+
+/// The light grey field and the round send button: grey, and light blue once
+/// there is something to send.
 class SupportWriteField extends StatelessWidget {
   const SupportWriteField({
     super.key,
@@ -200,10 +504,13 @@ class SupportWriteField extends StatelessWidget {
     required this.sending,
     required this.onSend,
     this.enabled = true,
+    this.empty = false,
     this.maxLength,
     this.onDone,
-    this.closedLook = false,
   });
+
+  /// Nothing is written yet: the button is grey.
+  final bool empty;
 
   final Key fieldKey;
   final Key sendKey;
@@ -217,206 +524,120 @@ class SupportWriteField extends StatelessWidget {
   final bool enabled;
   final int? maxLength;
 
-  /// The button is grey, as in the driver chat, while [onSend] is null
-  /// (not while it sends).
-  final bool closedLook;
-
   /// The keyboard's own Done key; null: it only closes the keyboard.
   final VoidCallback? onDone;
 
   @override
-  Widget build(BuildContext context) =>
-      _row(closed: closedLook && onSend == null && !sending);
-
-  Widget _row({required bool closed}) => Row(
-    crossAxisAlignment: CrossAxisAlignment.end,
-    children: [
-      Expanded(
-        child: TextField(
-          keyboardAppearance: MoveraKeyboard.appearance,
-          autocorrect: MoveraKeyboard.autocorrect,
-          enableSuggestions: MoveraKeyboard.enableSuggestions,
-          textInputAction: MoveraKeyboard.action,
-          key: fieldKey,
-          controller: controller,
-          enabled: enabled,
-          maxLength: maxLength,
-          minLines: 1,
-          maxLines: 4,
-          onSubmitted: onDone == null ? null : (_) => onDone!(),
-          style: SupportLook.text(15),
-          decoration: supportFieldLook(hint),
+  Widget build(BuildContext context) {
+    final ready = sending || (onSend != null && !empty);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: TextField(
+            keyboardAppearance: MoveraKeyboard.appearance,
+            autocorrect: MoveraKeyboard.autocorrect,
+            enableSuggestions: MoveraKeyboard.enableSuggestions,
+            textInputAction: MoveraKeyboard.action,
+            key: fieldKey,
+            controller: controller,
+            enabled: enabled,
+            maxLength: maxLength,
+            minLines: 1,
+            maxLines: 4,
+            onSubmitted: onDone == null ? null : (_) => onDone!(),
+            style: SupportLook.text(15, color: SupportLook.ink),
+            decoration: supportFieldLook(hint),
+          ),
         ),
-      ),
-      const SizedBox(width: 9),
-      Semantics(
-        button: true,
-        enabled: onSend != null,
-        label: sendLabel,
-        onTap: onSend,
-        child: ExcludeSemantics(
-          child: Material(
-            color: closed ? RiderLook.softButton : RiderLook.ink,
-            shape: const CircleBorder(),
-            child: InkWell(
-              key: sendKey,
-              customBorder: const CircleBorder(),
-              onTap: onSend,
-              child: SizedBox.square(
-                dimension: 48,
-                child: sending
-                    ? const Padding(
-                        padding: EdgeInsets.all(14),
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
+        const SizedBox(width: 34 / 3),
+        Semantics(
+          button: true,
+          enabled: onSend != null && !empty,
+          label: sendLabel,
+          onTap: onSend,
+          child: ExcludeSemantics(
+            child: Material(
+              color: ready ? SupportLook.ready : const Color(0xFFF1F3F6),
+              shape: const CircleBorder(),
+              child: InkWell(
+                key: sendKey,
+                customBorder: const CircleBorder(),
+                onTap: onSend,
+                child: SizedBox.square(
+                  dimension: 48,
+                  child: sending
+                      ? const Padding(
+                          padding: EdgeInsets.all(14),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: SupportLook.blue,
+                          ),
+                        )
+                      : Icon(
+                          Icons.arrow_upward_rounded,
+                          size: 24,
+                          color: ready
+                              ? SupportLook.blue
+                              : const Color(0xFFA3ABB7),
                         ),
-                      )
-                    : Icon(
-                        Icons.arrow_upward_rounded,
-                        size: 24,
-                        color: closed ? const Color(0xFF8A909B) : Colors.white,
-                      ),
+                ),
               ),
             ),
           ),
         ),
-      ),
-    ],
+      ],
+    );
+  }
+}
+
+/// The button over the whole foot, where nothing can be written.
+class SupportWideButton extends StatelessWidget {
+  const SupportWideButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => FilledButton(
+    onPressed: onPressed,
+    style: FilledButton.styleFrom(
+      backgroundColor: SupportLook.ready,
+      foregroundColor: SupportLook.blue,
+      elevation: 0,
+      minimumSize: const Size.fromHeight(48),
+      shape: const StadiumBorder(),
+    ),
+    child: Text(
+      label,
+      textAlign: TextAlign.center,
+      style: moveraFont(fontSize: 15, fontWeight: FontWeight.w600),
+    ),
   );
 }
 
-/// White, with a thin grey line round it.
+/// A light grey pill without a line round it.
 InputDecoration supportFieldLook(String hint) {
-  OutlineInputBorder border(Color color) => OutlineInputBorder(
+  final border = OutlineInputBorder(
     borderRadius: BorderRadius.circular(24),
-    borderSide: BorderSide(color: color),
+    borderSide: BorderSide.none,
   );
   return InputDecoration(
     hintText: hint,
-    hintStyle: SupportLook.text(15, color: SupportLook.muted),
+    hintStyle: SupportLook.text(15, color: SupportLook.hint),
     hintMaxLines: 3,
     counterText: '',
     filled: true,
-    fillColor: Colors.white,
+    fillColor: SupportLook.field,
     isDense: true,
     contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-    border: border(RiderLook.fieldFrame),
-    enabledBorder: border(RiderLook.fieldFrame),
-    disabledBorder: border(RiderLook.fieldFrame),
-    focusedBorder: border(RiderLook.fieldFrame),
+    border: border,
+    enabledBorder: border,
+    disabledBorder: border,
+    focusedBorder: border,
   );
-}
-
-/// One message: the rider's black at the right, Movera's grey at the left;
-/// [below] is who wrote it and when.
-class SupportBubble extends StatelessWidget {
-  const SupportBubble({
-    super.key,
-    required this.text,
-    this.mine = true,
-    this.below,
-    this.opening = false,
-  });
-
-  final String text;
-
-  /// The rider wrote it.
-  final bool mine;
-  final String? below;
-
-  /// In "Get help with this ride" (its approved film): larger words, and
-  /// Movera's small corner is beside the car picture.
-  final bool opening;
-
-  static const _round = Radius.circular(18);
-  static const _corner = Radius.circular(5);
-
-  @override
-  Widget build(BuildContext context) {
-    final line = below;
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: opening ? 15.3 : 10),
-        child: Column(
-          crossAxisAlignment: mine
-              ? CrossAxisAlignment.end
-              : CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: opening
-                  ? const EdgeInsets.symmetric(horizontal: 14.7, vertical: 10.7)
-                  : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              constraints: BoxConstraints(maxWidth: opening ? 283 : 290),
-              decoration: BoxDecoration(
-                color: mine ? RiderLook.ink : RiderLook.card,
-                borderRadius: BorderRadius.only(
-                  topLeft: mine || !opening ? _round : _corner,
-                  topRight: _round,
-                  bottomLeft: mine || opening ? _round : _corner,
-                  bottomRight: mine ? _corner : _round,
-                ),
-              ),
-              child: Text(
-                text,
-                textWidthBasis: opening
-                    ? TextWidthBasis.longestLine
-                    : TextWidthBasis.parent,
-                style: SupportLook.text(
-                  opening ? 14.7 : 14.5,
-                  height: opening ? 1.41 : 1.3,
-                  color: mine ? Colors.white : RiderLook.ink,
-                ),
-              ),
-            ),
-            if (line != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-                child: Text(
-                  line,
-                  style: SupportLook.text(11.5, color: SupportLook.muted),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Contract 0.18.305 `supportDesk.joinedLine` (approved picture
-/// admin-support-chat-5): the server's sentence in the middle, no bubble;
-/// the first name in it is darker.
-class SupportJoinedLine extends StatelessWidget {
-  const SupportJoinedLine({super.key, required this.text, this.name});
-
-  final String text;
-  final String? name;
-
-  @override
-  Widget build(BuildContext context) {
-    final who = name?.trim() ?? '';
-    final at = who.isEmpty ? -1 : text.indexOf(who);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 16),
-      child: Text.rich(
-        key: const ValueKey('support-joined-line'),
-        TextSpan(
-          children: at < 0
-              ? [TextSpan(text: text)]
-              : [
-                  TextSpan(text: text.substring(0, at)),
-                  TextSpan(
-                    text: who,
-                    style: SupportLook.text(13, weight: FontWeight.w600),
-                  ),
-                  TextSpan(text: text.substring(at + who.length)),
-                ],
-        ),
-        textAlign: TextAlign.center,
-        style: SupportLook.text(13, color: SupportLook.muted),
-      ),
-    );
-  }
 }

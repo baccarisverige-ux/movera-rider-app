@@ -13,7 +13,6 @@ import 'package:movera_rider/features/support/presentation/ride_help_screen.dart
 import 'package:movera_rider/features/support/presentation/support_ride_card.dart';
 import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../plan_proofs/job19_support_server.dart';
@@ -227,7 +226,7 @@ void main() {
     });
   });
 
-  testWidgets('the send button is black only with a topic and words', (
+  testWidgets('the send button is light blue only with a topic and words', (
     tester,
   ) async {
     Color? look() => tester
@@ -245,11 +244,11 @@ void main() {
     expect(_key('ride-help-send'), findsNothing);
     await tester.tap(_key('ride-help-choice-other'));
     await tester.pumpAndSettle();
-    expect(look(), RiderLook.softButton);
+    expect(look(), const Color(0xFFF1F3F6));
     await write(tester, 'Words');
-    expect(look(), RiderLook.ink);
+    expect(look(), const Color(0xFFD9EDFF));
     await write(tester, '  ');
-    expect(look(), RiderLook.softButton);
+    expect(look(), const Color(0xFFF1F3F6));
   });
 
   testWidgets('a topic and own words are both needed', (tester) async {
@@ -282,12 +281,8 @@ void main() {
     expect(words(tester), 'Words');
   });
 
-  testWidgets('a cancelled ride: its fee, on the card and to support', (
-    tester,
-  ) async {
+  testWidgets('a cancelled ride: its fee, to support', (tester) async {
     await pump(tester, ride: supportTrip('trp_2', price: 0, cancelled: true));
-    final price = find.textContaining('0,00 kr · Cancelled');
-    expect(price, findsOneWidget);
     await write(tester, 'Why?');
     await press(tester);
     expect(

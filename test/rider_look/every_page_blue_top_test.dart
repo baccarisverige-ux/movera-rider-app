@@ -59,6 +59,7 @@ import 'package:movera_rider/features/scheduled_rides/presentation/select_date_t
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/presentation/ride_help_screen.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
+import 'package:movera_rider/features/support/presentation/support_chat_page.dart';
 import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/features/top_rated/presentation/top_rated_drivers_page.dart';
 import 'package:movera_rider/features/wallet/application/rider_refunds_repository.dart';
@@ -339,12 +340,15 @@ const _others = <String, String>{
   'AccountScaffold': 'not opened anywhere',
   'SafetyScaffold': 'not opened anywhere',
   '_SupportScaffold': 'not opened anywhere',
+  'SupportChatPage': 'frame',
+  'SupportStory': 'inside SupportChat and RideHelpScreen',
 };
 
 /// The classes in lib/features that draw a whole page.
 Set<String> _pagesInTheCode() {
   final draws = RegExp(
     r'\b(Scaffold|RiderPageFrame|RiderFixedTopPage|RiderInsidePage|RiderBlueTop'
+    r'|SupportChatPage|SupportStory'
     r'|TripPageFrame|AccountCheckFrame|AuthScaffold|_RideHelpPage|BookedPage'
     r'|SafetyLookScaffold|_BiometricPage)\('
     // A page without a frame: the whole screen in one Material.
@@ -418,21 +422,30 @@ void main() {
           : name == 'RiderMenuPage'
           ? RiderSky.menuPage
           : RiderSky.top(inset);
+      // chat-2 (owner 2026-12-25): the blue behind the clock only, then the
+      // white top bar.
+      final chat = find.byType(SupportChatPage).evaluate().isNotEmpty;
       final end = sky.height * (sky.stops?.last ?? 1);
       for (final x in [2.0, 399.0]) {
         for (final y in [0.0, 20.0, 50.0, 70.0]) {
-          final want = Color.lerp(
-            sky.colors.first,
-            sky.colors.last,
-            ((y + .5 - sky.full) / (end - sky.full)).clamp(0.0, 1.0),
-          )!;
+          final want = chat
+              ? (y < inset ? RiderLook.sky : Colors.white)
+              : Color.lerp(
+                  sky.colors.first,
+                  sky.colors.last,
+                  ((y + .5 - sky.full) / (end - sky.full)).clamp(0.0, 1.0),
+                )!;
           expect(at(x, y), isPaint(want), reason: '$x x $y');
         }
         if (name == 'RiderMenuPage') continue;
         // Under the top (and the shadow of a fixed one): white.
         // The grey chips of the Notification page stand right under it.
         final under = name == 'NotificationScreen' ? 176.0 : 160.0;
-        expect(at(x, fixed ? under : 130), Colors.white, reason: 'under it');
+        expect(
+          at(x, fixed || chat ? under : 130),
+          Colors.white,
+          reason: 'under it',
+        );
       }
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(minutes: 2));

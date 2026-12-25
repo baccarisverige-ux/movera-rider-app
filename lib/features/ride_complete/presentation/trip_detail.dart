@@ -13,6 +13,7 @@ import 'package:movera_rider/features/payments/presentation/payment_labels.dart'
 import 'package:movera_rider/features/ride_complete/application/ride_complete_controller.dart';
 import 'package:movera_rider/features/safety/presentation/ride_check_trip_entry.dart';
 import 'package:movera_rider/features/support/presentation/support_limits.dart';
+import 'package:movera_rider/features/support/presentation/support_ride_card.dart';
 import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
@@ -315,9 +316,8 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
                     controller: detail,
                     minLines: 2,
                     maxLines: 4,
-                    decoration: InputDecoration(
-                      hintText: context.l10n.reportReceiptIssueHint,
-                      border: OutlineInputBorder(),
+                    decoration: supportFieldLook(
+                      context.l10n.reportReceiptIssueHint,
                     ),
                   ),
                   if (error != null) ...[

@@ -40,6 +40,14 @@ Path _back() => Path()
   ..lineTo(7, 12)
   ..lineTo(15, 20);
 
+/// The arrow with a line, of the support chat (chat-2).
+Path _backArrow() => Path()
+  ..moveTo(20.5, 12)
+  ..lineTo(4, 12)
+  ..moveTo(10.5, 5.5)
+  ..lineTo(4, 12)
+  ..lineTo(10.5, 18.5);
+
 Path _down() => Path()
   ..moveTo(5, 9)
   ..lineTo(12, 16)
@@ -80,7 +88,15 @@ class RiderDownMark extends StatelessWidget {
 
 /// The back arrow of a page; put it in the page's own back button.
 class RiderBackMark extends StatelessWidget {
-  const RiderBackMark({super.key, this.size = 22, this.color});
+  const RiderBackMark({
+    super.key,
+    this.size = 22,
+    this.color,
+    this.arrow = false,
+  });
+
+  /// With a line behind it.
+  final bool arrow;
 
   final double size;
   final Color? color;
@@ -88,7 +104,7 @@ class RiderBackMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: Size.square(size),
-    painter: _Mark(_back, color ?? RiderLook.ink, 2.1),
+    painter: _Mark(arrow ? _backArrow : _back, color ?? RiderLook.ink, 2.1),
   );
 }
 
