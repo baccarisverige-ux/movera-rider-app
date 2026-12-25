@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:movera_rider/app/theme/app_font.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/auth/application/auth_controller.dart';
 import 'package:movera_rider/core/auth/biometric/biometric_sign_in.dart';
@@ -24,6 +25,11 @@ const _ink = Color(0xFF000000);
 const _riderInk = Color(0xFF111214);
 const _riderBlue = RiderLook.blueText;
 const _riderGrey = Color(0xFF5C656C);
+
+/// A web page has no Face ID or fingerprint ([BiometricSignIn.method] is null
+/// and [BiometricSignIn.isOn] is false there), so none of these screens can
+/// show. The constant in front of them keeps them out of the web's main file.
+const bool _phoneApp = !kIsWeb;
 
 /// The blue behind the top of the full Face ID pages.
 const _sky = RiderSky.page;
@@ -328,6 +334,13 @@ enum BiometricChoice { use, never, later }
 /// turn it on). "Ställ in senare i Inställningar" or "Tillbaka": asked once
 /// more after askAgainDays, then never (owner 2026-12-02 answer 3).
 Future<void> showBiometricChoice(
+  BuildContext context,
+  BiometricSignIn bio,
+) async {
+  if (_phoneApp) await _showBiometricChoice(context, bio);
+}
+
+Future<void> _showBiometricChoice(
   BuildContext context,
   BiometricSignIn bio,
 ) async {
@@ -800,6 +813,10 @@ class _BiometricUnlockGateState extends State<BiometricUnlockGate> {
       if (mounted) setState(() => _phase = _Phase.sms);
       return;
     }
+    if (_phoneApp) await _startQuick(bio);
+  }
+
+  Future<void> _startQuick(BiometricSignIn bio) async {
     _method = await bio.method();
     _phone = await bio.maskedPhone();
     final auto = await bio.autoScan();
@@ -946,7 +963,10 @@ class _BiometricUnlockGateState extends State<BiometricUnlockGate> {
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      _phoneApp ? _onPhone(context) : widget.signIn(null);
+
+  Widget _onPhone(BuildContext context) {
     if (_bio == null || _phase == _Phase.sms) return widget.signIn(null);
     final name = biometricMethodName(_method);
     return switch (_phase) {
@@ -1202,6 +1222,7 @@ Future<bool> openBiometricChoiceFromPush(
   BiometricSignIn? service,
 }) async {
   final bio = service ?? BiometricSignIn.instance;
+  if (!_phoneApp) return false;
   if (bio == null || context == null || !context.mounted) return false;
   if (await bio.isOn()) return true;
   if (!context.mounted) return false;
@@ -1320,7 +1341,10 @@ class _BiometricSettingRowState extends State<BiometricSettingRow> {
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      _phoneApp ? _onPhone(context) : const SizedBox.shrink();
+
+  Widget _onPhone(BuildContext context) {
     if (_bio == null || !_ready || _method == null || !_countryOn) {
       return const SizedBox.shrink();
     }

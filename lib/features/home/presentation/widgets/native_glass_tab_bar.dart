@@ -594,7 +594,9 @@ class _AdaptiveGlassTabBarState extends State<AdaptiveGlassTabBar> {
 
   @override
   Widget build(BuildContext context) =>
-      NativeGlassTabBar.supported &&
+      // The constant first: the system bar stays out of the web's main file.
+      !kIsWeb &&
+          NativeGlassTabBar.supported &&
           NativeGlassTabBar.enabled &&
           !NativeGlassTabBar.forceFallback &&
           !NativeGlassTabBar._failedThisSession
