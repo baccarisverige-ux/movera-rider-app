@@ -158,16 +158,10 @@ class WalletShown {
 }
 
 /// Owner W4b (debtWallet.nextRide, Q15): the quote's card debt is taken only
-/// by a ride paid in the app by card (a saved card), Apple Pay or Google Pay;
+/// by a ride paid in the app by card (a saved card). An Apple Pay / Google Pay
+/// ride takes no older debt (contract cardPayments.walletNeverAutomatic), and
 /// pay in car and the wallet alone never take it.
 Money? cardDebtForMethod(String? brand, Money? debt) {
   if (debt == null || brand == null) return null;
-  final byCard =
-      brand == 'card' ||
-      brand.startsWith('card:') ||
-      brand == 'apple' ||
-      brand == 'apple_pay' ||
-      brand == 'google' ||
-      brand == 'google_pay';
-  return byCard ? debt : null;
+  return brand == 'card' || brand.startsWith('card:') ? debt : null;
 }

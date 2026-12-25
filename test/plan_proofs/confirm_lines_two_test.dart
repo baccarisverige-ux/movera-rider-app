@@ -123,16 +123,29 @@ void main() {
     );
   }
 
-  for (final brand in ['card:pm_visa', 'apple']) {
-    testWidgets('to $brand with a debt and a hold: both lines, the debt '
-        'first, then the hold, then Confirm', (tester) async {
-      await open(tester);
-      expect(debtLine, findsNothing, reason: 'nothing chosen yet');
-      expect(holdLine, findsNothing, reason: 'nothing chosen yet');
-      await pick(tester, brand);
-      expectBothAboveConfirm(tester);
-    });
-  }
+  testWidgets('to card:pm_visa with a debt and a hold: both lines, the debt '
+      'first, then the hold, then Confirm', (tester) async {
+    await open(tester);
+    expect(debtLine, findsNothing, reason: 'nothing chosen yet');
+    expect(holdLine, findsNothing, reason: 'nothing chosen yet');
+    await pick(tester, 'card:pm_visa');
+    expectBothAboveConfirm(tester);
+  });
+
+  testWidgets('to apple with a debt and a hold: only the hold, then Confirm '
+      '(an Apple Pay ride takes no older debt)', (tester) async {
+    await open(tester);
+    await pick(tester, 'apple');
+    expect(debtLine, findsNothing);
+    expect(
+      tester.widget<Text>(holdLine).data,
+      L10n.current.cardHoldShown(formatMoney(held)),
+    );
+    expect(
+      tester.getBottomLeft(holdLine).dy,
+      lessThanOrEqualTo(tester.getTopLeft(confirm).dy),
+    );
+  });
 
   testWidgets('back to cash: neither line', (tester) async {
     await open(tester);

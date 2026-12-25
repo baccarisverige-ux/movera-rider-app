@@ -6,8 +6,8 @@ import 'package:movera_rider/shared/formatters/money.dart';
 
 /// P3 (owner W4b; contract v0.18.228 debtWallet.texts.quoteLine): under a
 /// ride's price on Choose your ride, the unpaid card rides this ride takes
-/// when it is paid by card, Apple Pay or Google Pay (Quote.cardDebt; the
-/// controller gives it only for those methods). Never in the price.
+/// when it is paid by card (Quote.cardDebt; the controller gives it only for
+/// a card). Never in the price.
 class CardDebtQuoteLine extends StatelessWidget {
   const CardDebtQuoteLine({
     super.key,

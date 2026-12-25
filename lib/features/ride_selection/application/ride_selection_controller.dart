@@ -90,7 +90,7 @@ class RideSelectionController {
   Money? quoteDebtFor(String id) => authoritativeQuotes[id]?.walletDebt;
 
   /// P3 (v0.18.228 `Quote.cardDebt`, owner W4b): the unpaid card rides [id]'s
-  /// quote takes, only when the chosen method is card / Apple Pay / Google Pay.
+  /// quote takes, only when the chosen method is a card.
   Money? quoteCardDebtFor(String id) => cardDebtForMethod(
     selectedPaymentItem()?.brand,
     authoritativeQuotes[id]?.cardDebt,

@@ -45,19 +45,21 @@ void main() {
     L10n.use('en');
   });
 
-  test(
-    'only card, a saved card, Apple Pay or Google Pay take the card debt',
-    () {
-      const debt = Money(18000, 'SEK');
-      for (final brand in ['card', 'card:pm_1', 'apple', 'google']) {
-        expect(cardDebtForMethod(brand, debt), debt, reason: brand);
-      }
-      for (final brand in [null, 'cash', 'wallet', 'swish', '']) {
-        expect(cardDebtForMethod(brand, debt), isNull, reason: '$brand');
-      }
-      expect(cardDebtForMethod('card', null), isNull);
-    },
-  );
+  test('only card or a saved card take the card debt', () {
+    const debt = Money(18000, 'SEK');
+    for (final brand in ['card', 'card:pm_1']) {
+      expect(cardDebtForMethod(brand, debt), debt, reason: brand);
+    }
+    // An Apple Pay / Google Pay ride takes no older debt (contract
+    // cardPayments.walletNeverAutomatic).
+    for (final brand in ['apple', 'apple_pay', 'google', 'google_pay']) {
+      expect(cardDebtForMethod(brand, debt), isNull, reason: brand);
+    }
+    for (final brand in [null, 'cash', 'wallet', 'swish', '']) {
+      expect(cardDebtForMethod(brand, debt), isNull, reason: '$brand');
+    }
+    expect(cardDebtForMethod('card', null), isNull);
+  });
 
   test('the controller getter follows the chosen method', () {
     final selection = RideSelectionController(currency: 'SEK');
