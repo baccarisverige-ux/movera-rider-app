@@ -173,6 +173,18 @@ void main() {
         }
         await _wait(tester);
         expect(_arrow, findsOneWidget, reason: 'setup');
+        if (status == RideStatus.driverArriving) {
+          // The demo feed reads this ride once when it opens, in real time:
+          // on a busy machine that read came after the counts were set to 0
+          // and stood there as a second read of the tap.
+          for (var i = 0; i < 200 && tripReads() == 0; i++) {
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 10)),
+            );
+            await tester.pump();
+          }
+          expect(tripReads(), 1, reason: 'setup: the opened ride is read');
+        }
         slowNetwork(tester);
       }
 
