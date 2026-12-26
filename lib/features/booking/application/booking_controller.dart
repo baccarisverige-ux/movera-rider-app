@@ -172,7 +172,7 @@ class BookingController {
 
   /// D-4b: GET /rider/wallet-agreement (tests override this).
   WalletAgreementRepository get walletAgreements =>
-      ApiWalletAgreementRepository(api: AppScope.instance.api);
+      AppScope.instance.walletAgreements;
 
   /// D-4a: the bank check (3-D Secure) of a booking: P3's helper (tests
   /// override this).

@@ -83,7 +83,9 @@ import 'package:movera_rider/features/payments/data/card_setup_repository.dart';
 import 'package:movera_rider/features/vouchers/data/voucher_repository.dart';
 import 'package:movera_rider/features/payments/data/default_payment_store.dart';
 import 'package:movera_rider/features/payments/data/local_payment_repository.dart';
+import 'package:movera_rider/features/payments/data/consent_after_language.dart';
 import 'package:movera_rider/features/payments/data/profile_payment_defaults_repository.dart';
+import 'package:movera_rider/features/payments/data/wallet_agreement_repository.dart';
 import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
 import 'package:movera_rider/features/payments/domain/payment_repository.dart';
 import 'package:movera_rider/features/pickup/application/pickup_session.dart';
@@ -332,7 +334,8 @@ class AppScope {
     // FLOW-7: the name, language and consents go to the server; the device
     // copy is the cache. With the mock transport the in-process mock
     // answers, so a demo rider sees no difference.
-    profile = ProfileController(store: SyncedProfileRepository(api: api));
+    profile = ProfileController(store: SyncedProfileRepository(api: api))
+      ..reportLanguageOf(language);
 
     accountSecurity = AccountSecurityController(
       repository: AccountSecurityRepository(api: api),
@@ -639,7 +642,17 @@ class AppScope {
   late final VoucherRepository vouchers = ApiVoucherRepository(api: api);
 
   /// Payment screens D-3: the card check (setup-intent) and the card save.
-  late final CardSetupRepository cardSetup = ApiCardSetupRepository(api: api);
+  late final CardSetupRepository cardSetup = CardSetupAfterLanguage(
+    ApiCardSetupRepository(api: api),
+    profile.languageReported,
+  );
+
+  /// D-4b: GET /rider/wallet-agreement, the text the rider agrees to.
+  late final WalletAgreementRepository walletAgreements =
+      WalletAgreementAfterLanguage(
+        ApiWalletAgreementRepository(api: api),
+        profile.languageReported,
+      );
 
   /// Payment screens D-1 / D-2: the rider's default payment method per
   /// profile (`GET / PUT /rider/payment-defaults`; an older server's 404 →

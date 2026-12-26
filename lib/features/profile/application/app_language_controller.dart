@@ -170,6 +170,9 @@ class AppLanguageController extends ChangeNotifier with WidgetsBindingObserver {
 
   String? _applied;
 
+  /// True once the app shows [code]: the saved choice and the zone were read.
+  bool get applied => _applied != null;
+
   void _apply() {
     L10n.use(code);
     if (_applied == code) return;

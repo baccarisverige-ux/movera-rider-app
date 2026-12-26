@@ -80,6 +80,64 @@ class SyncedProfileRepository
   String? _accountLanguage;
   String? get accountLanguage => _accountLanguage;
 
+  /// `Rider.appLanguage`: the language the server knows the app to show
+  /// (sv, fr, en), null while it knows none. [_takesAppLanguage] is false
+  /// until an answer carries the key: an older server is never sent it.
+  String? _appLanguage;
+  bool _takesAppLanguage = false;
+  Future<void>? _reporting;
+
+  void _readAppLanguage(Map<dynamic, dynamic> rider) {
+    if (!rider.containsKey('riderId')) return;
+    _takesAppLanguage = rider.containsKey('appLanguage');
+    final code = rider['appLanguage'];
+    _appLanguage = code is String ? code : null;
+  }
+
+  /// Tells the server the language the app really shows, when it differs
+  /// from `Rider.appLanguage`:
+  ///
+  /// `PATCH /api/v1/rider/profile` `{appLanguage}` alone
+  ///
+  /// without `expectedVersion`; the profile's version does not rise. One
+  /// report at a time; [shown] is read again after it, so the last change
+  /// stands. A failure is only logged: the next start or change tries again.
+  Future<void> reportAppLanguage(String Function() shown) {
+    final running = _reporting;
+    if (running != null) return running;
+    late final Future<void> report;
+    report = _reportAppLanguage(shown).whenComplete(() {
+      if (identical(_reporting, report)) _reporting = null;
+    });
+    return _reporting = report;
+  }
+
+  Future<void> _reportAppLanguage(String Function() shown) async {
+    final session = _session;
+    String? failed;
+    while (session == _session && _takesAppLanguage) {
+      final code = shown();
+      if (code == _appLanguage || code == failed) return;
+      if (!L10n.codes.contains(code)) return;
+      try {
+        final rider = await _api.patch(
+          path,
+          body: {'appLanguage': code},
+          idempotencyKey: newIdempotencyKey('app-language'),
+        );
+        if (session != _session) return;
+        _readAppLanguage(rider);
+        if (_appLanguage != code) failed = code;
+      } catch (error) {
+        AppLog.warning(
+          'profile.app_language_failed',
+          extra: {'error': error.runtimeType.toString()},
+        );
+        failed = code;
+      }
+    }
+  }
+
   /// True when the last saved profile has not reached the server yet.
   bool get syncPending => _syncPending;
 
@@ -149,6 +207,9 @@ class SyncedProfileRepository
     _syncPending = false;
     _serverKnown = false;
     _accountLanguage = null;
+    _appLanguage = null;
+    _takesAppLanguage = false;
+    _reporting = null;
     _changed.clear();
     _pendingLoaded = false;
     // A read still in flight belongs to the signed-out rider: the next
@@ -279,6 +340,7 @@ class SyncedProfileRepository
       // banned) from Rider.moderation.
       RiderModeration.current.value = RiderModeration.fromRider(server);
       _version = _versionOf(server) ?? _version;
+      _readAppLanguage(server);
       final language = server['language'];
       _accountLanguage =
           language is String && L10n.codes.contains(language.trim())

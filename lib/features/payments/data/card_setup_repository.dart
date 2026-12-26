@@ -29,8 +29,10 @@ abstract interface class CardSetupRepository {
   /// `POST /rider/cards/setup-intent`.
   Future<CardSetup> start();
 
-  /// `POST /rider/cards { paymentMethodId, consent: true }` → the saved card.
-  Future<SavedCard> save(String paymentMethodId);
+  /// `POST /rider/cards { paymentMethodId, consent: true, setupIntentId }` →
+  /// the saved card. [setupIntentId] names the setup whose consent text the
+  /// rider read, so the server stores exactly that text.
+  Future<SavedCard> save(String paymentMethodId, {String? setupIntentId});
 }
 
 class ApiCardSetupRepository implements CardSetupRepository {
@@ -62,12 +64,19 @@ class ApiCardSetupRepository implements CardSetupRepository {
   }
 
   @override
-  Future<SavedCard> save(String paymentMethodId) async {
+  Future<SavedCard> save(
+    String paymentMethodId, {
+    String? setupIntentId,
+  }) async {
     final json = await _api.post(
       cardsPath,
       // The pm_ id only in the body (Fable D-3). Sent again by Try again:
       // the server's save of one card is idempotent (upsert on the id).
-      body: {'paymentMethodId': paymentMethodId, 'consent': true},
+      body: {
+        'paymentMethodId': paymentMethodId,
+        'consent': true,
+        if (setupIntentId?.isNotEmpty ?? false) 'setupIntentId': setupIntentId,
+      },
     );
     final id = json['paymentMethodId'];
     final brand = json['brand'];

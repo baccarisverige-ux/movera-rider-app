@@ -164,7 +164,10 @@ class AddCardController extends ChangeNotifier {
     _set(AddCardStage.saving);
     final SavedCard card;
     try {
-      card = await _setup.save(paymentMethodId);
+      card = await _setup.save(
+        paymentMethodId,
+        setupIntentId: _intent?.setupIntentId,
+      );
     } catch (error) {
       if (_disposed) return null;
       final reason = _reasonOf(error, starting: false);
