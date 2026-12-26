@@ -105,11 +105,11 @@ void main() {
       destinationPoint: const GeoPoint(59.3157, 18.034),
     );
     final version = sent.single.headers['X-Contract-Version'];
-    // 2026-12-26: the copy is 0.18.326, the claim stays 0.18.258. Before:
+    // 2026-12-26: the copy is 0.18.328, the claim stays 0.18.258. Before:
     // Fable 1, 2026-12-22: the app claims its copy (0.18.245; 0.18.253 since
     // row L-RIDER-CLAIM-250). Klarna, Revolut
     // Pay and Link stay locked in the app until K5b.
-    expect(_contract['version'], '0.18.326');
+    expect(_contract['version'], '0.18.328');
     expect(version, '0.18.258');
     final parts = version!.split('.').map(int.parse).toList();
     expect(parts[1] > 18 || (parts[1] == 18 && parts[2] >= 84), isTrue);
