@@ -37,7 +37,7 @@ class SosPosition {
 /// null when the phone has none (the SOS is sent without a position). It
 /// never waits long: after [sosLocateLimit] the SOS goes without one.
 ///
-/// A2 SOS place (contract sosPlaceTime, working name Before0_18_NEXT): every
+/// A2 SOS place (contract sosPlaceTime, v0.18.334): every
 /// place goes with the time the phone MEASURED it and its own width; a place
 /// without a readable time is not sent, and a width that is not known (0 or
 /// less) is left out. A place is never stamped with the time of sending.

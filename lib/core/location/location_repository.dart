@@ -150,7 +150,7 @@ class LocationRepository {
   /// platform, including web. Null on first run or unreadable data.
   Future<GeoPoint?> readLastGoodFix() async => (await _readSavedFix())?.point;
 
-  /// A2 SOS place (contract sosPlaceTime, working name Before0_18_NEXT): the
+  /// A2 SOS place (contract sosPlaceTime, v0.18.334): the
   /// same fix with the time the phone MEASURED it and its own width, for a
   /// caller that says when and how exactly the rider was there (an SOS, a
   /// Ride Check report). A fix saved by an older app has only the time it was
