@@ -53,7 +53,10 @@ enum RiderSticker {
 
   /// The Payments tab and the booking's Payment page only (owner
   /// 2026-12-26).
-  plusWhite('plus_white');
+  plusWhite('plus_white'),
+
+  /// Add Payment Method and Add card only (owner 2026-12-26).
+  cardFine('card_fine');
 
   const RiderSticker([this._file]);
 

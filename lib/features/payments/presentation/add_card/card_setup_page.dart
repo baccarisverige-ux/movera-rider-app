@@ -125,7 +125,7 @@ class _CardSetupPageState extends State<CardSetupPage> {
                               children: [
                                 RiderPageHead(
                                   title: l10n.addCard,
-                                  sticker: RiderSticker.card,
+                                  sticker: RiderSticker.cardFine,
                                   below: 8,
                                 ),
                                 Padding(

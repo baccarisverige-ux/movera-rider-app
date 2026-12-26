@@ -140,7 +140,7 @@ class CardIconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const RiderStickerIcon(RiderSticker.card, size: 30);
+      const RiderStickerIcon(RiderSticker.cardFine, size: 30);
 }
 
 /// "Powered by Stripe" (Add Payment Method and Add card). The official badge
