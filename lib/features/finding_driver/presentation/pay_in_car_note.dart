@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
+import 'package:movera_rider/features/finding_driver/presentation/pay_card_film.dart'
+    deferred as film;
 import 'package:movera_rider/features/payments/domain/paid_in_car.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
@@ -39,6 +42,11 @@ const Color _behind = Color(0x99000000);
 ///
 /// It holds nothing up: the search runs under it. [open] true shows it; the
 /// screen sets it to false when something else must be seen.
+///
+/// The drawings of the pay and the plate picture move (owner 2026-12-26,
+/// big-cards-moving-5.mp4), the card itself does not change by it. The pay
+/// picture shows cash the first time it comes, the phone the next, and so on
+/// in turns. "You're all set" stands still.
 class PayInCarNote extends StatefulWidget {
   const PayInCarNote({super.key, required this.open, required this.slides});
 
@@ -92,8 +100,29 @@ class PayInCarNote extends StatefulWidget {
   /// How long one picture stands ("very short", decision 253).
   static const Duration slideTime = Duration(seconds: 3);
 
+  /// How long a drawing plays, in seconds: while its picture stands and
+  /// while it goes.
+  static const double filmTime = 3.55;
+
+  /// The moving drawings, once they are read.
+  static Map<RiderPicture, Widget Function(Animation<double>, bool)>? _films;
+  static Future<void>? _reading;
+
+  static Future<void> _readFilms(AssetBundle bundle) => _reading ??= () async {
+    try {
+      await film.loadLibrary();
+      _films = await film.load(bundle);
+    } on Object {
+      // The still pictures stay; the next card tries again.
+      _reading = null;
+    }
+  }();
+
   /// Reads the pictures beforehand, so the card never comes without them.
-  static void prepare(BuildContext context, List<PayInCarSlide> slides) {
+  static Future<void> prepare(
+    BuildContext context,
+    List<PayInCarSlide> slides,
+  ) {
     for (final slide in slides) {
       final loader = SvgAssetLoader(slide.picture.asset);
       svg.cache
@@ -103,6 +132,7 @@ class PayInCarNote extends StatefulWidget {
           )
           .ignore();
     }
+    return _readFilms(DefaultAssetBundle.of(context));
   }
 
   @override
@@ -130,8 +160,25 @@ class _PayInCarNoteState extends State<PayInCarNote>
   /// Where the row of pictures stands: 0 = the first one.
   late final AnimationController _move = AnimationController.unbounded(
     vsync: this,
-  );
+  )..addStatusListener((_) => _run());
   static const _moveTime = Duration(milliseconds: 550);
+
+  /// How far each picture's drawing has played, in seconds.
+  late final List<AnimationController> _drawing = [
+    for (final _ in widget.slides)
+      AnimationController(
+        vsync: this,
+        upperBound: PayInCarNote.filmTime,
+        duration: const Duration(milliseconds: 3550),
+      ),
+  ];
+
+  /// The pictures that move. One that was not read in time stands still until
+  /// it comes the next time: a drawing never changes while it is looked at.
+  late final List<bool> _moving = [for (final _ in widget.slides) false];
+
+  /// The pay picture's turn: cash, then the phone, then cash again.
+  bool _cash = true;
 
   late bool _there = widget.open.value;
   bool _started = false;
@@ -155,9 +202,20 @@ class _PayInCarNoteState extends State<PayInCarNote>
     widget.open.addListener(_onOpen);
   }
 
+  void _readyToMove(int slide) => _moving[slide] =
+      PayInCarNote._films?.containsKey(widget.slides[slide].picture) ?? false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (!_started) {
+      for (var i = 0; i < _moving.length; i++) {
+        _readyToMove(i);
+      }
+      if (PayInCarNote._films == null) {
+        unawaited(PayInCarNote._readFilms(DefaultAssetBundle.of(context)));
+      }
+    }
     _still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     _spoken = MediaQuery.maybeAccessibleNavigationOf(context) ?? false;
     if (_there && !_started) {
@@ -184,6 +242,9 @@ class _PayInCarNoteState extends State<PayInCarNote>
     _in.dispose();
     _clock.dispose();
     _move.dispose();
+    for (final drawing in _drawing) {
+      drawing.dispose();
+    }
     super.dispose();
   }
 
@@ -201,12 +262,31 @@ class _PayInCarNoteState extends State<PayInCarNote>
     } else if (!_clock.isAnimating && !_clock.isCompleted) {
       _clock.forward();
     }
+    // The drawings that are seen: the picture that stands, and the one that
+    // goes. They also stop under a finger, in the background and for good
+    // when the card is gone.
+    final plays =
+        _there && !_still && !_away && !_held && _in.value > 0 && _landed;
+    for (final (i, drawing) in _drawing.indexed) {
+      if (!plays || !_moving[i] || !(i == _slide || _move.isAnimating)) {
+        drawing.stop();
+      } else if (!drawing.isAnimating && !drawing.isCompleted) {
+        drawing.forward();
+      }
+    }
   }
 
+  /// The card has come up (and may be going again).
+  bool _landed = false;
+
   void _onIn(AnimationStatus status) {
-    if (status == AnimationStatus.completed) _run();
+    if (status == AnimationStatus.completed) {
+      _landed = true;
+      _run();
+    }
     if (status == AnimationStatus.dismissed && !widget.open.value && mounted) {
       setState(() => _there = false);
+      _run();
     }
   }
 
@@ -234,8 +314,15 @@ class _PayInCarNoteState extends State<PayInCarNote>
 
   void _show(int slide) {
     if (!widget.open.value) return;
+    _drawing[slide].value = 0;
     if (slide != _slide) {
-      setState(() => _slide = slide);
+      setState(() {
+        _slide = slide;
+        _readyToMove(slide);
+        if (widget.slides[slide].picture == RiderPicture.bigPayInTheCar) {
+          _cash = !_cash;
+        }
+      });
       if (_still) {
         _move.value = slide.toDouble();
       } else {
@@ -433,26 +520,42 @@ class _PayInCarNoteState extends State<PayInCarNote>
     ),
   );
 
-  Widget _pictures() => ExcludeSemantics(
-    child: AnimatedBuilder(
-      animation: _move,
-      builder: (context, child) => Stack(
-        children: [
-          for (final (i, slide) in widget.slides.indexed)
-            Positioned.fill(
-              child: FractionalTranslation(
-                translation: Offset(i - _move.value, 0),
-                child: SvgPicture.asset(
-                  slide.picture.asset,
-                  fit: BoxFit.cover,
-                  excludeFromSemantics: true,
+  Widget _pictures() {
+    final pictures = [
+      for (final (i, slide) in widget.slides.indexed) _picture(i, slide),
+    ];
+    return ExcludeSemantics(
+      child: AnimatedBuilder(
+        animation: _move,
+        builder: (context, child) => Stack(
+          children: [
+            for (final (i, picture) in pictures.indexed)
+              Positioned.fill(
+                child: FractionalTranslation(
+                  translation: Offset(i - _move.value, 0),
+                  child: picture,
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
+
+  /// A moving one paints alone, frame by frame: nothing is built for it and
+  /// nothing round it or under it is painted again.
+  Widget _picture(int i, PayInCarSlide slide) {
+    if (_moving[i] && !_still) {
+      return RepaintBoundary(
+        child: PayInCarNote._films![slide.picture]!(_drawing[i], _cash),
+      );
+    }
+    return SvgPicture.asset(
+      slide.picture.asset,
+      fit: BoxFit.cover,
+      excludeFromSemantics: true,
+    );
+  }
 
   Widget _fade(int slide, Curve come, Curve go, Widget child) =>
       AnimatedOpacity(
@@ -533,16 +636,80 @@ class _PayInCarNoteState extends State<PayInCarNote>
   static double _side(BuildContext context) =>
       MediaQuery.textScalerOf(context).scale(1) >= 1.6 ? 14 : 32;
 
-  /// The smallest width at which [text] takes no more lines.
-  double _balanced(BuildContext context, String text, double width) {
-    final painter = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: DefaultTextStyle.of(context).style.merge(_textStyle),
-      ),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout(maxWidth: width);
+  /// The app's own small card and cash, as big as in the film.
+  static const Size _markSize = Size(61 / 3, 44 / 3);
+
+  /// From the mark to its word.
+  static const double _markGap = 3;
+
+  /// The sticker's own square; its drawing fills 160 x 116 of 176.
+  static const double _markWhole = 44 / 3 * 176 / 116;
+
+  /// In "with card, phone or cash." the small card and cash stand just before
+  /// their words (owner 2026-12-26: "beside the text"), in every language
+  /// before its own.
+  static final _marked = {
+    RiderSticker.card: RegExp('(?<= )(card|kort|carte)[,.]?(?= |\$)'),
+    RiderSticker.cash: RegExp('(?<= )(cash|kontanter|espèces)[,.]?(?= |\$)'),
+  };
+
+  /// The words of [slide]. A mark and its word are one piece: a line never
+  /// ends between them.
+  static List<InlineSpan> _line(BuildContext context, PayInCarSlide slide) {
+    final text = slide.text(context.l10n);
+    final line = <InlineSpan>[];
+    var from = 0;
+    if (slide.picture == RiderPicture.bigPayInTheCar) {
+      for (final MapEntry(key: sticker, value: words) in _marked.entries) {
+        final word = words.firstMatch(text);
+        if (word == null || word.start < from) continue;
+        line
+          ..add(TextSpan(text: text.substring(from, word.start)))
+          ..add(_MarkedWord(sticker, word[0]!));
+        from = word.end;
+      }
+    }
+    return line..add(TextSpan(text: text.substring(from)));
+  }
+
+  /// A painter for [_line], to measure it.
+  TextPainter _measure(BuildContext context, PayInCarSlide slide) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final style = DefaultTextStyle.of(context).style.merge(_textStyle);
+    final line = _line(context, slide);
+    // A marked word grows with the text.
+    final grow = scaler.scale(style.fontSize!) / style.fontSize!;
+    final direction = Directionality.of(context);
+    PlaceholderDimensions room(_MarkedWord marked) {
+      final word = TextPainter(
+        text: TextSpan(text: marked.word, style: style),
+        textDirection: direction,
+      )..layout();
+      final room = PlaceholderDimensions(
+        size: Size(_markSize.width + _markGap + word.width, word.height) * grow,
+        alignment: PlaceholderAlignment.baseline,
+        baseline: TextBaseline.alphabetic,
+        baselineOffset:
+            word.computeDistanceToActualBaseline(TextBaseline.alphabetic) *
+            grow,
+      );
+      word.dispose();
+      return room;
+    }
+
+    return TextPainter(
+      text: TextSpan(style: style, children: line),
+      textAlign: TextAlign.center,
+      textDirection: direction,
+      textScaler: scaler,
+    )..setPlaceholderDimensions([
+      for (final marked in line.whereType<_MarkedWord>()) room(marked),
+    ]);
+  }
+
+  /// The smallest width at which the words take no more lines.
+  double _balanced(BuildContext context, PayInCarSlide slide, double width) {
+    final painter = _measure(context, slide)..layout(maxWidth: width);
     final tall = painter.height;
     // Never narrower than the longest word.
     var low = math.min(width, painter.minIntrinsicWidth);
@@ -581,13 +748,10 @@ class _PayInCarNoteState extends State<PayInCarNote>
     var words = 0.0;
     for (final slide in widget.slides) {
       final title = tall(slide.title(context.l10n), _titleStyle, 14, scaler);
-      final text = tall(
-        slide.text(context.l10n),
-        _textStyle,
-        _side(context),
-        scaler,
-      );
-      words = math.max(words, title + 4 + text);
+      final text = _measure(context, slide)
+        ..layout(maxWidth: math.max(1, width - 2 * _side(context)));
+      words = math.max(words, title + 4 + text.height);
+      text.dispose();
     }
     final button = tall(
       context.l10n.payInCarNoteOk,
@@ -625,13 +789,11 @@ class _PayInCarNoteState extends State<PayInCarNote>
           child: LayoutBuilder(
             builder: (context, box) => Center(
               child: SizedBox(
-                width: _balanced(
-                  context,
-                  slide.text(context.l10n),
-                  box.maxWidth,
-                ),
-                child: Text(
-                  slide.text(context.l10n),
+                width: _balanced(context, slide, box.maxWidth),
+                child: Text.rich(
+                  TextSpan(children: _line(context, slide)),
+                  // Read out as before, without the marks.
+                  semanticsLabel: slide.text(context.l10n),
                   textAlign: TextAlign.center,
                   style: _textStyle,
                 ),
@@ -688,4 +850,51 @@ class _NotePlace extends SingleChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_NotePlace old) => old.padding != padding;
+}
+
+/// A word with its small sticker before it.
+class _MarkedWord extends WidgetSpan {
+  _MarkedWord(RiderSticker sticker, this.word)
+    : super(
+        alignment: PlaceholderAlignment.baseline,
+        baseline: TextBaseline.alphabetic,
+        child: Stack(
+          children: [
+            Padding(
+              padding: EdgeInsets.only(
+                left:
+                    _PayInCarNoteState._markSize.width +
+                    _PayInCarNoteState._markGap,
+              ),
+              child: Text(
+                word,
+                style: _PayInCarNoteState._textStyle,
+                // The whole piece is made larger with the text.
+                textScaler: TextScaler.noScaling,
+              ),
+            ),
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: SizedBox.fromSize(
+                  key: ValueKey('pay-in-car-note-${sticker.name}'),
+                  size: _PayInCarNoteState._markSize,
+                  child: OverflowBox(
+                    maxWidth: _PayInCarNoteState._markWhole,
+                    maxHeight: _PayInCarNoteState._markWhole,
+                    child: RiderStickerIcon(
+                      sticker,
+                      size: _PayInCarNoteState._markWhole,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  final String word;
 }

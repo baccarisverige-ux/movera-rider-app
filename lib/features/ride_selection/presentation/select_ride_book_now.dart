@@ -540,7 +540,7 @@ extension _SelectRideBookNow on _SelectRideState {
 
     // The ride is booked; only the next screen waits for the rest of the
     // zoom (650 ms from the tap, never over 900).
-    PayInCarNote.prepare(context, story);
+    unawaited(PayInCarNote.prepare(context, story));
     if (inCar) await hold?.startSearching();
     // v0.18.169 (contract.json#riderTripRouteLine): the line the booking
     // saved with this ride, so Finding drivers keeps it.
