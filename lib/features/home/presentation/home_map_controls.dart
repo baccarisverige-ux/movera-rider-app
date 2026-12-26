@@ -136,7 +136,7 @@ extension _HomeMapControls on _HomeState {
   Future<void> _flyToUser(LatLng target, {required bool follow}) {
     return AppScope.instance.maps.animateCamera(
       GeoPoint(target.latitude, target.longitude),
-      zoom: recenterZoom,
+      zoom: homeOpeningZoom,
       bearing: 0,
       follow: follow,
     );

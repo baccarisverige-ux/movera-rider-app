@@ -18,9 +18,9 @@ abstract final class HomeSheetEdge {
   /// The top corner radius below the high stop.
   static const double radius = 22;
 
-  /// The ground of every sheet (owner 2026-12-24). At full it stands behind
+  /// Home's own, lighter than the other sheets (owner 2026-12-26). At full it stands behind
   /// the status bar, up to the very edge.
-  static const RiderSky sky = RiderSky.sheet;
+  static const RiderSky sky = RiderSky.homeSheetTop();
 
   /// The grab line.
   static const Color handle = RiderLook.handle;

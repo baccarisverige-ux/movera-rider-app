@@ -31,6 +31,11 @@ class PremiumTopActions extends StatelessWidget {
   static const Color ink = Color(0xFF111614);
   static const Color pinBlue = Color(0xFF1A73E8);
 
+  /// The places chip's own light blue, closed and open: [RiderLook.blueFill]
+  /// and CFE4FB, each 55 % of the way to white (owner 2026-12-26).
+  static const Color chip = Color(0xFFF2F8FF);
+  static const Color chipOpen = Color(0xFFE9F3FD);
+
   final VoidCallback onMenuTap;
   final VoidCallback onPlacesTap;
   final bool placesOpen;
@@ -165,7 +170,7 @@ class _PlacesChip extends StatelessWidget {
       height: 44,
       padding: const EdgeInsets.fromLTRB(10, 0, 3.5, 0),
       decoration: BoxDecoration(
-        color: open ? const Color(0xFFCFE4FB) : RiderLook.blueFill,
+        color: open ? PremiumTopActions.chipOpen : PremiumTopActions.chip,
         borderRadius: BorderRadius.circular(22),
         // Layout only: the chip has no line, its size is as before.
         border: Border.all(color: Colors.transparent),

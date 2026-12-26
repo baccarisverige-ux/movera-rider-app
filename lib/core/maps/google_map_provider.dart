@@ -111,8 +111,9 @@ class GoogleMapProvider implements MapProvider {
   /// requested one takes it back.
   bool _mayMove(GoogleMapController map, bool follow) {
     final view = mapViewOf(map);
-    if (follow) return !view.heldByRider;
-    if (view.touching) return false;
+    if (follow ? view.heldByRider : view.touching) return false;
+    view.movedByFingerAt = null;
+    if (follow) return true;
     view.movedByHandAt = null;
     return true;
   }

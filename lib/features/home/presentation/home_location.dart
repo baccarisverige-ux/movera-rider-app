@@ -18,10 +18,7 @@ extension _HomeLocation on _HomeState {
     // Map not created yet: onMapCreated picks the hint up.
     if (maps.activeOwner != MapOwners.home) return;
     _quickCameraAt = hint;
-    await maps.moveCamera(
-      GeoPoint(hint.latitude, hint.longitude),
-      zoom: homeOpeningZoom,
-    );
+    await _placeMapOn(hint);
   }
 
   void _scheduleDetectRetry() {

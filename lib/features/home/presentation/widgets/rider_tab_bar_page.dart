@@ -34,7 +34,7 @@ class RiderTabBarPage extends StatelessWidget {
     final h = _scale();
     final inset = media.padding.bottom;
     final keyboard = media.viewInsets.bottom > 0;
-    final barGap = inset + h * 8 > h * 31 ? inset + h * 8 : h * 31;
+    final barGap = HomeSheetScroll.barGap(inset, h: h);
     final contentEnd =
         (NativeGlassTabBar.barTop.value ??
             barGap + h * HomeSheetScroll.barVisible) +

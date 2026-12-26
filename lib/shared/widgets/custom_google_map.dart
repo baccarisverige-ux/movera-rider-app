@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart'
+    show kDoubleTapSlop, kDoubleTapTimeout;
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/maps/camera_tilt.dart';
@@ -339,7 +341,7 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
   void _movedByHand() {
     final view = _view;
     if (view == null) return;
-    view.movedByHandAt = MapView.now();
+    view.movedByHandAt = view.movedByFingerAt = MapView.now();
     // The rider's own move wins over any app ease still running (a wheel
     // zoom has no finger to stop it).
     if (view.easing) view.interrupt();
@@ -431,9 +433,19 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
     unawaited(easeTiltTo(controller, tilt));
   }
 
+  (Duration, Offset)? _lastDown;
+
   void _pointerDown(PointerDownEvent event) {
     _pointerOrigins[event.pointer] = event.position;
     if (_pointerOrigins.length > 1) _movedByHand();
+    // A double tap zooms the map after the finger is gone.
+    final last = _lastDown;
+    _lastDown = (event.timeStamp, event.position);
+    if (last != null &&
+        event.timeStamp - last.$1 <= kDoubleTapTimeout * 2 &&
+        (event.position - last.$2).distance <= kDoubleTapSlop) {
+      _view?.movedByFingerAt = MapView.now();
+    }
     _fingerDown();
   }
 

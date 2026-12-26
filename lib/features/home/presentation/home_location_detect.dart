@@ -99,10 +99,7 @@ extension _HomeLocationDetect on _HomeState {
     // Map not created yet: onMapCreated centres on [_currentLatLng].
     if (_mapParked.value || maps.activeOwner != MapOwners.home) return;
     _quickCameraAt = point;
-    await maps.moveCamera(
-      GeoPoint(point.latitude, point.longitude),
-      zoom: homeOpeningZoom,
-    );
+    await _placeMapOn(point);
   }
 
   /// The accurate first fix: the pickup point, the puck, live tracking and
@@ -177,11 +174,7 @@ extension _HomeLocationDetect on _HomeState {
               HomeLocationController.quickFixRefineMeters) {
         return;
       }
-      await maps.animateCamera(
-        GeoPoint(target.latitude, target.longitude),
-        zoom: homeOpeningZoom,
-        follow: true,
-      );
+      await _glideAndHide(target, follow: true);
     } catch (_) {
       if (!mounted) return;
       if (isPlaceholderPickupLabel(_pickupAddress)) {

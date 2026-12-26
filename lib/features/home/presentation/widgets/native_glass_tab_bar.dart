@@ -168,6 +168,9 @@ class NativeGlassTabBar extends StatefulWidget {
   static const Color tabBlue = Color(0xFF0A84FF);
   static const Color tabBlack = Color(0xFF000000);
 
+  /// One icon's side in the pictures UIKit gets, at 3x.
+  static const int iconPixels = 71;
+
   static const MethodChannel _support = MethodChannel('movera/glass_tab_bar');
 
   static bool? _supported;
@@ -370,7 +373,8 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar>
       );
       return;
     }
-    const px = 66; // 22 pt at 3x.
+    // 22 pt at 3x, 7 % bigger (owner 2026-12-26).
+    const px = NativeGlassTabBar.iconPixels;
     final icons = <Uint8List>[
       for (final e in widget.entries)
         await NativeGlassTabBar.debugDrawSvg(e.iconAsset, px),

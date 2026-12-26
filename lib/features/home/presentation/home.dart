@@ -40,7 +40,8 @@ import 'package:movera_rider/features/pickup/application/pickup_address.dart';
 import 'package:movera_rider/core/maps/map_owners.dart';
 import 'package:movera_rider/core/maps/map_camera_controller.dart'
     show recenterZoom;
-import 'package:movera_rider/core/maps/map_camera_motion.dart' show mapViewOf;
+import 'package:movera_rider/core/maps/map_camera_motion.dart'
+    show MapView, cameraGapPx, mapViewOf;
 import 'package:movera_rider/core/maps/map_lifecycle.dart';
 import 'package:movera_rider/core/maps/sheet_map_rule.dart';
 import 'package:movera_rider/core/performance/route_transition_metrics.dart';
@@ -111,6 +112,7 @@ part 'home_location_detect.dart';
 part 'home_map_controls.dart';
 part 'home_sheet_mechanics.dart';
 part 'home_route_flow.dart';
+part 'home_position_button.dart';
 part 'home_start_camera.dart';
 part 'home_tab_bar.dart';
 part 'home_routes.dart';
@@ -118,9 +120,14 @@ part 'home_recent_section.dart';
 
 typedef _SavedPlaceData = SavedPlaceData;
 
-/// Home's opening camera: the whole local area (about 10 km across a phone)
-/// around the rider, before and after the first location fix.
-const double homeOpeningZoom = 11.7;
+/// Home's opening camera, and where its position button brings the map back
+/// to: the streets around the rider (owner 2026-12-26, "Keep zoom like this by
+/// default"). Home only: the other maps keep [recenterZoom].
+const double homeOpeningZoom = 16.37;
+
+/// Without the rider's position (never found, or location refused) Home
+/// shows the zone's whole city: about 10 km across a phone.
+const double homeCityZoom = 11.7;
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -262,7 +269,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
 
   StreamSubscription<void>? _savedPlacesSubscription;
-  bool _showRecenterButton = true;
+
+  /// Only a finger on the map shows it (home_position_button.dart).
+  bool _showRecenterButton = false;
+
+  /// What the map shows without the rider's finger.
+  CameraPosition? _restCamera;
 
   /// The rider's pin, one bitmap per camera tilt bucket
   /// ([MoveraRiderPuckMarker.tiltBucket]); 0 is the flat dot.
@@ -413,7 +425,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// time (never with a flight to the rider).
   static const CameraPosition _initialPosition = CameraPosition(
     target: LatLng(59.3293, 18.0686),
-    zoom: homeOpeningZoom,
+    zoom: homeCityZoom,
   );
 
   static const Color _premiumInk = RiderLook.ink;
@@ -670,7 +682,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     AppScope.instance.maps.attach(controller, owner: MapOwners.home);
     // The dot's look follows the zoom: a new map is born at its opening
     // zoom, before any camera move reports one.
-    _lastMapZoom = homeOpeningZoom;
+    _lastMapZoom = _restCamera?.zoom ?? homeOpeningZoom;
+    // A new map stands at the rider's place: no button.
+    _showRecenterButton = false;
     final view = mapViewOf(controller);
     _locationCtl.mapBusy = () => view.touching || view.easing;
     AppScope.instance.mapLifecycle.created();
@@ -723,12 +737,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     );
     if (apart <= homeKeptMapRecentreMeters) return;
     _lastMapTarget = at;
-    unawaited(
-      maps.moveCamera(
-        GeoPoint(at.latitude, at.longitude),
-        zoom: homeOpeningZoom,
-      ),
-    );
+    unawaited(_placeMapOn(at));
   }
 
   /// A live fix: the first one after a kept map came back checks its camera.
@@ -741,87 +750,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     _keptMapAwaitsFix = false;
     _placeKeptMapOnRider(at);
   }
-
-  void _handleMapCameraMove(CameraPosition camera) {
-    _lastMapZoom = camera.zoom;
-    _lastMapTarget = camera.target;
-    _locationCtl.noteCameraMove(bearing: camera.bearing, tilt: camera.tilt);
-    if (_paintedPinBucket != null &&
-        (_paintedPinBucket != _pinBucket || _beamFollowsBearing)) {
-      _updateLocationVisuals();
-    }
-    final user = _currentLatLng;
-    if (user == null) return;
-    final shouldShow = AppScope.instance.camera.followOrFree(
-      zoom: camera.zoom,
-      cameraTarget: GeoPoint(camera.target.latitude, camera.target.longitude),
-      user: GeoPoint(user.latitude, user.longitude),
-    );
-    if (shouldShow != _showRecenterButton && mounted) {
-      setState(() => _showRecenterButton = shouldShow);
-    }
-  }
-
-  Future<void> _recenterOnUser() async {
-    unawaited(_startHeadingTracking(fromTap: true));
-    AppScope.instance.maps.mode = CameraMode.followUser;
-    final known = _currentLatLng;
-    // Like the driver app: the camera leaves at once, a smooth glide to
-    // street zoom leaning with the tilt of that zoom (tiltForZoom), to the
-    // position the live stream already has. It used to wait for a fresh
-    // high-accuracy fix first (up to latestFixTimeout, 9 s) before moving.
-    final flight = known == null ? null : _flyToUser(known, follow: false);
-    LatLng? fresh;
-    try {
-      fresh = await _locationCtl.latestFix();
-      if (fresh != null && mounted) {
-        _currentLatLng = fresh;
-        _locationHeading = _locationCtl.heading;
-        _updateLocationVisuals();
-      }
-    } catch (_) {
-      // No fresh fix: the glide to the known position stands.
-    }
-    if (!mounted) return;
-    if (fresh != null &&
-        (known == null ||
-            AppScope.instance.location.distanceBetween(
-                  known.latitude,
-                  known.longitude,
-                  fresh.latitude,
-                  fresh.longitude,
-                ) >
-                _recenterRefineMeters)) {
-      // The fresh fix is somewhere else: steer there. Before it the camera
-      // had nowhere to go; after the first glide it is only a correction,
-      // which leaves a map the rider has taken back by hand alone.
-      await _flyToUser(fresh, follow: known != null);
-    } else {
-      await flight;
-    }
-    if (!mounted) return;
-    // rider-47: the glide may have been cut short by a finger on the map,
-    // or refused because the rider holds it. Hide the button only when the
-    // camera is where a recentre puts it; else the rider has no way back.
-    final user = _currentLatLng;
-    final target = _locationCtl.lastMapTarget;
-    final offRider =
-        user != null &&
-        AppScope.instance.camera.showRecenter(
-          zoom: _locationCtl.lastMapZoom,
-          metersFromUser: AppScope.instance.location.distanceBetween(
-            target.latitude,
-            target.longitude,
-            user.latitude,
-            user.longitude,
-          ),
-        );
-    setState(() => _showRecenterButton = offRider);
-  }
-
-  /// A fresh fix closer than this to the known position does not steer a
-  /// running recenter.
-  static const double _recenterRefineMeters = 15;
 
   /// The rider's active promotion, shown as a ticket on top of the sheet.
   /// It is applied only while the sheet rests low, so a promotion arriving
@@ -1132,6 +1060,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                           birthCamera: () {
                                             final camera = _mapBirthCamera;
                                             _mapBornAt = camera.target;
+                                            _restCamera = camera;
                                             return camera;
                                           },
                                           mapStyle: homeMapStyle,
@@ -1144,40 +1073,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               ),
                             ),
                             if (_showRecenterButton && _currentLatLng != null)
-                              _followSheet(
-                                (bottom) => Positioned(
-                                  right: ResSize.w * 18,
-                                  bottom: _recenterBottom(bottom),
-                                  child: PointerInterceptor(
-                                    child: Tooltip(
-                                      message: context.l10n.homeRecenterMap,
-                                      child: Semantics(
-                                        button: true,
-                                        label: context.l10n.homeRecenterMap,
-                                        child: Material(
-                                          color: Colors.white,
-                                          shape: const CircleBorder(),
-                                          elevation: 8,
-                                          shadowColor: Colors.black26,
-                                          child: InkWell(
-                                            onTap: _recenterOnUser,
-                                            customBorder: const CircleBorder(),
-                                            child: const SizedBox(
-                                              width: 48,
-                                              height: 48,
-                                              child: Icon(
-                                                Icons.near_me_outlined,
-                                                color: _premiumInk,
-                                                size: 22,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
+                              _followSheet(_positionButton),
                             _locationNotice(),
                             if (PromoTab.enabled) _promoTabLayer(),
                             if (_destinationSheetOpen)

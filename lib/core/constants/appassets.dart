@@ -65,17 +65,20 @@ class AppAssets {
   /// the selected tab. The solar/blue icons are kept (Rule 21).
   /// The tab bar (owner 2026-12-26): Home a thin line, filled blue when
   /// chosen; Payment [navCardOutline] and [navCardFilled]; the clock's blue
-  /// and white change places when chosen; the person is always the same.
+  /// and white change places when chosen; the person, without a face, is
+  /// always the same.
   static const String tabHomeOutline =
       'assets/images/rider_look/tab_home_outline.svg';
   static const String tabHomeFilled =
       'assets/images/rider_look/tab_home_filled.svg';
   static const String tabClockSelected =
       'assets/images/rider_look/tab_clock_selected.svg';
+  static const String tabPersonPlain =
+      'assets/images/rider_look/tab_person_plain.svg';
 
-  /// The drawn colour icons (owner 2026-12-24): the clock and the person are
-  /// in use; [tabHome], [tabCard] and the unused one-colour ones below are
-  /// kept (Rule 21).
+  /// The drawn colour icons (owner 2026-12-24): the clock is in use;
+  /// [tabHome], [tabCard], [tabPerson] and the unused one-colour ones below
+  /// are kept (Rule 21).
   static const String tabHome = 'assets/images/rider_look/tab_home.svg';
   static const String tabCard = 'assets/images/rider_look/tab_card.svg';
   static const String tabClock = 'assets/images/rider_look/tab_clock.svg';

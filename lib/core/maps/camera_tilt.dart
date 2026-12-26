@@ -13,7 +13,7 @@ const double maxMapTilt = 67.5;
 bool riderMapsFlat = true;
 
 /// Zoom at or below which every rider map is flat (the city overview, and
-/// Home's opening zoom 11.7), and the zoom from which the camera leans the
+/// Home's city zoom 11.7), and the zoom from which the camera leans the
 /// full [maxMapTilt] towards the horizon. Same as the driver app.
 const double tiltStartZoom = 12;
 const double tiltFullZoom = 15.5;

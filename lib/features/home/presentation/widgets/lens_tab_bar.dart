@@ -61,11 +61,13 @@ class LensTabBar extends StatefulWidget {
   /// Put on the box of the resting capsule (tests and layout read its rect).
   final Key? surfaceKey;
 
-  /// Measured on the owner's iPhone (rgb at 3x).
-  static const Color barRest = Color(0xFFFAFBFB);
+  /// Owner 2026-12-26: more see-through, the values his picture was drawn
+  /// with: white at 36 %, the bubble at 15 %. No blur (Home bans it over the
+  /// map, UI-13; under the bar lies the sheet's plain white).
+  static const Color barRest = Color(0x5CFFFFFF);
   static const Color barPressed = Color(0xFFFFFFFF);
   static const Color barOutline = Color(0xFFFEFEFE);
-  static const Color bubble = Color(0xFFE7E8E9);
+  static const Color bubble = Color(0x263C465A);
   static const Color band = Color(0xFFE1E3E4);
   static const Color fringeWarm = Color(0xFFFAD6D6);
   static const Color fringeYellow = Color(0xFFFFF7CD);
@@ -737,7 +739,15 @@ class _BarPainter extends CustomPainter {
       Offset.zero & size,
       Radius.circular(size.height / 2),
     );
-    // Soft diffuse shadow (two layers), then the fill and a 1 px outline.
+    // Soft diffuse shadow (two layers), only outside the see-through bar,
+    // then the fill and a 1 px outline.
+    canvas.save();
+    canvas.clipPath(
+      Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect((Offset.zero & size).inflate(60))
+        ..addRRect(r),
+    );
     canvas.drawRRect(
       r.shift(const Offset(0, 8)),
       Paint()
@@ -750,6 +760,7 @@ class _BarPainter extends CustomPainter {
         ..color = const Color(0x0A000000)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
     );
+    canvas.restore();
     canvas.drawRRect(r, Paint()..color = fill);
     canvas.drawRRect(
       r.deflate(0.5),

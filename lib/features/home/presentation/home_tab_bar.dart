@@ -44,21 +44,20 @@ extension _HomeTabBar on _HomeState {
     if (_tabBarCache != null && _tabBarCacheKey == key) return _tabBarCache!;
     _tabBarCacheKey = key;
     final entries = <LiquidGlassNavEntry>[
-      // Owner 2026-12-24 (abar-states.png): the four drawn colour icons, in
-      // their own colours on every tab, chosen or not, on both bars (UIKit
-      // gets them as .alwaysOriginal). The chosen tab: blue label, bubble.
+      // Owner 2026-12-26: Home and Payment are a thin black line, filled blue
+      // when chosen; the clock swaps its blue and white when chosen; Account
+      // is always the same. On both bars; the chosen ones in their own
+      // colours (UIKit gets them as .alwaysOriginal).
       LiquidGlassNavEntry(
-        iconAsset: AppAssets.tabHome,
-        tintIcon: false,
-        selectedIconAsset: AppAssets.tabHome,
+        iconAsset: AppAssets.tabHomeOutline,
+        selectedIconAsset: AppAssets.tabHomeFilled,
         selectedIconInColor: true,
         label: context.l10n.navHome,
         onTap: () => _selectTab(HomeTabs.home),
       ),
       LiquidGlassNavEntry(
-        iconAsset: AppAssets.tabCard,
-        tintIcon: false,
-        selectedIconAsset: AppAssets.tabCard,
+        iconAsset: AppAssets.navCardOutline,
+        selectedIconAsset: AppAssets.navCardFilled,
         selectedIconInColor: true,
         label: context.l10n.navPayment,
         onTap: () => _selectTab(HomeTabs.payment),
@@ -68,15 +67,15 @@ extension _HomeTabBar on _HomeState {
       LiquidGlassNavEntry(
         iconAsset: AppAssets.tabClock,
         tintIcon: false,
-        selectedIconAsset: AppAssets.tabClock,
+        selectedIconAsset: AppAssets.tabClockSelected,
         selectedIconInColor: true,
         label: context.l10n.navActivityTab,
         onTap: () => _selectTab(HomeTabs.activity),
       ),
       LiquidGlassNavEntry(
-        iconAsset: AppAssets.tabPerson,
+        iconAsset: AppAssets.tabPersonPlain,
         tintIcon: false,
-        selectedIconAsset: AppAssets.tabPerson,
+        selectedIconAsset: AppAssets.tabPersonPlain,
         selectedIconInColor: true,
         label: context.l10n.navAccount,
         onTap: () => _selectTab(HomeTabs.account),
@@ -88,11 +87,11 @@ extension _HomeTabBar on _HomeState {
     // with a grey bubble at rest and a glass lens on touch.
     // Its own layer so the lens repaints without the sheet. The previous
     // bar (FrostedTabBarSurface + LiquidGlassNavRow) is kept unused, Rule 21.
-    // Drawn at 84% from its bottom edge in the 62-unit slot, the rect of
-    // the previous bar (the sheet's stops and the white below are measured
+    // Drawn at [HomeSheetScroll.barScale] from its bottom edge in the
+    // 62-unit slot (the sheet's stops and the white below are measured
     // against it).
     final Widget todayBar = Transform.scale(
-      scale: 0.84,
+      scale: HomeSheetScroll.barScale,
       alignment: Alignment.bottomCenter,
       child: SizedBox(
         height: ResSize.h * 62,
@@ -120,18 +119,20 @@ extension _HomeTabBar on _HomeState {
     final grow = NativeGlassTabBar.inUse
         ? math.max(0.0, NativeGlassTabBar.barFrameHeight - ResSize.h * 62)
         : 0.0;
+    // Apple's slot may stand a little lower than today's bar may: today's
+    // bar is lifted by the difference, so it never moves between the two.
+    final gap = NativeGlassTabBar.inUse
+        ? HomeSheetScroll.appleBarGap(inset)
+        : HomeSheetScroll.barGap(inset);
+    final lift = HomeSheetScroll.barGap(inset) - gap;
     final Widget slotTodayBar = Padding(
-      padding: EdgeInsets.only(top: grow),
+      padding: EdgeInsets.only(top: math.max(0, grow - lift), bottom: lift),
       child: todayBar,
     );
     return _tabBarCache = Positioned(
       left: ResSize.w * 30,
       right: ResSize.w * 30,
-      top:
-          viewportHeight -
-          HomeSheetScroll.barGap(inset) -
-          ResSize.h * 62 -
-          grow,
+      top: viewportHeight - gap - ResSize.h * 62 - grow,
       child: AnimatedOpacity(
         opacity: keyboard ? 0 : 1,
         duration: reduced ? Duration.zero : HomeTabLayer.fade,

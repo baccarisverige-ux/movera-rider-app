@@ -71,6 +71,23 @@ class RiderSky extends LinearGradient {
         stops: const [0, 30 / 140, 1],
       );
 
+  /// The top of rider Home's sheet, and only that one: as [RiderSky.sheetTop],
+  /// lighter (owner 2026-12-26).
+  const RiderSky.homeSheetTop()
+    : height = 140,
+      above = 0,
+      full = 0,
+      super(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: const [
+          RiderLook.homeSheetTopSky,
+          RiderLook.homeSheetSky,
+          RiderLook.sheetGround,
+        ],
+        stops: const [0, 30 / 140, 1],
+      );
+
   /// The menu page: its blue is there already at 70 % of the height.
   const RiderSky.menu(this.height)
     : above = 0,

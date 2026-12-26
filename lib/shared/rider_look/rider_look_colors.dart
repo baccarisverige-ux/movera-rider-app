@@ -16,6 +16,10 @@ abstract final class RiderLook {
   /// ([RiderSky.sheetTop]).
   static const sheetTopSky = Color(0xFFF1F7FF);
 
+  /// Rider Home's own, lighter sheet (owner 2026-12-26): its edge, and at 30.
+  static const homeSheetTopSky = Color(0xFFFAFCFF);
+  static const homeSheetSky = Color(0xFFFCFDFF);
+
   /// The ground of a sheet over the map: white, no blue.
   static const sheetGround = Colors.white;
 

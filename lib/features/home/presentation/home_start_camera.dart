@@ -40,18 +40,18 @@ extension _HomeStartCamera on _HomeState {
     if (!mounted || _startCamera != null) return;
     final zone = await LocationRepository.readLastZone() ?? RiderZones.home;
     if (!mounted || _startCamera != null) return;
-    _openMapAt(homeZoneCity(zone));
+    _openMapAt(homeZoneCity(zone), zoom: homeCityZoom);
   }
 
   /// Opens the map at [point], or at the zone default when null. Only the
   /// first call counts: later positions move the camera of the map itself.
-  void _openMapAt(LatLng? point) {
+  void _openMapAt(LatLng? point, {double zoom = homeOpeningZoom}) {
     if (!mounted || _startCamera != null) return;
     // ignore: invalid_use_of_protected_member
     setState(() {
       _startCamera = point == null
           ? _HomeState._initialPosition
-          : _homeCameraAt(point);
+          : CameraPosition(target: point, zoom: zoom);
     });
   }
 
@@ -75,12 +75,7 @@ extension _HomeStartCamera on _HomeState {
       target.longitude,
     );
     if (apart <= 1) return;
-    unawaited(
-      AppScope.instance.maps.moveCamera(
-        GeoPoint(target.latitude, target.longitude),
-        zoom: homeOpeningZoom,
-      ),
-    );
+    unawaited(_placeMapOn(target));
   }
 
   /// Soft neutral surface while the first position is found (as the
