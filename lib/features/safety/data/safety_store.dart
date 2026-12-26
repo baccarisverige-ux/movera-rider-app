@@ -1,11 +1,15 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/idempotency.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
+import 'package:movera_rider/core/storage/preferences_store.dart';
 import 'package:movera_rider/core/utils/request_id.dart';
 import 'package:movera_rider/features/safety/data/ride_check_reporter.dart';
+import 'package:movera_rider/features/safety/data/ride_check_unsent.dart';
 import 'package:movera_rider/features/safety/data/safety_data_sources.dart';
 import 'package:movera_rider/features/safety/data/sos_sender.dart';
 import 'package:movera_rider/features/safety/domain/audio_recording.dart';
@@ -52,10 +56,79 @@ class SafetyStore {
   final RideCheckReporter? _reporter;
   final DateTime Function() _clock;
 
+  late final RideCheckResend? _resend = switch (_reporter) {
+    null => null,
+    final reporter => RideCheckResend(
+      reporter: reporter,
+      clock: _clock,
+      read: _unsentRideChecks,
+      write: _keepUnsent,
+    ),
+  };
+
   /// Sends again what the rider answered on a Ride check and the server has
   /// not confirmed. Called when the app opens and when it is online again.
   Future<void> sendUnsentRideChecks() async {
-    _clock();
+    final resend = _resend;
+    if (resend == null || resend.ended) return;
+    try {
+      if (!_loaded && !await _phoneHasUnsent()) return;
+      await _ensure();
+      await resend.run();
+    } catch (error) {
+      AppLog.warning(
+        'safety.ridecheck.unsent_failed',
+        extra: {'error': error.runtimeType.toString()},
+      );
+    }
+  }
+
+  /// A look at what the phone holds: at the app's start nothing is loaded
+  /// and nothing is asked of the server when there is nothing to send.
+  Future<bool> _phoneHasUnsent() async {
+    final local = _local;
+    if (local is! PreferencesSafetyLocalDataSource || local.memoryOnly) {
+      return true;
+    }
+    final prefs = await PreferencesStore.load();
+    final kept = prefs.getString(PreferencesSafetyLocalDataSource.cacheKey);
+    return kept?.contains('"${RideCheckUnsent.field}"') ?? false;
+  }
+
+  Future<List<RideCheckEvent>> _unsentRideChecks() async =>
+      [
+        for (final event in _cache.events)
+          if (RideCheckUnsent.of(event) != null) event,
+      ]..sort(
+        (a, b) =>
+            RideCheckUnsent.of(a)!.at.compareTo(RideCheckUnsent.of(b)!.at),
+      );
+
+  Future<void> _keepUnsent(
+    String checkId,
+    RideCheckUnsent? unsent, {
+    bool stored = false,
+    bool known = false,
+  }) async {
+    if (_resend?.ended ?? true) return;
+    _cache.events = [
+      for (final event in _cache.events)
+        if (event.eventId == checkId)
+          event.copyWith(
+            payload:
+                {
+                  ...event.payload,
+                  RideCheckUnsent.field: ?unsent?.toJson(),
+                  if (stored) 'detailsStored': true,
+                  if (known) RideCheckUnsent.knownField: true,
+                }..removeWhere(
+                  (key, _) => unsent == null && key == RideCheckUnsent.field,
+                ),
+          )
+        else
+          event,
+    ];
+    await _local.save(_cache);
   }
 
   /// True when Ride checks go to movera-server (live builds).
@@ -69,12 +142,32 @@ class SafetyStore {
     required RideCheckTrigger trigger,
     required DateTime at,
   }) async {
-    await _reporter?.report(
+    final receipt = await _reporter?.report(
       tripId: tripId,
       checkId: checkId,
       trigger: trigger,
       at: at,
     );
+    if (receipt != null) await rideCheckKnown(checkId);
+  }
+
+  final Set<String> _knownChecks = {};
+
+  /// Movera has a report of [checkId], or asked it itself.
+  Future<void> rideCheckKnown(String checkId) async {
+    if (_resend?.ended ?? true) return;
+    _knownChecks.add(checkId);
+    if (!_cache.events.any((event) => event.eventId == checkId)) return;
+    _cache.events = [
+      for (final event in _cache.events)
+        if (event.eventId == checkId)
+          event.copyWith(
+            payload: {...event.payload, RideCheckUnsent.knownField: true},
+          )
+        else
+          event,
+    ];
+    await _local.save(_cache);
   }
 
   /// Contract v0.7.0: on the contract wire the SOS goes to movera-server's
@@ -125,7 +218,10 @@ class SafetyStore {
 
   static SafetyStore? _shared;
   static SafetyStore get shared => _shared ??= SafetyStore();
-  static void resetShared() => _shared = null;
+  static void resetShared() {
+    _shared?._resend?.end();
+    _shared = null;
+  }
 
   @visibleForTesting
   static set sharedForTest(SafetyStore? store) => _shared = store;
@@ -280,7 +376,11 @@ class SafetyStore {
     final before = previous.isEmpty ? null : previous.last;
     return () => _cache.events = [
       for (final event in _cache.events)
-        if (event.eventId != eventId) event else if (before != null) before,
+        // The rider's last answers, not sent yet, are never undone.
+        if (event.eventId != eventId || RideCheckUnsent.of(event) != null)
+          event
+        else if (before != null)
+          before,
       if (before != null && !_cache.events.any((e) => e.eventId == eventId))
         before,
     ];
@@ -753,10 +853,20 @@ class SafetyStore {
   ) async {
     await keepRideCheckAnswers(submission);
     final reporter = _reporter;
+    final resend = _resend;
+    if (resend != null && submission.isFinal) {
+      final sent = await resend.sendNow(submission.checkId);
+      return RideCheckReceipt(
+        checkId: submission.checkId,
+        alertId: submission.alert && sent != null
+            ? sent.incidentId ?? sent.checkId
+            : null,
+      );
+    }
     if (reporter != null) {
       // Contract v0.12.0: red rows and Call 112 are "I need help" (the
       // safety team's alarm); everything else is "I'm OK", only saved.
-      final sent = await reporter.report(
+      final sending = reporter.report(
         tripId: submission.context.rideId,
         checkId: submission.checkId,
         trigger: submission.trigger,
@@ -766,6 +876,9 @@ class SafetyStore {
             : RideCheckWireAnswer.ok,
         details: submission.details,
       );
+      resend?.follow(submission.checkId, sending);
+      final sent = await sending;
+      if (sent != null) await rideCheckKnown(submission.checkId);
       if (sent?.detailsStored == true) await _keepDetailsStored(submission);
       return RideCheckReceipt(
         checkId: submission.checkId,
@@ -800,7 +913,7 @@ class SafetyStore {
     _cache.events = [
       for (final event in _cache.events)
         if (event.eventId == submission.checkId &&
-            (submission.isFinal || event.status != RideCheckStatus.resolved))
+            event.status != RideCheckStatus.resolved)
           event.copyWith(payload: {...event.payload, 'detailsStored': true})
         else
           event,
@@ -813,12 +926,21 @@ class SafetyStore {
   /// before it).
   Future<void> keepRideCheckAnswers(RideCheckSubmission submission) async {
     await _ensure();
+    // Signed out meanwhile: nothing of the rider is written back.
+    if (_resend?.ended ?? false) return;
     RideCheckEvent? current;
     for (final event in _cache.events) {
       if (event.eventId == submission.checkId) current = event;
     }
     // A closed card's answers are final; an earlier send never reopens it.
     if (!submission.isFinal && current?.status == RideCheckStatus.resolved) {
+      return;
+    }
+    final answers = [for (final a in submission.answers) a.toJson()];
+    // Saved at Done already: what is left to send stays as it is.
+    if (submission.isFinal &&
+        current?.status == RideCheckStatus.resolved &&
+        jsonEncode(current?.payload['answers']) == jsonEncode(answers)) {
       return;
     }
     final base =
@@ -840,7 +962,7 @@ class SafetyStore {
         'kind': rideCheckEventKind,
         'trigger': submission.trigger.wire,
         'reason': submission.reason.toJson(),
-        'answers': [for (final a in submission.answers) a.toJson()],
+        'answers': answers,
         'answeredAt': DateTime.now().toUtc().toIso8601String(),
         if (alertId != null) 'alertId': alertId,
         // rider-u195: an alert was asked for. Kept on the device before
@@ -848,6 +970,15 @@ class SafetyStore {
         // failed (no alertId) rather than as no alert.
         if (submission.alert || base.payload['alertRequested'] == true)
           'alertRequested': true,
+        if (_knownChecks.contains(submission.checkId))
+          RideCheckUnsent.knownField: true,
+        // On the phone until the server says it kept them.
+        if (submission.isFinal && _resend != null)
+          RideCheckUnsent.field: newRideCheckUnsent(
+            at: _clock(),
+            alert: submission.alert,
+            details: submission.details,
+          ).toJson(),
         // Said again by the server once it kept these answers.
       }..remove('detailsStored'),
     );

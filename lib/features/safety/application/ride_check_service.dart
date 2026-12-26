@@ -67,6 +67,8 @@ class RideCheckService {
         trigger: trigger,
         at: at,
       );
+    } else {
+      await _store.rideCheckKnown(eventId);
     }
     return _store.postEvent(
       RideCheckEvent(

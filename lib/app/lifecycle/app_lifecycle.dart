@@ -14,6 +14,7 @@ import 'package:movera_rider/features/account_status/domain/rider_moderation.dar
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/application/rider_trip_watch.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
+import 'package:movera_rider/features/safety/data/safety_store.dart';
 
 class AppLifecycleObserver with WidgetsBindingObserver {
   AppLifecycleObserver({
@@ -62,6 +63,8 @@ class AppLifecycleObserver with WidgetsBindingObserver {
           );
         });
         AppScope.instance.api.askAgain();
+        // Ride check answers the server has not confirmed.
+        unawaited(SafetyStore.shared.sendUnsentRideChecks());
         // Job 19: a block that has ended opens the app, no new sign-in.
         if (RiderModeration.current.value.blocksRiding) {
           unawaited((_levelSeam ?? AppScope.instance.profile.readLevel)());
