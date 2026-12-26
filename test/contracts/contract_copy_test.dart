@@ -37,9 +37,12 @@ void main() {
     expect(onDisk, listed, reason: 'files added or removed without a re-sync');
   });
 
-  test('the copy is contract v0.18.258 and the app claims 0.18.258', () {
+  test('the copy is contract v0.18.285 and the app claims 0.18.258', () {
     expect(contract['contract'], 'movera');
-    expect(contract['version'], '0.18.258');
+    expect(contract['version'], '0.18.285');
+    // 0.18.285 on 2026-12-26 (movera-contracts 36b7c023), copied by
+    // tool/sync_contract.sh, the same copy in all five repositories. The copy
+    // only; the app reads nothing new from it, so the claim stays 0.18.258.
     // 0.18.258 on 2026-12-23 (tag v0.18.258), copied by tool/sync_contract.sh
     // (L-REFUND-SAME-METHOD H4: RiderRefund.paymentMethod, the method named
     // on the Wallet refund row). Session D searched the whole contract: the
