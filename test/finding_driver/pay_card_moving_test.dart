@@ -56,6 +56,7 @@ void main() {
     bool spoken = false,
     double text = 1,
     Size size = const Size(402, 874),
+    bool read = true,
   }) async {
     L10n.use(lang);
     tester.view.physicalSize = size;
@@ -80,9 +81,12 @@ void main() {
       home: Scaffold(body: body),
     );
     await tester.pumpWidget(app(const SizedBox.expand()));
-    await tester.runAsync(
-      () => PayInCarNote.prepare(tester.element(find.byType(Scaffold)), story),
-    );
+    if (read) {
+      await tester.runAsync(
+        () =>
+            PayInCarNote.prepare(tester.element(find.byType(Scaffold)), story),
+      );
+    }
     await tester.pumpWidget(app(PayInCarNote(open: shown, slides: story)));
     await tester.pump();
     return shown;
@@ -117,6 +121,27 @@ void main() {
     await tester.tap(_go);
     await _run(tester, 400);
     expect(_pay, findsNothing);
+  });
+
+  testWidgets('read too late: today\'s still picture, then cash the next time '
+      'it comes', (tester) async {
+    PayInCarNote.forgetDrawings();
+    await open(tester, read: false);
+    await _run(tester, 600);
+    expect(_pay, findsNothing);
+    // In real time: the card's own reading waits in the test's clock.
+    PayInCarNote.forgetDrawings();
+    await tester.runAsync(
+      () => PayInCarNote.readDrawings(tester.element(find.byType(Scaffold))),
+    );
+    await _run(tester, 1000);
+    expect(_pay, findsNothing, reason: 'never changed while one looks');
+    await tester.tapAt(const Offset(320, 500));
+    await _run(tester, 700);
+    expect(_plateOf(tester).seconds.value, closeTo(.7, .05));
+    await tester.tapAt(const Offset(80, 500));
+    await _run(tester, 100);
+    expect(_payOf(tester).cash, isTrue);
   });
 
   testWidgets('a tap: on to the plate, back to the pay picture, now with the '

@@ -108,15 +108,26 @@ class PayInCarNote extends StatefulWidget {
   static Map<RiderPicture, Widget Function(Animation<double>, bool)>? _films;
   static Future<void>? _reading;
 
-  static Future<void> _readFilms(AssetBundle bundle) => _reading ??= () async {
-    try {
-      await film.loadLibrary();
-      _films = await film.load(bundle);
-    } on Object {
-      // The still pictures stay; the next card tries again.
-      _reading = null;
-    }
-  }();
+  /// Reads the moving drawings. Called when the rider goes to set the pickup:
+  /// after the booking it would be too late for the first card.
+  static Future<void> readDrawings(BuildContext context) {
+    final bundle = DefaultAssetBundle.of(context);
+    return _reading ??= () async {
+      try {
+        await film.loadLibrary();
+        _films = await film.load(bundle);
+      } on Object {
+        // The still pictures stay; the next card tries again.
+        _reading = null;
+      }
+    }();
+  }
+
+  @visibleForTesting
+  static bool get drawingsRead => _films != null;
+
+  @visibleForTesting
+  static void forgetDrawings() => _films = _reading = null;
 
   /// Reads the pictures beforehand, so the card never comes without them.
   static Future<void> prepare(
@@ -132,7 +143,7 @@ class PayInCarNote extends StatefulWidget {
           )
           .ignore();
     }
-    return _readFilms(DefaultAssetBundle.of(context));
+    return readDrawings(context);
   }
 
   @override
@@ -178,7 +189,7 @@ class _PayInCarNoteState extends State<PayInCarNote>
   late final List<bool> _moving = [for (final _ in widget.slides) false];
 
   /// The pay picture's turn: cash, then the phone, then cash again.
-  bool _cash = true;
+  bool _cash = false;
 
   late bool _there = widget.open.value;
   bool _started = false;
@@ -202,18 +213,24 @@ class _PayInCarNoteState extends State<PayInCarNote>
     widget.open.addListener(_onOpen);
   }
 
-  void _readyToMove(int slide) => _moving[slide] =
-      PayInCarNote._films?.containsKey(widget.slides[slide].picture) ?? false;
+  /// The picture of [slide] comes: moving, when its drawing was read.
+  void _comes(int slide) {
+    final picture = widget.slides[slide].picture;
+    _moving[slide] = PayInCarNote._films?.containsKey(picture) ?? false;
+    if (_moving[slide] && picture == RiderPicture.bigPayInTheCar) {
+      _cash = !_cash;
+    }
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_started) {
       for (var i = 0; i < _moving.length; i++) {
-        _readyToMove(i);
+        _comes(i);
       }
       if (PayInCarNote._films == null) {
-        unawaited(PayInCarNote._readFilms(DefaultAssetBundle.of(context)));
+        unawaited(PayInCarNote.readDrawings(context));
       }
     }
     _still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
@@ -318,10 +335,7 @@ class _PayInCarNoteState extends State<PayInCarNote>
     if (slide != _slide) {
       setState(() {
         _slide = slide;
-        _readyToMove(slide);
-        if (widget.slides[slide].picture == RiderPicture.bigPayInTheCar) {
-          _cash = !_cash;
-        }
+        _comes(slide);
       });
       if (_still) {
         _move.value = slide.toDouble();

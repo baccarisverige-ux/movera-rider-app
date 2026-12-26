@@ -128,6 +128,7 @@ extension _SelectRideBookNow on _SelectRideState {
         // ride booked; Finding then replaces it. Every other way out
         // closes it first, as its Confirm did, so messages show on Choose
         // your ride as before.
+        unawaited(PayInCarNote.readDrawings(context));
         final spot = await _openSetPickup(selected, holdOnConfirm: true);
         if (!mounted) {
           await spot?.hold?.close();

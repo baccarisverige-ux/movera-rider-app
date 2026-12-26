@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
@@ -25,6 +26,7 @@ import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
+import 'package:movera_rider/features/finding_driver/presentation/pay_card_film.dart';
 import 'package:movera_rider/features/finding_driver/presentation/pay_in_car_note.dart';
 import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
 import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
@@ -182,6 +184,7 @@ void main() {
     WalletBooking booking, {
     String brand = 'cash',
     int wait = 30,
+    Future<void> Function()? atPickup,
   }) async {
     final s = RideSelectionController(
       catalog: RideCatalogController(
@@ -219,6 +222,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Select Movera'));
     await settle(tester, 28);
+    await atPickup?.call();
     await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
     await settle(tester, wait);
   }
@@ -253,6 +257,33 @@ void main() {
     expect(_note, findsNothing);
     expect(safety, findsOneWidget);
     expect(booking.posts, hasLength(1));
+    await leave(tester);
+  });
+
+  testWidgets('the moving drawings are read while the rider sets the pickup, '
+      'so the first card has them', (tester) async {
+    PayInCarNote.forgetDrawings();
+    // A read an earlier test left behind never ends in this one's clock.
+    rootBundle.clear();
+    await book(
+      tester,
+      _Books(),
+      atPickup: () async {
+        for (var i = 0; i < 60 && !PayInCarNote.drawingsRead; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)),
+          );
+          await tester.pump();
+        }
+        expect(PayInCarNote.drawingsRead, isTrue);
+      },
+    );
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is PayScenePainter,
+      ),
+      findsOneWidget,
+    );
     await leave(tester);
   });
 
