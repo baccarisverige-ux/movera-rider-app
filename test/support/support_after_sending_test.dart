@@ -104,6 +104,7 @@ void main() {
       expect(server.posts, hasLength(1));
       expect(thread, findsOneWidget);
       expect(find.byType(SupportRideCard), findsOneWidget);
+      expect(find.text('259,00 kr · Apple Pay'), findsOneWidget);
       expect(find.text('Odenplan 2, 113 22 Stockholm'), findsOneWidget);
       expect(find.text('I lost my phone'), findsOneWidget);
       await back(tester);
@@ -385,6 +386,7 @@ void main() {
         ),
       );
       expect(find.byType(SupportRideCard), findsOneWidget);
+      expect(find.text('3,00 kr · Apple Pay'), findsOneWidget);
       expect(find.text('Odenplan 2, 113 22 Stockholm'), findsOneWidget);
       expect(find.text('I lost my phone'), findsOneWidget);
     });
