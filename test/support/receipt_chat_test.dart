@@ -8,6 +8,9 @@ import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/ride_complete/application/ride_complete_controller.dart';
 import 'package:movera_rider/features/ride_complete/data/ride_dispute_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/driver_repository.dart';
+import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
+import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:movera_rider/features/ride_complete/data/last_completed_ride.dart';
 import 'package:movera_rider/features/ride_complete/presentation/trip_detail.dart';
 import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
@@ -136,6 +139,32 @@ void main() {
       expect(report.hitTestable(), findsOneWidget);
     });
   }
+
+  testWidgets('the ride just finished: its type and hour on the card too', (
+    tester,
+  ) async {
+    LastCompletedRide.remember(
+      RideSnapshot(
+        status: RideStatus.tripCompleted,
+        rideId: 'trp_abc123',
+        pickupAddress: 'Odenplan',
+        destinationAddress: 'Slussen',
+        pickupLat: 59.34,
+        pickupLng: 18.05,
+        destinationLat: 59.31,
+        destinationLng: 18.04,
+        rideType: 'Comfort',
+        price: 122,
+        paymentMethod: 'Cash',
+        savedAt: DateTime(2026, 12, 21, 21, 38),
+      ),
+    );
+    addTearDown(LastCompletedRide.clear);
+    await pump(tester, receipt());
+    await tap(tester, report);
+    expect(onCard('Comfort · #ABC123'), findsOneWidget);
+    expect(onCard('Mon, 21 Dec · 21:38'), findsOneWidget);
+  });
 
   testWidgets('without words: its title is sent and shown once', (
     tester,

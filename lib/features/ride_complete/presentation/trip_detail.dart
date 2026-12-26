@@ -10,7 +10,6 @@ import 'package:movera_rider/core/constants/appfontweight.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/features/ride_complete/application/ride_complete_controller.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
-import 'package:movera_rider/features/ride_complete/data/last_completed_ride.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/features/support/domain/support.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
@@ -253,8 +252,8 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
       controller.receipt(rideId: rideId),
       _server?.riderTotal,
     );
-    final ride = LastCompletedRide.forRide(id);
-    final ended = (ride?.completedAt ?? ride?.savedAt)?.toLocal();
+    final ride = controller.completed(id);
+    final ended = ride?.ended;
     final to = L10n.place(trip?.destination ?? '');
     final method = trip?.method ?? '';
     guardedPush(
@@ -269,7 +268,7 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
             image: '',
           ),
           receipt: SupportRideDetails(
-            type: ride == null ? '' : rideNameFor(ride.rideType),
+            type: ride == null ? '' : rideNameFor(ride.type),
             when: ended == null
                 ? ''
                 : '${ReservationFormat.weekdayDate(ended)} · '
