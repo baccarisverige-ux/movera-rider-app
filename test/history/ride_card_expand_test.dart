@@ -144,7 +144,7 @@ void main() {
     // Owner 2026-12-25 (get-help-ride-1.png): the ride stands in its card,
     // no longer as text in the rider's box; support still gets the lines.
     testWidgets(
-      'the ride card holds the place and the topic, his box is empty',
+      'the ride card holds the ride and the topic, his box is empty',
       (t) async {
         await pumpHelp(t);
         await t.tap(find.text('Driver or car'));
@@ -155,12 +155,15 @@ void main() {
         expect(box.controller!.text, isEmpty);
         final card = find.byKey(const ValueKey('ride-help-ride'));
         for (final part in [
-          // chat-2-2: where it went and what it is about.
+          // Owner 2026-12-25 23:42: all details stay on the ride card.
+          'Comfort',
+          'Odenplan, 113 22 Stockholm',
           'Stockholm Arlanda Airport, Terminal 5',
+          'Apple Pay',
           'Driver or car',
         ]) {
           expect(
-            find.descendant(of: card, matching: find.text(part)),
+            find.descendant(of: card, matching: find.textContaining(part)),
             findsOneWidget,
             reason: part,
           );
