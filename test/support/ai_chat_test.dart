@@ -8,7 +8,6 @@ import 'package:http/http.dart' as http;
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/ride_complete/application/ride_complete_controller.dart';
 import 'package:movera_rider/features/ride_complete/data/ride_dispute_repository.dart';
-import 'package:movera_rider/features/support/application/support_ai.dart';
 import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/presentation/ride_help_screen.dart';
@@ -518,27 +517,136 @@ void main() {
     });
   });
 
-  group('the start', () {
-    tearDown(() => SupportAi.start = null);
+  group('the start (aiFirst.beforeWriting)', () {
+    const welcome = 'Hi, welcome to Movera support.\nWhat is it about?';
+    const hello = 'Hi, I am Movera AI assistant. What is it about?';
+    const yesIt = {'answersFirst': true, 'name': _ai};
 
-    testWidgets('with the AI\'s name: its look and words', (tester) async {
-      SupportAi.start = 'Nova';
-      await pump(tester, page: RideHelpScreen(ride: supportTrip('trp_1')));
-      await wait(tester, 2500);
-      expect(find.text('Nova'), findsOneWidget);
+    void topics(Object? hint, {Future<void>? after}) {
+      final body = jsonEncode({
+        'country': 'SE',
+        'topics': supportTopics,
+        'supportAi': ?hint,
+      });
+      server.onTopics = () async {
+        await after;
+        return http.Response(body, 200);
+      };
+    }
+
+    void withAi() {
+      expect(find.text(_ai), findsOneWidget);
       expect(find.text('AI support agent'), findsOneWidget);
       expect(robot, findsOneWidget);
-      expect(bubble('Hi, I am Nova. What is it about?'), findsOneWidget);
+    }
+
+    testWidgets('present, Get help with this ride: its look and words', (
+      tester,
+    ) async {
+      topics(yesIt);
+      await pump(tester, page: RideHelpScreen(ride: supportTrip('trp_1')));
+      await wait(tester, 2500);
+      withAi();
+      expect(bubble(hello), findsOneWidget);
       await tester.tap(_key('ride-help-choice-payment'));
       await wait(tester, 4000);
       expect(
         bubble('Thank you. Tell me what happened and I will help you.'),
         findsOneWidget,
       );
+      // Read once, as before.
+      expect(
+        server.requests.where((r) => r.url.path.endsWith('/topics')),
+        hasLength(1),
+      );
     });
 
-    testWidgets('nothing sets it', (tester) async {
-      expect(SupportAi.start, isNull);
+    testWidgets('present, a topic tapped on Support, and the receipt', (
+      tester,
+    ) async {
+      topics(yesIt);
+      for (final page in [const SupportChat(topic: 'help'), receipt(server)]) {
+        await pump(tester, page: page);
+        await wait(tester, 4000);
+        withAi();
+        expect(bubble(hello), findsOneWidget);
+      }
+    });
+
+    for (final (name, hint) in <(String, Object?)>[
+      ('absent', null),
+      ('false', {'answersFirst': false, 'name': _ai}),
+      ('no name', {'answersFirst': true}),
+      ('an empty name', {'answersFirst': true, 'name': '  '}),
+      ('a name that is a number', {'answersFirst': true, 'name': 7}),
+      ('"true" as a word', {'answersFirst': 'true', 'name': _ai}),
+      ('a word', 'yes'),
+      ('a list', [yesIt]),
+    ]) {
+      testWidgets('$name: the start of the first step', (tester) async {
+        topics(hint);
+        for (final page in [
+          RideHelpScreen(ride: supportTrip('trp_1')),
+          const SupportChat(topic: 'help'),
+        ]) {
+          await pump(tester, page: page);
+          await wait(tester, 2500);
+          ordinaryStart(robot, dots);
+          expect(bubble(welcome), findsOneWidget);
+        }
+      });
+    }
+
+    testWidgets('the topics cannot be read: the start of the first step', (
+      tester,
+    ) async {
+      server.readsFail = true;
+      await pump(tester, page: const SupportChat(topic: 'help'));
+      await wait(tester, 5000);
+      expect(tester.takeException(), isNull);
+      ordinaryStart(robot, dots);
+      expect(_key('support-message-field'), findsOneWidget);
+    });
+
+    testWidgets('it comes late: words he has read do not change', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      topics(yesIt, after: gate.future);
+      await pump(tester, page: RideHelpScreen(ride: supportTrip('trp_1')));
+      expect(bubble(welcome), findsOneWidget);
+      gate.complete();
+      await wait(tester);
+      withAi();
+      expect(bubble(welcome), findsOneWidget);
+      expect(bubble(hello), findsNothing);
+    });
+
+    testWidgets('yes, but the ticket has no aiState: an ordinary chat', (
+      tester,
+    ) async {
+      topics(yesIt);
+      await pump(tester, page: RideHelpScreen(ride: supportTrip('trp_1')));
+      await wait(tester, 2500);
+      await tester.tap(_key('ride-help-choice-payment'));
+      await wait(tester, 4000);
+      final card = tester.getSize(_key('ride-help-ride'));
+      server.onPost = (_) async {
+        state(null);
+        return http.Response(jsonEncode(server.ticket('tkt_1')), 201);
+      };
+      await tester.enterText(_key('ride-help-message'), 'It was too high');
+      await tester.pump();
+      await tester.tap(_key('ride-help-send'));
+      await wait(tester, 4000);
+      expect(find.byType(SupportTicketThread), findsOneWidget);
+      ordinary();
+      expect(tester.takeException(), isNull);
+      // All he saw is there still, and no word says why.
+      expect(bubble(hello), findsOneWidget);
+      expect(_key('ride-help-chosen'), findsOneWidget);
+      expect(tester.getSize(_key('ride-help-ride')), card);
+      expect(find.byType(SupportErrorLine), findsNothing);
     });
   });
 

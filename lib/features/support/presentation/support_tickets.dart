@@ -741,6 +741,9 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
     });
   }
 
+  String _aiName(SupportTicketView ticket) =>
+      ticket.aiName ?? context.l10n.supportAiName;
+
   /// Who has joined, the newest one; null: Movera alone.
   String? _person(SupportTicketView? ticket) => ticket?.messages.reversed
       .where((message) => message.fromSupport || message.isJoinedLine)
@@ -754,7 +757,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
       final ticket = _shown;
       return SupportChatPage(
         person: _person(ticket),
-        ai: ticket?.aiName,
+        ai: (ticket?.withAi ?? false) ? _aiName(ticket!) : null,
         writing: ticket?.aiWrites ?? false,
         // Owner 2026-11-02 "Can't write": solved and closed tickets take no
         // more messages; the rider opens a new one.
@@ -857,8 +860,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
             supportTicketStatus(l, ticket.status),
             textKey: const ValueKey('support-ticket-status'),
           ),
-        if (ticket.aiName case final name? when ticket.aiWrites)
-          SupportAiWriting(name: name),
+        if (ticket.aiWrites) SupportAiWriting(name: _aiName(ticket)),
         if (ticket.question case final question?) _yesNo(l, question),
       ],
     );

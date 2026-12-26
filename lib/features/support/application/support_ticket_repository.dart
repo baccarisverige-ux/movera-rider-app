@@ -114,14 +114,13 @@ class SupportTicketView {
           _ => null,
         };
 
-  /// The AI's name while it has the conversation; null: it has not.
+  /// The AI's name, from its newest message; null before its first.
   String? get aiName {
-    if (!withAi) return null;
     final said = messages.reversed
         .where((message) => message.isAi)
         .map((message) => message.supportName?.trim() ?? '')
         .where((name) => name.isNotEmpty);
-    return said.firstOrNull ?? SupportAi.name;
+    return said.firstOrNull;
   }
 
   /// What the two wrote: [messages] without the lines of who joined.
@@ -359,13 +358,19 @@ class SupportTicketRepository {
     );
   }
 
+  /// The AI's name when the last answer of [topics] said that it answers
+  /// first; only a hint, the ticket's [SupportTicketView.aiState] decides.
+  String? aiFirst;
+
   /// v0.18.15: the topics that are on (contract order); all seven when the
   /// server is older (404) or this is the demo transport. Job 19: any other
   /// failure is thrown, so a closed topic is never offered.
   Future<List<String>> topics() async {
+    aiFirst = null;
     if (!available) return supportTopics;
     try {
       final answer = await _api.get('/api/v1/support/topics');
+      aiFirst = SupportAi.beforeWriting(answer);
       final on = [
         for (final item in (answer['topics'] as List? ?? const []))
           if (supportTopics.contains(item)) item.toString(),

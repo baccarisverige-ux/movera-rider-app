@@ -768,6 +768,17 @@ class _SupportChatState extends State<SupportChat> {
     super.initState();
     _detail.addListener(_onDetailChanged);
     unawaited(_readDraft());
+    unawaited(_readAi());
+  }
+
+  /// Whether the AI answers first: only for the look of the start.
+  Future<void> _readAi() async {
+    try {
+      await _tickets.topics();
+      if (mounted && _tickets.aiFirst != null) setState(() {});
+    } catch (_) {
+      // Not known: the start without an AI.
+    }
   }
 
   Future<void> _readDraft() async {
@@ -993,6 +1004,7 @@ class _SupportChatState extends State<SupportChat> {
       ticket: ride == null && _helpSender != null,
     );
     return SupportStory(
+      ai: _tickets.aiFirst,
       key: _story,
       name: 'support',
       ride: widget.receipt ?? SupportRideDetails.of(ride),

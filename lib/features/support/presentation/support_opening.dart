@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
-import 'package:movera_rider/features/support/application/support_ai.dart';
 import 'package:movera_rider/features/support/presentation/newest_message_scroll.dart';
 import 'package:movera_rider/features/support/presentation/support_chat_page.dart';
 import 'package:movera_rider/features/support/presentation/support_ride_card.dart';
@@ -329,8 +328,13 @@ class SupportStory extends StatefulWidget {
     this.underChoices,
     this.instead,
     this.after = const [],
+    this.ai,
     required this.foot,
   });
+
+  /// The AI's name when it answers first; null: it does not, or the server
+  /// has not said it yet.
+  final String? ai;
 
   /// The start of the keys: `ride-help`, `support`.
   final String name;
@@ -367,6 +371,7 @@ class SupportStory extends StatefulWidget {
 
 class SupportStoryState extends State<SupportStory>
     with TickerProviderStateMixin {
+  static const _welcomeAt = .5;
   static const _choicesAt = 1.15;
   static const _fieldAt = 2.75;
 
@@ -394,9 +399,18 @@ class SupportStoryState extends State<SupportStory>
   final DateTime _begun = ServerClock.now().toLocal();
   DateTime? _chosenAt;
 
-  /// The AI's name when the server said before the first message that it
-  /// answers; not where the app cannot send.
-  late final String? _ai = widget.instead == null ? SupportAi.start : null;
+  String? get _ai => widget.instead == null ? widget.ai : null;
+
+  /// Who said the welcome. The server's word about the AI may come later:
+  /// then the top bar changes, not words he has read.
+  String? _speaker;
+  bool _spoke = false;
+
+  void _speak() {
+    if (_spoke || _ask.value < _welcomeAt) return;
+    _spoke = true;
+    _speaker = _ai;
+  }
 
   bool get _nothingToChoose => widget.choices == null || widget.instead != null;
 
@@ -408,6 +422,7 @@ class SupportStoryState extends State<SupportStory>
         if (status == AnimationStatus.completed) _openField();
       });
     _rise = supportClock(this, .6);
+    _ask.addListener(_speak);
     if (widget.chosen == null && !_nothingToChoose) {
       unawaited(_ask.forward().orCancel.catchError(_left));
       return;
@@ -525,6 +540,7 @@ class SupportStoryState extends State<SupportStory>
     final answer = moving ? _answer : null;
     final chosen = widget.chosen;
     final time = L10n.formatTime(_begun);
+    final speaker = _spoke ? _speaker : _ai;
     return [
       if (widget.ride != null || (widget.line ?? chosen) != null)
         SupportRideCard(
@@ -547,11 +563,11 @@ class SupportStoryState extends State<SupportStory>
       SupportDateLine(_begun),
       SupportPop(
         clock: ask,
-        at: .5,
+        at: _welcomeAt,
         child: SupportBubble(
           text:
               widget.instead ??
-              switch (_ai) {
+              switch (speaker) {
                 final name? => l.supportAiWelcome(name),
                 null => l.rideHelpWelcome,
               },
@@ -571,7 +587,7 @@ class SupportStoryState extends State<SupportStory>
             dotsAt: .85,
             bubbleAt: 1.98,
             bubble: SupportBubble(
-              text: _ai == null ? l.rideHelpTellUs : l.supportAiTellMe,
+              text: speaker == null ? l.rideHelpTellUs : l.supportAiTellMe,
               mine: false,
               below: L10n.formatTime(_chosenAt ?? _begun),
             ),

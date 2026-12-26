@@ -2300,6 +2300,7 @@
   "supportWithoutRide": "Écrire sans course",
   "rideHelpWelcome": "Bonjour, bienvenue au support Movera.\nDe quoi s’agit-il ?",
   "rideHelpTellUs": "Merci. Dites-nous ce qui s’est passé et nous vous aiderons.",
+  "supportAiName": "Movera AI assistant",
   "supportAiAgent": "Agent d'assistance IA",
   "supportAiWriting": "écrit…",
   "supportAiWelcome": "Bonjour, je suis {name}. De quoi s’agit-il ?",

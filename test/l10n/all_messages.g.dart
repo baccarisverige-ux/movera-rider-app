@@ -2306,6 +2306,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'supportWithoutRide': l.supportWithoutRide,
   'rideHelpWelcome': l.rideHelpWelcome,
   'rideHelpTellUs': l.rideHelpTellUs,
+  'supportAiName': l.supportAiName,
   'supportAiAgent': l.supportAiAgent,
   'supportAiWriting': l.supportAiWriting,
   'supportAiWelcome': l.supportAiWelcome('<name>'),
@@ -7366,6 +7367,8 @@ class _Exhaustive implements AppLocalizations {
   String get rideHelpWelcome => '';
   @override
   String get rideHelpTellUs => '';
+  @override
+  String get supportAiName => '';
   @override
   String get supportAiAgent => '';
   @override
