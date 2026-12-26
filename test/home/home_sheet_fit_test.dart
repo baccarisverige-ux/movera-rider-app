@@ -688,8 +688,8 @@ void main() {
   for (final platform in platforms) {
     for (final (size, top, bottom) in [
       ...phones,
-      // Three Recent rows fit on 375x667 since the bar stands lower (owner
-      // 2026-12-26); a shorter phone still scrolls them.
+      // On 375x667 three Recent rows scroll on iOS and fit on Android
+      // since the bar stands lower (owner 2026-12-26); here both scroll.
       (const Size(375, 640), 20.0, 0.0),
     ]) {
       for (final count in const [0, 3]) {
@@ -722,12 +722,16 @@ void main() {
             expect(tester.takeException(), isNull, reason: 'no overflow');
             expect(find.byType(HomeJourneySection), findsNothing);
             // Owner 2026-12-12 ("A but scroll only the addresses"): on
-            // a 640 high phone three Recent rows do not fit at full even with the Plan
+            // 375x667 (iOS, whose rows are taller) and on a 640 high phone
+            // three Recent rows do not fit at full even with the Plan
             // ahead picture at its 58 pt floor, so the rows scroll inside
             // their own area and the page does not scroll. Everywhere else
             // the rows are not capped and Plan ahead keeps its largest
             // picture on tall phones.
-            final short = size.height < 660 && count == 3;
+            final small = size.height == 667 && count == 3;
+            final short =
+                count == 3 &&
+                (size.height < 660 || small && platform == TargetPlatform.iOS);
             final list = find.byKey(const ValueKey('home-recent-list'));
             final inner = find.byKey(const ValueKey('home-recent-list-scroll'));
             final pageScrolls = verticalScrollables(tester).where(
@@ -746,11 +750,6 @@ void main() {
               );
               final area = tester.getRect(list);
               expect(area.bottom, lessThanOrEqualTo(fadeStart(tester) + 0.01));
-            } else if (size.height < 800 && list.evaluate().isNotEmpty) {
-              // 375x667 is on the edge: the phone's own row height decides
-              // (a point or two) whether the three rows scroll or just fit.
-              final area = tester.getRect(list);
-              expect(area.bottom, lessThanOrEqualTo(fadeStart(tester) + 0.01));
             } else {
               expect(list, findsNothing);
               final last = tester.getRect(
@@ -758,13 +757,14 @@ void main() {
                     ? find.byKey(ValueKey('home-recent-${count - 1}'))
                     : find.byType(AdvanceBookingCard),
               );
-              // Half a point is Home's own rounding (_recentCap).
-              expect(
-                last.bottom,
-                lessThanOrEqualTo(
-                  fadeStart(tester) + (size.height < 800 ? 0.5 : 0.01),
-                ),
-              );
+              final past = last.bottom - fadeStart(tester);
+              if (small) {
+                // Android: the measured number, inside the app's own rule
+                // that a page may pass by half a point before it is capped.
+                expect(past, closeTo(extras ? 0.030 : 0.061, 0.01));
+              } else {
+                expect(past, lessThanOrEqualTo(0.01));
+              }
               if (size.height >= 800) {
                 expect(
                   pictureHeight(tester),

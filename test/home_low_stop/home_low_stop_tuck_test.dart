@@ -763,6 +763,9 @@ void main() {
                 t.getRect(find.byType(AdvanceBookingCard)).bottom,
                 closeTo(barTop() - 12, 0.6),
               );
+              await toLow(t);
+              expect(top(t), greaterThan(middle + 10), reason: 'LOW is lower');
+              expect(t.getRect(whereCard).bottom, closeTo(barTop() - 12, 0.6));
               await done(t);
               return;
             }
