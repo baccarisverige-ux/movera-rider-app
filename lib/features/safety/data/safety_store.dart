@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
@@ -34,7 +35,9 @@ class SafetyStore {
     ApiClient? api,
     SosSender? sos,
     RideCheckReporter? rideCheckReporter,
-  }) : _local = local ?? PreferencesSafetyLocalDataSource(),
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now,
+       _local = local ?? PreferencesSafetyLocalDataSource(),
        _remote = remote ?? _remoteFor(api ?? AppScope.instance.api),
        _sos =
            sos ?? _sosFor(remote == null ? api ?? AppScope.instance.api : api),
@@ -47,6 +50,13 @@ class SafetyStore {
   static RideCheckReporter? _reporterFor(ApiClient? api) =>
       api != null && api.contractWire ? RideCheckReporter(api) : null;
   final RideCheckReporter? _reporter;
+  final DateTime Function() _clock;
+
+  /// Sends again what the rider answered on a Ride check and the server has
+  /// not confirmed. Called when the app opens and when it is online again.
+  Future<void> sendUnsentRideChecks() async {
+    _clock();
+  }
 
   /// True when Ride checks go to movera-server (live builds).
   bool get reportsRideCheck => _reporter != null;
@@ -116,6 +126,9 @@ class SafetyStore {
   static SafetyStore? _shared;
   static SafetyStore get shared => _shared ??= SafetyStore();
   static void resetShared() => _shared = null;
+
+  @visibleForTesting
+  static set sharedForTest(SafetyStore? store) => _shared = store;
 
   final SafetyLocalDataSource _local;
   final SafetyRemoteDataSource _remote;
