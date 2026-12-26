@@ -300,10 +300,38 @@ void main() {
     expect(server.calls.where((c) => c.startsWith('POST')), isEmpty);
   });
 
+  /// A live link an older app left on the phone: made without showsRoute
+  /// (contract v0.18.325 `shareTrip.ridePage.showsRoute`).
+  Future<void> keepOldLink() async {
+    server.links.add({
+      'shareId': 'sh_1',
+      'tripId': 't1',
+      'createdAt': '2026-11-16T08:00:00Z',
+      'expiresAt': '2099-01-01T00:00:00Z',
+      'endsAtDropoff': true,
+    });
+    await local.load();
+    await local.save(
+      SafetyCache(
+        shares: {
+          't1': TripShare(
+            shareId: 'sh_1',
+            rideId: 't1',
+            userId: '',
+            expiresAt: DateTime.utc(2099),
+            url: _url,
+            isActive: true,
+          ),
+        },
+      ),
+    );
+    await safety.load();
+  }
+
   // Round 2, supervisor MF-R1: the link is on the phone only while sharing
   // is live. Before, nothing dropped it when the trip ended.
   test('MF-R1: the trip ending drops the kept link, with no request', () async {
-    await safety.load();
+    await keepOldLink();
     expect(await safety.shareLink('t1'), _url);
     expect((await local.load()).shares['t1']?.url, _url);
     server.calls.clear();
@@ -313,6 +341,8 @@ void main() {
     expect(server.calls, isEmpty);
     // The ride-end hook of the ride controller (completion and every
     // cancel) drops it too, even when the link was not live any more.
+    server.links.clear();
+    await keepOldLink();
     expect(await safety.shareLink('t1'), _url);
     server.links.clear();
     await safety.refreshShare('t1');
@@ -322,7 +352,7 @@ void main() {
 
   test('MF-R1: the ride-end hook drops the link even when the stop request '
       'fails', () async {
-    await safety.load();
+    await keepOldLink();
     expect(await safety.shareLink('t1'), _url);
     server.deleteFails = true;
     await SafetyController.stopShareForRideEnd('t1');
@@ -415,7 +445,8 @@ void main() {
     expect(find.byIcon(Icons.ios_share_rounded), findsOneWidget);
   });
 
-  test('the texts promise no car position before pickup or near stops', () {
+  test('the texts say what the page shows: the route, the car once the rider '
+      'is in it, and where an early end was', () {
     for (final locale in AppLocalizations.supportedLocales) {
       final l = lookupAppLocalizations(locale);
       for (final text in [l.shareTripWhatTheySee, l.shareLinkNote]) {
@@ -425,9 +456,11 @@ void main() {
       expect(l.shareTripMessage(_url), contains(_url), reason: '$locale');
     }
     final en = lookupAppLocalizations(const Locale('en'));
-    expect(en.shareTripWhatTheySee, contains('only while you are in the car'));
+    expect(en.shareTripWhatTheySee, contains('While you are in the car'));
+    expect(en.shareTripWhatTheySee, contains('route'));
     expect(en.shareTripWhatTheySee, contains('pickup'));
-    expect(en.shareTripWhatTheySee, contains('stop'));
+    expect(en.shareTripWhatTheySee, contains('behind its real position'));
+    expect(en.shareTripWhatTheySee, contains('ends early'));
     expect(en.shareTripWhatTheySee, contains('drop-off'));
   });
 
@@ -554,7 +587,9 @@ void main() {
       await safety.load();
       await safety.shareLink('t1');
     });
-    await SafetyController.dropShareForRideEnd('t1');
+    // The drop-off: the server lists no link of the trip any more.
+    server.links.clear();
+    await tester.runAsync(() => SafetyController.dropShareForRideEnd('t1'));
     expect(safety.shareEndedFor('t1'), isTrue);
     expect(safety.shareFor('t1'), isNull);
   });

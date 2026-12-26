@@ -358,17 +358,19 @@ void main() {
     // The foot of an ended conversation says closed (owner 2026-12-25): sv
     // stängd, fr fermée; counts unchanged, their hashes recomputed.
     // Both joined for build 169: counts and hashes recomputed.
+    // v0.18.325 (shared trip page): shareTripWhatTheySee and
+    // shareTripEndsAtDropoff changed (safety area; the owner decides them).
     const before = {
       'en': (
-        'a5ad6424cd92a9ff32139493e4f9ad3fdc8262aeba43f05ed6c275e5b6a372b9',
+        'e79fd99e614dd5a383da29fe948e41248bffafddbe48dbbe51b6072cf7a70e19',
         3377,
       ),
       'fr': (
-        'f1bb244dc2b2823ae9730057ca19d0b191c087988ec04c08759e177ead0ce3de',
+        '6ba8a7723121b3f52b561d468bd968d8bf8b847995e6526b7f77f2ead46899c2',
         2349,
       ),
       'sv': (
-        '35afa7ac6ad742bde32047ae511c827192a4facab2e46b07dfdc315de250e737',
+        'f7381d03bfa7a1ad04ff9e8b0edea3b6dbda82a31883a03df81fdce9e26b0c83',
         2349,
       ),
     };

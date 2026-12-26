@@ -466,6 +466,7 @@ class SafetyStore {
       startedAt: now,
       expiresAt: now.add(const Duration(hours: 6)),
       shareToken: token,
+      showsRoute: sharesByLink,
       isActive: true,
     );
     // Share my trip: one Idempotency-Key per link of the trip, kept until
@@ -1250,6 +1251,11 @@ class ContractContactsRemoteDataSource extends UnservedSafetyRemoteDataSource {
   /// `TripShareLink`). The same Idempotency-Key answers the same link.
   /// 403 `share_trip_off`, 409 `trip_not_live` / `too_many_shares` come
   /// back as [ApiError].
+  ///
+  /// showsRoute (contract v0.18.325 `shareTrip.ridePage.showsRoute`) says
+  /// that the rider was told the route, the drop-off and the place of an
+  /// early end are shown: the Share trip sheet's `shareTripWhatTheySee`. The
+  /// two belong together; never send it from an app with other words there.
   @override
   Future<TripShare> startShare(
     String rideId, {
@@ -1258,10 +1264,13 @@ class ContractContactsRemoteDataSource extends UnservedSafetyRemoteDataSource {
   }) async {
     final json = await _api.post(
       _sharePath(rideId),
-      body: const <String, dynamic>{},
+      body: const <String, dynamic>{'showsRoute': true},
       idempotencyKey: idempotencyKey ?? newIdempotencyKey('share-trip'),
     );
-    return _shareOf(json, rideId).copyWith(contactIds: contactIds);
+    return _shareOf(
+      json,
+      rideId,
+    ).copyWith(contactIds: contactIds, showsRoute: true);
   }
 
   /// The shareIds of the live links the last [getShare] listed.

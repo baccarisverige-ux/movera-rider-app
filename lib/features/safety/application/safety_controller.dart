@@ -102,10 +102,13 @@ class SafetyController extends ChangeNotifier {
   /// rider-u205: the ride is over, so its live trip share stops (best
   /// effort); it used to stay active for its whole 6-hour expiry. Looks
   /// only at a controller that already exists: no share starts without one.
+  /// Not for a link made with showsRoute: the server ends it itself and may
+  /// still show where a ride that ended early stopped.
   static Future<void> stopShareForRideEnd(String? rideId) async {
     final controller = _shared;
     if (controller == null || rideId == null || rideId.isEmpty) return;
-    if (controller._session.shareFor(rideId)?.isActive == true) {
+    final share = controller._session.shareFor(rideId);
+    if (share != null && share.isActive && !share.showsRoute) {
       try {
         await controller.stopShare(rideId);
       } catch (error) {
@@ -122,11 +125,15 @@ class SafetyController extends ChangeNotifier {
   /// When the trip ends (drop-off, a cancel, any other end) the share kept
   /// for it is dropped; no request is made (the server ends the link
   /// itself). Only a controller that already exists.
+  ///
+  /// A link made with showsRoute is kept, with its "Stop sharing", while the
+  /// server still lists it ([_stillShown]).
   static Future<void> dropShareForRideEnd(String? rideId) async {
     final controller = _shared;
     final id = rideId?.trim() ?? '';
     if (controller == null || id.isEmpty) return;
     try {
+      if (await controller._stillShown(id)) return;
       await controller._session.dropShare(id);
       controller._shareEnded.add(id);
       controller.notifyListeners();
@@ -136,6 +143,16 @@ class SafetyController extends ChangeNotifier {
         extra: {'rideId': id, 'error': '$error'},
       );
     }
+  }
+
+  /// Contract v0.18.325 `shareTrip.ridePage.stopped`: after an early end the
+  /// server lists a link made with showsRoute for as long as its page shows
+  /// where the ride stopped. No answer: kept; the Share trip sheet asks
+  /// again, and a kept link never outlives its own end.
+  Future<bool> _stillShown(String rideId) async {
+    final share = _session.shareFor(rideId);
+    if (share == null || !share.isActive || !share.showsRoute) return false;
+    return (await _session.getShare(rideId))?.isActive == true;
   }
 
   /// rider-u201: the session expired and Sign in replaced the trip screen,

@@ -15,6 +15,7 @@ class TripShare {
     this.expiresAt,
     this.shareToken,
     this.url,
+    this.showsRoute = false,
     this.isActive = false,
   });
 
@@ -37,6 +38,11 @@ class TripShare {
   /// rider sends. Only the phone keeps it (the server stores a hash), and
   /// only until sharing stops.
   final String? url;
+
+  /// Contract `shareTrip.ridePage.showsRoute`: this phone made the link with
+  /// showsRoute, so its page can still show where a ride that ended early
+  /// stopped. False for a link of an older app.
+  final bool showsRoute;
   final bool isActive;
 
   /// A share the rider can still send: live, not past its end, with a link.
@@ -50,6 +56,7 @@ class TripShare {
     contactIds: contactIds,
     startedAt: startedAt,
     expiresAt: expiresAt,
+    showsRoute: showsRoute,
   );
 
   bool get expired {
@@ -74,6 +81,7 @@ class TripShare {
     DateTime? expiresAt,
     String? shareToken,
     String? url,
+    bool? showsRoute,
     bool? isActive,
   }) {
     return TripShare(
@@ -92,6 +100,7 @@ class TripShare {
       expiresAt: expiresAt ?? this.expiresAt,
       shareToken: shareToken ?? this.shareToken,
       url: url ?? this.url,
+      showsRoute: showsRoute ?? this.showsRoute,
       isActive: isActive ?? this.isActive,
     );
   }
@@ -112,6 +121,7 @@ class TripShare {
     'expiresAt': expiresAt?.toIso8601String(),
     'shareToken': shareToken,
     'url': url,
+    'showsRoute': showsRoute,
     'isActive': isActive,
   };
 
@@ -135,6 +145,7 @@ class TripShare {
       expiresAt: DateTime.tryParse('${json['expiresAt'] ?? ''}'),
       shareToken: json['shareToken'] as String?,
       url: json['url'] as String?,
+      showsRoute: json['showsRoute'] == true,
       isActive: json['isActive'] == true,
     );
   }
