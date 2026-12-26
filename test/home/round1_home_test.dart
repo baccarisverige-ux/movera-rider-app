@@ -170,9 +170,7 @@ void main() {
     });
 
     testWidgets('the puck shows at the cached position while the accurate '
-        'fix is still coming, then moves without a camera jump', (
-      tester,
-    ) async {
+        'fix is still coming, then the camera goes with it', (tester) async {
       // About 11 m apart.
       gps
         ..lastKnown = _FakeGeolocator.at(59.3292, 18.0686)
@@ -189,8 +187,10 @@ void main() {
       expect(puck(tester), const LatLng(59.3293, 18.0686));
       expect(
         commands.map((p) => p.latitude),
-        isNot(contains(59.3293)),
-        reason: 'a refinement within 30 m leaves the camera where it is',
+        contains(59.3293),
+        reason:
+            'owner 2026-12-26: the dot stays in the middle, also after a '
+            'refinement within 30 m (the glide: home_follow_rider_test)',
       );
       await tearDownHome(tester);
     });

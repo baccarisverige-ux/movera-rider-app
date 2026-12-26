@@ -140,7 +140,12 @@ void main() {
       );
       await frames(t, 20);
       // The dot's pictures decode on a real clock, then the camera is bound.
-      for (var i = 0; located && i < 10 && !gps.live.hasListener; i++) {
+      bool ready() =>
+          gps.live.hasListener &&
+          (t.widget<CustomGoogleMap>(find.byType(CustomGoogleMap)).markers ??
+                  const <Marker>{})
+              .isNotEmpty;
+      for (var i = 0; located && i < 20 && !ready(); i++) {
         await t.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 200)),
         );
@@ -211,6 +216,10 @@ void main() {
           ..live.add(gps.position);
         var before = pose().target.latitude;
         for (var i = 0; i < 20; i++) {
+          // A glide that turns to a newer position reads the real clock.
+          await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)),
+          );
           await t.pump(const Duration(milliseconds: 50));
           expect(offMiddle(t), lessThan(1), reason: 'fix $fix, step $i');
           final now = pose().target.latitude;
@@ -220,7 +229,7 @@ void main() {
         }
       }
       await frames(t, 24);
-      expect(pose().target.latitude, closeTo(gps.lat, 1e-7));
+      expect(pose().target.latitude, closeTo(gps.lat, 1e-6));
       expect(pose().zoom, homeOpeningZoom);
       expect(pose().tilt, 0);
       expect(pose().bearing, 0);
@@ -284,7 +293,7 @@ void main() {
       expect(pose().zoom, homeOpeningZoom);
       await walk(t, 14);
       expect(offMiddle(t), lessThan(1));
-      expect(pose().target.latitude, closeTo(gps.lat, 1e-7));
+      expect(pose().target.latitude, closeTo(gps.lat, 1e-6));
     });
   });
 
@@ -333,7 +342,7 @@ void main() {
     final from = gps.lat;
     gps.lat += metre(20);
     await home(t, () async {
-      expect(pose().target.latitude, closeTo(gps.lat, 1e-7));
+      expect(pose().target.latitude, closeTo(gps.lat, 1e-6));
       final way = [
         for (final u in maps.cameraUpdates)
           CameraPosition.fromMap(

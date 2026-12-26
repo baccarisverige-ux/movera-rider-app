@@ -273,6 +273,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// Only a finger on the map shows it (home_position_button.dart).
   bool _showRecenterButton = false;
 
+  /// The position button's glide back is on its way.
+  bool _recentring = false;
+
+  /// The map shows an address chosen on Home, until Home is shown again.
+  bool _showsAddress = false;
+
   /// What the map shows without the rider's finger.
   CameraPosition? _restCamera;
 
@@ -375,10 +381,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   /// Whether the accurate first fix has landed.
   bool get _hasFix => _currentLatLng != null && !_roughFix;
-
-  /// Where a quick position last put the camera; an accurate fix within
-  /// [HomeLocationController.quickFixRefineMeters] of it leaves it there.
-  LatLng? _quickCameraAt;
 
   /// Completes when the running detection has its accurate point (before
   /// the address), so the booking flow need not wait for the geocode.
@@ -558,6 +560,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     AppScope.instance.mapLifecycle.resume();
     _locationCtl.resumeLiveUpdates();
     _mapParked.value = false;
+    _showsAddress = false;
     _startPresence();
     // The sheet may rest open over the map again without moving.
     final offset = _homeSheetController.hasClient
@@ -606,6 +609,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           _updateLocationVisuals();
           _refreshPickupLabelIfMoved(latLng);
           _checkKeptMapOnFix(latLng);
+          _followRider(latLng);
         },
       );
     }
@@ -685,12 +689,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     _lastMapZoom = _restCamera?.zoom ?? homeOpeningZoom;
     // A new map stands at the rider's place: no button.
     _showRecenterButton = false;
+    _showsAddress = false;
     final view = mapViewOf(controller);
     _locationCtl.mapBusy = () => view.touching || view.easing;
     AppScope.instance.mapLifecycle.created();
     final target = _currentLatLng ?? _cameraHint;
     if (target == null) return;
-    if (!_hasFix) _quickCameraAt = target;
     // Owner decision "Home map start": the map is born on its target, so
     // there is no flight; a target that moved meanwhile is placed at once.
     _placeNewMapOn(target, _mapBornAt ?? target);
@@ -718,7 +722,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// popUntil back to this Home, whose kept map still shows the camera from
   /// before booking; a new map used to be born on the rider (owner decision
   /// "Home map start"). Placed at once (no flight), at the opening zoom,
-  /// when [at] is farther than [homeKeptMapRecentreMeters] from the map's
+  /// when [at] is away from (a map the rider had moved: farther than
+  /// [homeKeptMapRecentreMeters]) the map's
   /// camera. Only on Home's own map (rider-44: never the screen on top).
   void _placeKeptMapOnRider(LatLng at) {
     final maps = AppScope.instance.maps;
@@ -735,7 +740,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       at.latitude,
       at.longitude,
     );
-    if (apart <= homeKeptMapRecentreMeters) return;
+    // Rider 175: a map that follows is always back in the middle.
+    if (apart <= (_followsRider ? 1 : homeKeptMapRecentreMeters)) return;
     _lastMapTarget = at;
     unawaited(_placeMapOn(at));
   }

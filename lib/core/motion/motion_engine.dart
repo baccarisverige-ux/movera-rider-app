@@ -32,8 +32,15 @@ class MotionEngine {
   LocationPoint? _to;
   DateTime? _startedAt;
 
-  /// How long the pose takes to glide from one fix to the next.
+  /// The shortest glide from one fix to the next.
   static const window = Duration(milliseconds: 420);
+
+  /// The longest one. Owner 2026-12-26 (rider 175): one even glide until
+  /// about the next fix, so a rider in a car does not go, stop and go.
+  static const longestWindow = Duration(seconds: 1);
+
+  Duration _span = window;
+  DateTime? _arrivedAt;
 
   /// Takes a new fix. rider-20: the glide towards it starts now (when it
   /// arrives), not at the previous fix's own timestamp: that was always
@@ -43,8 +50,18 @@ class MotionEngine {
     final sample = _smoother.accept(raw);
     if (sample == null) return null;
     final clock = now ?? DateTime.now();
+    // Not a newer fix: the running glide goes on as it is.
+    if (identical(sample, _to)) return poseAt(clock);
     // A fix during a glide starts the next one where the pose is now.
     final current = _startedAt == null ? null : poseAt(clock);
+    final arrived = _arrivedAt;
+    _arrivedAt = clock;
+    final gap = arrived == null ? window : clock.difference(arrived);
+    _span = gap < window
+        ? window
+        : gap > longestWindow
+        ? longestWindow
+        : gap;
     _from = current == null
         ? (_to ?? sample)
         : LocationPoint(
@@ -58,7 +75,7 @@ class MotionEngine {
     final still =
         from.latitude == sample.point.latitude &&
         from.longitude == sample.point.longitude;
-    _startedAt = still ? clock.subtract(window) : clock;
+    _startedAt = still ? clock.subtract(_span) : clock;
     return poseAt(clock);
   }
 
@@ -76,7 +93,7 @@ class MotionEngine {
       toHeading: to.heading ?? from.heading ?? 0,
       startedAt: startedAt,
       now: now,
-      window: window,
+      window: _span,
     );
     return MotionOutput(
       position: pose.point,

@@ -292,10 +292,6 @@ class HomeLocationController extends ChangeNotifier {
   /// the accurate fix alone.
   static const quickFixTimeout = Duration(seconds: 3);
 
-  /// Owner round 1: an accurate fix this close to where the quick fix put
-  /// the camera does not move the camera again.
-  static const quickFixRefineMeters = 30.0;
-
   /// Owner, live test 2026-10-26: a quick fix less sure than this (metres)
   /// is not shown. In Safari on iPhone the quick low-accuracy answer can be
   /// a Wi-Fi or network estimate kilometres off (the puck landed in the sea
@@ -794,6 +790,10 @@ class HomeLocationController extends ChangeNotifier {
     });
   }
 
+  /// The puck's glide takes a step this often: a glide of a second repaints
+  /// no more than the 0.42 s one did on every frame.
+  static const _glideStep = Duration(milliseconds: 40);
+
   /// rider-20: steps the puck along [MotionEngine]'s glide to the latest
   /// fix on painted frames (no timer), so it moves instead of jumping.
   void _glideTo(
@@ -802,13 +802,20 @@ class HomeLocationController extends ChangeNotifier {
   ) {
     _cancelGlide();
     Duration? first;
+    var due = Duration.zero;
     void step(Duration frame) {
       _glideFrameId = null;
       final isMounted = _trackingMounted;
       if (isMounted == null || !isMounted() || _livePaused) return;
       first ??= frame;
-      final next = motion.poseAt(glideStart.add(frame - first!));
+      final gone = frame - first!;
+      final next = motion.poseAt(glideStart.add(gone));
       if (next == null) return;
+      if (next.progress < 1 && gone < due) {
+        _glideFrameId = SchedulerBinding.instance.scheduleFrameCallback(step);
+        return;
+      }
+      due = _glideStep * (gone.inMicroseconds ~/ _glideStep.inMicroseconds + 1);
       onFix(LatLng(next.position.latitude, next.position.longitude), heading);
       if (next.progress < 1) {
         _glideFrameId = SchedulerBinding.instance.scheduleFrameCallback(step);

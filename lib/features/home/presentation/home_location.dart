@@ -17,7 +17,6 @@ extension _HomeLocation on _HomeState {
     final maps = AppScope.instance.maps;
     // Map not created yet: onMapCreated picks the hint up.
     if (maps.activeOwner != MapOwners.home) return;
-    _quickCameraAt = hint;
     await _placeMapOn(hint);
   }
 
@@ -133,6 +132,8 @@ extension _HomeLocation on _HomeState {
   Future<void> _moveMapToAddress(String address) async {
     final target = await _locationCtl.geocodeLatLng(address);
     if (target == null) return;
+    // Rider 175: following waits until Home is shown again.
+    if (_homeMapView != null) _showsAddress = true;
     await AppScope.instance.maps.animateCamera(
       GeoPoint(target.latitude, target.longitude),
       zoom: 15,
