@@ -10,6 +10,7 @@ import 'package:http/testing.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/location/location_repository.dart';
+import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/safety/data/ride_check_reporter.dart';
 import 'package:movera_rider/features/safety/data/sos_sender.dart';
 import 'package:movera_rider/features/safety/domain/ride_check_trigger.dart';
@@ -51,28 +52,27 @@ void main() {
   final yesterday = DateTime.utc(2026, 12, 25, 8, 30);
   final savedLater = DateTime.utc(2026, 12, 25, 8, 31);
 
-  test('a place from yesterday goes out with yesterday\'s time and its width',
-      () async {
-    saved({
-      'lat': 59.33,
-      'lng': 18.06,
-      'measuredAt': yesterday.toIso8601String(),
-      'accuracyM': 12.5,
-      'savedAt': savedLater.toIso8601String(),
-    });
-    final body = await sosBody();
-    expect(body['position'], {
-      'lat': 59.33,
-      'lng': 18.06,
-      'accuracyM': 12.5,
-      'at': yesterday.toIso8601String(),
-    });
-    // The press time stays the time of the press.
-    expect(
-      DateTime.parse(body['at'] as String).isAfter(yesterday),
-      isTrue,
-    );
-  });
+  test(
+    'a place from yesterday goes out with yesterday\'s time and its width',
+    () async {
+      saved({
+        'lat': 59.33,
+        'lng': 18.06,
+        'measuredAt': yesterday.toIso8601String(),
+        'accuracyM': 12.5,
+        'savedAt': savedLater.toIso8601String(),
+      });
+      final body = await sosBody();
+      expect(body['position'], {
+        'lat': 59.33,
+        'lng': 18.06,
+        'accuracyM': 12.5,
+        'at': yesterday.toIso8601String(),
+      });
+      // The press time stays the time of the press.
+      expect(DateTime.parse(body['at'] as String).isAfter(yesterday), isTrue);
+    },
+  );
 
   test('a place without any time is not sent', () async {
     saved({'lat': 59.33, 'lng': 18.06});
@@ -90,16 +90,22 @@ void main() {
     });
   }
 
-  test('a place saved by an older app (save time only) keeps that time',
-      () async {
-    saved({'lat': 59.33, 'lng': 18.06, 'savedAt': savedLater.toIso8601String()});
-    final body = await sosBody();
-    expect(body['position'], {
-      'lat': 59.33,
-      'lng': 18.06,
-      'at': savedLater.toIso8601String(),
-    });
-  });
+  test(
+    'a place saved by an older app (save time only) keeps that time',
+    () async {
+      saved({
+        'lat': 59.33,
+        'lng': 18.06,
+        'savedAt': savedLater.toIso8601String(),
+      });
+      final body = await sosBody();
+      expect(body['position'], {
+        'lat': 59.33,
+        'lng': 18.06,
+        'at': savedLater.toIso8601String(),
+      });
+    },
+  );
 
   for (final width in [0, -1, 'wide']) {
     test('a width of $width is left out, never sent as a width', () async {
@@ -114,6 +120,51 @@ void main() {
       expect(position['at'], yesterday.toIso8601String());
     });
   }
+
+  test(
+    'the app saves the measured time and the width with the place',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      await const LocationRepository().saveLastGoodFix(
+        const GeoPoint(59.33, 18.06),
+        measuredAt: yesterday,
+        accuracyM: 7,
+      );
+      final read = await LocationRepository.readLastGoodFixAndTime();
+      expect(read?.point.latitude, 59.33);
+      expect(read?.measuredAt, yesterday);
+      expect(read?.accuracyM, 7);
+      final position = await lastSosPosition();
+      expect(position?.at, yesterday);
+      expect(position?.accuracyM, 7);
+    },
+  );
+
+  test(
+    'the phone\'s own cached place: its time, and a width of 0 left out',
+    () {
+      final position = sosPositionOf(
+        latitude: 59.33,
+        longitude: 18.06,
+        accuracy: 0,
+        timestamp: yesterday,
+      );
+      expect(position?.toJson(), {
+        'lat': 59.33,
+        'lng': 18.06,
+        'at': yesterday.toIso8601String(),
+      });
+      expect(
+        sosPositionOf(
+          latitude: 91,
+          longitude: 18.06,
+          accuracy: 5,
+          timestamp: yesterday,
+        ),
+        isNull,
+      );
+    },
+  );
 
   test('the Ride Check report uses the same measured time', () async {
     saved({

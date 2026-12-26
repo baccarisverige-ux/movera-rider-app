@@ -36,32 +36,57 @@ class SosPosition {
 /// at once. The OS's last known fix first, then the app's own last good fix;
 /// null when the phone has none (the SOS is sent without a position). It
 /// never waits long: after [sosLocateLimit] the SOS goes without one.
+///
+/// A2 SOS place (contract sosPlaceTime, working name Before0_18_NEXT): every
+/// place goes with the time the phone MEASURED it and its own width; a place
+/// without a readable time is not sent, and a width that is not known (0 or
+/// less) is left out. A place is never stamped with the time of sending.
 Future<SosPosition?> lastSosPosition() =>
     _lastSosPosition().timeout(sosLocateLimit, onTimeout: () => null);
 
 /// The longest an SOS waits for the phone's position.
 const sosLocateLimit = Duration(seconds: 2);
 
+/// The SOS position of one phone fix: its own time; a width of 0 or less
+/// (Android phones that give no width send 0) is left out.
+@visibleForTesting
+SosPosition? sosPositionOf({
+  required double latitude,
+  required double longitude,
+  required double accuracy,
+  required DateTime timestamp,
+}) {
+  if (latitude.abs() > 90 || longitude.abs() > 180) return null;
+  return SosPosition(
+    lat: latitude,
+    lng: longitude,
+    accuracyM: accuracy.isFinite && accuracy > 0 ? accuracy : null,
+    at: timestamp,
+  );
+}
+
 Future<SosPosition?> _lastSosPosition() async {
   try {
     final p = await Geolocator.getLastKnownPosition();
-    if (p != null && p.latitude.abs() <= 90 && p.longitude.abs() <= 180) {
-      return SosPosition(
-        lat: p.latitude,
-        lng: p.longitude,
-        accuracyM: p.accuracy,
-        at: p.timestamp,
+    if (p != null) {
+      final position = sosPositionOf(
+        latitude: p.latitude,
+        longitude: p.longitude,
+        accuracy: p.accuracy,
+        timestamp: p.timestamp,
       );
+      if (position != null) return position;
     }
   } catch (_) {
     // Web and plugin errors: try the app's own fix.
   }
-  final saved = await const LocationRepository().readLastGoodFix();
+  final saved = await LocationRepository.readLastGoodFixAndTime();
   if (saved == null) return null;
   return SosPosition(
-    lat: saved.latitude,
-    lng: saved.longitude,
-    at: DateTime.now().toUtc(),
+    lat: saved.point.latitude,
+    lng: saved.point.longitude,
+    accuracyM: saved.accuracyM,
+    at: saved.measuredAt,
   );
 }
 
