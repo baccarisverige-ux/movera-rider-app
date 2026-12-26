@@ -37,10 +37,10 @@ void main() {
     expect(onDisk, listed, reason: 'files added or removed without a re-sync');
   });
 
-  test('the copy is contract v0.18.326 and the app claims 0.18.258', () {
+  test('the copy is contract v0.18.328 and the app claims 0.18.258', () {
     expect(contract['contract'], 'movera');
-    expect(contract['version'], '0.18.326');
-    // 0.18.326 on 2026-12-26 (movera-contracts 2bdb1c8d), copied by
+    expect(contract['version'], '0.18.328');
+    // 0.18.328 on 2026-12-26 (movera-contracts ded90617), copied by
     // tool/sync_contract.sh, the same copy in all five repositories. The copy
     // only; the app reads nothing new from it, so the claim stays 0.18.258.
     // 0.18.258 on 2026-12-23 (tag v0.18.258), copied by tool/sync_contract.sh
