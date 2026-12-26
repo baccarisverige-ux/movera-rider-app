@@ -751,7 +751,9 @@ class SafetyStore {
         answer: submission.alert
             ? RideCheckWireAnswer.needHelp
             : RideCheckWireAnswer.ok,
+        details: submission.details,
       );
+      if (sent?.detailsStored == true) await _keepDetailsStored(submission);
       return RideCheckReceipt(
         checkId: submission.checkId,
         alertId: submission.alert && sent != null
@@ -777,6 +779,20 @@ class SafetyStore {
       }
     }
     return receipt;
+  }
+
+  /// The server kept [submission]'s details. Not marked when the card was
+  /// closed meanwhile: its last answers are still to be sent.
+  Future<void> _keepDetailsStored(RideCheckSubmission submission) async {
+    _cache.events = [
+      for (final event in _cache.events)
+        if (event.eventId == submission.checkId &&
+            (submission.isFinal || event.status != RideCheckStatus.resolved))
+          event.copyWith(payload: {...event.payload, 'detailsStored': true})
+        else
+          event,
+    ];
+    await _local.save(_cache);
   }
 
   /// [submission]'s answers on the trip's Ride check event on this device
@@ -819,7 +835,8 @@ class SafetyStore {
         // failed (no alertId) rather than as no alert.
         if (submission.alert || base.payload['alertRequested'] == true)
           'alertRequested': true,
-      },
+        // Said again by the server once it kept these answers.
+      }..remove('detailsStored'),
     );
     void keep(RideCheckEvent next) {
       _cache.events = [
