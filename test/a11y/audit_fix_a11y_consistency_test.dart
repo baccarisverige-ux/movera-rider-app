@@ -102,9 +102,7 @@ void main() {
       );
     });
 
-    testWidgets('inactive bottom-nav label and the menu version line', (
-      tester,
-    ) async {
+    testWidgets('inactive bottom-nav label', (tester) async {
       await _pump(
         tester,
         Scaffold(
@@ -117,13 +115,8 @@ void main() {
       );
       final nav = tester.widget<Text>(find.text('Payment'));
       expect(contrastRatio(nav.style!.color!, _white), greaterThan(4.5));
-
-      await _pump(tester, const RiderMenuPage());
-      await tester.pump(const Duration(milliseconds: 200));
-      final version = tester.widget<Text>(
-        find.byKey(const ValueKey<String>('menu-app-version')),
-      );
-      expect(contrastRatio(version.style!.color!, _white), greaterThan(4.5));
+      // The menu's version line is light grey on purpose since 2026-12-26
+      // (owner, version-small-1.png): test/home/g7_menu_version_test.dart.
     });
   });
 
