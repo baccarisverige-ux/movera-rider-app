@@ -91,9 +91,10 @@ void main() {
     bool? moved;
     unawaited(tools.onAdjust(to).then((v) => moved = v));
     // The lookups end in real time, later on a busy machine: wait for the
-    // move itself. The test's clock stands still meanwhile, so no lookup
-    // runs into its own time limit.
-    while (moved == null) {
+    // move itself, at most 10 real seconds. The test's clock stands still
+    // meanwhile, so no lookup runs into its own time limit.
+    final watch = Stopwatch()..start();
+    while (moved == null && watch.elapsed < const Duration(seconds: 10)) {
       await t.runAsync(() => Future<void>.delayed(Duration.zero));
       await t.pump();
     }
