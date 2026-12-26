@@ -257,9 +257,12 @@ void main() {
       await thread(tester);
       final card = find.byType(SupportRideCard);
       for (final words in [
-        // chat-2-2: where it went and what it is about, no more.
+        // Owner 2026-12-25 23:42: all details stay on the ride card.
         'Lost item',
+        'Mon, 21 Dec · 21:38',
+        'Sergels torg 1, 111 57 Stockholm',
         'Odenplan 2, 113 22 Stockholm',
+        '3,00 kr · Apple Pay',
       ]) {
         expect(
           find.descendant(of: card, matching: find.text(words)),
@@ -388,6 +391,7 @@ void main() {
         await tap(tester, 'support-ride-ondemand-trp_1');
         expect(find.byType(SupportRideCard), findsOneWidget);
         expect(find.text('Odenplan 2, 113 22 Stockholm'), findsOneWidget);
+        expect(find.text('259,00 kr · Apple Pay'), findsOneWidget);
         await tester.enterText(_key('support-message-field'), 'My words');
         await tester.pump();
         await tap(tester, 'support-message-send');

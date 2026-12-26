@@ -281,8 +281,11 @@ void main() {
     expect(words(tester), 'Words');
   });
 
-  testWidgets('a cancelled ride: its fee, to support', (tester) async {
+  testWidgets('a cancelled ride: its fee, on the card and to support', (
+    tester,
+  ) async {
     await pump(tester, ride: supportTrip('trp_2', price: 0, cancelled: true));
+    expect(find.textContaining('0,00 kr · Cancelled'), findsOneWidget);
     await write(tester, 'Why?');
     await press(tester);
     expect(
