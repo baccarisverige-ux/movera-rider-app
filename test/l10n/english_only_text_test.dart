@@ -45,6 +45,11 @@ const _dataFiles = {
 const _allowed = <String, Set<String>>{
   // Owner 2026-12-21: the app font's family name (pubspec.yaml), never shown.
   'never shown; font family name (lib/app/theme/app_font.dart)': {'Inter'},
+  // Owner 2026-12-26, the moving pay card: the frame around one part of a
+  // drawing (SVG code), never shown.
+  'never shown; SVG code of the pay card drawings (pay_card_film.dart)': {
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 803 596"> </svg>',
+  },
   // APPLEBAR down-stop shape: an app-logger field, never shown.
   'never shown; home.sheet_down.shape log value (APPLEBAR)': {
     'short (card hidden until full)',
