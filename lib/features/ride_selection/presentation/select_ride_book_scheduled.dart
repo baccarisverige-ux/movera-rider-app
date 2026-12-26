@@ -173,6 +173,11 @@ extension _SelectRideBookScheduled on _SelectRideState {
             final level = RiderModeration.fromRider(error.projection);
             if (level.blocksRiding) RiderModeration.current.value = level;
           }
+          // As Book now (v0.18.5 legal.accept): the new terms open at once.
+          if (error is ApiError && error.detail == 'terms_not_accepted') {
+            final legal = widget.legal ?? AppScope.instance.legal;
+            unawaited(legal.onTermsNotAccepted());
+          }
           await hold?.close();
           if (mounted) {
             MoveraToast.show(

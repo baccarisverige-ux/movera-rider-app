@@ -17,6 +17,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter/foundation.dart';
+import 'package:movera_rider/core/legal/rider_legal.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
@@ -188,6 +189,7 @@ class SelectRide extends StatefulWidget {
     this.onScheduled,
     this.selection,
     this.booking,
+    this.legal,
     this.realtime,
     this.zones,
     this.pickupAlreadyConfirmed = false,
@@ -277,6 +279,7 @@ class SelectRide extends StatefulWidget {
   /// Optional test seams; production uses the AppScope defaults.
   final RideSelectionController? selection;
   final BookingController? booking;
+  final RiderLegalController? legal;
   final RideRealtime? realtime;
   final RiderZonesController? zones;
   final bool pickupAlreadyConfirmed;

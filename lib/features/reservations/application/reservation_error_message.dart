@@ -52,6 +52,13 @@ String reservationErrorMessage(
       error.detail == 'account_suspended') {
     return L10n.current.accountSuspended;
   }
+  // New terms to accept first: the words of a ride now, never "check the
+  // time"; the terms page opens beside them.
+  if (action == ReservationAction.book &&
+      error is ApiError &&
+      error.detail == 'terms_not_accepted') {
+    return L10n.current.bookingFailed;
+  }
   // L-RESCHEDULE-402-WORDS: a change of a booked card ride refused with
   // HTTP 402 names the card; nothing changed and no money moved.
   if (action == ReservationAction.edit &&
