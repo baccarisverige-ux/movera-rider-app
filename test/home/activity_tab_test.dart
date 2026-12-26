@@ -100,20 +100,18 @@ void main() {
       [for (final x in e) x.label],
       ['Home', 'Payment', 'Activity', 'Account'],
     );
-    // Owner 2026-12-24 (abar-states.png): the drawn colour icons, in their
-    // own colours on every tab, chosen or not.
+    // Owner 2026-12-26: Home and Payment a black line, filled blue when
+    // chosen; the clock's colours swapped when chosen; Account as it was.
     expect(
-      [for (final x in e) x.iconAsset],
+      [for (final x in e) (x.iconAsset, x.selectedIconAsset, x.tintIcon)],
       [
-        AppAssets.tabHome,
-        AppAssets.tabCard,
-        AppAssets.tabClock,
-        AppAssets.tabPerson,
+        (AppAssets.tabHomeOutline, AppAssets.tabHomeFilled, true),
+        (AppAssets.navCardOutline, AppAssets.navCardFilled, true),
+        (AppAssets.tabClock, AppAssets.tabClockSelected, false),
+        (AppAssets.tabPerson, AppAssets.tabPerson, false),
       ],
     );
     for (final x in e) {
-      expect(x.selectedIconAsset, x.iconAsset, reason: x.label);
-      expect(x.tintIcon, isFalse, reason: x.label);
       expect(x.selectedIconInColor, isTrue, reason: x.label);
       expect(x.selects, isTrue, reason: x.label);
     }
