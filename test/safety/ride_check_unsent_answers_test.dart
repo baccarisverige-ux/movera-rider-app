@@ -55,7 +55,7 @@ void main() {
     hold = null;
     open = 0;
     mostOpen = 0;
-    now = DateTime.utc(2026, 12, 26, 10);
+    now = DateTime.now().toUtc();
     SharedPreferences.setMockInitialValues({});
     SafetyController.resetShared();
   });
@@ -133,9 +133,10 @@ void main() {
 
   Future<RideCheckController> card(
     SafetyStore store,
-    RideCheckTrigger trigger, [
+    RideCheckTrigger trigger, {
     String trip = 'trp_0001',
-  ]) async {
+    bool settle = true,
+  }) async {
     final safety = SafetyController(
       session: store,
       emergency: EmergencyCallService(dialer: RecordingEmergencyDialer()),
@@ -144,7 +145,12 @@ void main() {
     await safety.load();
     final rideCheck = RideCheckController.forSafety(safety);
     addTearDown(rideCheck.dispose);
-    await rideCheck.open(trigger, rideId: trip);
+    final opened = rideCheck.open(trigger, rideId: trip);
+    if (!settle) {
+      unawaited(opened);
+      return rideCheck;
+    }
+    await opened;
     await rideCheck.settle();
     return rideCheck;
   }
@@ -537,7 +543,7 @@ void main() {
     await answer(store);
     sent.clear();
     always = null;
-    final next = await card(store, RideCheckTrigger.longStop, 'trp_0002');
+    final next = await card(store, RideCheckTrigger.longStop, trip: 'trp_0002');
     sent.clear();
     await store.sendUnsentRideChecks();
     expect(sent, hasLength(1));
@@ -613,6 +619,121 @@ void main() {
         tap();
       }
       await goesOnce();
+    });
+  });
+
+  group('the report that the card is shown', () {
+    List<http.Request> shown() => [
+      for (final r in sent)
+        if (body(r)['answer'] == null && body(r)['details'] == null) r,
+    ];
+
+    test('did not arrive: sent again, also after a restart, once', () async {
+      always = 0;
+      await card(startApp(), RideCheckTrigger.longStop);
+      expect(shown(), hasLength(4), reason: 'the quick tries');
+      final first = shown().first;
+      sent.clear();
+      always = null;
+      now = now.add(const Duration(minutes: 29));
+      final again = startApp();
+      await again.sendUnsentRideChecks();
+      expect(shown(), hasLength(1));
+      expect(body(sent.single), body(first));
+      expect(key(sent.single), key(first));
+      await again.sendUnsentRideChecks();
+      await startApp().sendUnsentRideChecks();
+      expect(sent, hasLength(1));
+    });
+
+    test('is never sent more than 30 minutes after the card', () async {
+      always = 0;
+      final store = startApp();
+      await card(store, RideCheckTrigger.longStop);
+      sent.clear();
+      always = null;
+      now = now.add(const Duration(minutes: 31));
+      await store.sendUnsentRideChecks();
+      await startApp().sendUnsentRideChecks();
+      expect(sent, isEmpty);
+      expect(await phone(), isNot(contains('"unsent"')));
+    });
+
+    test('is dropped once the rider answered: only the answer goes', () async {
+      always = 0;
+      final store = startApp();
+      final rideCheck = await card(store, RideCheckTrigger.droppedFar);
+      rideCheck
+        ..chooseRow(RideCheckRowId.askedToLeave)
+        ..done();
+      await rideCheck.settle();
+      sent.clear();
+      always = null;
+      await store.sendUnsentRideChecks();
+      expect(sent, hasLength(1));
+      expect(body(sent.single)['answer'], 'ok');
+      expect(await phone(), isNot(contains('"unsent"')));
+    });
+
+    test('still on its way when the rider answers: it does not come back '
+        'when it fails', () async {
+      final store = startApp();
+      hold = Completer<void>();
+      final rideCheck = await card(
+        store,
+        RideCheckTrigger.droppedFar,
+        settle: false,
+      );
+      await pumpEventQueue();
+      expect(shown(), hasLength(1));
+      rideCheck
+        ..chooseRow(RideCheckRowId.askedToLeave)
+        ..done();
+      await pumpEventQueue();
+      always = 0;
+      hold!.complete();
+      hold = null;
+      await rideCheck.settle();
+      sent.clear();
+      always = null;
+      await store.sendUnsentRideChecks();
+      expect(shown(), isEmpty);
+      expect(await phone(), isNot(contains('"unsent"')));
+    });
+
+    test('is dropped once the alarm arrived', () async {
+      always = 0;
+      final store = startApp();
+      final rideCheck = await card(store, RideCheckTrigger.longStop);
+      always = null;
+      rideCheck.chooseRow(RideCheckRowId.accident);
+      await rideCheck.settle();
+      expect(rideCheck.session?.alertState, RideCheckAlertState.sent);
+      sent.clear();
+      await store.sendUnsentRideChecks();
+      expect(sent, isEmpty);
+    });
+
+    test('kept, it brings no card back and is not in the trip', () async {
+      always = 0;
+      await card(startApp(), RideCheckTrigger.longStop);
+      final again = startApp();
+      expect(await again.cachedRideCheckEvents('trp_0001'), isEmpty);
+    });
+
+    test('signing out erases it', () async {
+      always = 0;
+      final store = startApp();
+      SafetyStore.sharedForTest = store;
+      await card(store, RideCheckTrigger.longStop);
+      expect(await phone(), contains('"unsent"'));
+      sent.clear();
+      always = null;
+      await UserDataWipe.run();
+      expect(await phone(), isNot(contains('"unsent"')));
+      await store.sendUnsentRideChecks();
+      await startApp().sendUnsentRideChecks();
+      expect(sent, isEmpty);
     });
   });
 
