@@ -195,9 +195,9 @@ void main() {
   // needs no cut, and the down stop sits 2.8 px higher (0 or 3 places).
   const full = 0.0;
   for (final (recentOn, count, low) in const [
-    (false, 0, 334.9),
-    (true, 0, 332.1),
-    (true, 3, 332.1),
+    (false, 0, 336.8),
+    (true, 0, 336.8),
+    (true, 3, 336.8),
   ]) {
     group(recentOn ? 'Recent on, $count recent' : 'Recent off', () {
       setUp(() {

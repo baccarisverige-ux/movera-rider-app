@@ -66,17 +66,16 @@ Color topBlueAt(double y, double inset) {
 
 /// The very light blue at the top of a sheet that has it (owner 2026-12-24):
 /// F1F7FF at the edge, F4F9FF at 30, white at 140.
-Color sheetTopBlueAt(double y) => y + .5 < 30
-    ? Color.lerp(
-        const Color(0xFFF1F7FF),
-        const Color(0xFFF4F9FF),
-        (y + .5) / 30,
-      )!
-    : Color.lerp(
-        const Color(0xFFF4F9FF),
-        Colors.white,
-        ((y + .5 - 30) / 110).clamp(0.0, 1.0),
-      )!;
+Color sheetTopBlueAt(double y) =>
+    _sheetTopAt(y, const Color(0xFFF1F7FF), const Color(0xFFF4F9FF));
+
+/// Rider Home's own sheet, lighter (owner 2026-12-26): FAFCFF at the edge.
+Color homeSheetTopBlueAt(double y) =>
+    _sheetTopAt(y, const Color(0xFFFAFCFF), const Color(0xFFFCFDFF));
+
+Color _sheetTopAt(double y, Color edge, Color at30) => y + .5 < 30
+    ? Color.lerp(edge, at30, (y + .5) / 30)!
+    : Color.lerp(at30, Colors.white, ((y + .5 - 30) / 110).clamp(0.0, 1.0))!;
 
 Matcher isPaint(Color want, {double within = 1.5}) => predicate<Color>((got) {
   bool near(double a, double b) => (a - b).abs() * 255 <= within;

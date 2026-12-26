@@ -19,7 +19,7 @@ import 'package:movera_rider/features/promotions/presentation/promotion_ticket.d
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../rider_look/look_harness.dart' show isPaint, sheetTopBlueAt;
+import '../rider_look/look_harness.dart' show homeSheetTopBlueAt, isPaint;
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
 /// Home sheet v3e, step 2 (owner-approved 2026-12-04): the collapsed look;
@@ -193,7 +193,7 @@ void main() {
             if (size == const Size(402, 874) && !promotion) {
               // HOME-RECENT on: nothing below Plan ahead to make room for, so
               // its picture keeps full size and the stop sits 2.8 pt higher.
-              expect(s.top, closeTo(recentOn ? 332.1 : 334.9, 0.2));
+              expect(s.top, closeTo(336.8, 0.2));
             }
             await done(tester);
           });
@@ -315,7 +315,7 @@ void main() {
         final inside = px(Offset(r.center.dx, y));
         expect(
           Color.fromARGB(255, inside[0], inside[1], inside[2]),
-          isPaint(sheetTopBlueAt(y - r.top)),
+          isPaint(homeSheetTopBlueAt(y - r.top)),
           reason: 'the sheet is light blue at its top',
         );
         expect(

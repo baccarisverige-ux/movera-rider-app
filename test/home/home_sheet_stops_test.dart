@@ -128,13 +128,13 @@ void main() {
 
   // APPLEBAR 1.3, 402x874 insets 62/34, today's bar: the down stop's top
   // comes from its content (the Plan ahead card ends 12 pt above the bar
-  // top, 775.3 - 12); full at y = 0 (v3e step 3).
-  // HOME-RECENT: with the Recent flag on, the Plan ahead picture needs no
-  // cut, so the down stop sits 2.8 px higher (0 or 3 places).
+  // top, 780.0 - 12); full at y = 0 (v3e step 3).
+  // HOME-RECENT: the same with the Recent flag on (0 or 3 places). Before the
+  // bar's new place (owner 2026-12-26): 334.9, and 332.1 with the flag on.
   for (final (recentOn, count, spec) in const [
-    (false, 0, <double>[334.9, 0]),
-    (true, 0, <double>[332.1, 0]),
-    (true, 3, <double>[332.1, 0]),
+    (false, 0, <double>[336.8, 0]),
+    (true, 0, <double>[336.8, 0]),
+    (true, 3, <double>[336.8, 0]),
   ]) {
     group(recentOn ? 'Recent on, $count recent' : 'Recent off', () {
       setUp(() {
@@ -270,7 +270,7 @@ void main() {
 
         testWidgets('the bar holds at both stops; a drag up from the bar '
             'moves one stop', (tester) async {
-          const want = Rect.fromLTRB(59.2, 775.3, 342.8, 831.4);
+          const want = Rect.fromLTRB(49.25, 780.02, 352.75, 840.0);
           await pumpHome(tester);
           for (var s = 0; s < 2; s++) {
             if (s > 0) await goTo(tester, 1, [sheetTop(tester), spec[s]]);

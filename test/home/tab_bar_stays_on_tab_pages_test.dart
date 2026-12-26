@@ -51,7 +51,7 @@ void main() {
   });
 
   // Step 4 constant: the bar at 390x844, no insets.
-  const barRect = Rect.fromLTRB(57.4, 757.6, 332.6, 811.8);
+  const barRect = Rect.fromLTRB(47.78, 766.86, 342.22, 824.78);
   final barFinder = find.byKey(const ValueKey('home-tab-bar-surface'));
 
   late _Routes routes;

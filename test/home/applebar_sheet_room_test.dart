@@ -22,6 +22,8 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'bar_place_174.dart';
+
 /// APPLEBAR 1.1 (owner: keep the first bar 4be92469, adjust only the
 /// sheet): one bar top (the measured glass top, else today's bar's own
 /// top); the Home sheet at every stop ends 12 pt above it.
@@ -70,7 +72,7 @@ void main() {
       expect(end, closeTo(measured + 12, 1e-9));
       expect(
         HomeSheetScroll.barRise(inset),
-        closeTo(end - ResSize.h * (31 + HomeSheetScroll.barVisible + 2), 1e-9),
+        closeTo(end - ResSize.h * (31 + 52.08 + 2), 1e-9),
       );
       // ignore: avoid_print
       print(
@@ -303,7 +305,8 @@ void main() {
   // Fable 2026-12-08: today's bar in both places (the direct fallback, and
   // bottom-aligned in the 62 box while the system bar is made) gives main's
   // rectangle (home_sheet_design_unchanged_test mainRects) at 3 sizes.
-  for (final (size, top, bottom, want) in const [
+  // Owner 2026-12-26: 7 % bigger and lower ([barSince174]).
+  for (final (size, top, bottom, main) in const [
     (
       Size(402, 874),
       62.0,
@@ -377,16 +380,18 @@ void main() {
             final r = t.getRect(
               find.byKey(const ValueKey('home-tab-bar-surface')).last,
             );
+            final want = barSince174(main, screen: size.height, inset: bottom);
             expect(r.left, closeTo(want.left, 1e-6));
             expect(r.top, closeTo(want.top, 1e-6));
             expect(r.right, closeTo(want.right, 1e-6));
             expect(r.bottom, closeTo(want.bottom, 1e-6));
             if (inBox) {
               // APPLEBAR 1.2: the system bar's view grows upward only, to
-              // UIKit's 83 pt bar, bottom unchanged (no dead strip).
+              // UIKit's 83 pt bar (no dead strip).
               final v = t.getRect(find.byType(UiKitView));
               final slot = ResSize.h * 62;
-              expect(v.bottom, closeTo(want.bottom, 1e-6));
+              // Apple's view: the full 13 lower (its glass is its top 62).
+              expect(v.bottom, closeTo(main.bottom + 13, 1e-6));
               expect(
                 v.height,
                 closeTo(math.max(NativeGlassTabBar.uiTabBarHeight, slot), 0.5),
@@ -618,7 +623,7 @@ void main() {
       await t.runAsync(() async {
         final codec = await ui.instantiateImageCodec(png);
         final image = (await codec.getNextFrame()).image;
-        expect((image.width, image.height), (66, 66));
+        expect((image.width, image.height), (71, 71));
         final data = (await image.toByteData())!.buffer.asUint8List();
         var coloured = 0;
         for (var i = 0; i < data.length; i += 4) {

@@ -29,13 +29,13 @@ const _plain = [
   AppAssets.tabHomeOutline,
   AppAssets.navCardOutline,
   AppAssets.tabClock,
-  AppAssets.tabPerson,
+  AppAssets.tabPersonPlain,
 ];
 const _chosen = [
   AppAssets.tabHomeFilled,
   AppAssets.navCardFilled,
   AppAssets.tabClockSelected,
-  AppAssets.tabPerson,
+  AppAssets.tabPersonPlain,
 ];
 
 void main() {
@@ -146,7 +146,7 @@ void main() {
     final drawn = await t.runAsync(
       () async => [
         for (final assets in [_plain, _chosen])
-          [for (final a in assets) await NativeGlassTabBar.debugDrawSvg(a, 66)],
+          [for (final a in assets) await NativeGlassTabBar.debugDrawSvg(a, 71)],
       ],
     );
     expect(given['icons'], drawn![0]);

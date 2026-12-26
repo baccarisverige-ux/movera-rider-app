@@ -17,7 +17,7 @@ import 'package:movera_rider/features/home/presentation/widgets/where_to_card.da
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../rider_look/look_harness.dart' show isPaint, sheetTopBlueAt;
+import '../rider_look/look_harness.dart' show homeSheetTopBlueAt, isPaint;
 
 /// Home sheet v3e, step 3 (owner-approved 2026-12-04, "it becomes FULL
 /// SCREEN"): at full the sheet is one plain white screen from y = 0, the
@@ -243,7 +243,7 @@ void main() {
             bytes.getUint8(i + 1),
             bytes.getUint8(i + 2),
           ),
-          isPaint(sheetTopBlueAt(p.dy.roundToDouble())),
+          isPaint(homeSheetTopBlueAt(p.dy.roundToDouble())),
           reason: 'the blue at $p',
         );
       }

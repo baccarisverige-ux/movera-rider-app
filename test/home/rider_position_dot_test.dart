@@ -89,13 +89,17 @@ void main() {
   });
 
   test('owner (TestFlight 113): the arc is full at the "my position" '
-      'zoom; Home\'s opening zoom is still the far look', () {
+      'zoom and at Home\'s street zoom; the city view is the far look', () {
     final atMyPosition = RiderPositionDot.phaseOf(
       RiderPositionDot.stepFor(RiderPositionDot.phaseFor(recenterZoom)),
     );
     expect(RiderPositionDot.beamOpacity(atMyPosition), 1);
     expect(
       RiderPositionDot.beamOpacity(RiderPositionDot.phaseFor(homeOpeningZoom)),
+      1,
+    );
+    expect(
+      RiderPositionDot.beamOpacity(RiderPositionDot.phaseFor(homeCityZoom)),
       0,
     );
   });

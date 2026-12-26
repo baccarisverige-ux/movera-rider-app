@@ -15,7 +15,7 @@ import 'package:movera_rider/core/maps/map_camera_controller.dart';
 import 'package:movera_rider/core/maps/map_camera_motion.dart';
 import 'package:movera_rider/core/web/rider_map_bridge.dart';
 import 'package:movera_rider/features/home/presentation/home.dart'
-    show homeOpeningZoom;
+    show homeCityZoom, homeOpeningZoom;
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 
 /// Records camera commands instead of driving a platform map.
@@ -80,8 +80,8 @@ void main() {
     test('0° at zoom 12, linear to 67.5° at zoom 15.5', () {
       expect(tiltForZoom(8), 0);
       expect(tiltForZoom(11), 0);
-      // Home opens flat.
-      expect(tiltForZoom(homeOpeningZoom), 0);
+      // The city overview is flat.
+      expect(tiltForZoom(homeCityZoom), 0);
       expect(tiltForZoom(12), 0);
       expect(tiltForZoom(13), closeTo(67.5 / 3.5, 1e-9));
       expect(tiltForZoom(13.75), closeTo(33.75, 1e-9));
@@ -130,10 +130,20 @@ void main() {
       expect(_tilt(fake.poses.single), maxMapTilt);
     });
 
-    test('Home at zoom 11.7 is flat', () async {
+    test('Home at its street zoom is flat, as every map', () async {
+      riderMapsFlat = true;
       await maps.animateCamera(
         const GeoPoint(59.33, 18.06),
         zoom: homeOpeningZoom,
+      );
+      expect(_tilt(fake.poses.single), 0);
+      expect(_zoom(fake.poses.single), 16.37);
+    });
+
+    test('Home\'s city at zoom 11.7 is flat', () async {
+      await maps.animateCamera(
+        const GeoPoint(59.33, 18.06),
+        zoom: homeCityZoom,
       );
       expect(_tilt(fake.poses.single), 0);
       expect(_zoom(fake.poses.single), 11.7);

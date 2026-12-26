@@ -139,7 +139,7 @@ void main() {
         final at = await paintedPixels(t);
         expect(
           at(chip.left + 5, chip.center.dy),
-          isPaint(const Color(0xFFCFE4FB)),
+          isPaint(const Color(0xFFE9F3FD)),
         );
         final arrow = t.widget<Icon>(
           find.byKey(const ValueKey('home-places-up')),

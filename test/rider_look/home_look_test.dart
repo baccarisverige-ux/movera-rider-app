@@ -162,7 +162,7 @@ void main() {
             for (final y in [0.0, 20.0, 58.0]) {
               expect(
                 at(x, y),
-                isPaint(sheetTopBlueAt(y)),
+                isPaint(homeSheetTopBlueAt(y)),
                 reason: 'x $x, y $y',
               );
             }
@@ -220,7 +220,7 @@ void main() {
         final at = await paintedPixels(t);
         expect(
           at(201, sheet.top.ceilToDouble() + 2),
-          isPaint(sheetTopBlueAt(2)),
+          isPaint(homeSheetTopBlueAt(2)),
         );
       },
     );
