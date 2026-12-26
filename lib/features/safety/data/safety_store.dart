@@ -111,6 +111,7 @@ class SafetyStore {
   Future<void> _keepUnsent(
     String id,
     RideCheckUnsent? unsent, {
+    required String held,
     bool stored = false,
     bool known = false,
   }) async {
@@ -120,6 +121,7 @@ class SafetyStore {
       await _shownKept.update(shown, unsent);
     } else {
       await _updateCheck(id, (event) {
+        if (RideCheckUnsent.of(event)?.key != held) return event;
         final next = unsent?.on(event) ?? RideCheckUnsent.off(event);
         return stored ? _with(next, 'detailsStored') : next;
       });
@@ -381,7 +383,7 @@ class SafetyStore {
     final before = previous.isEmpty ? null : previous.last;
     return () => _cache.events = [
       for (final event in _cache.events)
-        // The rider's last answers, not sent yet, are never undone.
+        // The rider's alarm or last answers, not sent yet, are never undone.
         if (event.eventId != eventId || RideCheckUnsent.of(event) != null)
           event
         else if (before != null)
@@ -857,34 +859,11 @@ class SafetyStore {
     RideCheckSubmission submission,
   ) async {
     await keepRideCheckAnswers(submission);
-    final reporter = _reporter;
     final resend = _resend;
-    if (resend != null && submission.isFinal) {
-      final sent = await resend.sendNow(submission.checkId);
-      return RideCheckReceipt(
-        checkId: submission.checkId,
-        alertId: submission.alert && sent != null
-            ? sent.incidentId ?? sent.checkId
-            : null,
-      );
-    }
-    if (reporter != null) {
+    if (resend != null) {
       // Contract v0.12.0: red rows and Call 112 are "I need help" (the
       // safety team's alarm); everything else is "I'm OK", only saved.
-      final sending = reporter.report(
-        tripId: submission.context.rideId,
-        checkId: submission.checkId,
-        trigger: submission.trigger,
-        at: DateTime.now().toUtc(),
-        answer: submission.alert
-            ? RideCheckWireAnswer.needHelp
-            : RideCheckWireAnswer.ok,
-        details: submission.details,
-      );
-      resend?.follow(submission.checkId, sending);
-      final sent = await sending;
-      if (sent != null) await rideCheckKnown(submission.checkId);
-      if (sent?.detailsStored == true) await _keepDetailsStored(submission);
+      final sent = await resend.sendNow(submission.checkId);
       return RideCheckReceipt(
         checkId: submission.checkId,
         alertId: submission.alert && sent != null
@@ -911,16 +890,6 @@ class SafetyStore {
     }
     return receipt;
   }
-
-  /// The server kept [submission]'s details. Not marked when the card was
-  /// closed meanwhile: its last answers are still to be sent.
-  Future<void> _keepDetailsStored(RideCheckSubmission submission) =>
-      _updateCheck(
-        submission.checkId,
-        (event) => event.status == RideCheckStatus.resolved
-            ? event
-            : _with(event, 'detailsStored'),
-      );
 
   /// [submission]'s answers on the trip's Ride check event on this device
   /// only (rider-u197: a close is saved at once, not after the sends queued
@@ -974,7 +943,7 @@ class SafetyStore {
         if (_knownChecks.contains(submission.checkId))
           RideCheckUnsent.knownField: true,
         // On the phone until the server says it kept them.
-        if (submission.isFinal && _resend != null)
+        if (_resend != null)
           RideCheckUnsent.field: newRideCheckUnsent(
             at: _clock(),
             answer: submission.alert
