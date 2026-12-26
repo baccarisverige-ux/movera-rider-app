@@ -40,7 +40,7 @@ void main() {
   test('the copy is contract v0.18.330 and the app claims 0.18.258', () {
     expect(contract['contract'], 'movera');
     expect(contract['version'], '0.18.330');
-    // 0.18.330 on 2026-12-26 (movera-contracts b5fc3c96), copied by
+    // 0.18.330 on 2026-12-26 (movera-contracts d35af1a9), copied by
     // tool/sync_contract.sh, the same copy in all five repositories. The copy
     // only; the app reads nothing new from it, so the claim stays 0.18.258.
     // 0.18.258 on 2026-12-23 (tag v0.18.258), copied by tool/sync_contract.sh
