@@ -4,11 +4,13 @@ import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/idempotency.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/safety/data/ride_check_reporter.dart';
+import 'package:movera_rider/features/safety/data/ride_check_shown.dart';
 import 'package:movera_rider/features/safety/data/sos_sender.dart';
 import 'package:movera_rider/features/safety/domain/ride_check.dart';
 
-/// The rider's answers of one closed Ride check that Movera has not
-/// confirmed, kept in the check's own saved event (`payload['unsent']`).
+/// One report of a Ride check that Movera has not confirmed, kept in a saved
+/// event (`payload['unsent']`): the rider's answers of a closed check, in the
+/// check itself, or that the card is shown ([RideCheckShownKept]).
 class RideCheckUnsent {
   const RideCheckUnsent({
     required this.key,
@@ -80,6 +82,14 @@ class RideCheckUnsent {
     if (tried) 'tried': true,
   };
 
+  /// [event] with this kept on it.
+  RideCheckEvent on(RideCheckEvent event) =>
+      event.copyWith(payload: {...event.payload, field: toJson()});
+
+  /// [event] with nothing left to send.
+  static RideCheckEvent off(RideCheckEvent event) =>
+      event.copyWith(payload: {...event.payload}..remove(field));
+
   Map<String, dynamic> body(RideCheckEvent event) => {
     'checkId': event.eventId,
     'trigger': event.payload['trigger'],
@@ -105,13 +115,13 @@ class RideCheckResend {
   final RideCheckReporter reporter;
   final DateTime Function() clock;
 
-  /// The checks with unsent answers, in the order they were answered.
-  final Future<List<RideCheckEvent>> Function() read;
+  /// What is unsent by its id.
+  final Future<List<({String id, RideCheckEvent event})>> Function() read;
 
-  /// Keeps [unsent] on the check (null: nothing left to send); `stored`
-  /// when the server confirmed the details, `known` once it has the check.
+  /// Keeps [unsent] at `id` (null: nothing left to send); `stored` when the
+  /// server confirmed the details, `known` once it has the check.
   final Future<void> Function(
-    String checkId,
+    String id,
     RideCheckUnsent? unsent, {
     bool stored,
     bool known,
@@ -144,9 +154,10 @@ class RideCheckResend {
 
   /// Sends what is kept for [checkId] now. Throws when it did not arrive;
   /// it is then sent again later.
-  Future<RideCheckReportReceipt?> sendNow(String checkId) async {
+  Future<RideCheckReportReceipt?> sendNow(String id) async {
+    _tries = 0;
     try {
-      return await _send(checkId, first: true);
+      return await _send(id, first: true);
     } finally {
       if (!_ended) _plan(await read());
     }
@@ -158,10 +169,17 @@ class RideCheckResend {
   Future<void> _run() async {
     _timer?.cancel();
     var reached = true;
-    for (final event in await read()) {
+    // The oldest first.
+    final all = (await read())
+      ..sort(
+        (a, b) => RideCheckUnsent.of(
+          a.event,
+        )!.at.compareTo(RideCheckUnsent.of(b.event)!.at),
+      );
+    for (final kept in all) {
       if (_ended) return;
       try {
-        await _send(event.eventId);
+        await _send(kept.id);
       } on ApiError catch (error) {
         if (error.statusCode == null) reached = false;
       } on Exception {
@@ -173,7 +191,7 @@ class RideCheckResend {
     if (!_ended) _plan(await read());
   }
 
-  void _plan(List<RideCheckEvent> kept) {
+  void _plan(List<Object> kept) {
     _timer?.cancel();
     if (_ended || kept.isEmpty) {
       _tries = 0;
@@ -185,39 +203,42 @@ class RideCheckResend {
     _timer = Timer(pause, () => unawaited(run()));
   }
 
-  Future<RideCheckReportReceipt?> _send(String checkId, {bool first = false}) {
-    final running = _sending[checkId];
+  Future<RideCheckReportReceipt?> _send(String id, {bool first = false}) {
+    final running = _sending[id];
     if (running != null) return running;
     late final Future<RideCheckReportReceipt?> send;
-    send = _sendOne(checkId, first: first).whenComplete(() {
-      _sending.remove(checkId);
+    send = _sendOne(id, first: first).whenComplete(() {
+      _sending.remove(id);
     });
-    return _sending[checkId] = send;
+    return _sending[id] = send;
   }
 
   Future<RideCheckReportReceipt?> _sendOne(
-    String checkId, {
+    String id, {
     required bool first,
   }) async {
-    await _alarms[checkId];
-    final event = (await read())
-        .where((event) => event.eventId == checkId)
-        .firstOrNull;
+    Future<RideCheckEvent?> kept() async =>
+        (await read()).where((kept) => kept.id == id).firstOrNull?.event;
+    await _alarms[(await kept())?.eventId];
+    final event = await kept();
     if (event == null || _ended) return null;
+    final checkId = event.eventId;
     var unsent = RideCheckUnsent.of(event)!;
     // An SOS this old raises no alarm any more, nor does this: only what the
     // rider said still goes, and only to a check Movera knows. It would take
-    // a report without an answer for a card shown just now.
-    final lateAlarm =
-        unsent.answer == RideCheckWireAnswer.needHelp.wire &&
-        clock().difference(unsent.at) > SosSender.maxAge;
+    // a report without an answer for a card shown just now, and so would it
+    // a late report that the card is shown.
+    final opensCase =
+        unsent.answer == RideCheckWireAnswer.needHelp.wire ||
+        (unsent.answer == null && unsent.details == null);
+    final late = opensCase && clock().difference(unsent.at) > SosSender.maxAge;
     final known = event.payload[RideCheckUnsent.knownField] == true;
-    if (lateAlarm && (unsent.details == null || !known)) {
+    if (late && (unsent.details == null || !known)) {
       _log('given_up', checkId);
-      await write(checkId, null);
+      await write(id, null);
       return null;
     }
-    if (lateAlarm) unsent = _detailsOnly(unsent);
+    if (late) unsent = _detailsOnly(unsent);
     if (!unsent.tried) {
       unsent = unsent.copyWith(
         tried: true,
@@ -225,7 +246,7 @@ class RideCheckResend {
         position: first ? (await reporter.position())?.toJson() : null,
       );
     }
-    await write(checkId, unsent);
+    await write(id, unsent);
     if (_ended) return null;
     final RideCheckReportReceipt? receipt;
     try {
@@ -239,23 +260,23 @@ class RideCheckResend {
     } on ApiError catch (error) {
       if (!_keepTrying(error)) {
         _log('refused', checkId, error.code);
-        await write(checkId, null);
+        await write(id, null);
       }
       rethrow;
     }
     if (receipt == null) {
       _log('refused', checkId, 'trip_over');
-      await write(checkId, null);
+      await write(id, null);
     } else if (receipt.detailsStored) {
-      await write(checkId, null, stored: true);
+      await write(id, null, stored: true);
     } else if (unsent.details == null || receipt.detailsRefused) {
-      await write(checkId, null);
+      await write(id, null, known: true);
     } else {
       var next = unsent.copyWith(key: newIdempotencyKey('ride-check'));
       if (next.answer == RideCheckWireAnswer.needHelp.wire) {
         next = _detailsOnly(next);
       }
-      await write(checkId, next, known: true);
+      await write(id, next, known: true);
     }
     return receipt;
   }
@@ -284,15 +305,15 @@ class RideCheckResend {
   }
 }
 
-/// What the store keeps for a closed check: null when the server has all of
-/// it, or for a check of an older app.
+/// What is kept until the server has it: the answers of a closed check
+/// ([answer] and [details]), or that the card is shown (neither).
 RideCheckUnsent newRideCheckUnsent({
   required DateTime at,
-  required bool alert,
-  required Map<String, dynamic>? details,
+  RideCheckWireAnswer? answer,
+  Map<String, dynamic>? details,
 }) => RideCheckUnsent(
   key: newIdempotencyKey('ride-check'),
   at: at,
-  answer: (alert ? RideCheckWireAnswer.needHelp : RideCheckWireAnswer.ok).wire,
+  answer: answer?.wire,
   details: details,
 );

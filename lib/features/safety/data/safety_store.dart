@@ -9,6 +9,7 @@ import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/storage/preferences_store.dart';
 import 'package:movera_rider/core/utils/request_id.dart';
 import 'package:movera_rider/features/safety/data/ride_check_reporter.dart';
+import 'package:movera_rider/features/safety/data/ride_check_shown.dart';
 import 'package:movera_rider/features/safety/data/ride_check_unsent.dart';
 import 'package:movera_rider/features/safety/data/safety_data_sources.dart';
 import 'package:movera_rider/features/safety/data/sos_sender.dart';
@@ -91,42 +92,52 @@ class SafetyStore {
       return true;
     }
     final prefs = await PreferencesStore.load();
+    if (prefs.getString(RideCheckShownKept.prefKey) != null) return true;
     final kept = prefs.getString(PreferencesSafetyLocalDataSource.cacheKey);
     return kept?.contains('"${RideCheckUnsent.field}"') ?? false;
   }
 
-  Future<List<RideCheckEvent>> _unsentRideChecks() async =>
+  final _shownKept = RideCheckShownKept();
+
+  Future<List<({String id, RideCheckEvent event})>> _unsentRideChecks() async =>
       [
+        for (final event in await _shownKept.read())
+          (id: RideCheckShownKept.idFor(event.eventId), event: event),
         for (final event in _cache.events)
-          if (RideCheckUnsent.of(event) != null) event,
-      ]..sort(
-        (a, b) =>
-            RideCheckUnsent.of(a)!.at.compareTo(RideCheckUnsent.of(b)!.at),
-      );
+          if (RideCheckUnsent.of(event) != null)
+            (id: event.eventId, event: event),
+      ];
 
   Future<void> _keepUnsent(
-    String checkId,
+    String id,
     RideCheckUnsent? unsent, {
     bool stored = false,
     bool known = false,
   }) async {
     if (_resend?.ended ?? true) return;
+    final shown = RideCheckShownKept.checkIdOf(id);
+    if (shown != null) {
+      await _shownKept.update(shown, unsent);
+    } else {
+      await _updateCheck(id, (event) {
+        final next = unsent?.on(event) ?? RideCheckUnsent.off(event);
+        return stored ? _with(next, 'detailsStored') : next;
+      });
+    }
+    if (known) await rideCheckKnown(shown ?? id);
+  }
+
+  static RideCheckEvent _with(RideCheckEvent event, String field) =>
+      event.copyWith(payload: {...event.payload, field: true});
+
+  Future<void> _updateCheck(
+    String checkId,
+    RideCheckEvent Function(RideCheckEvent event) next,
+  ) async {
+    if (!_cache.events.any((event) => event.eventId == checkId)) return;
     _cache.events = [
       for (final event in _cache.events)
-        if (event.eventId == checkId)
-          event.copyWith(
-            payload:
-                {
-                  ...event.payload,
-                  RideCheckUnsent.field: ?unsent?.toJson(),
-                  if (stored) 'detailsStored': true,
-                  if (known) RideCheckUnsent.knownField: true,
-                }..removeWhere(
-                  (key, _) => unsent == null && key == RideCheckUnsent.field,
-                ),
-          )
-        else
-          event,
+        if (event.eventId == checkId) next(event) else event,
     ];
     await _local.save(_cache);
   }
@@ -142,13 +153,13 @@ class SafetyStore {
     required RideCheckTrigger trigger,
     required DateTime at,
   }) async {
-    final receipt = await _reporter?.report(
-      tripId: tripId,
-      checkId: checkId,
-      trigger: trigger,
-      at: at,
-    );
-    if (receipt != null) await rideCheckKnown(checkId);
+    final resend = _resend;
+    if (resend == null || resend.ended) return;
+    // Kept before the first try, as an SOS.
+    await _shownKept.add(tripId, checkId, trigger, at);
+    // Signed out meanwhile: nothing stays.
+    if (resend.ended) return _shownKept.update(checkId, null);
+    await resend.sendNow(RideCheckShownKept.idFor(checkId));
   }
 
   final Set<String> _knownChecks = {};
@@ -157,17 +168,11 @@ class SafetyStore {
   Future<void> rideCheckKnown(String checkId) async {
     if (_resend?.ended ?? true) return;
     _knownChecks.add(checkId);
-    if (!_cache.events.any((event) => event.eventId == checkId)) return;
-    _cache.events = [
-      for (final event in _cache.events)
-        if (event.eventId == checkId)
-          event.copyWith(
-            payload: {...event.payload, RideCheckUnsent.knownField: true},
-          )
-        else
-          event,
-    ];
-    await _local.save(_cache);
+    await _shownKept.update(checkId, null);
+    await _updateCheck(
+      checkId,
+      (event) => _with(event, RideCheckUnsent.knownField),
+    );
   }
 
   /// Contract v0.7.0: on the contract wire the SOS goes to movera-server's
@@ -909,17 +914,13 @@ class SafetyStore {
 
   /// The server kept [submission]'s details. Not marked when the card was
   /// closed meanwhile: its last answers are still to be sent.
-  Future<void> _keepDetailsStored(RideCheckSubmission submission) async {
-    _cache.events = [
-      for (final event in _cache.events)
-        if (event.eventId == submission.checkId &&
-            event.status != RideCheckStatus.resolved)
-          event.copyWith(payload: {...event.payload, 'detailsStored': true})
-        else
-          event,
-    ];
-    await _local.save(_cache);
-  }
+  Future<void> _keepDetailsStored(RideCheckSubmission submission) =>
+      _updateCheck(
+        submission.checkId,
+        (event) => event.status == RideCheckStatus.resolved
+            ? event
+            : _with(event, 'detailsStored'),
+      );
 
   /// [submission]'s answers on the trip's Ride check event on this device
   /// only (rider-u197: a close is saved at once, not after the sends queued
@@ -976,7 +977,9 @@ class SafetyStore {
         if (submission.isFinal && _resend != null)
           RideCheckUnsent.field: newRideCheckUnsent(
             at: _clock(),
-            alert: submission.alert,
+            answer: submission.alert
+                ? RideCheckWireAnswer.needHelp
+                : RideCheckWireAnswer.ok,
             details: submission.details,
           ).toJson(),
         // Said again by the server once it kept these answers.
@@ -997,6 +1000,8 @@ class SafetyStore {
       ),
     );
     await _local.save(_cache);
+    // The answer tells Movera of the check by itself.
+    if (submission.isFinal) await _shownKept.update(submission.checkId, null);
   }
 
   /// RC5: a Ride check recording is kept on this device only. No server
