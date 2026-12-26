@@ -37,9 +37,14 @@ void main() {
     expect(onDisk, listed, reason: 'files added or removed without a re-sync');
   });
 
-  test('the copy is contract v0.18.258 and the app claims 0.18.258', () {
+  test('the copy is contract v0.18.332 and the app claims 0.18.258', () {
     expect(contract['contract'], 'movera');
-    expect(contract['version'], '0.18.258');
+    expect(contract['version'], '0.18.332');
+    // 0.18.332 on 2026-12-26 (contracts claude/driver-bank-checked fd08b5f4),
+    // copied by tool/sync_contract.sh: the same contract text in every
+    // repository for the driver bank job. The rider app needs nothing of it,
+    // so its claim stays 0.18.258: the copy is ahead of the claim.
+    // Before:
     // 0.18.258 on 2026-12-23 (tag v0.18.258), copied by tool/sync_contract.sh
     // (L-REFUND-SAME-METHOD H4: RiderRefund.paymentMethod, the method named
     // on the Wallet refund row). Session D searched the whole contract: the
