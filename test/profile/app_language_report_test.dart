@@ -38,12 +38,16 @@ class _Server {
   int? refuse;
   Object? lose;
 
+  /// The Idempotency-Key of every report.
+  final keys = <String?>[];
+
   /// Holds the answer of a report until completed.
   Completer<void>? gate;
 
   /// Every call in order: `GET /profile`, `report fr`, `save`, ...
   final calls = <String>[];
   final reportBodies = <Map<String, dynamic>>[];
+  final saveBodies = <Map<String, dynamic>>[];
 
   Iterable<String> get reports => calls.where((c) => c.startsWith('report'));
 
@@ -78,12 +82,22 @@ class _Server {
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       if (body.containsKey('expectedVersion')) {
         calls.add('save');
-        account = body['language'] as String? ?? account;
+        saveBodies.add(body);
+        // The contract: a save that CHANGES the language and names no
+        // appLanguage comes from an older app and empties the report.
+        final language = body['language'] as String? ?? account;
+        if (body.containsKey('appLanguage')) {
+          app = body['appLanguage'] as String?;
+        } else if (language != account) {
+          app = null;
+        }
+        account = language;
         version++;
         return _json(rider);
       }
       calls.add('report ${body['appLanguage']}');
       reportBodies.add(body);
+      keys.add(request.headers['Idempotency-Key']);
       final wait = gate;
       if (wait != null) await wait.future;
       final lost = lose;
@@ -156,6 +170,7 @@ void main() {
     // The account's own language is not touched by it.
     expect(server.account, 'sv');
     expect(server.calls, isNot(contains('save')));
+    expect(server.keys.single, isNotEmpty);
   });
 
   test('nothing is sent when the server has it already', () async {
@@ -209,8 +224,8 @@ void main() {
     expect(L10n.code, 'en');
   });
 
-  test('a start without the profile: sent once a later save has read '
-      'it', () async {
+  test('a start without the profile: the first save that can read it '
+      'names the language', () async {
     final server = _Server()..profileDown = true;
     final app = _app(server);
     await _start(app);
@@ -218,7 +233,8 @@ void main() {
     server.profileDown = false;
     await app.profile.update(app.profile.profile.copyWith(promotions: true));
     await _settle();
-    expect(server.reports, ['report fr']);
+    expect(server.app, 'fr');
+    expect(server.reports.length + server.saveBodies.length, 1);
   });
 
   test('signed out: nothing is sent', () async {
@@ -251,6 +267,64 @@ void main() {
       expect(server.app, 'en');
     });
   }
+
+  group('a save of the profile names the language the app shows', () {
+    test('a pick in Account: both in one body, and the server keeps '
+        'it', () async {
+      final server = _Server(app: 'fr');
+      final app = _app(server);
+      await _start(app);
+      // As pickAppLanguage does it.
+      await app.language.choose('en');
+      await app.profile.update(app.profile.profile.copyWith(language: 'en'));
+      await _settle();
+      expect(server.saveBodies, hasLength(1));
+      expect(server.saveBodies.single['language'], 'en');
+      expect(server.saveBodies.single['appLanguage'], 'en');
+      expect(server.saveBodies.single['expectedVersion'], 3);
+      expect(server.app, 'en');
+      expect(server.account, 'en');
+    });
+
+    test('a choice made before sign-in goes the same way', () async {
+      final server = _Server();
+      final app = _app(server);
+      await app.language.load(config: SeedRiderConfigRepository());
+      await app.language.choose('en');
+      await app.profile.hydrateWithLanguage(app.language);
+      await _settle();
+      expect(server.saveBodies.single['language'], 'en');
+      expect(server.saveBodies.single['appLanguage'], 'en');
+      expect(server.app, 'en');
+      expect(server.reports, isEmpty, reason: 'the save said it already');
+    });
+
+    test('a new name: the account keeps its language, the app the one it '
+        'shows', () async {
+      final server = _Server(app: 'fr');
+      final app = _app(server);
+      await _start(app);
+      await app.profile.update(app.profile.profile.copyWith(name: 'Sara B'));
+      await _settle();
+      expect(server.saveBodies.single['language'], 'sv');
+      expect(server.saveBodies.single['appLanguage'], 'fr');
+      expect(server.account, 'sv');
+      expect(server.app, 'fr');
+      expect(server.reports, isEmpty);
+    });
+
+    test('never to an older server', () async {
+      final server = _Server(old: true);
+      final app = _app(server);
+      await _start(app);
+      await app.language.choose('en');
+      await app.profile.update(app.profile.profile.copyWith(language: 'en'));
+      await _settle();
+      expect(server.saveBodies.single['language'], 'en');
+      expect(server.saveBodies.single.keys, isNot(contains('appLanguage')));
+      expect(server.reports, isEmpty);
+    });
+  });
 
   test('a booking reads the wallet text through the same wait', () {
     final app = AppScope.instance;
