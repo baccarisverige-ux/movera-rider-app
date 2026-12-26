@@ -7,6 +7,7 @@ import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/core/contracts/status_words.g.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
+import 'package:movera_rider/features/support/application/support_ai.dart';
 import 'package:movera_rider/features/support/application/support_controller.dart';
 import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
@@ -176,8 +177,23 @@ String _messageWhen(DateTime at) {
   );
 }
 
-/// The first name of who wrote for Movera; null without one. Never an e-mail.
+/// The bubbles of [message]: the server puts the emergency number, the AI's
+/// answer and its question in one message with empty lines between them, and
+/// each stands alone (approved picture chat-2-4; the driver app does the
+/// same).
+List<String> supportBubbles(SupportTicketMessage message, String words) {
+  if (message.auto != 'ai') return [words];
+  final parts = [
+    for (final part in words.split(RegExp(r'\n\s*\n')))
+      if (part.trim().isNotEmpty) part.trim(),
+  ];
+  return parts.isEmpty ? [words] : parts;
+}
+
+/// The first name of the person who wrote for Movera; null without one, and
+/// for the AI. Never an e-mail.
 String? supportPerson(SupportTicketMessage? message) {
+  if (message?.isAi ?? false) return null;
   final name = message?.supportName?.trim() ?? '';
   return name.isEmpty || name.contains('@') ? null : name;
 }
@@ -191,13 +207,13 @@ String supportSenderLine(AppLocalizations l, SupportTicketMessage message) =>
 String? _lastWords(AppLocalizations l, SupportTicketMessage? last) {
   if (last == null || last.isJoinedLine) return null;
   final own = last.fromSupport ? null : SupportRideDetails.read(last.text);
-  final words = (own?.words ?? last.text)
+  final words = (own?.words ?? supportBubbles(last, last.text).last)
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
   if (words.isEmpty) return null;
   if (!last.fromSupport) return l.supportYouWrote(words);
   final line = l.supportMoveraWrote(words);
-  final person = supportPerson(last);
+  final person = last.isAi ? last.supportName : supportPerson(last);
   return person == null ? line : line.replaceFirst(l.supportMovera, person);
 }
 
@@ -296,6 +312,10 @@ class _TicketRow extends StatelessWidget {
                       SupportPicture(
                         size: 124 / 3,
                         name: supportPerson(ticket.lastMessage),
+                        ai:
+                            ticket.withAi ||
+                            ticket.aiState == 'solved' ||
+                            (ticket.lastMessage?.isAi ?? false),
                       ),
                       const SizedBox(width: 34 / 3),
                       Expanded(
@@ -426,11 +446,17 @@ class SupportTicketThread extends StatefulWidget {
 class _SupportTicketThreadState extends State<SupportTicketThread>
     with
         _SupportRead<SupportTicketThread, SupportTicketView>,
-        SingleTickerProviderStateMixin {
+        TickerProviderStateMixin {
   /// From the first message: his bubble, then the server's automatic answer.
   late final AnimationController? _story = widget.opening == null
       ? null
       : supportClock(this, 2.3);
+
+  /// An answer that came while the rider looked, and its Yes and No.
+  late final AnimationController _came = supportClock(this, .8)..value = .8;
+
+  /// The messages before it; null: none came yet.
+  int? _before;
 
   @override
   Future<SupportTicketView> _fetch() => widget.repository.one(widget.ticketId);
@@ -449,6 +475,9 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
   /// conversation in front is read again quietly, closed or not, so the page
   /// closes and opens as support does it.
   static const _readAgain = Duration(seconds: 20);
+
+  /// The AI writes its answer: nothing else tells the page in time.
+  static const _readWriting = Duration(seconds: 3);
   Timer? _again;
 
   /// Failed one after another: the page then waits longer, up to 160 s.
@@ -470,7 +499,9 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
   }
 
   void _waitToRead() {
-    _again = Timer(_readAgain * (1 << _failures), () async {
+    _again?.cancel();
+    final wait = (_shown?.aiWrites ?? false) ? _readWriting : _readAgain;
+    _again = Timer(wait * (1 << _failures), () async {
       final state = WidgetsBinding.instance.lifecycleState;
       // Reading a ticket also marks it read: only while it is looked at.
       if (_shown != null &&
@@ -546,6 +577,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
   void dispose() {
     _again?.cancel();
     _story?.dispose();
+    _came.dispose();
     _reply
       ..removeListener(_keepDraft)
       ..dispose();
@@ -573,6 +605,42 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
         _sending = false;
       });
     } on ApiError catch (error) {
+      await _refused(error);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _sending = false;
+        _failed = _why(null);
+      });
+    }
+  }
+
+  /// Yes or No to the open question. His choice comes back as his message.
+  Future<void> _choose(SupportQuestion question, bool yes) async {
+    if (_sending) return;
+    setState(() {
+      _sending = true;
+      _failed = null;
+    });
+    try {
+      final next = await widget.repository.answer(
+        widget.ticketId,
+        question,
+        yes: yes,
+      );
+      if (!mounted) return;
+      _scroll.showNewest();
+      setState(() {
+        _show(next);
+        _sending = false;
+      });
+    } on ApiError catch (error) {
+      // Answered, or handed over, in the meantime: the chat as it is now.
+      if (error.detail == SupportTicketRepository.notAsked &&
+          await _readNow()) {
+        if (mounted) setState(() => _sending = false);
+        return;
+      }
       await _refused(error);
     } catch (_) {
       if (!mounted) return;
@@ -623,7 +691,16 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
     } else if (_shown?.isClosed != true && _reply.text.trim().isNotEmpty) {
       _closedWhileWriting = true;
     }
+    final wrote = _shown;
     super._show(next);
+    if ((wrote?.aiWrites ?? false) != next.aiWrites) {
+      _failures = 0;
+      if (_again != null) _waitToRead();
+      if (wrote != null && next.messages.length > wrote.messages.length) {
+        _before = wrote.messages.length;
+        _came.forward(from: 0);
+      }
+    }
     unawaited(_findRide(next));
   }
 
@@ -677,6 +754,8 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
       final ticket = _shown;
       return SupportChatPage(
         person: _person(ticket),
+        ai: ticket?.aiName,
+        writing: ticket?.aiWrites ?? false,
         // Owner 2026-11-02 "Can't write": solved and closed tickets take no
         // more messages; the rider opens a new one.
         foot: ticket == null
@@ -761,6 +840,8 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
             first: message == opening,
             before: i == 0 ? null : ticket.messages[i - 1],
             after: ticket.messages.elementAtOrNull(i + 1),
+            // Its bubbles come up where the dots were.
+            come: i >= (_before ?? ticket.messages.length),
           ),
         ),
       );
@@ -776,9 +857,48 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
             supportTicketStatus(l, ticket.status),
             textKey: const ValueKey('support-ticket-status'),
           ),
+        if (ticket.aiName case final name? when ticket.aiWrites)
+          SupportAiWriting(name: name),
+        if (ticket.question case final question?) _yesNo(l, question),
       ],
     );
   }
+
+  Widget _yesNo(AppLocalizations l, SupportQuestion question) => SupportPop(
+    clock: _came,
+    at: .3,
+    child: Padding(
+      padding: const EdgeInsets.only(top: 22 / 3 - SupportChoicePill.touch),
+      child: Wrap(
+        spacing: 22 / 3,
+        children: [
+          for (final (name, label, yes) in [
+            ('yes', l.rcYes, true),
+            ('no', l.rcNo, false),
+          ])
+            MergeSemantics(
+              key: ValueKey('support-answer-$name'),
+              child: Semantics(
+                button: true,
+                enabled: !_sending,
+                child: InkWell(
+                  onTap: _sending
+                      ? null
+                      : () => unawaited(_choose(question, yes)),
+                  customBorder: const StadiumBorder(),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: SupportChoicePill.touch,
+                    ),
+                    child: SupportChoicePill(label: label),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 
   Widget _card(SupportTicketView ticket, SupportRideDetails? ride) {
     final subject = supportSubject(ticket.subject);
@@ -799,6 +919,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
       !message.isJoinedLine &&
       !next.isJoinedLine &&
       message.at.year > 0 &&
+      message.isAi == next.isAi &&
       supportPerson(message) == supportPerson(next) &&
       DateUtils.isSameDay(message.at.toLocal(), next.at.toLocal()) &&
       _clockOf(message) == _clockOf(next);
@@ -809,17 +930,39 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
     required bool first,
     required SupportTicketMessage? before,
     required SupportTicketMessage? after,
+    required bool come,
   }) {
-    final bubble = SupportBubble(
-      key: ValueKey('support-ticket-message-${message.from}'),
-      text: text,
-      mine: !message.fromSupport,
-      sent: !message.fromSupport,
-      near: _goesOn(before, message),
-      // Only the time: the names stand in the top bar and in each line that
-      // says who has joined.
-      below: _goesOn(message, after) ? null : _clockOf(message),
-    );
+    final parts = supportBubbles(message, text);
+    final bubbles = [
+      for (final (i, part) in parts.indexed)
+        SupportBubble(
+          key: ValueKey(
+            'support-ticket-message-${message.from}${i == 0 ? '' : '-$i'}',
+          ),
+          text: part,
+          mine: !message.fromSupport,
+          sent: !message.fromSupport,
+          near: i > 0 || _goesOn(before, message),
+          // Only the time: the names stand in the top bar and in each line
+          // that says who has joined.
+          below: i + 1 < parts.length || _goesOn(message, after)
+              ? null
+              : _clockOf(message),
+        ),
+    ];
+    final bubble = bubbles.length == 1
+        ? bubbles.single
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: bubbles,
+          );
+    if (come && message.fromSupport) {
+      return Semantics(
+        container: true,
+        liveRegion: true,
+        child: SupportPop(clock: _came, at: 0, child: bubble),
+      );
+    }
     if (message.auto == 'person_wrote') {
       return SupportWritten(
         clock: _story,

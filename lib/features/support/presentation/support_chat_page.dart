@@ -31,6 +31,8 @@ class SupportChatPage extends StatelessWidget {
     super.key,
     this.title,
     this.person,
+    this.ai,
+    this.writing = false,
     required this.child,
     this.foot,
   });
@@ -40,6 +42,10 @@ class SupportChatPage extends StatelessWidget {
 
   /// The first name of who has joined; null: Movera alone.
   final String? person;
+
+  /// The AI's name while it has the conversation; [writing]: its answer.
+  final String? ai;
+  final bool writing;
   final Widget child;
   final Widget? foot;
 
@@ -86,7 +92,12 @@ class SupportChatPage extends StatelessWidget {
                 container: true,
                 explicitChildNodes: true,
                 sortKey: const OrdinalSortKey(0),
-                child: _Top(title: title, person: person),
+                child: _Top(
+                  title: title,
+                  person: person,
+                  ai: ai,
+                  writing: writing,
+                ),
               ),
             ),
           ],
@@ -97,10 +108,17 @@ class SupportChatPage extends StatelessWidget {
 }
 
 class _Top extends StatelessWidget {
-  const _Top({required this.title, required this.person});
+  const _Top({
+    required this.title,
+    required this.person,
+    required this.ai,
+    required this.writing,
+  });
 
   final String? title;
   final String? person;
+  final String? ai;
+  final bool writing;
 
   static const _name = 62 / 3;
   static const _under = 46 / 3;
@@ -121,7 +139,12 @@ class _Top extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final inset = MediaQuery.paddingOf(context).top;
-    final who = person;
+    final who = ai ?? person;
+    final under = ai == null
+        ? l.supportMovera
+        : writing
+        ? l.supportAiWriting
+        : l.supportAiAgent;
     return Container(
       height: over(context),
       decoration: BoxDecoration(
@@ -151,7 +174,11 @@ class _Top extends StatelessWidget {
                     }),
                     const SizedBox(width: 3),
                     if (title == null) ...[
-                      SupportPicture(name: who),
+                      SupportPicture(
+                        name: who,
+                        ai: ai != null,
+                        writing: writing,
+                      ),
                       const SizedBox(width: 12),
                     ],
                     Expanded(
@@ -174,11 +201,13 @@ class _Top extends StatelessWidget {
                               ),
                               if (title == null && who != null)
                                 _line(
-                                  l.supportMovera,
+                                  under,
                                   SupportLook.text(
                                     38 / 3,
                                     height: 46 / 38,
-                                    color: SupportLook.grey,
+                                    color: ai != null && writing
+                                        ? SupportLook.blue
+                                        : SupportLook.grey,
                                   ),
                                 ),
                             ],

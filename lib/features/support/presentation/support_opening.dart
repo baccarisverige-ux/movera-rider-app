@@ -4,10 +4,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
+import 'package:movera_rider/features/support/application/support_ai.dart';
 import 'package:movera_rider/features/support/presentation/newest_message_scroll.dart';
 import 'package:movera_rider/features/support/presentation/support_chat_page.dart';
 import 'package:movera_rider/features/support/presentation/support_ride_card.dart';
 import 'package:movera_rider/features/support/presentation/support_ride_details.dart';
+import 'package:movera_rider/features/support/presentation/support_robot.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// How a conversation with support begins: the order and the times of the
@@ -147,8 +149,10 @@ class SupportWritten extends StatelessWidget {
     required this.dotsAt,
     required this.bubbleAt,
     required this.bubble,
+    this.ai = false,
   });
 
+  final bool ai;
   final Animation<double>? clock;
   final double dotsAt;
   final double bubbleAt;
@@ -188,7 +192,7 @@ class SupportWritten extends StatelessWidget {
                     clock: time,
                     at: dotsAt,
                     length: .35,
-                    child: _Dots(clock: time, end: bubbleAt - .08),
+                    child: _Dots(clock: time, end: bubbleAt - .08, ai: ai),
                   ),
                 ),
             ],
@@ -199,12 +203,42 @@ class SupportWritten extends StatelessWidget {
   }
 }
 
+/// The AI writes its answer: the robot and the dots, until the server has it.
+class SupportAiWriting extends StatefulWidget {
+  const SupportAiWriting({super.key, required this.name});
+
+  final String name;
+
+  @override
+  State<SupportAiWriting> createState() => _SupportAiWritingState();
+}
+
+class _SupportAiWritingState extends State<SupportAiWriting>
+    with SingleTickerProviderStateMixin, SupportWritingClock {
+  @override
+  bool get writes => true;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    liveRegion: true,
+    label: '${widget.name} ${context.l10n.supportAiWriting}',
+    child: Padding(
+      padding: const EdgeInsets.only(top: SupportLook.gap),
+      child: _Dots(clock: seconds, end: double.infinity, ai: true),
+    ),
+  );
+}
+
 /// The picture and three dots. They fade at [end].
 class _Dots extends StatelessWidget {
-  const _Dots({required this.clock, required this.end});
+  const _Dots({required this.clock, required this.end, this.ai = false});
 
   final Animation<double> clock;
   final double end;
+
+  /// The AI writes: its robot.
+  final bool ai;
 
   @override
   Widget build(BuildContext context) {
@@ -216,7 +250,7 @@ class _Dots extends StatelessWidget {
           opacity: still ? 1 : 1 - _part((clock.value - end) / .12),
           child: Row(
             children: [
-              const SupportPicture(size: 124 / 3),
+              SupportPicture(size: 124 / 3, ai: ai, writing: ai),
               const SizedBox(width: 8),
               Container(
                 key: const ValueKey('support-typing'),
@@ -360,6 +394,10 @@ class SupportStoryState extends State<SupportStory>
   final DateTime _begun = ServerClock.now().toLocal();
   DateTime? _chosenAt;
 
+  /// The AI's name when the server said before the first message that it
+  /// answers; not where the app cannot send.
+  late final String? _ai = widget.instead == null ? SupportAi.start : null;
+
   bool get _nothingToChoose => widget.choices == null || widget.instead != null;
 
   @override
@@ -452,6 +490,7 @@ class SupportStoryState extends State<SupportStory>
   Widget build(BuildContext context) {
     final safe = MediaQuery.paddingOf(context).bottom;
     return SupportChatPage(
+      ai: _ai,
       foot: AnimatedBuilder(
         animation: _rise,
         child: widget.foot,
@@ -510,7 +549,12 @@ class SupportStoryState extends State<SupportStory>
         clock: ask,
         at: .5,
         child: SupportBubble(
-          text: widget.instead ?? l.rideHelpWelcome,
+          text:
+              widget.instead ??
+              switch (_ai) {
+                final name? => l.supportAiWelcome(name),
+                null => l.rideHelpWelcome,
+              },
           mine: false,
           below: time,
         ),
@@ -523,10 +567,11 @@ class SupportStoryState extends State<SupportStory>
         if (chosen != null)
           SupportWritten(
             clock: answer,
+            ai: _ai != null,
             dotsAt: .85,
             bubbleAt: 1.98,
             bubble: SupportBubble(
-              text: l.rideHelpTellUs,
+              text: _ai == null ? l.rideHelpTellUs : l.supportAiTellMe,
               mine: false,
               below: L10n.formatTime(_chosenAt ?? _begun),
             ),

@@ -2306,6 +2306,10 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'supportWithoutRide': l.supportWithoutRide,
   'rideHelpWelcome': l.rideHelpWelcome,
   'rideHelpTellUs': l.rideHelpTellUs,
+  'supportAiAgent': l.supportAiAgent,
+  'supportAiWriting': l.supportAiWriting,
+  'supportAiWelcome': l.supportAiWelcome('<name>'),
+  'supportAiTellMe': l.supportAiTellMe,
   'topRatedTitle': l.topRatedTitle,
   'topRatedIntro': l.topRatedIntro,
   'topRatedVerifiedTitle': l.topRatedVerifiedTitle,
@@ -2718,6 +2722,7 @@ const messagePlaceholders = <String, List<String>>{
   'rideHelpLineTo': ['value'],
   'rideHelpLinePrice': ['value'],
   'rideHelpLinePayment': ['value'],
+  'supportAiWelcome': ['name'],
   'tripRideWith': ['name'],
   'tripCancelledAt': ['time'],
   'tripThanksName': ['name'],
@@ -7361,6 +7366,14 @@ class _Exhaustive implements AppLocalizations {
   String get rideHelpWelcome => '';
   @override
   String get rideHelpTellUs => '';
+  @override
+  String get supportAiAgent => '';
+  @override
+  String get supportAiWriting => '';
+  @override
+  String supportAiWelcome(String name) => '';
+  @override
+  String get supportAiTellMe => '';
   @override
   String get topRatedTitle => '';
   @override

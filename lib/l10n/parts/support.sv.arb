@@ -121,5 +121,9 @@
   "supportClearDate": "Ta bort datum",
   "supportWithoutRide": "Skriv utan resa",
   "rideHelpWelcome": "Hej, välkommen till Movera support.\nVad gäller det?",
-  "rideHelpTellUs": "Tack. Berätta vad som hände så hjälper vi dig."
+  "rideHelpTellUs": "Tack. Berätta vad som hände så hjälper vi dig.",
+  "supportAiAgent": "AI-supportagent",
+  "supportAiWriting": "skriver…",
+  "supportAiWelcome": "Hej, jag är {name}. Vad gäller det?",
+  "supportAiTellMe": "Tack. Berätta vad som hände så hjälper jag dig."
 }

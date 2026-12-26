@@ -6318,6 +6318,14 @@
   "@rideHelpWelcome": {"description": "Owner 2026-12-25 (get-help-ride-3.mp4). Get help with this ride: Movera's first bubble, over the choices."},
   "rideHelpTellUs": "Thank you. Tell us what happened and we will help you.",
   "@rideHelpTellUs": {"description": "Owner 2026-12-25 (get-help-ride-3.mp4). Get help with this ride: Movera's bubble after the choice."},
+  "supportAiAgent": "AI support agent",
+  "@supportAiAgent": {"description": "PROPOSAL (sv, fr). Under the AI's name at the top of the support chat (chat-2-1)."},
+  "supportAiWriting": "is writing…",
+  "@supportAiWriting": {"description": "PROPOSAL (sv, fr). Under the AI's name while it writes its answer (chat-2-3)."},
+  "supportAiWelcome": "Hi, I am {name}. What is it about?",
+  "@supportAiWelcome": {"description": "PROPOSAL (sv, fr). The AI's first words, when the server says before the first message that it answers (chat-2-1).", "placeholders": {"name": {"type": "String"}}},
+  "supportAiTellMe": "Thank you. Tell me what happened and I will help you.",
+  "@supportAiTellMe": {"description": "PROPOSAL (sv, fr). The AI's words after his choice (chat-2-2)."},
   "topRatedTitle": "Only top-rated drivers",
   "@topRatedTitle": {
     "description": "Top-rated drivers page (job 22). Title"
