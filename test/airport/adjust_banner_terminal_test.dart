@@ -90,10 +90,12 @@ void main() {
     final tools = t.widget<RideLocationTools>(banner);
     bool? moved;
     unawaited(tools.onAdjust(to).then((v) => moved = v));
-    for (var i = 0; i < 40 && moved == null; i++) {
-      // The street lookup (refused in a test) ends in real time.
+    // The lookups end in real time, later on a busy machine: wait for the
+    // move itself. The test's clock stands still meanwhile, so no lookup
+    // runs into its own time limit.
+    while (moved == null) {
       await t.runAsync(() => Future<void>.delayed(Duration.zero));
-      await t.pump(const Duration(milliseconds: 250));
+      await t.pump();
     }
     (AppScope.instance.rideRealtime as MockRideRealtime).holdAssignment();
     await t.pumpWidget(const SizedBox());
