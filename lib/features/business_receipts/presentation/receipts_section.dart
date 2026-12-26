@@ -207,7 +207,7 @@ class _ReceiptsSectionState extends State<ReceiptsSection> {
   Widget _addRow(AppLocalizations l10n) => _rowShell(
     key: const ValueKey('receipts-add'),
     onTap: _c.beginAdd,
-    leading: const RiderStickerIcon(RiderSticker.plus, size: 30),
+    leading: const RiderStickerIcon(RiderSticker.plusWhite, size: 30),
     title: Text(l10n.workEmailTitle, style: RiderRow.titleStyle),
     subtitle: Text(
       l10n.workEmailAddHint,

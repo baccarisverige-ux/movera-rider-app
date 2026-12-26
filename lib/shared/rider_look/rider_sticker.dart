@@ -49,7 +49,11 @@ enum RiderSticker {
   star,
   starOff('star_off'),
   wallet,
-  work;
+  work,
+
+  /// The Payments tab and the booking's Payment page only (owner
+  /// 2026-12-26).
+  plusWhite('plus_white');
 
   const RiderSticker([this._file]);
 

@@ -158,6 +158,14 @@ void main() {
       expect(find.text('Who is riding?'), findsOneWidget);
       expect(_key('guest-who-me'), findsOneWidget);
       expect(_key('guest-who-add'), findsOneWidget);
+      // The blue plus (the white one is the payment pages' only).
+      final add = t.widget<RiderStickerIcon>(
+        find.descendant(
+          of: _key('guest-who-add'),
+          matching: find.byType(RiderStickerIcon),
+        ),
+      );
+      expect(add.sticker, RiderSticker.plus);
       expect(_key('guest-who-done'), findsOneWidget);
       expect(
         // ignore: deprecated_member_use

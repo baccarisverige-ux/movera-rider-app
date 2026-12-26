@@ -312,7 +312,7 @@ class PaymentMethodsBody extends StatelessWidget {
   /// "Add payment method", the last row of the card.
   Widget _addButton(BuildContext context) => RiderRow(
     key: const ValueKey('payment-add-method'),
-    leading: const RiderStickerIcon(RiderSticker.plus, size: 30),
+    leading: const RiderStickerIcon(RiderSticker.plusWhite, size: 30),
     title: context.l10n.addPaymentMethod,
     onTap: onAddPaymentMethod,
   );

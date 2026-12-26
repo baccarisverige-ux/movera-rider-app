@@ -136,7 +136,7 @@ class MoveraBalanceSection extends StatelessWidget {
         if (onAddVoucher != null)
           RiderRow(
             key: const ValueKey('movera-add-voucher'),
-            leading: const RiderStickerIcon(RiderSticker.plus, size: 30),
+            leading: const RiderStickerIcon(RiderSticker.plusWhite, size: 30),
             title: l10n.addVoucherCode,
             onTap: onAddVoucher,
           ),
