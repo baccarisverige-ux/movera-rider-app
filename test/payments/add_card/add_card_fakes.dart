@@ -47,7 +47,10 @@ class FakeCardSetup implements CardSetupRepository {
   }
 
   @override
-  Future<SavedCard> save(String paymentMethodId) async {
+  Future<SavedCard> save(
+    String paymentMethodId, {
+    String? setupIntentId,
+  }) async {
     saved.add(paymentMethodId);
     if (saveErrors.isNotEmpty) throw saveErrors.removeAt(0);
     return newCard;

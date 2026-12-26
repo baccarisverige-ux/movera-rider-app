@@ -121,7 +121,9 @@ void main() {
     );
     expect(
       RegExp(
-        r"body:\s*\{'paymentMethodId': paymentMethodId, 'consent': true\}",
+        r"body:\s*\{\s*'paymentMethodId': paymentMethodId,\s*"
+        r"'consent': true,\s*"
+        r"if \(setupIntentId\?\.isNotEmpty \?\? false\)\s*'setupIntentId': setupIntentId,\s*\}",
       ).hasMatch(repo),
       isTrue,
     );
