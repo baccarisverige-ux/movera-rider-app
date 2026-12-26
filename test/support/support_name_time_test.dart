@@ -10,8 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../plan_proofs/job19_support_server.dart';
 
-/// Approved picture admin-support-chat-5: who wrote and when stand under
-/// the bubble, "Muhammad · 22:10"; under the rider's own only the time.
+/// Approved picture chat-2-5: the time stands under the bubble, and who wrote
+/// stands in the top bar, never under a bubble (owner 2026-12-25 23:41).
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   late SupportServer server;
@@ -60,13 +60,15 @@ void main() {
       L10n.use(code);
       addTearDown(() => L10n.use('en'));
       add('rider', 'mine', clock(21, 52));
+      add('support', 'before', clock(22, 9), name: 'Anna');
       add('support', 'theirs', clock(22, 10), name: 'Muhammad');
       add('support', 'noname', clock(22, 11));
       await open(tester);
       for (final (text, below) in [
         ('mine', '21:52'),
-        ('theirs', 'Muhammad · 22:10'),
-        ('noname', '$movera · 22:11'),
+        ('before', '22:09'),
+        ('theirs', '22:10'),
+        ('noname', '22:11'),
       ]) {
         final bubble = find.widgetWithText(SupportBubble, text);
         final line = find.descendant(of: bubble, matching: find.text(below));
@@ -79,8 +81,15 @@ void main() {
       // The rider's own stands at the right, Movera's at the left.
       expect(
         tester.getCenter(find.text('21:52')).dx,
-        greaterThan(tester.getCenter(find.text('Muhammad · 22:10')).dx),
+        greaterThan(tester.getCenter(find.text('22:10')).dx),
       );
+      for (final name in ['Muhammad', movera]) {
+        expect(find.text(name), findsOneWidget);
+        expect(
+          tester.getBottomLeft(find.text(name)).dy,
+          lessThan(tester.getTopLeft(find.text('mine')).dy),
+        );
+      }
     });
   }
 
@@ -95,6 +104,8 @@ void main() {
   testWidgets('an e-mail is never shown as a name', (tester) async {
     add('support', 'theirs', clock(9, 5), name: 'someone@example.test');
     await open(tester);
-    expect(find.text('Movera Support · 09:05'), findsOneWidget);
+    expect(find.text('09:05'), findsOneWidget);
+    expect(find.text('Movera Support'), findsOneWidget);
+    expect(find.textContaining('@'), findsNothing);
   });
 }

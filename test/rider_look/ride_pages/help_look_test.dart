@@ -5,8 +5,10 @@ import 'package:movera_rider/features/support/application/support_ticket_reposit
 
 import '../look_pictures.dart';
 import 'help_pages.dart';
+import '../../support/picture_clock.dart';
 
 void main() {
+  pictureClock();
   tearDown(() {
     MessagesRepository.clearAllSessions();
     SupportTicketRepository.debugApi = null;

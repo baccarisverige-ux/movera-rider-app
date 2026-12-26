@@ -116,7 +116,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(note), findsOneWidget);
+      // Each sentence on its own line (chat-2-6).
+      expect(find.text(note.replaceFirst('. ', '.\n')), findsOneWidget);
       expect(find.byKey(const ValueKey('support-ticket-new')), findsNothing);
     });
   }

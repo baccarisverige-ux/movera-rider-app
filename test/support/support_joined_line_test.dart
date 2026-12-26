@@ -52,18 +52,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// The words drawn darker than the rest.
-  String dark(WidgetTester tester) {
-    final spans = <TextSpan>[];
-    tester.widget<Text>(line).textSpan!.visitChildren((span) {
-      if (span is TextSpan && span.text != null) spans.add(span);
-      return true;
-    });
-    return [
-      for (final span in spans)
-        if (span.style?.fontWeight == FontWeight.w600) span.text,
-    ].join('|');
-  }
+  /// The small grey pill round it (chat-2-5).
+  Color? pill(WidgetTester tester) =>
+      (tester
+                  .widget<Container>(
+                    find
+                        .ancestor(of: line, matching: find.byType(Container))
+                        .first,
+                  )
+                  .decoration!
+              as BoxDecoration)
+          .color;
 
   for (final (code, sentence) in [
     ('en', 'Muhammad has joined the conversation'),
@@ -81,8 +80,10 @@ void main() {
       ]) {
         await open(tester, size: size, text: text);
         expect(tester.takeException(), isNull);
-        expect(tester.widget<Text>(line).textSpan!.toPlainText(), sentence);
-        expect(dark(tester), 'Muhammad');
+        expect(tester.widget<Text>(line).data, sentence);
+        expect(pill(tester), const Color(0xFFF4F5F8));
+        // Who has joined stands in the top bar.
+        expect(find.text('Muhammad'), findsOneWidget);
         expect(find.byType(SupportBubble), findsNothing);
         expect(tester.getCenter(line).dx, closeTo(size.width / 2, 1));
         // No sender and no time beside it.
@@ -92,14 +93,13 @@ void main() {
     });
   }
 
-  testWidgets('a staff member without a name: Movera Support, no dark word', (
-    tester,
-  ) async {
+  testWidgets('a staff member without a name: Movera Support', (tester) async {
     const sentence = 'Movera Support has joined the conversation';
     server.auto('tkt_1', 'support_joined', sentence);
     await open(tester);
-    expect(tester.widget<Text>(line).textSpan!.toPlainText(), sentence);
-    expect(dark(tester), isEmpty);
+    expect(tester.widget<Text>(line).data, sentence);
+    expect(pill(tester), const Color(0xFFF4F5F8));
+    expect(find.text('Movera Support'), findsOneWidget);
   });
 
   testWidgets('each one who comes has a line, in the server\'s order', (

@@ -157,8 +157,9 @@ void main() {
     expect(find.text('The total is wrong'), findsOneWidget);
 
     // Kept: Support opens the next topic with these words.
-    await tester.tapAt(const Offset(195, 10));
+    await tester.tap(find.byType(RiderBackMark));
     await tester.pumpAndSettle();
+    expect(find.byType(SupportChat), findsNothing);
     await pump(tester, const SupportChat(topic: 'account'));
     expect(find.text('The total is wrong'), findsOneWidget);
   });

@@ -61,7 +61,7 @@ void main() {
         expect(find.text(closed), findsOneWidget);
         expect(find.text(solved), findsNothing);
         // The same foot and the stars for both.
-        expect(find.text(foot), findsOneWidget);
+        expect(find.text(foot.replaceFirst('. ', '.\n')), findsOneWidget);
         expect(find.byType(SupportRating), findsOneWidget);
       });
     }

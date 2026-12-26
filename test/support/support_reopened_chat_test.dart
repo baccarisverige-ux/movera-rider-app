@@ -78,7 +78,13 @@ void main() {
     await wait(tester);
     expect(server.requests.length, reads + 1);
     expect(find.text('Thank you'), findsOneWidget);
-    expect(find.byIcon(Icons.star_rounded), findsNWidgets(5));
+    for (var n = 1; n <= 5; n++) {
+      final star = find.descendant(
+        of: key('support-ticket-star-$n'),
+        matching: find.byType(CustomPaint),
+      );
+      expect(star, paints..path(color: const Color(0xFFF5B301)));
+    }
     expect(key('support-ticket-new'), findsNothing);
   });
 

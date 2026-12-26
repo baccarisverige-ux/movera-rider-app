@@ -21,8 +21,10 @@ import '../ride_selection/choose_ride_v38_step0_goldens_test.dart'
     show precacheShownImages;
 import '../ride_selection/real_fonts.dart';
 import 'real_font_assets.dart';
+import '../support/picture_clock.dart';
 
 void main() {
+  pictureClock();
   late GoogleMapsFlutterPlatform previousPlatform;
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;

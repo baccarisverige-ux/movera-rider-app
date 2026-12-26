@@ -80,16 +80,17 @@ void main() {
       tester,
       RideHelpScreen(ride: completedRides.first, initialChoice: 'payment'),
     );
+    // Owner 2026-12-25 (get-help-ride-3.mp4): without a topic no field.
+    expect(find.byKey(const ValueKey('ride-help-chosen')), findsNothing);
+    expect(find.byKey(const ValueKey('ride-help-send')), findsNothing);
+    expect(server.posts, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('ride-help-choice-other')));
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('ride-help-message')),
       'The price is wrong',
     );
     await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('ride-help-send')));
-    await tester.pumpAndSettle();
-    expect(server.posts, isEmpty);
-    await tester.tap(find.byKey(const ValueKey('ride-help-choice-other')));
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('ride-help-send')));
     await tester.pumpAndSettle();
     expect(server.bodyOf(server.posts.single)['category'], 'other');

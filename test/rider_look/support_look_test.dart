@@ -15,6 +15,7 @@ import 'package:movera_rider/l10n/l10n.dart';
 
 import '../support/support_screens_server.dart';
 import 'look_pictures.dart';
+import '../support/picture_clock.dart';
 
 /// The ride as the app writes it in the language of the picture; paid in
 /// cash, the way that is on.
@@ -130,6 +131,7 @@ Future<void> _days(WidgetTester tester, {bool done = true}) async {
 }
 
 void main() {
+  pictureClock();
   tearDown(() {
     SupportTicketRepository.debugApi = null;
     SupportDraft.clear();

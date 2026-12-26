@@ -104,7 +104,7 @@ void main() {
       expect(server.posts, hasLength(1));
       expect(thread, findsOneWidget);
       expect(find.byType(SupportRideCard), findsOneWidget);
-      expect(find.text('259,00 kr · Apple Pay'), findsOneWidget);
+      expect(find.text('Odenplan 2, 113 22 Stockholm'), findsOneWidget);
       expect(find.text('I lost my phone'), findsOneWidget);
       await back(tester);
       expect(thread, findsNothing);
@@ -167,7 +167,16 @@ void main() {
       await send(tester, 'See my bank');
       expect(server.posts, hasLength(1));
       expect(thread, findsOneWidget);
-      expect(find.text('I was charged twice\nSee my bank'), findsOneWidget);
+      // What he picked and what he wrote are two messages here.
+      expect(
+        find.widgetWithText(SupportChoicePill, 'I was charged twice'),
+        findsOneWidget,
+      );
+      expect(find.widgetWithText(SupportBubble, 'See my bank'), findsOneWidget);
+      expect(
+        server.bodyOf(server.posts.single)['text'],
+        'I was charged twice\nSee my bank',
+      );
       await back(tester);
       expect(find.byType(SelectIssue), findsNothing);
       expect(find.byType(SupportChat), findsNothing);
@@ -375,7 +384,8 @@ void main() {
           repository: SupportTicketRepository(),
         ),
       );
-      expect(find.text('3,00 kr · Apple Pay'), findsOneWidget);
+      expect(find.byType(SupportRideCard), findsOneWidget);
+      expect(find.text('Odenplan 2, 113 22 Stockholm'), findsOneWidget);
       expect(find.text('I lost my phone'), findsOneWidget);
     });
 

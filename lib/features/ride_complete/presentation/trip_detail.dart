@@ -2,25 +2,25 @@ import 'dart:async';
 
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/guest_booking/presentation/guest_name_line.dart';
-import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/realtime/call_events.dart';
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
-import 'package:movera_rider/features/ride_complete/domain/ride_dispute_not_served.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/constants/appfontweight.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/features/ride_complete/application/ride_complete_controller.dart';
+import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
+import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
+import 'package:movera_rider/features/support/domain/support.dart';
+import 'package:movera_rider/features/support/presentation/support.dart';
+import 'package:movera_rider/features/support/presentation/support_ride_details.dart';
+import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/features/safety/presentation/ride_check_trip_entry.dart';
-import 'package:movera_rider/features/support/presentation/support_limits.dart';
-import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
-import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/widgets/custom_text_widget.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:movera_rider/shared/widgets/sizedbox_extention.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/widgets/keyboard_anchor.dart';
 import 'package:movera_rider/features/ride_complete/presentation/server_receipt_lines.dart';
 
 class RideCompletedTripDetail extends StatefulWidget {
@@ -242,117 +242,50 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
     );
   }
 
-  Future<void> _openDispute(BuildContext context) async {
+  /// Owner 2026-12-25 23:38: the support chat page, with the ride as this
+  /// page shows it.
+  void _openDispute(BuildContext context) {
     final id = rideId?.trim();
     if (id == null || id.isEmpty) return;
     final controller = this.controller ?? AppScope.instance.rideComplete;
-    final detail = TextEditingController();
-    var submitting = false;
-    var topicClosed = false;
-    String? error;
-    await MoveraSheet.show<void>(
-      context: context,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setState) {
-          Future<void> submit() async {
-            if (submitting) return;
-            setState(() {
-              submitting = true;
-              error = null;
-            });
-            try {
-              await controller.submitDispute(
-                rideId: id,
-                reason: 'receipt_issue',
-                detail: detail.text,
-              );
-              if (sheetContext.mounted) Navigator.of(sheetContext).pop();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(context.l10n.issueSubmitted)),
-                );
-              }
-            } catch (failure) {
-              topicClosed = SupportDraft.isTopicClosed(failure);
-              if (sheetContext.mounted) {
-                setState(() {
-                  submitting = false;
-                  error = failure is RideDisputeNotServed
-                      ? context.l10n.reportNotOnServer
-                      : topicClosed
-                      ? context.l10n.supportTopicClosedNoChooser
-                      : supportLimitText(context.l10n, failure) ??
-                            context.l10n.issueSubmitFailed;
-                });
-              }
-            }
-          }
-
-          // rider-u183: MoveraSheet.show already lifts the sheet over the
-          // keyboard; padding by the inset here as well pushed Submit out
-          // of reach while the rider typed. It scrolls on a short screen.
-          return DecoratedBox(
-            decoration: riderSheetGround(),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    context.l10n.reportReceiptIssueTitle,
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(context.l10n.reportReceiptIssueBody),
-                  const SizedBox(height: 14),
-                  TextField(
-                    keyboardAppearance: MoveraKeyboard.appearance,
-                    autocorrect: MoveraKeyboard.autocorrect,
-                    enableSuggestions: MoveraKeyboard.enableSuggestions,
-                    textInputAction: MoveraKeyboard.action,
-                    key: const ValueKey<String>('receipt-dispute-detail'),
-                    controller: detail,
-                    minLines: 2,
-                    maxLines: 4,
-                    decoration: InputDecoration(
-                      hintText: context.l10n.reportReceiptIssueHint,
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  if (error != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      error!,
-                      key: const ValueKey<String>('receipt-dispute-error'),
-                      style: const TextStyle(color: Colors.red),
-                    ),
-                  ],
-                  const SizedBox(height: 14),
-                  KeyboardAnchor(
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        key: const ValueKey<String>('receipt-dispute-submit'),
-                        onPressed: submitting ? null : submit,
-                        child: Text(
-                          submitting
-                              ? context.l10n.submitting
-                              : context.l10n.submitIssue,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
+    final trip = controller.receiptWithServerTotal(
+      controller.receipt(rideId: rideId),
+      _server?.riderTotal,
+    );
+    final ride = controller.completed(id);
+    final ended = ride?.ended;
+    final to = L10n.place(trip?.destination ?? '');
+    final method = trip?.method ?? '';
+    guardedPush(
+      context,
+      RightToLeftTransition(
+        SupportChat.receipt(
+          ride: SupportRide(
+            id: id,
+            title: to,
+            when: ended ?? DateTime.now(),
+            price: 0,
+            image: '',
+          ),
+          receipt: SupportRideDetails(
+            type: ride == null ? '' : rideNameFor(ride.type),
+            when: ended == null
+                ? ''
+                : '${ReservationFormat.weekdayDate(ended)} · '
+                      '${ReservationFormat.time(ended)}',
+            from: L10n.place(trip?.pickup ?? ''),
+            to: to,
+            price: trip?.total ?? '',
+            payment: method.isEmpty
+                ? ''
+                : L10n.isCashLabel(method)
+                ? context.l10n.payCash
+                : paymentLabelFor(method),
+          ).numbered(id),
+          send: controller.submitDispute,
+        ),
       ),
     );
-    // The words go along to the next topic the rider picks in Support.
-    if (topicClosed) SupportDraft.keep(detail.text);
-    detail.dispose();
   }
 
   /// "4.2 km driven", or the rule when no distance was tracked.

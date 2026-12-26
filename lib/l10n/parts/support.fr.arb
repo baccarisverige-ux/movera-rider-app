@@ -119,5 +119,7 @@
   "supportFilterCancelled": "Annulées",
   "supportFilterEmpty": "Aucune course ici. Choisissez un autre jour ou un autre filtre.",
   "supportClearDate": "Effacer la date",
-  "supportWithoutRide": "Écrire sans course"
+  "supportWithoutRide": "Écrire sans course",
+  "rideHelpWelcome": "Bonjour, bienvenue au support Movera.\nDe quoi s’agit-il ?",
+  "rideHelpTellUs": "Merci. Dites-nous ce qui s’est passé et nous vous aiderons."
 }

@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/features/support/domain/support.dart';
+import 'package:movera_rider/features/support/presentation/support_opening.dart';
 import 'package:movera_rider/features/support/presentation/support_ride_card.dart';
 import 'package:movera_rider/features/support/presentation/support_ride_details.dart';
 import 'package:movera_rider/features/support/presentation/support_limits.dart';
@@ -18,8 +18,6 @@ import 'package:movera_rider/features/support/application/support_ticket_reposit
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/rider_look/rider_look.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 
 /// Opens a support ticket (`POST /support/tickets`).
@@ -39,6 +37,11 @@ typedef RideHelpSender =
 /// now."): the look of the conversation. The ride's details are no longer
 /// written in the rider's box; they go to support before his words, as from
 /// Help.
+///
+/// Owner 2026-12-25 (get-help-ride-3.mp4, "Okay, approve it"): it is a
+/// conversation. Movera asks, he chooses, Movera asks what happened, and only
+/// then there is a field. Once the server has his words, [SupportTicketThread]
+/// goes on in its place.
 class RideHelpScreen extends StatefulWidget {
   const RideHelpScreen({
     super.key,
@@ -46,7 +49,13 @@ class RideHelpScreen extends StatefulWidget {
     this.topics,
     this.send,
     this.initialChoice,
+    this.startedAt,
+    this.endedAt,
   });
+
+  /// When the ride began and ended, where the page before has read it.
+  final DateTime? startedAt;
+  final DateTime? endedAt;
 
   /// P1b: the topic already chosen ("Lost items" opens on lost_item);
   /// null = none, as before.
@@ -88,7 +97,7 @@ class RideHelpScreen extends StatefulWidget {
   }) {
     return [
       l10n.rideHelpLineType(rideNameFor(ride.categoryName)),
-      l10n.rideHelpLineWhen(ReservationFormat.historyWhen(ride)),
+      l10n.rideHelpLineWhen(SupportRideDetails.whenOf(ride)),
       l10n.rideHelpLineFrom(ride.pickup.label),
       l10n.rideHelpLineTo(ride.destination.label),
       l10n.rideHelpLinePrice(price ?? ReservationFormat.price(ride)),
@@ -103,21 +112,38 @@ class RideHelpScreen extends StatefulWidget {
 }
 
 class _RideHelpScreenState extends State<RideHelpScreen> {
+  final _story = GlobalKey<SupportStoryState>();
+
   final TextEditingController _message = TextEditingController();
 
   /// Job 19, N3: one for the screen, so a second try keeps its key.
   final SupportTicketRepository _tickets = SupportTicketRepository();
-  late Future<List<String>> _topics = _loadTopics();
+
+  /// The topics that are on; until they are read all are offered.
+  List<String> _on = supportTopics;
+  bool _topicsFailed = false;
 
   /// Job 19: when the topics cannot be read only "Something else" is there,
   /// so a problem picked before is let go.
-  Future<List<String>> _loadTopics() async {
+  Future<void> _loadTopics() async {
     try {
-      return await (widget.topics ?? _tickets.topics)();
+      final on = await (widget.topics ?? _tickets.topics)();
+      if (mounted) setState(() => _on = on);
     } catch (_) {
-      if (mounted && _choice != 'other') setState(() => _choice = null);
-      rethrow;
+      if (!mounted) return;
+      setState(() {
+        _topicsFailed = true;
+        if (!_sent && _choice != 'other') _choice = null;
+      });
     }
+  }
+
+  void _readTopicsAgain() {
+    setState(() {
+      _topicsFailed = false;
+      _on = supportTopics;
+    });
+    unawaited(_loadTopics());
   }
 
   late String? _choice = widget.initialChoice;
@@ -141,6 +167,8 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
   @override
   void initState() {
     super.initState();
+    // Read also when he chose on the page before: that topic may be gone.
+    unawaited(_loadTopics());
     _message.addListener(_onWords);
     unawaited(_readDraft());
   }
@@ -185,7 +213,7 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
     final subject = SupportTicketRepository.subjectOf(
       '${RideHelpScreen.choiceLabel(l10n, choice)} · '
       '${rideNameFor(widget.ride.categoryName)} · '
-      '${ReservationFormat.historyWhen(widget.ride)}',
+      '${SupportRideDetails.whenOf(widget.ride)}',
       fallback: l10n.getHelpWithRide,
     );
     final text = SupportRideDetails.message(
@@ -242,6 +270,7 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
           ticket.withFirstMessage(words),
           repository: _tickets,
           ride: _row,
+          opening: _story.currentState?.opening(),
         );
         return;
       }
@@ -270,74 +299,45 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final details = SupportRideDetails.of(_row);
-    return RiderFixedTopPage(
-      title: l10n.getHelpWithRide,
-      backLabel: l10n.back,
-      onBack: () => Navigator.pop(context),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(
-                  SupportLook.side,
-                  RiderFixedTopPage.over(context) + 16,
-                  SupportLook.side,
-                  12,
-                ),
-                children: [
-                  SupportRideCard(
-                    key: const ValueKey('ride-help-ride'),
-                    title: details?.type ?? _row.title,
-                    ride: details,
-                    when: details?.when,
-                  ),
-                  const SizedBox(height: 23),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 2),
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        l10n.rideHelpWhatAbout,
-                        style: SupportLook.text(16.5, weight: FontWeight.w600),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  _choices(l10n),
-                  if (_sentWords case final words?) ...[
-                    const SizedBox(height: 18),
-                    SupportBubble(text: words),
-                    const SizedBox(height: 6),
-                    Text(
-                      l10n.rideHelpSent,
-                      key: const ValueKey('ride-help-sent'),
-                      style: SupportLook.text(15, height: 1.45),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            if (_error case final error?)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    error,
-                    key: const ValueKey('ride-help-error'),
-                    style: SupportLook.text(13, color: const Color(0xFFB42318)),
-                  ),
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: _sent ? _openMessages(l10n) : _composer(l10n),
-            ),
-          ],
-        ),
+    final choice = _choice;
+    final words = _sentWords;
+    return SupportStory(
+      key: _story,
+      name: 'ride-help',
+      ride: SupportRideDetails.of(
+        _row,
+      )?.lasting(widget.startedAt, widget.endedAt),
+      line: _row.title,
+      chosen: choice == null ? null : RideHelpScreen.choiceLabel(l10n, choice),
+      choices: [
+        for (final code in RideHelpScreen.choiceCodes)
+          if ((code == 'other' || (!_topicsFailed && _on.contains(code))) &&
+              !_closedTopics.contains(code))
+            (code: code, label: RideHelpScreen.choiceLabel(l10n, code)),
+      ],
+      onChoose: _sent || _sending
+          ? null
+          : (code) => setState(() => _choice = code),
+      underChoices: _topicsFailed ? _retryTopics(l10n) : null,
+      after: [
+        if (words != null) ...[
+          SupportBubble(text: words),
+          SupportBubble(
+            key: const ValueKey('ride-help-sent'),
+            text: l10n.rideHelpSent,
+            mine: false,
+          ),
+        ],
+      ],
+      foot: SupportWriteBar(
+        error: switch (_error) {
+          final error? => SupportErrorLine(
+            error,
+            key: const ValueKey('ride-help-error'),
+          ),
+          null => null,
+        },
+        field: _sent && words != null ? _openMessages(l10n) : _composer(l10n),
       ),
     );
   }
@@ -351,148 +351,29 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
     enabled: !_sending,
     sending: _sending,
     onSend: _canSend ? _sendTicket : null,
-    closedLook: true,
     onDone: () {
       if (_canSend) unawaited(_sendTicket());
     },
   );
 
-  Widget _openMessages(AppLocalizations l10n) => ButtonMinHeight(
-    width: double.infinity,
-    height: 52,
-    child: FilledButton(
-      key: const ValueKey('ride-help-open-messages'),
-      onPressed: () => Navigator.of(
-        context,
-      ).pushReplacement(RightToLeftTransition(const SupportMessages())),
-      style: FilledButton.styleFrom(
-        backgroundColor: RiderLook.ink,
-        shape: const StadiumBorder(),
-      ),
-      child: Text(
-        l10n.rideHelpOpenMessages,
-        textAlign: TextAlign.center,
-        style: SupportLook.text(
-          15.5,
-          weight: FontWeight.w600,
-          color: Colors.white,
-        ),
-      ),
-    ),
+  Widget _openMessages(AppLocalizations l10n) => SupportWideButton(
+    key: const ValueKey('ride-help-open-messages'),
+    label: l10n.rideHelpOpenMessages,
+    onPressed: () => Navigator.of(
+      context,
+    ).pushReplacement(RightToLeftTransition(const SupportMessages())),
   );
 
-  Widget _choices(AppLocalizations l10n) => FutureBuilder<List<String>>(
-    future: _topics,
-    builder: (context, snapshot) {
-      final failed = snapshot.hasError;
-      final on = failed ? const <String>[] : snapshot.data ?? supportTopics;
-      final codes = [
-        for (final code in RideHelpScreen.choiceCodes)
-          if ((code == 'other' || on.contains(code)) &&
-              !_closedTopics.contains(code))
-            code,
-      ];
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Two and two, as in the approved picture; a long name wraps.
-          for (var i = 0; i < codes.length; i += 2)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 1),
-              child: Wrap(
-                spacing: 8.7,
-                runSpacing: 1,
-                children: [
-                  for (final code in codes.skip(i).take(2))
-                    _TopicChip(
-                      key: ValueKey('ride-help-choice-$code'),
-                      label: RideHelpScreen.choiceLabel(l10n, code),
-                      on: _choice == code,
-                      onTap: _sent || _sending
-                          ? null
-                          : () => setState(() => _choice = code),
-                    ),
-                ],
-              ),
-            ),
-          if (failed)
-            TextButton(
-              key: const ValueKey('ride-help-topics-retry'),
-              onPressed: () => setState(() {
-                _topics = _loadTopics();
-              }),
-              style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
-              child: Text(
-                l10n.tryAgain,
-                style: SupportLook.text(
-                  14,
-                  weight: FontWeight.w600,
-                  color: RiderLook.blue,
-                ),
-              ),
-            ),
-        ],
-      );
-    },
-  );
-}
-
-/// One topic: the chosen one black, the others grey, as the filters of
-/// Select a ride.
-class _TopicChip extends StatelessWidget {
-  const _TopicChip({
-    super.key,
-    required this.label,
-    required this.on,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool on;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Semantics(
-      button: true,
-      inMutuallyExclusiveGroup: true,
-      selected: on,
-      enabled: onTap != null,
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const StadiumBorder(),
-        // 36.5 high to the eye, 44 to the finger.
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3.75),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: on ? RiderLook.ink : RiderLook.card,
-              borderRadius: BorderRadius.circular(18.25),
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 36.5, minWidth: 44),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14.5,
-                  vertical: 8,
-                ),
-                child: Center(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: SupportLook.text(
-                      14,
-                      weight: FontWeight.w500,
-                      color: on ? Colors.white : RiderLook.ink,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+  Widget _retryTopics(AppLocalizations l10n) => TextButton(
+    key: const ValueKey('ride-help-topics-retry'),
+    onPressed: _readTopicsAgain,
+    style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+    child: Text(
+      l10n.tryAgain,
+      style: SupportLook.text(
+        14,
+        weight: FontWeight.w600,
+        color: SupportLook.blue,
       ),
     ),
   );

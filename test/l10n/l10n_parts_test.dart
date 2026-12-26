@@ -358,18 +358,21 @@ void main() {
     // The foot of an ended conversation says closed (owner 2026-12-25): sv
     // stängd, fr fermée; counts unchanged, their hashes recomputed.
     // Both joined for build 169: counts and hashes recomputed.
+    // Get help with this ride as a conversation (owner 2026-12-25): +
+    // rideHelpWelcome, rideHelpTellUs: en 3377 -> 3381 with their @ notes,
+    // fr and sv 2349 -> 2351; hashes recomputed.
     const before = {
       'en': (
-        'a5ad6424cd92a9ff32139493e4f9ad3fdc8262aeba43f05ed6c275e5b6a372b9',
-        3377,
+        'bdd3c86348f7a7eb5e549f6eb2005bfd56e833b8bc04523657bdb9e8adf57d8f',
+        3381,
       ),
       'fr': (
-        'f1bb244dc2b2823ae9730057ca19d0b191c087988ec04c08759e177ead0ce3de',
-        2349,
+        'c90d7d7e058d6488568cae13e5b5ec575b5c82d7707404ab824a7b26036fe715',
+        2351,
       ),
       'sv': (
-        '35afa7ac6ad742bde32047ae511c827192a4facab2e46b07dfdc315de250e737',
-        2349,
+        'e40e5414c867478bc173950e53677b5bc385f49a4184a63b8ec7480020cb1816',
+        2351,
       ),
     };
     for (final lang in _langs) {

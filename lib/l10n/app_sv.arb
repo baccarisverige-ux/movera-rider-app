@@ -2298,6 +2298,8 @@
   "supportFilterEmpty": "Inga resor här. Välj en annan dag eller ett annat filter.",
   "supportClearDate": "Ta bort datum",
   "supportWithoutRide": "Skriv utan resa",
+  "rideHelpWelcome": "Hej, välkommen till Movera support.\nVad gäller det?",
+  "rideHelpTellUs": "Tack. Berätta vad som hände så hjälper vi dig.",
   "topRatedTitle": "Bara förare med toppbetyg",
   "topRatedIntro": "Varje Movera-förare kontrolleras, får betyg och håller hög standard.",
   "topRatedVerifiedTitle": "Kontrollerad före första resan",

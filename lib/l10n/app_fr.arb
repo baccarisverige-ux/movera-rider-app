@@ -2298,6 +2298,8 @@
   "supportFilterEmpty": "Aucune course ici. Choisissez un autre jour ou un autre filtre.",
   "supportClearDate": "Effacer la date",
   "supportWithoutRide": "Écrire sans course",
+  "rideHelpWelcome": "Bonjour, bienvenue au support Movera.\nDe quoi s’agit-il ?",
+  "rideHelpTellUs": "Merci. Dites-nous ce qui s’est passé et nous vous aiderons.",
   "topRatedTitle": "Uniquement des chauffeurs très bien notés",
   "topRatedIntro": "Chaque chauffeur Movera est vérifié, noté et tenu à un haut niveau de qualité.",
   "topRatedVerifiedTitle": "Vérifié avant la première course",

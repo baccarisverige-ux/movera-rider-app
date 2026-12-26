@@ -51,7 +51,14 @@ void main() {
     final lost = find.byKey(const ValueKey('ride-help-choice-lost_item'));
     final box = find.byKey(const ValueKey('ride-help-message'));
     final send = find.byKey(const ValueKey('ride-help-send'));
-    expect(payment, findsOneWidget);
+    // Owner 2026-12-25 (get-help-ride-3.mp4): his choice is a bubble.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('ride-help-chosen')),
+        matching: find.text('Price or payment'),
+      ),
+      findsOneWidget,
+    );
     await tester.enterText(box, 'My words');
     await tester.pump();
     final words = tester.widget<TextField>(box).controller!.text;
@@ -60,6 +67,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('This topic is closed'), findsOneWidget);
     expect(payment, findsNothing, reason: 'the closed topic is gone');
+    expect(find.text('Price or payment'), findsNothing);
     expect(lost, findsOneWidget);
     expect(tester.widget<TextField>(box).controller!.text, words);
 
@@ -70,7 +78,7 @@ void main() {
     expect(server.posts.length, before);
 
     await tester.tap(lost);
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.tap(send);
     await tester.pumpAndSettle();
     expect(server.bodyOf(server.posts.last)['category'], 'lost_item');

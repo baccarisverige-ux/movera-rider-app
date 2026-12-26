@@ -4,14 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
-import 'package:movera_rider/shared/rider_look/rider_look_colors.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
+import 'package:movera_rider/features/support/presentation/support_chat_page.dart';
+import 'package:movera_rider/features/support/presentation/support_ride_card.dart';
 import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'job19_support_server.dart';
@@ -84,12 +84,12 @@ void main() {
     tester,
   ) async {
     await pump(tester, const SupportMessages());
-    // Owner 2026-12-25: a white row as on Help, the chat's own top.
+    // Owner 2026-12-25 (chat-2): a white card, the chat's own top.
     expect(find.byType(Card), findsNothing);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('support-tickets')),
-        matching: find.byType(RiderLineRow),
+        matching: find.byType(SupportPicture),
       ),
       findsOneWidget,
     );
@@ -107,7 +107,7 @@ void main() {
     expect(scroll.position.extentBefore, greaterThan(0));
     expect(scroll.position.extentAfter, greaterThan(0));
     expect(find.byType(AppBar), findsNothing);
-    expect(find.byType(RiderFixedTopPage), findsOneWidget);
+    expect(find.byType(SupportChatPage), findsOneWidget);
     final button = tester.widget<Material>(
       find
           .ancestor(
@@ -116,7 +116,7 @@ void main() {
           )
           .first,
     );
-    expect(button.color, RiderLook.ink);
+    expect(button.color, const Color(0xFFF1F3F6));
   });
 
   testWidgets('no mark when support has not written', (tester) async {
@@ -129,9 +129,17 @@ void main() {
       ..auto('tkt_1', 'person_wrote', 'Thank you for your message.')
       ..auto('tkt_1', 'support_took', 'I will help you.', name: 'Kim');
     await thread(tester);
-    // Picture admin-support-chat-5: under the bubble, with the time.
-    expect(find.textContaining('Movera Support · '), findsOneWidget);
-    expect(find.textContaining('Kim · '), findsOneWidget);
+    // chat-2-5: Kim stands in the top bar, over "Movera Support"; the time
+    // alone is under each bubble.
+    final top = find.byType(MergeSemantics).first;
+    for (final words in ['Kim', 'Movera Support']) {
+      expect(
+        find.descendant(of: top, matching: find.text(words)),
+        findsOneWidget,
+      );
+      expect(find.text(words), findsOneWidget);
+    }
+    expect(find.textContaining(RegExp(r'^\d\d:\d\d$')), findsNWidgets(2));
   });
 
   group('a finished chat', () {

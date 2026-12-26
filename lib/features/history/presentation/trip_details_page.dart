@@ -337,6 +337,13 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
 
   void _help(String? choice) => Navigator.push(
     context,
-    RightToLeftTransition(RideHelpScreen(ride: _ride, initialChoice: choice)),
+    RightToLeftTransition(
+      RideHelpScreen(
+        ride: _ride,
+        initialChoice: choice,
+        startedAt: _model.receipt?.startedAt,
+        endedAt: _model.receipt?.endedAt,
+      ),
+    ),
   );
 }

@@ -215,7 +215,10 @@ void main() {
         await tester.tap(send);
         await tester.pumpAndSettle();
         final l = L10n.current;
-        expect(find.text(l.supportTicketClosedNote), findsOneWidget);
+        expect(
+          find.text(l.supportTicketClosedNote.replaceFirst('. ', '.\n')),
+          findsOneWidget,
+        );
         expect(find.text(l.supportReplyFailed), findsNothing);
         expect(find.text('It was a blue umbrella'), findsOneWidget);
         await tester.tap(find.byKey(const ValueKey('support-ticket-new')));
@@ -234,7 +237,12 @@ void main() {
             SupportServer.refuse(409, 'invalid_transition', 'ticket_closed');
       await tester.tap(send);
       await tester.pumpAndSettle(const Duration(seconds: 5));
-      expect(find.text(L10n.current.supportTicketClosedNote), findsOneWidget);
+      expect(
+        find.text(
+          L10n.current.supportTicketClosedNote.replaceFirst('. ', '.\n'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('It was a blue umbrella'), findsOneWidget);
     });
   });

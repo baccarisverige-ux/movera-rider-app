@@ -11,6 +11,10 @@ class NewestMessageScroll extends ScrollController {
   /// one is read from its beginning, however long it is.
   bool opensAtEnd = true;
 
+  /// While true every longer (or shorter) chat is shown at its end: the app's
+  /// own opening messages come one after the other.
+  bool followNewest = false;
+
   /// The reader's own message was sent: show it, also when scrolled up.
   void showNewest() {
     for (final position in positions) {
@@ -32,6 +36,7 @@ class NewestMessageScroll extends ScrollController {
     toEnd: oldPosition is _NewestMessagePosition
         ? oldPosition._toEnd
         : opensAtEnd,
+    follows: () => followNewest,
   );
 }
 
@@ -40,12 +45,15 @@ class _NewestMessagePosition extends ScrollPositionWithSingleContext {
     required super.physics,
     required super.context,
     required bool toEnd,
+    required this.follows,
     super.oldPosition,
   }) : _toEnd = toEnd,
        super(keepScrollOffset: false);
 
   /// This close to the end counts as being there.
   static const double _near = 24;
+
+  final bool Function() follows;
 
   bool _toEnd;
 
@@ -55,7 +63,8 @@ class _NewestMessagePosition extends ScrollPositionWithSingleContext {
     // another place first.
     final longer =
         hasContentDimensions && maxScrollExtent != this.maxScrollExtent;
-    if (_toEnd || (longer && pixels >= this.maxScrollExtent - _near)) {
+    if (_toEnd ||
+        (longer && (follows() || pixels >= this.maxScrollExtent - _near))) {
       _toEnd = false;
       if (pixels != maxScrollExtent) correctPixels(maxScrollExtent);
     }

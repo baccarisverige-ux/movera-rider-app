@@ -7,6 +7,7 @@ import 'package:movera_rider/features/history/presentation/trip_details_page.dar
 import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
+import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/presentation/ride_help_screen.dart';
 import 'package:movera_rider/features/vouchers/application/voucher_controller.dart';
 import 'package:movera_rider/features/vouchers/presentation/voucher_sheet.dart';
@@ -16,6 +17,7 @@ import '../../trip_details/trip_details_test.dart'
 import '../../vouchers/voucher_controller_test.dart' show FakeVouchers;
 import '../../responsive/responsive_harness.dart';
 import 'page_pictures.dart';
+import '../../support/picture_clock.dart';
 
 /// The trip pages in the rider look (approved 2026-12-24, ov-trip.png).
 Map<String, dynamic> _facts(
@@ -50,8 +52,38 @@ Future<void> _tap(WidgetTester tester, String key) async {
 Widget _help() => RideHelpScreen(
   ride: testRide(),
   topics: () async => ['payment', 'ride_dispute', 'lost_item', 'other'],
-  send: ({tripId, required category, required subject, required text}) async {},
+  // As the server answers: his message and the automatic one.
+  send: ({tripId, required category, required subject, required text}) async =>
+      SupportTicketView(
+        id: 'tkt_1',
+        subject: subject,
+        category: category,
+        status: 'open',
+        updatedAt: DateTime(2026, 12, 25),
+        tripId: tripId,
+        messages: [
+          for (final (from, words) in [
+            ('rider', text),
+            (
+              'support',
+              'We have received your message. An agent will help you soon.',
+            ),
+          ])
+            SupportTicketMessage(
+              from: from,
+              text: words,
+              at: DateTime(2026, 12, 25, 20, 41),
+              auto: from == 'support' ? 'person_wrote' : null,
+            ),
+        ],
+      ),
 );
+
+/// Touches "Price or payment" and waits [tenths] of a second.
+Future<void> _choose(WidgetTester tester, {int tenths = 40}) async {
+  await _tap(tester, 'ride-help-choice-payment');
+  await frames(tester, tenths);
+}
 
 Widget _rideDetails({bool full = false}) => SheetHost(
   (context) => RideDetailsSheet.open(
@@ -101,6 +133,7 @@ Future<void> _addCode(WidgetTester tester) async {
 }
 
 void main() {
+  pictureClock();
   testWidgets('the voucher field keeps its name for a screen reader', (
     tester,
   ) async {
@@ -195,7 +228,11 @@ void main() {
     ),
     'help_scrolled': PicturePage(
       _help,
-      act: slideUnderTop,
+      // Higher than the page only after his choice.
+      act: (t) async {
+        await _choose(t);
+        await slideUnderTop(t);
+      },
       height: 600,
       enOnly: true,
       blueTop: true,
@@ -203,14 +240,26 @@ void main() {
     'help': PicturePage(_help, height: 1000, blueTop: true),
     'help_chosen': PicturePage(
       _help,
-      act: (t) => _tap(t, 'ride-help-choice-payment'),
+      act: _choose,
+      enOnly: true,
+      blueTop: true,
+    ),
+    'help_moving': PicturePage(
+      _help,
+      act: (t) async {
+        await t.tap(find.byKey(const ValueKey('ride-help-choice-payment')));
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 200));
+        // The harness waits .4 s more: the three dots.
+        await frames(t, 8);
+      },
       enOnly: true,
       blueTop: true,
     ),
     'help_keyboard': PicturePage(
       _help,
       act: (t) async {
-        await _tap(t, 'ride-help-choice-payment');
+        await _choose(t);
         await t.enterText(
           find.byKey(const ValueKey('ride-help-message')),
           'The price is wrong',
@@ -226,13 +275,14 @@ void main() {
     'help_sent': PicturePage(
       _help,
       act: (t) async {
-        await _tap(t, 'ride-help-choice-payment');
+        await _choose(t);
         await t.enterText(
           find.byKey(const ValueKey('ride-help-message')),
           'The price is wrong',
         );
         await t.pump();
         await _tap(t, 'ride-help-send');
+        await frames(t, 30);
       },
       height: 1000,
       enOnly: true,
