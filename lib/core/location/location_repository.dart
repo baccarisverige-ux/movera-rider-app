@@ -148,7 +148,25 @@ class LocationRepository {
 
   /// The app's own last good fix, saved by [saveLastGoodFix]. Works on every
   /// platform, including web. Null on first run or unreadable data.
-  Future<GeoPoint?> readLastGoodFix() async {
+  Future<GeoPoint?> readLastGoodFix() async => (await _readSavedFix())?.point;
+
+  /// A2 SOS place (contract sosPlaceTime, v0.18.334): the
+  /// same fix with the time the phone MEASURED it and its own width, for a
+  /// caller that says when and how exactly the rider was there (an SOS, a
+  /// Ride Check report). A fix saved by an older app has only the time it was
+  /// saved (right after it was measured): that time is used. Null without a
+  /// readable time: such a place is never sent as if it were taken now.
+  /// [accuracyM] is null when the width is not known (also 0 or less).
+  static Future<({GeoPoint point, DateTime measuredAt, double? accuracyM})?>
+  readLastGoodFixAndTime() async {
+    final fix = await _readSavedFix();
+    final measuredAt = fix?.measuredAt;
+    if (fix == null || measuredAt == null) return null;
+    return (point: fix.point, measuredAt: measuredAt, accuracyM: fix.accuracyM);
+  }
+
+  static Future<({GeoPoint point, DateTime? measuredAt, double? accuracyM})?>
+  _readSavedFix() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(lastGoodFixKey);
@@ -159,7 +177,17 @@ class LocationRepository {
       final lng = (map['lng'] as num?)?.toDouble();
       if (lat == null || lng == null) return null;
       final point = GeoPoint(lat, lng);
-      return point.isValid ? point : null;
+      if (!point.isValid) return null;
+      DateTime? time(Object? raw) =>
+          raw is String ? DateTime.tryParse(raw)?.toUtc() : null;
+      final width = map['accuracyM'];
+      return (
+        point: point,
+        measuredAt: time(map['measuredAt']) ?? time(map['savedAt']),
+        accuracyM: width is num && width > 0 && width.isFinite
+            ? width.toDouble()
+            : null,
+      );
     } catch (_) {
       return null;
     }
@@ -167,7 +195,15 @@ class LocationRepository {
 
   /// Remembers a successful high-accuracy fix for the next cold start.
   /// Best effort: a storage failure never affects location itself.
-  Future<void> saveLastGoodFix(GeoPoint point) async {
+  ///
+  /// A2 SOS place: [measuredAt] is when the phone measured it and
+  /// [accuracyM] its width in metres (left out when not known or 0 or less);
+  /// an SOS sends them with the place (see [readLastGoodFixAndTime]).
+  Future<void> saveLastGoodFix(
+    GeoPoint point, {
+    DateTime? measuredAt,
+    double? accuracyM,
+  }) async {
     if (!point.isValid) return;
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -177,6 +213,10 @@ class LocationRepository {
           'lat': point.latitude,
           'lng': point.longitude,
           'savedAt': DateTime.now().toUtc().toIso8601String(),
+          if (measuredAt != null)
+            'measuredAt': measuredAt.toUtc().toIso8601String(),
+          if (accuracyM != null && accuracyM.isFinite && accuracyM > 0)
+            'accuracyM': accuracyM,
         }),
       );
       await prefs.setString(
