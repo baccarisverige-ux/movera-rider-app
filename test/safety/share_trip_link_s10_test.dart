@@ -456,12 +456,16 @@ void main() {
       expect(l.shareTripMessage(_url), contains(_url), reason: '$locale');
     }
     final en = lookupAppLocalizations(const Locale('en'));
-    expect(en.shareTripWhatTheySee, contains('While you are in the car'));
-    expect(en.shareTripWhatTheySee, contains('route'));
-    expect(en.shareTripWhatTheySee, contains('pickup'));
-    expect(en.shareTripWhatTheySee, contains('behind its real position'));
-    expect(en.shareTripWhatTheySee, contains('ends early'));
-    expect(en.shareTripWhatTheySee, contains('drop-off'));
+    expect(en.shareTripWhatTheySee, contains('route and drop-off'));
+    expect(en.shareTripWhatTheySee, contains('During the trip'));
+    expect(en.shareTripWhatTheySee, contains('about where you are'));
+    expect(en.shareTripWhatTheySee, contains('if it ends early'));
+    expect(en.shareTripWhatTheySee, contains('where it stopped'));
+    // Said by the page too (contract `shareTrip.texts.en.endsWhenOver`).
+    expect(
+      en.shareTripEndsAtDropoff,
+      'The link stops working when the trip is over.',
+    );
   });
 
   Future<void> pumpTripButton(WidgetTester tester) async {

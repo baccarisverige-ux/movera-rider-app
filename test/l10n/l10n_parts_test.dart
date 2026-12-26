@@ -362,15 +362,15 @@ void main() {
     // shareTripEndsAtDropoff changed (safety area; the owner decides them).
     const before = {
       'en': (
-        'e79fd99e614dd5a383da29fe948e41248bffafddbe48dbbe51b6072cf7a70e19',
+        '21dac46a1bde7d3b688bb7d1fcf9bc16e8ba4b330f3b5d01d44957a9ff45c237',
         3377,
       ),
       'fr': (
-        '6ba8a7723121b3f52b561d468bd968d8bf8b847995e6526b7f77f2ead46899c2',
+        'ea055f0a0bba86a47f5ed6c453ffa9ddd52b13af9b3e10683a70434efb3fa9f9',
         2349,
       ),
       'sv': (
-        'f7381d03bfa7a1ad04ff9e8b0edea3b6dbda82a31883a03df81fdce9e26b0c83',
+        '32da20e515ce5bc99416f85404185dfc33a8f392007c92b7a4af06eeb74a86f0',
         2349,
       ),
     };
