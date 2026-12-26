@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/constants/appfontweight.dart';
@@ -18,7 +19,8 @@ const double _cardIconGap = 8;
 class _PlaceSticker extends StatelessWidget {
   const _PlaceSticker(this.sticker);
 
-  final RiderSticker sticker;
+  /// null: Home, the thin black house of the tab bar.
+  final RiderSticker? sticker;
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
@@ -26,7 +28,19 @@ class _PlaceSticker extends StatelessWidget {
     child: OverflowBox(
       maxWidth: 24,
       maxHeight: 24,
-      child: RiderStickerIcon(sticker, size: 24),
+      child: switch (sticker) {
+        final sticker? => RiderStickerIcon(sticker, size: 24),
+        null => SvgPicture.asset(
+          AppAssets.tabHomeOutline,
+          width: 19.2,
+          height: 19.2,
+          colorFilter: const ColorFilter.mode(
+            Color(0xFF15161A),
+            BlendMode.srcIn,
+          ),
+          excludeFromSemantics: true,
+        ),
+      },
     ),
   );
 }
@@ -82,7 +96,7 @@ class SavedPlacesRow extends StatelessWidget {
       SizedBox(
         width: ResSize.w * 108,
         child: _QuickPlaceCard(
-          sticker: RiderSticker.home,
+          sticker: null,
           title: context.l10n.placeHome,
           subtitle: homeAddress == null
               ? context.l10n.placeSetHome
@@ -97,7 +111,7 @@ class SavedPlacesRow extends StatelessWidget {
       SizedBox(
         width: ResSize.w * 108,
         child: _QuickPlaceCard(
-          sticker: RiderSticker.work,
+          sticker: RiderSticker.business,
           title: context.l10n.placeWork,
           subtitle: workAddress == null
               ? context.l10n.placeSetWork
@@ -112,7 +126,7 @@ class SavedPlacesRow extends StatelessWidget {
       SizedBox(
         width: ResSize.w * 108,
         child: _QuickPlaceCard(
-          sticker: RiderSticker.plus,
+          sticker: RiderSticker.plusWhite,
           title: context.l10n.placeAdd,
           subtitle: context.l10n.placeNew,
           onTap: onAddPlace,
@@ -287,7 +301,7 @@ class _QuickPlaceCard extends StatelessWidget {
   static const Color _premiumInk = RiderLook.ink;
   static const Color _premiumMuted = RiderLook.muted;
 
-  final RiderSticker sticker;
+  final RiderSticker? sticker;
   final String title;
   final String subtitle;
   final VoidCallback onTap;

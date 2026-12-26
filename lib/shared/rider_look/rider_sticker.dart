@@ -51,8 +51,8 @@ enum RiderSticker {
   wallet,
   work,
 
-  /// The Payments tab and the booking's Payment page only (owner
-  /// 2026-12-26).
+  /// The Payments tab, the booking's Payment page and Home's favourites row
+  /// only (owner 2026-12-26).
   plusWhite('plus_white'),
 
   /// Add Payment Method and Add card only (owner 2026-12-26).

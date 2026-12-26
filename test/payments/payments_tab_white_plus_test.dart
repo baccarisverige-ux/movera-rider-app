@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/home/presentation/widgets/places_popup.dart';
-import 'package:movera_rider/features/home/presentation/widgets/saved_places_row.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/movera_balance_section.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/wallet_payments_tab.dart';
@@ -135,28 +134,6 @@ void main() {
     testWidgets('Saved places', (tester) async {
       await open(tester, sized(const SavedPlaces()));
       expect(_icon(tester, 'saved-places-add').sticker.asset, _blue);
-    });
-
-    testWidgets("Home's places row", (tester) async {
-      await open(
-        tester,
-        sized(
-          Scaffold(
-            body: SavedPlacesRow(
-              homeAddress: null,
-              workAddress: null,
-              savedPlaces: const [],
-              onUseSavedPlace: (_, {required target, customType}) {},
-              onAddPlace: () {},
-            ),
-          ),
-        ),
-      );
-      final shown = tester
-          .widgetList<RiderStickerIcon>(find.byType(RiderStickerIcon))
-          .map((icon) => icon.sticker.asset);
-      expect(shown, contains(_blue));
-      expect(shown, isNot(contains(_white)));
     });
 
     testWidgets("Home's places pop-up", (tester) async {
