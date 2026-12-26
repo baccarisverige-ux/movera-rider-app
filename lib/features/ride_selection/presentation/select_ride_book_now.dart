@@ -128,6 +128,7 @@ extension _SelectRideBookNow on _SelectRideState {
         // ride booked; Finding then replaces it. Every other way out
         // closes it first, as its Confirm did, so messages show on Choose
         // your ride as before.
+        unawaited(PayInCarNote.readDrawings(context));
         final spot = await _openSetPickup(selected, holdOnConfirm: true);
         if (!mounted) {
           await spot?.hold?.close();
@@ -540,7 +541,7 @@ extension _SelectRideBookNow on _SelectRideState {
 
     // The ride is booked; only the next screen waits for the rest of the
     // zoom (650 ms from the tap, never over 900).
-    PayInCarNote.prepare(context, story);
+    unawaited(PayInCarNote.prepare(context, story));
     if (inCar) await hold?.startSearching();
     // v0.18.169 (contract.json#riderTripRouteLine): the line the booking
     // saved with this ride, so Finding drivers keeps it.

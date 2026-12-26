@@ -62,13 +62,6 @@ class RiderMenuPage extends StatelessWidget {
     );
   }
 
-  /// BQ-V46 (G7; owner 2026-11-11 set 2 "App version + build number inside
-  /// both apps": "Yes, both apps"): "Movera Rider 1.4.0 (583)", read from
-  /// the build ([appVersion], `MOVERA_APP_VERSION`, the same source as the
-  /// Account "Version x (build)" line); was its own hard-coded '1.0.0'.
-  static String versionText(String raw, [AppLocalizations? l10n]) =>
-      (l10n ?? L10n.current).menuAppVersion(AppVersionLine.short(raw));
-
   /// rider-u125: [name] lets pushPageOnce (a push tap, the Safety bridge)
   /// see the page is already open instead of stacking a second copy.
   Future<void> _pushPage(
@@ -122,19 +115,15 @@ class RiderMenuPage extends StatelessWidget {
                 rows: [
                   const SizedBox(height: 12),
                   ..._accountRows(context),
-                  const SizedBox(height: 14),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: RiderLook.side,
-                    ),
-                    child: Text(
-                      versionText(appVersion, context.l10n),
-                      key: const ValueKey<String>('menu-app-version'),
-                      style: moveraFont(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: RiderLook.pageSubtitle,
-                      ),
+                  // The only place with the version (owner 2026-12-26,
+                  // version-small-1.png): the number, very small.
+                  Text(
+                    AppVersionLine.short(appVersion),
+                    key: const ValueKey<String>('menu-app-version'),
+                    textAlign: TextAlign.center,
+                    style: moveraFont(
+                      fontSize: 9,
+                      color: const Color(0xFFA9AEB8),
                     ),
                   ),
                   SizedBox(height: RiderPageFrame.end(context, 28)),

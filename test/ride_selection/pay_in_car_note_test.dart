@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
@@ -25,6 +26,7 @@ import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
+import 'package:movera_rider/features/finding_driver/presentation/pay_card_film.dart';
 import 'package:movera_rider/features/finding_driver/presentation/pay_in_car_note.dart';
 import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
 import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
@@ -45,12 +47,17 @@ import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../booking/wallet_pay_flow_harness.dart';
+import '../fixtures/pay_card_words.dart';
 import '../fixtures/set_pickup_spot_stand.dart';
 import 'real_fonts.dart';
 
 typedef _Open = ({FindingDriverController match, _Realtime live});
 BuildContext? _here;
 const _pay = 'Pay the driver after the ride, with card, phone or cash.';
+
+/// The words under a picture, also those with the small card and cash.
+Finder _line(String words) =>
+    words == _pay ? payCardWords(words) : find.text(words);
 
 final _note = find.byKey(const ValueKey('pay-in-car-note'));
 final _go = find.byKey(const ValueKey('pay-in-car-note-continue'));
@@ -177,6 +184,7 @@ void main() {
     WalletBooking booking, {
     String brand = 'cash',
     int wait = 30,
+    Future<void> Function()? atPickup,
   }) async {
     final s = RideSelectionController(
       catalog: RideCatalogController(
@@ -214,6 +222,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Select Movera'));
     await settle(tester, 28);
+    await atPickup?.call();
     await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
     await settle(tester, wait);
   }
@@ -232,10 +241,7 @@ void main() {
     expect(find.byType(FindingDrivers), findsOneWidget);
     expect(_note.hitTestable(), findsOneWidget);
     expect(find.text('Pay in the car'), findsWidgets);
-    expect(
-      find.text('Pay the driver after the ride, with card, phone or cash.'),
-      findsOneWidget,
-    );
+    expect(_line(_pay), findsOneWidget);
     expect(
       find.descendant(of: _note, matching: find.textContaining('kr')),
       findsNothing,
@@ -251,6 +257,33 @@ void main() {
     expect(_note, findsNothing);
     expect(safety, findsOneWidget);
     expect(booking.posts, hasLength(1));
+    await leave(tester);
+  });
+
+  testWidgets('the moving drawings are read while the rider sets the pickup, '
+      'so the first card has them', (tester) async {
+    PayInCarNote.forgetDrawings();
+    // A read an earlier test left behind never ends in this one's clock.
+    rootBundle.clear();
+    await book(
+      tester,
+      _Books(),
+      atPickup: () async {
+        for (var i = 0; i < 60 && !PayInCarNote.drawingsRead; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)),
+          );
+          await tester.pump();
+        }
+        expect(PayInCarNote.drawingsRead, isTrue);
+      },
+    );
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is PayScenePainter,
+      ),
+      findsOneWidget,
+    );
     await leave(tester);
   });
 
@@ -301,7 +334,7 @@ void main() {
       expect(_note, findsOneWidget);
       expect(find.text("You're all set"), findsOneWidget);
       expect(find.text('Check the plate'), findsOneWidget);
-      expect(find.text(_pay), findsNothing);
+      expect(_line(_pay), findsNothing);
       await tester.tap(_go);
       await settle(tester, 5);
       expect(_note, findsNothing);
@@ -471,10 +504,7 @@ void main() {
     double seen(WidgetTester t, String words) => t
         .renderObject<RenderAnimatedOpacity>(
           find
-              .ancestor(
-                of: find.text(words),
-                matching: find.byType(FadeTransition),
-              )
+              .ancestor(of: _line(words), matching: find.byType(FadeTransition))
               .first,
         )
         .opacity
@@ -582,8 +612,12 @@ void main() {
           ),
         );
         await tester.runAsync(() async {
-          for (final slide in story) {
-            final loader = SvgAssetLoader(slide.picture.asset);
+          for (final asset in [
+            for (final slide in story) slide.picture.asset,
+            RiderSticker.card.asset,
+            RiderSticker.cash.asset,
+          ]) {
+            final loader = SvgAssetLoader(asset);
             await svg.cache.putIfAbsent(
               loader.cacheKey(null),
               () => loader.loadBytes(null),
@@ -614,10 +648,10 @@ void main() {
             closeTo((1076 + 912) / 3, 1),
           );
           expect(
-            tester.getRect(find.text(_pay)).top,
+            tester.getRect(_line(_pay)).top,
             closeTo((1076 + 1016) / 3, 1),
           );
-          expect(tester.getRect(find.text(_pay)).height, closeTo(44, 1));
+          expect(tester.getRect(_line(_pay)).height, closeTo(44, 1));
           expect(find.text('I understand'), findsOneWidget);
         }
         await expectLater(
@@ -638,7 +672,7 @@ void main() {
         'until I understand', (tester) async {
       await open(tester, method: 'something new');
       expect(seen(tester, plate), 1);
-      expect(find.text(nothing), findsNothing);
+      expect(_line(nothing), findsNothing);
       expect(find.byKey(const ValueKey('pay-in-car-note-bar-0')), findsNothing);
       await settle(tester, 100);
       expect(_note, findsOneWidget);
@@ -697,7 +731,7 @@ void main() {
             expect(screen.expandToInclude(box), screen, reason: '$box');
           }
           expect(_go.hitTestable(), findsOneWidget);
-          final body = find.text(L10n.current.payInCarNoteBody);
+          final body = payCardWords(L10n.current.payInCarNoteBody);
           Scrollable.of(tester.element(body)).position.jumpTo(
             Scrollable.of(tester.element(body)).position.maxScrollExtent,
           );
