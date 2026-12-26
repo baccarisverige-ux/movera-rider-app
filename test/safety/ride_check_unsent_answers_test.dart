@@ -737,26 +737,165 @@ void main() {
     });
   });
 
-  test('the alarm is as before: failed, tried again by the rider', () async {
-    final store = startApp();
-    final rideCheck = await card(store, RideCheckTrigger.longStop);
-    sent.clear();
-    always = 503;
-    rideCheck.chooseRow(RideCheckRowId.unsafe);
-    await rideCheck.settle();
-    expect(rideCheck.session?.alertState, RideCheckAlertState.failed);
-    expect(sent, hasLength(4));
-    sent.clear();
-    // Nobody but the rider sends the alarm again while the card is up.
-    await store.sendUnsentRideChecks();
-    expect(sent, isEmpty);
-    expect(rideCheck.session?.alertState, RideCheckAlertState.failed);
-    always = null;
-    rideCheck.retryAlert();
-    await rideCheck.settle();
-    expect(sent, hasLength(1));
-    expect(body(sent.single)['answer'], 'need_help');
-    expect(rideCheck.session?.alertState, RideCheckAlertState.sent);
+  group('the alarm of an open card', () {
+    List<http.Request> alarms() => [
+      for (final r in sent)
+        if (body(r)['answer'] == 'need_help') r,
+    ];
+
+    /// "I was in an accident", and no answer from Movera.
+    Future<RideCheckController> failed(SafetyStore store) async {
+      final rideCheck = await card(store, RideCheckTrigger.longStop);
+      sent.clear();
+      always = 503;
+      rideCheck.chooseRow(RideCheckRowId.accident);
+      await rideCheck.settle();
+      expect(rideCheck.session?.alertState, RideCheckAlertState.failed);
+      expect(alarms(), hasLength(4), reason: 'the quick tries');
+      return rideCheck;
+    }
+
+    test('is on the phone before its first try', () async {
+      final store = startApp();
+      final rideCheck = await card(store, RideCheckTrigger.longStop);
+      hold = Completer<void>();
+      rideCheck.chooseRow(RideCheckRowId.accident);
+      await pumpEventQueue();
+      expect(alarms(), hasLength(1));
+      expect(await phone(), contains(key(alarms().single)));
+      hold!.complete();
+      hold = null;
+      await rideCheck.settle();
+      expect(rideCheck.session?.alertState, RideCheckAlertState.sent);
+      expect(await phone(), isNot(contains('"unsent"')));
+    });
+
+    test('failed, the app closed: sent at the next start, once', () async {
+      await failed(startApp());
+      final first = alarms().first;
+      sent.clear();
+      always = null;
+      now = now.add(const Duration(minutes: 29));
+      final again = startApp();
+      await again.sendUnsentRideChecks();
+      expect(sent, hasLength(1));
+      expect(body(sent.single), body(first));
+      expect(key(sent.single), key(first));
+      await again.sendUnsentRideChecks();
+      await startApp().sendUnsentRideChecks();
+      expect(sent, hasLength(1));
+    });
+
+    test('is no alarm any more after 30 minutes', () async {
+      await failed(startApp());
+      sent.clear();
+      always = null;
+      now = now.add(const Duration(minutes: 31));
+      await startApp().sendUnsentRideChecks();
+      expect(alarms(), isEmpty);
+      expect(await phone(), isNot(contains('"unsent"')));
+    });
+
+    test('the rider tries again: that one takes its place', () async {
+      final store = startApp();
+      final rideCheck = await failed(store);
+      sent.clear();
+      always = null;
+      rideCheck.retryAlert();
+      await rideCheck.settle();
+      expect(alarms(), hasLength(1));
+      expect(rideCheck.session?.alertState, RideCheckAlertState.sent);
+      await store.sendUnsentRideChecks();
+      expect(sent, hasLength(1));
+    });
+
+    test('the final answers take its place', () async {
+      final store = startApp();
+      final rideCheck = await failed(store);
+      rideCheck.done();
+      await rideCheck.settle();
+      final last = alarms().last;
+      sent.clear();
+      always = null;
+      await startApp().sendUnsentRideChecks();
+      expect(sent, hasLength(1));
+      expect(key(sent.single), key(last));
+    });
+
+    test('still on its way when the card is closed: the final answers stay '
+        'and go after it', () async {
+      final store = startApp();
+      final rideCheck = await card(store, RideCheckTrigger.longStop);
+      sent.clear();
+      mostOpen = 0;
+      hold = Completer<void>();
+      rideCheck.chooseRow(RideCheckRowId.accident);
+      await pumpEventQueue();
+      rideCheck.done();
+      await pumpEventQueue();
+      expect(sent, hasLength(1));
+      final alarm = key(sent.single);
+      // The alarm arrives, the final answers do not.
+      statuses = [200, 503, 503, 503, 503];
+      hold!.complete();
+      hold = null;
+      await rideCheck.settle();
+      expect(mostOpen, 1);
+      expect(key(sent.last), isNot(alarm));
+      expect(sent, hasLength(5));
+      final last = key(sent.last);
+      sent.clear();
+      await startApp().sendUnsentRideChecks();
+      expect(sent, hasLength(1));
+      expect(key(sent.single), last);
+      expect(await phone(), isNot(contains('"unsent"')));
+    });
+
+    test('a send of its own is on its way when the rider tries again: one '
+        'after the other, never two at once', () async {
+      final store = startApp();
+      final rideCheck = await failed(store);
+      sent.clear();
+      mostOpen = 0;
+      always = null;
+      hold = Completer<void>();
+      final own = store.sendUnsentRideChecks();
+      await pumpEventQueue();
+      expect(sent, hasLength(1));
+      rideCheck.retryAlert();
+      await pumpEventQueue();
+      expect(sent, hasLength(1));
+      hold!.complete();
+      hold = null;
+      await own;
+      await rideCheck.settle();
+      expect(mostOpen, 1);
+      expect(rideCheck.session?.alertState, RideCheckAlertState.sent);
+      expect(await phone(), isNot(contains('"unsent"')));
+    });
+
+    test('the card shows what it showed: failed until the rider tries '
+        'again', () async {
+      final store = startApp();
+      final rideCheck = await failed(store);
+      always = null;
+      await store.sendUnsentRideChecks();
+      expect(rideCheck.session?.alertState, RideCheckAlertState.failed);
+    });
+
+    test('signing out erases it', () async {
+      final store = startApp();
+      SafetyStore.sharedForTest = store;
+      await failed(store);
+      expect(await phone(), contains('"unsent"'));
+      sent.clear();
+      always = null;
+      await UserDataWipe.run();
+      await store.sendUnsentRideChecks();
+      await startApp().sendUnsentRideChecks();
+      expect(sent, isEmpty);
+      expect(await phone(), isNot(contains('"unsent"')));
+    });
   });
 }
 
