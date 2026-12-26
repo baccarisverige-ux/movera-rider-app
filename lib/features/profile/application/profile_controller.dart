@@ -28,16 +28,18 @@ class ProfileController extends ChangeNotifier {
   void reportLanguageOf(AppLanguageController language) {
     _shown?.removeListener(_languageChanged);
     _shown = language..addListener(_languageChanged);
+    final store = _store;
+    if (store is SyncedProfileRepository) {
+      // Before the saved language is read the app shows only a guess.
+      store.shownLanguage = () => language.applied ? language.code : null;
+    }
   }
 
   void _languageChanged() => unawaited(_onTheWay(_reportLanguage()));
 
   Future<void> _reportLanguage() async {
     final store = _store;
-    final language = _shown;
-    // Before the saved language is read the app shows only a guess.
-    if (store is! SyncedProfileRepository || language?.applied != true) return;
-    await store.reportAppLanguage(() => language!.code);
+    if (store is SyncedProfileRepository) await store.reportAppLanguage();
   }
 
   /// Reads of the profile and reports that have not ended yet.
@@ -144,16 +146,12 @@ class ProfileController extends ChangeNotifier {
   /// waits on the server, so listeners hear about it at once too: a switch
   /// moves when it is tapped, and the next change starts from this one.
   Future<void> update(RiderProfileData next) async {
-    final store = _store;
-    final unread = store is SyncedProfileRepository && !store.serverKnown;
     final saving = _store.save(next);
     notifyListeners();
     try {
       await saving;
     } finally {
       notifyListeners();
-      // This save was the first to read the profile (a start offline).
-      if (unread) _languageChanged();
     }
   }
 }

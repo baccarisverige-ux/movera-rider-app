@@ -87,6 +87,12 @@ class SyncedProfileRepository
   bool _takesAppLanguage = false;
   Future<void>? _reporting;
 
+  /// The language the app shows now, null while it is only a guess (set by
+  /// ProfileController). Every save of the profile names it too: the server
+  /// takes a save that changes `language` without it for an older app's and
+  /// forgets what was reported.
+  String? Function()? shownLanguage;
+
   void _readAppLanguage(Map<dynamic, dynamic> rider) {
     if (!rider.containsKey('riderId')) return;
     _takesAppLanguage = rider.containsKey('appLanguage');
@@ -100,24 +106,25 @@ class SyncedProfileRepository
   /// `PATCH /api/v1/rider/profile` `{appLanguage}` alone
   ///
   /// without `expectedVersion`; the profile's version does not rise. One
-  /// report at a time; [shown] is read again after it, so the last change
-  /// stands. A failure is only logged: the next start or change tries again.
-  Future<void> reportAppLanguage(String Function() shown) {
+  /// report at a time; [shownLanguage] is read again after it, so the last
+  /// change stands. A failure is only logged: the next start or change tries
+  /// again.
+  Future<void> reportAppLanguage() {
     final running = _reporting;
     if (running != null) return running;
     late final Future<void> report;
-    report = _reportAppLanguage(shown).whenComplete(() {
+    report = _reportAppLanguage().whenComplete(() {
       if (identical(_reporting, report)) _reporting = null;
     });
     return _reporting = report;
   }
 
-  Future<void> _reportAppLanguage(String Function() shown) async {
+  Future<void> _reportAppLanguage() async {
     final session = _session;
     String? failed;
     while (session == _session && _takesAppLanguage) {
-      final code = shown();
-      if (code == _appLanguage || code == failed) return;
+      final code = shownLanguage?.call();
+      if (code == null || code == _appLanguage || code == failed) return;
       if (!L10n.codes.contains(code)) return;
       try {
         final rider = await _api.patch(
@@ -255,11 +262,13 @@ class SyncedProfileRepository
   static Map<String, dynamic> body(
     RiderProfileData profile, {
     int expectedVersion = 1,
+    String? appLanguage,
   }) => {
     'expectedVersion': expectedVersion,
     // rider-u148: a blank name is never sent over the one the server has.
     if (profile.name.trim().isNotEmpty) 'firstName': profile.name.trim(),
     'language': profile.language,
+    if (appLanguage != null) 'appLanguage': appLanguage,
     'consents': {
       'rideUpdates': profile.rideUpdates,
       'emailUpdates': profile.emailUpdates,
@@ -404,13 +413,16 @@ class SyncedProfileRepository
         // send the rider's change once more.
         final current = await _api.get(path);
         _version = _versionOf(current) ?? _version;
-        _version = _versionOf(await _patch(profile)) ?? _version;
+        final saved = await _patch(profile);
+        _version = _versionOf(saved) ?? _version;
+        _readAppLanguage(saved);
         _syncPending = false;
         _changed.clear();
         await _storePending();
         return;
       }
       _version = _versionOf(saved) ?? _version;
+      _readAppLanguage(saved);
       _syncPending = false;
       _changed.clear();
       await _storePending();
@@ -426,7 +438,11 @@ class SyncedProfileRepository
 
   Future<Map<String, dynamic>> _patch(RiderProfileData profile) => _api.patch(
     path,
-    body: body(profile, expectedVersion: _version),
+    body: body(
+      profile,
+      expectedVersion: _version,
+      appLanguage: _takesAppLanguage ? shownLanguage?.call() : null,
+    ),
     idempotencyKey: newIdempotencyKey('profile'),
   );
 
