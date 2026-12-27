@@ -33,47 +33,25 @@ def get(url)
   nil
 end
 
-def clean(s) = s.to_s.gsub(EMAIL, '[email]').gsub(/\s+/, ' ').strip
 
-def download(url, path)
-  uri = URI(url)
-  res = Net::HTTP.get_response(uri)
-  res.code.to_i == 200 ? (File.binwrite(path, res.body); true) : false
-rescue StandardError
-  false
-end
-
-days = Integer(ENV.fetch('DAYS', '7'))
-cutoff = Time.now.utc - days * 86_400
-out = ENV.fetch('OUT_DIR', 'testflight-feedback')
-FileUtils.mkdir_p(out)
-puts "TestFlight feedback since #{cutoff.iso8601} (#{days} days)"
-
+# Which TestFlight group gets which build (read only). Prints no tester name, no e-mail and no group name.
 ENV.fetch('APP_IDS').split(',').each do |pair|
   name, app = pair.split('=', 2)
-  %w[betaFeedbackScreenshotSubmissions betaFeedbackCrashSubmissions].each do |kind|
-    puts "\n== #{name} (#{app}) #{kind} =="
-    url = "/v1/apps/#{app}/#{kind}?limit=50&sort=-createdDate&include=build&fields[builds]=version"
-    count = 0
-    while url
-      page = get(url) or break
-      builds = (page['included'] || []).select { |i| i['type'] == 'builds' }.to_h { |b| [b['id'], b.dig('attributes', 'version')] }
-      stop = false
-      (page['data'] || []).each do |s|
-        a = s['attributes'] || {}
-        created = Time.parse(a['createdDate'].to_s) rescue nil
-        (stop = true; break) if created && created < cutoff
-        count += 1
-        build = builds[s.dig('relationships', 'build', 'data', 'id')] || '?'
-        puts "- #{a['createdDate']} build=#{build} device=#{a['deviceModel']} os=#{a['osVersion']} id=#{s['id']}"
-        puts "  comment: #{clean(a['comment']).then { |c| c.empty? ? '(none)' : c }}"
-        (a['screenshots'] || []).each_with_index do |shot, i|
-          file = File.join(out, "#{name}-#{s['id']}-#{i + 1}.png")
-          puts "  screenshot: #{download(shot['url'].to_s, file) ? File.basename(file) : 'download failed'}"
-        end
-      end
-      url = stop ? nil : page.dig('links', 'next')
-    end
-    puts "  (#{count} items)"
+  puts "\n== #{name} =="
+  page = get("/v1/builds?filter[app]=#{app}&sort=-uploadedDate&limit=30&include=buildBetaDetail&fields[builds]=version,uploadedDate,expired,buildBetaDetail&fields[buildBetaDetails]=internalBuildState,externalBuildState") or next
+  det = (page['included'] || []).to_h { |d| [d['id'], d['attributes']] }
+  page['data'].each do |b|
+    d = det[b.dig('relationships', 'buildBetaDetail', 'data', 'id')] || {}
+    use = get("/v1/builds/#{b['id']}/metrics/betaBuildUsages?limit=5")
+    v = use && use.dig('data', 0, 'dataPoints', 0, 'values')
+    puts "build #{b.dig('attributes', 'version')} #{b.dig('attributes', 'uploadedDate').to_s[0, 16]} internal=#{d['internalBuildState']} external=#{d['externalBuildState']} usage=#{v.to_json}"
+  end
+  groups = get("/v1/apps/#{app}/betaGroups?limit=50&fields[betaGroups]=isInternalGroup,hasAccessToAllBuilds,publicLinkEnabled") or next
+  groups['data'].each_with_index do |g, i|
+    a = g['attributes']
+    n = get("/v1/betaGroups/#{g['id']}/betaTesters?limit=1&fields[betaTesters]=state")
+    t = get("/v1/betaGroups/#{g['id']}/builds?limit=200&fields[builds]=version")
+    list = (t ? t['data'] : []).map { |b| b.dig('attributes', 'version').to_i }.sort.reverse
+    puts "group #{i + 1}: internal=#{a['isInternalGroup']} allBuilds=#{a['hasAccessToAllBuilds']} publicLink=#{a['publicLinkEnabled']} testers=#{n && n.dig('meta', 'paging', 'total')} builds=#{list.first(12).inspect}"
   end
 end
