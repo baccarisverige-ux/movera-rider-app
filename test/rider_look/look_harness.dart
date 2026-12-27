@@ -61,13 +61,13 @@ Future<Color Function(double x, double y)> paintedPixels(
 Color topBlueAt(double y, double inset) {
   final full = inset > 9 ? inset - 9 : 0.0;
   final t = ((y + .5 - full) / (inset + 56 - full)).clamp(0.0, 1.0);
-  return Color.lerp(const Color(0xFFF4F9FF), Colors.white, t)!;
+  return Color.lerp(const Color(0xFFFCFEFF), Colors.white, t)!;
 }
 
 /// The very light blue at the top of a sheet that has it (owner 2026-12-24):
-/// F1F7FF at the edge, F4F9FF at 30, white at 140.
+/// FCFDFF at the edge, FCFEFF at 30, white at 140 (T14, 2026-12-27).
 Color sheetTopBlueAt(double y) =>
-    _sheetTopAt(y, const Color(0xFFF1F7FF), const Color(0xFFF4F9FF));
+    _sheetTopAt(y, const Color(0xFFFCFDFF), const Color(0xFFFCFEFF));
 
 /// Rider Home's own sheet, lighter (owner 2026-12-26): FAFCFF at the edge.
 Color homeSheetTopBlueAt(double y) =>

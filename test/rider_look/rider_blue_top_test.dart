@@ -64,12 +64,12 @@ Matcher _isColor(Color want) => predicate<Color>((got) {
   return near(got.r, want.r) && near(got.g, want.g) && near(got.b, want.b);
 }, 'the colour $want');
 
-// Owner 2026-12-24, "THE BLUE, FINAL RULE": #F4F9FF, full down to 9 points
+// Owner 2026-12-24, "THE BLUE, FINAL RULE" (T14 2026-12-27: #FCFEFF, was #F4F9FF), full down to 9 points
 // above the end of the phone's bar, white from 56 points below it.
 Color _blueAt(double y, double inset) {
   final full = inset > 9 ? inset - 9 : 0.0;
   final t = ((y - full) / (inset + 56 - full)).clamp(0.0, 1.0);
-  return Color.lerp(const Color(0xFFF4F9FF), Colors.white, t)!;
+  return Color.lerp(const Color(0xFFFCFEFF), Colors.white, t)!;
 }
 
 void main() {
@@ -144,7 +144,7 @@ void main() {
     expect(at(200, 62), _isColor(const Color(0xFF000000)));
   });
 
-  testWidgets('the menu page has its own blue, 0xE6F1FE to 0xF6FAFF', (
+  testWidgets('the menu page has its own blue, 0xF9FCFF to 0xFDFEFF (T14)', (
     tester,
   ) async {
     phone(tester);
@@ -156,8 +156,8 @@ void main() {
         at(200, y),
         _isColor(
           Color.lerp(
-            const Color(0xFFE6F1FE),
-            const Color(0xFFF6FAFF),
+            const Color(0xFFF9FCFF),
+            const Color(0xFFFDFEFF),
             (y + .5) / (height * .7),
           )!,
         ),
@@ -200,7 +200,7 @@ void main() {
         final got = at(x, 0);
         // The page under is dimmed a little by the change: it is the approved
         // blue, only darker, never white or another blue.
-        const want = Color(0xFFF4F9FF);
+        const want = Color(0xFFFCFEFF);
         final light = got.b / want.b;
         expect(light, greaterThan(.85), reason: '$x: $got');
         expect(got.r, closeTo(want.r * light, .006), reason: '$x: $got');

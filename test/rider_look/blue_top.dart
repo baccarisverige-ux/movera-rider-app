@@ -50,7 +50,7 @@ void expectBlue(
     // of the phone's bar; white 56 points under it, a fixed top at its end.
     final full = inset > 9 ? inset - 9 : 0.0;
     final want = Color.lerp(
-      const Color(0xFFF4F9FF),
+      const Color(0xFFFCFEFF),
       Colors.white,
       ((y + .5 - full) / ((fixed ?? inset + 56) - full)).clamp(0.0, 1.0),
     )!;
