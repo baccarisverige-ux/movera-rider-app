@@ -21,6 +21,9 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
+import 'package:movera_rider/features/driver_profile/presentation/driver_on_way_card.dart';
+import 'package:movera_rider/features/active_ride/presentation/trip_pin_card.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
 import 'package:movera_rider/core/app_update/ride_live_signal.dart';
 import 'package:movera_rider/features/fee_payment/presentation/pay_fee_button.dart';
 import 'package:movera_rider/core/config/live_data_only.dart';
@@ -155,6 +158,7 @@ part 'waiting_for_driver_camera.dart';
 part 'waiting_for_driver_cancel.dart';
 part 'waiting_for_driver_changes.dart';
 part 'waiting_for_driver_chat.dart';
+part 'waiting_for_driver_compact_row.dart';
 part 'waiting_for_driver_details.dart';
 part 'waiting_for_driver_feed.dart';
 part 'waiting_for_driver_layout.dart';
@@ -308,6 +312,12 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   /// job-rider-sheet-drag: the open gate (dark map, head semantics) flips
   /// only when crossed, not every drag frame.
   final ValueNotifier<bool> _revealOpen = ValueNotifier<bool>(true);
+
+  /// The old trip panel's compact row (waiting_for_driver_compact_row.dart):
+  /// kept, unused since T20 (Rule 21, nothing deleted).
+  final ValueNotifier<bool> _compactOn = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> _compactTappable = ValueNotifier<bool>(false);
+  static const double _handleHeight = 22;
 
   RideRealtime get _realtime =>
       widget.realtime ?? AppScope.instance.rideRealtime;
@@ -621,6 +631,8 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _settledSheet.dispose();
     _hereScrolled.dispose();
     _revealOpen.dispose();
+    _compactOn.dispose();
+    _compactTappable.dispose();
     _arrivedPin.dispose();
     _rideCheckStillTimer?.cancel();
     _longRide?.dispose();
