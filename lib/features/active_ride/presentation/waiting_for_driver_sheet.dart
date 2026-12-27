@@ -1,32 +1,10 @@
 part of 'waiting_for_driver.dart';
 
 extension _WaitingSheet on _WaitingForDriverState {
-  /// The arrival time during the trip ("Arrive by 08:19"): the live ETA,
-  /// else (G26 / G-S6, owner 2026-11-17) the planned time from the trip
-  /// start, so the title does not jump when the first ETA arrives.
-  String? _tripHeadline(DriverEta? eta, RideStatus status) {
-    if (!DriverEta.isInTrip(status)) return null;
-    final now = DateTime.now();
-    final at = tripArrivalAt(
-      status: status,
-      liveSeconds: eta?.seconds,
-      plannedFrom: _tripStartedAt ??= now,
-      pickup: GeoPoint(_pickupPosition.latitude, _pickupPosition.longitude),
-      stops: [for (final s in _stops) GeoPoint(s.latitude, s.longitude)],
-      destination: GeoPoint(
-        _destinationPosition.latitude,
-        _destinationPosition.longitude,
-      ),
-      now: now,
-      plannedTripSeconds: _rideId == null
-          ? null
-          : LegRouteHub.tripSecondsOf(_rideId!),
-    );
-    return at == null ? null : context.l10n.arriveBy(clockTime(at));
-  }
-
-  /// Headline for the sheet: the arrival time during the trip, the stage
-  /// name without an ETA, and the driver's ETA to the pickup before it.
+  /// Headline for the sheet: the stage name during the trip (T20, boss Q1
+  /// 27 Dec: "Ride in progress" as in the approved picture, "Approaching
+  /// destination" near the end), and the driver's ETA to the pickup before
+  /// it.
   String _headlineFor(DriverEta? eta, RideStatus status) {
     // N10: once the trip is over the sheet behind the end sheet says how it
     // ended, never the driver's last distance ("Driver is almost there").
@@ -35,8 +13,6 @@ extension _WaitingSheet on _WaitingForDriverState {
     }
     // Owner 2026-11-30 (arrived-final-v6.png): "Föraren är här".
     if (status == RideStatus.driverWaiting) return context.l10n.arrivedTitle;
-    final live = _tripHeadline(eta, status);
-    if (live != null) return live;
     if (DriverEta.isInTrip(status)) {
       return status == RideStatus.approachingDropoff
           ? context.l10n.approachingDestination

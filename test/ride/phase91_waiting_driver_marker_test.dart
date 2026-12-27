@@ -130,9 +130,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       // approachingDropoff is on the trip: T20, the same here sheet, its
-      // headline the live arrival time.
+      // headline the stage near the end (boss Q1, 27 Dec).
       expect(find.byKey(const ValueKey('here-head')), findsOneWidget);
-      expect(find.textContaining('Arrive by '), findsOneWidget);
+      expect(find.text('Approaching destination'), findsOneWidget);
+      expect(find.textContaining('Arrive by '), findsNothing);
       expect(find.textContaining('Stockholm destination'), findsWidgets);
       expect(find.textContaining('Meet at'), findsNothing);
     },

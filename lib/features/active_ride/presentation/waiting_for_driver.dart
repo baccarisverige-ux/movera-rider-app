@@ -243,9 +243,6 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   late LatLng _destinationPosition = widget.destinationPosition;
   late List<RouteStop> _stops = List<RouteStop>.from(widget.stops);
 
-  /// G26 / G-S6: when this screen first saw the trip running; the planned
-  /// arrival is counted from it until the live ETA arrives.
-  DateTime? _tripStartedAt;
   bool _routeEditOpen = false;
 
   /// v0.18.9: a withdraw of the pending route change is on its way.

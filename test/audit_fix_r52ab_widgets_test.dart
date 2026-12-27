@@ -23,7 +23,6 @@ import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_live_ride.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
-import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
 import 'package:movera_rider/features/active_ride/application/route_change_controller.dart';
 import 'package:movera_rider/features/active_ride/presentation/route_change_flow.dart';
 import 'package:movera_rider/features/active_ride/presentation/route_change_sheet.dart';
@@ -214,12 +213,12 @@ void main() {
     expect(find.text('Set Work'), findsNothing);
   });
 
-  testWidgets('rider-u48: in the trip "Arrive by" follows the live ETA', (
-    tester,
-  ) async {
+  // rider-u48 kept the arrival time in the head current. T20 (boss Q1,
+  // 27 Dec, approved picture): the head says "Ride in progress" on board,
+  // whatever the live ETA; an old time never stays.
+  testWidgets('rider-u48 / T20: in the trip the head says the stage, never '
+      'an old arrival time', (tester) async {
     final realtime = await openWaiting(tester);
-    String arriveBy(int seconds) =>
-        'Arrive by ${clockTime(DateTime.now().add(Duration(seconds: seconds)))}';
 
     realtime.emit(
       RideStatus.tripInProgress,
@@ -229,7 +228,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('Arrive by'), findsWidgets);
+    expect(find.text('Ride in progress'), findsOneWidget);
 
     realtime.emit(
       RideStatus.tripInProgress,
@@ -239,11 +238,11 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('Arrive by'), findsWidgets);
+    expect(find.text('Ride in progress'), findsOneWidget);
     expect(
-      find.text(arriveBy(600)),
+      find.textContaining('Arrive by'),
       findsNothing,
-      reason: 'the sheet must not keep the old arrival time',
+      reason: 'the sheet must not show an arrival time',
     );
   });
 

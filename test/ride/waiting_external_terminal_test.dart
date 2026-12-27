@@ -458,7 +458,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      expect(find.textContaining('Arrive by '), findsOneWidget);
+      // T20 (boss Q1, 27 Dec): the head says the stage on board.
+      expect(find.text('Ride in progress'), findsOneWidget);
       expect(find.byType(WaitingForDriver), findsOneWidget);
       expect(
         identical(rideState, tester.state(find.byType(WaitingForDriver))),

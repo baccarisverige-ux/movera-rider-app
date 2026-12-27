@@ -78,12 +78,8 @@ extension _WaitingLive on _WaitingForDriverState {
     final subtitle =
         eta?.subtitle(firstName: driver?.displayFirstName, status: status) ??
         '';
-    // rider-u48: in the trip the sheet's "Arrive by HH:MM" comes from the
-    // live ETA, not from the constant in-trip headline, so it is part of
-    // the signature too (else the sheet keeps the first arrival time).
-    final arriveBy = _tripHeadline(eta, status) ?? '';
     return '${status.name}|$headline|$subtitle|${driver?.id ?? ''}'
-        '|${_tracking.connectionDegraded}|$arriveBy'
+        '|${_tracking.connectionDegraded}'
         // The wait paused or went on: the clock's line is drawn again.
         '|${_tracking.waitingAwaySince}|${_tracking.waitingFreeUntil}'
         '|${_tracking.stopAway}'
