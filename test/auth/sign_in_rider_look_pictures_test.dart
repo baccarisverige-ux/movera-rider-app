@@ -166,9 +166,9 @@ void main() {
     ('code', Color(0xFFF8F8F8)),
     ('add_phone', Color(0xFFF8F8F8)),
     ('name', Color(0xFFF8F8F8)),
-    ('face_id', Color(0xFFF4F9FF)),
-    ('unlock_changed', Color(0xFFF4F9FF)),
-    ('start_error', Color(0xFFF4F9FF)),
+    ('face_id', Color(0xFFFCFEFF)),
+    ('unlock_changed', Color(0xFFFCFEFF)),
+    ('start_error', Color(0xFFFCFEFF)),
   ]) {
     testWidgets('$page: the top edge behind the status bar', (tester) async {
       tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);

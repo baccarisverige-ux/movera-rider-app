@@ -7,14 +7,16 @@ abstract final class RiderLook {
   /// The light blue at the very top of a page, and only there (owner
   /// 2026-12-24, "THE BLUE, FINAL RULE"): every page is white below it.
   /// How far it goes stands in [RiderSky.top].
-  static const sky = Color(0xFFF4F9FF);
+  /// Owner 2026-12-27 (T14, "All blue in app that left make it so light"):
+  /// 75 % closer to white than F4F9FF.
+  static const sky = Color(0xFFFCFEFF);
 
   /// What the blue of a fixed top (the page slides under it) fades to.
   static const fixedSkyEnd = Colors.white;
 
   /// The edge of a sheet with the very light blue at its top
-  /// ([RiderSky.sheetTop]).
-  static const sheetTopSky = Color(0xFFF1F7FF);
+  /// ([RiderSky.sheetTop]). T14: 75 % closer to white than F1F7FF.
+  static const sheetTopSky = Color(0xFFFCFDFF);
 
   /// Rider Home's own, lighter sheet (owner 2026-12-26): its edge, and at 30.
   static const homeSheetTopSky = Color(0xFFFAFCFF);
@@ -24,8 +26,9 @@ abstract final class RiderLook {
   static const sheetGround = Colors.white;
 
   /// The menu page's own blue, and what it fades to at 70 %.
-  static const menuSky = Color(0xFFE6F1FE);
-  static const menuSkyEnd = Color(0xFFF6FAFF);
+  /// T14: each 75 % closer to white than E6F1FE and F6FAFF.
+  static const menuSky = Color(0xFFF9FCFF);
+  static const menuSkyEnd = Color(0xFFFDFEFF);
 
   static const ink = Color(0xFF1B1C20);
 

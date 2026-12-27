@@ -65,8 +65,8 @@ void main() {
     ]);
     expect(HomeSheetEdge.sky.height, 140);
     expect(RiderSky.sheet.colors, const [
-      Color(0xFFF1F7FF),
-      Color(0xFFF4F9FF),
+      Color(0xFFFCFDFF),
+      Color(0xFFFCFEFF),
       Colors.white,
     ]);
   });

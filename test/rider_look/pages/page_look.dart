@@ -247,8 +247,18 @@ void lookTests(List<LookPage> pages) {
             expect(at(2, inset + 60), Colors.white);
           }
         } else {
+          // T14 (owner 2026-12-27): the blue is almost white now, so the
+          // edge is checked against the page's own first colour, exactly.
           final got = (await readPixels(tester))(399, 0);
-          expect((got.b - got.r) * 255, greaterThan(8));
+          final want = page.sky.colors.first;
+          for (final (a, b) in [
+            (got.r, want.r),
+            (got.g, want.g),
+            (got.b, want.b),
+          ]) {
+            expect((a - b).abs() * 255, lessThanOrEqualTo(1.5), reason: '$got');
+          }
+          expect(want, isNot(Colors.white));
         }
         final style = SystemChrome.latestStyle!;
         expect(style.statusBarIconBrightness, Brightness.dark);

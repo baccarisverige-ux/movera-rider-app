@@ -15,6 +15,10 @@ part of 'set_pickup_page.dart';
 // Colours and shapes: APPROVED-confirm-pickup-sheet (owner 2026-12-24).
 
 const Color _spotGrey = RiderLook.card;
+
+/// "Choose on the map" and the address card of a new place, lighter (owner
+/// 2026-12-27, T14).
+const Color _lightCard = Color(0xFFF8F8FB);
 const Color _spotGreyInk = Color(0xFFA6A6A6);
 const Color _spotText = RiderLook.ink;
 const Color _spotSub = RiderLook.sheetSubtitle;
@@ -383,7 +387,8 @@ extension _SetPickupSpotLook on _SetPickupPageState {
                     key: const ValueKey('set-pickup-sheet'),
                     width: double.infinity,
                     clipBehavior: Clip.antiAlias,
-                    decoration: riderSheetGround(),
+                    // T14 (owner 2026-12-27): a straight top edge.
+                    decoration: riderSheetGround(radius: 0),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -507,11 +512,22 @@ extension _SetPickupSpotLook on _SetPickupPageState {
         width: double.infinity,
         margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         constraints: BoxConstraints(minHeight: walk == null ? 56 : 69),
-        // The line went from 3 to 2 points: the words stay where they were.
+        // The line went from 3 to 2 to 1 point: the words stay where they
+        // were.
         padding: const EdgeInsets.fromLTRB(16, 12, 13, 12),
         alignment: Alignment.centerLeft,
-        decoration: riderChoiceGround(chosen: true),
-        foregroundDecoration: riderChoiceLine(chosen: true),
+        // T14 (owner 2026-12-27, "Clean border"): a thin blue line, no
+        // shadow, the corners of "Choose on the map".
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.all(
+            Radius.circular(RiderLook.chosenRadius),
+          ),
+        ),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(RiderLook.chosenRadius),
+          border: Border.all(color: RiderLook.blue),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -552,6 +568,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
         child: _tapCard(
           key: const ValueKey('set-pickup-choose-on-map'),
           onTap: _chooseOnMap,
+          color: _lightCard,
           minHeight: 56,
           padding: const EdgeInsets.fromLTRB(11, 8, 14, 8),
           child: Row(
@@ -605,6 +622,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
     required double minHeight,
     required EdgeInsets padding,
     required Widget child,
+    Color color = _spotGrey,
   }) {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(RiderLook.chosenRadius),
@@ -612,7 +630,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
     return Semantics(
       button: true,
       child: Material(
-        color: _spotGrey,
+        color: color,
         shape: shape,
         child: InkWell(
           key: key,
@@ -636,6 +654,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
         child: _tapCard(
           key: const ValueKey('set-pickup-address-row'),
           onTap: () => unawaited(_searchAddress()),
+          color: _lightCard,
           minHeight: 62,
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
           child: _nearPlace(),

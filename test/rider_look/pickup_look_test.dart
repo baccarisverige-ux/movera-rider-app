@@ -70,7 +70,7 @@ void main() {
   }
 
   testWidgets(
-    'the sheet is light blue at its top edge, the chosen spot has the '
+    'the sheet is almost white at its top edge (T14), the chosen spot has the '
     'blue line, Confirm is black and full round',
     (tester) async {
       L10n.use('en');
@@ -91,7 +91,7 @@ void main() {
         final y = (sheet.top + dy).ceilToDouble();
         expect(
           at(sheet.left + 40, y),
-          isPaint(sheetTopBlueAt(y - sheet.top)),
+          isPaint(_pickupSheetTopAt(y - sheet.top)),
           reason: '$dy below the edge',
         );
       }
@@ -106,4 +106,96 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
+
+  testWidgets(
+    'owner 2026-12-27 (T14): the sheet top is almost white and "Choose on '
+    'the map" is #F8F8FB',
+    (tester) async {
+      L10n.use('en');
+      final stand = SpotStand(tester)..maps = drawn();
+      await stand.open(used: [usedAt(pickupHome)], still: true);
+      await stand.settle(12);
+      final sheet = tester.getRect(
+        find.byKey(const ValueKey('set-pickup-sheet')),
+      );
+      final choose = tester.getRect(
+        find.byKey(const ValueKey('set-pickup-choose-on-map')),
+      );
+      final at = await paintedPixels(tester);
+      for (final dy in [1.0, 15.0, 40.0, 100.0]) {
+        final y = (sheet.top + dy).ceilToDouble();
+        expect(
+          at(sheet.left + 40, y),
+          isPaint(_pickupSheetTopAt(y - sheet.top)),
+          reason: '$dy below the edge',
+        );
+      }
+      expect(
+        at(choose.right - 60, choose.top + 6),
+        isPaint(const Color(0xFFF8F8FB)),
+      );
+      await stand.close();
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
+    'owner 2026-12-27 (T14): a straight top edge; the chosen spot has a '
+    'thin blue line and no shadow',
+    (tester) async {
+      L10n.use('en');
+      final stand = SpotStand(tester)..maps = drawn();
+      await stand.open(used: [usedAt(pickupHome)], still: true);
+      await stand.settle(12);
+      final sheet = tester.getRect(
+        find.byKey(const ValueKey('set-pickup-sheet')),
+      );
+      final card = tester.getRect(
+        find.byKey(const ValueKey('set-pickup-used-card')),
+      );
+      final at = await paintedPixels(tester);
+      // The corner is the sheet's, not the map's.
+      expect(
+        at(sheet.left + 1, sheet.top.ceilToDouble() + 1),
+        isPaint(_pickupSheetTopAt(1)),
+      );
+      // 1 point of blue at the bottom edge, white at once above it.
+      expect(at(card.center.dx, card.bottom - .5), isPaint(RiderLook.blue));
+      expect(at(card.center.dx, card.bottom - 1.5), isPaint(Colors.white));
+      // No shadow under it: the white of the sheet.
+      expect(at(card.center.dx, card.bottom + 3), isPaint(Colors.white));
+      await stand.close();
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
+    'owner 2026-12-27 (T14): the address card of a new place is #F8F8FB',
+    (tester) async {
+      L10n.use('en');
+      final stand = SpotStand(tester)..maps = drawn();
+      await stand.open(still: true);
+      await stand.settle(12);
+      final row = tester.getRect(
+        find.byKey(const ValueKey('set-pickup-address-row')),
+      );
+      final at = await paintedPixels(tester);
+      expect(
+        at(row.center.dx - 40, row.top + 6),
+        isPaint(const Color(0xFFF8F8FB)),
+      );
+      await stand.close();
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+}
+
+/// T14 (owner 2026-12-27, "make it light"): the old sheet top, 75 % closer to
+/// white: FCFDFF at the edge, FCFEFF at 30, white at 140.
+Color _pickupSheetTopAt(double y) {
+  const edge = Color(0xFFFCFDFF);
+  const at30 = Color(0xFFFCFEFF);
+  return y + .5 < 30
+      ? Color.lerp(edge, at30, (y + .5) / 30)!
+      : Color.lerp(at30, Colors.white, ((y + .5 - 30) / 110).clamp(0.0, 1.0))!;
 }
