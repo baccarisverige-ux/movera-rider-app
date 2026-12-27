@@ -3,6 +3,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/mutation_attempt.dart';
+import 'package:movera_rider/features/support/application/support_ai.dart';
 import 'package:movera_rider/features/support/application/support_updates.dart';
 import 'package:movera_rider/features/ride_complete/domain/ride_dispute_not_served.dart';
 
@@ -36,6 +37,10 @@ class SupportTicketMessage {
   /// somebody's words.
   bool get isJoinedLine => auto == 'support_joined';
 
+  /// v0.18.323 (`supportDesk.aiFirst`): the AI's words, or its line when a
+  /// person takes over. [supportName] is then the AI's, no person's.
+  bool get isAi => auto == 'ai' || auto == 'ai_handed';
+
   static SupportTicketMessage fromJson(Map<String, dynamic> json) =>
       SupportTicketMessage(
         from: json['from']?.toString() ?? '',
@@ -61,6 +66,7 @@ class SupportTicketView {
     this.unread = false,
     this.lastMessageAt,
     this.lastMessage,
+    this.aiState,
   });
 
   final String id;
@@ -87,6 +93,36 @@ class SupportTicketView {
   /// null from an older server.
   final SupportTicketMessage? lastMessage;
 
+  /// v0.18.323: how far the AI is. Null, or a word this app does not know: a
+  /// chat with people, as without an AI.
+  final String? aiState;
+
+  static const _aiHas = {'thinking', 'talking', 'asked', 'offered'};
+
+  /// The AI has the conversation.
+  bool get withAi => !isClosed && _aiHas.contains(aiState);
+
+  /// The AI writes its answer now.
+  bool get aiWrites => !isClosed && aiState == 'thinking';
+
+  /// The question that is open for Yes and No.
+  SupportQuestion? get question => isClosed
+      ? null
+      : switch (aiState) {
+          'asked' => SupportQuestion.solved,
+          'offered' => SupportQuestion.person,
+          _ => null,
+        };
+
+  /// The AI's name, from its newest message; null before its first.
+  String? get aiName {
+    final said = messages.reversed
+        .where((message) => message.isAi)
+        .map((message) => message.supportName?.trim() ?? '')
+        .where((name) => name.isNotEmpty);
+    return said.firstOrNull;
+  }
+
   /// What the two wrote: [messages] without the lines of who joined.
   Iterable<SupportTicketMessage> get spoken =>
       messages.where((m) => !m.isJoinedLine);
@@ -109,6 +145,7 @@ class SupportTicketView {
     unread: unread,
     lastMessageAt: lastMessageAt,
     lastMessage: lastMessage,
+    aiState: aiState,
   );
 
   /// The rider's own [text] when the server's answer brings no message.
@@ -128,6 +165,7 @@ class SupportTicketView {
           unread: unread,
           lastMessageAt: lastMessageAt,
           lastMessage: lastMessage,
+          aiState: aiState,
         );
 
   static SupportTicketView fromJson(
@@ -145,6 +183,7 @@ class SupportTicketView {
       _ => null,
     },
     unread: json['unread'] == true,
+    aiState: json['aiState']?.toString(),
     lastMessageAt: DateTime.tryParse(json['lastMessageAt']?.toString() ?? ''),
     lastMessage: switch (json['lastMessage']) {
       final Map<dynamic, dynamic> last => SupportTicketMessage.fromJson(
@@ -228,8 +267,15 @@ class SupportTicketRepository {
     return ticket;
   }
 
+  /// The question is not open any more (409, v0.18.323).
+  static const notAsked = 'ticket_not_asked';
+
   /// The 409 answers after which the same key would never get through.
-  static const _refusedFor = {'idempotency_key_reused', 'support_ticket_limit'};
+  static const _refusedFor = {
+    'idempotency_key_reused',
+    'support_ticket_limit',
+    notAsked,
+  };
 
   /// Job 19, N3: one key per written message. A retry after a lost answer
   /// replays it; a request the server refused changed nothing, so the next
@@ -284,6 +330,18 @@ class SupportTicketRepository {
     );
   }
 
+  /// v0.18.323: Yes or No to the open [question]. The answer is the ticket,
+  /// with his choice as his own message.
+  Future<SupportTicketView> answer(
+    String ticketId,
+    SupportQuestion question, {
+    required bool yes,
+  }) => _post(
+    'ans|$ticketId|${question.name}|$yes',
+    '/api/v1/support/tickets/${Uri.encodeComponent(ticketId)}/solved',
+    {question.name: yes},
+  );
+
   /// v0.18.231 (owner 2026-12-22, replaces "no stars"): 1–5 stars and an
   /// optional comment once the ticket is finished; once for both.
   Future<SupportTicketView> rate(
@@ -300,13 +358,19 @@ class SupportTicketRepository {
     );
   }
 
+  /// The AI's name when the last answer of [topics] said that it answers
+  /// first; only a hint, the ticket's [SupportTicketView.aiState] decides.
+  String? aiFirst;
+
   /// v0.18.15: the topics that are on (contract order); all seven when the
   /// server is older (404) or this is the demo transport. Job 19: any other
   /// failure is thrown, so a closed topic is never offered.
   Future<List<String>> topics() async {
+    aiFirst = null;
     if (!available) return supportTopics;
     try {
       final answer = await _api.get('/api/v1/support/topics');
+      aiFirst = SupportAi.beforeWriting(answer);
       final on = [
         for (final item in (answer['topics'] as List? ?? const []))
           if (supportTopics.contains(item)) item.toString(),
