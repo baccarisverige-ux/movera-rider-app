@@ -238,6 +238,69 @@ void main() {
     expect(phone.bodies, hasLength(sent));
   }
 
+  // T20 (4) (owner 27 Dec, option B "Rider + all places on"): the switch is
+  // ON from the start of every ride where the zone shares, with no question
+  // first; the rider can switch it off for that ride.
+  group('T20: on by default', () {
+    testWidgets('on from the start, no question', (t) async {
+      await show(t);
+      expect(phone.asked, 0);
+      expect(on(t), isTrue);
+      expect(phone.points, hasLength(1));
+      await end(t);
+    });
+
+    testWidgets('an old "Not now" does not keep it off', (t) async {
+      answered('not_now');
+      await show(t);
+      expect(phone.asked, 0);
+      expect(on(t), isTrue);
+      await end(t);
+    });
+
+    testWidgets('off by hand: off for that ride, on again on the next', (
+      t,
+    ) async {
+      await show(t);
+      await t.tap(toggle);
+      await settle(t);
+      expect(on(t), isFalse);
+      await show(t, phone.app(key: UniqueKey()));
+      expect(on(t), isFalse, reason: 'off for that ride');
+      await show(t, phone.app(trip: 'trp_2', key: UniqueKey()));
+      expect(on(t), isTrue);
+      expect(phone.asked, 0);
+      await end(t);
+    });
+
+    testWidgets('location not allowed yet: the phone\'s own question comes, '
+        'then on', (t) async {
+      phone.allowed = false;
+      await show(t);
+      expect(phone.asked, 0);
+      expect(phone.phoneAsked, 1);
+      expect(on(t), isTrue);
+      await end(t);
+    });
+
+    testWidgets('never for a guest or with the zone\'s switch off', (t) async {
+      read('trp_1', guest: 'Sara');
+      await show(t);
+      expect(phone.points, isEmpty);
+      await show(
+        t,
+        phone.app(
+          trip: 'trp_2',
+          key: UniqueKey(),
+          settings: const LiveLocationSettings(share: false),
+        ),
+      );
+      expect(phone.points, isEmpty);
+      expect(phone.asked, 0);
+      await end(t);
+    });
+  });
+
   group('asked once', () {
     testWidgets('yes: on at once, and on by itself on the next ride with no '
         'question', (t) async {
