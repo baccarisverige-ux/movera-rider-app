@@ -8,7 +8,6 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/active_ride/presentation/driver_arrived_sheet.dart';
-import 'package:movera_rider/features/active_ride/presentation/rider_in_trip_panel.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -130,10 +129,9 @@ void main() {
       }
       await tester.pump(const Duration(milliseconds: 400));
 
-      // approachingDropoff swaps in the in-trip panel: the chip says the
-      // drop-off is near and the headline is the live arrival time.
-      expect(find.byType(RiderInTripPanel), findsOneWidget);
-      expect(find.text('NEAR DESTINATION'), findsOneWidget);
+      // approachingDropoff is on the trip: T20, the same here sheet, its
+      // headline the live arrival time.
+      expect(find.byKey(const ValueKey('here-head')), findsOneWidget);
       expect(find.textContaining('Arrive by '), findsOneWidget);
       expect(find.textContaining('Stockholm destination'), findsWidgets);
       expect(find.textContaining('Meet at'), findsNothing);

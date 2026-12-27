@@ -281,7 +281,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 450));
     final line = tester.widget<Text>(
-      find.byKey(const ValueKey<String>('trip-summary-line')),
+      find.byKey(const ValueKey<String>('here-trip-payment')),
     );
     expect(line.data, contains('101,00 kr'));
     expect(line.data, isNot(contains('86,00 kr')));

@@ -172,7 +172,7 @@ extension _WaitingLive on _WaitingForDriverState {
         covers: _covers,
         driver: _tracking.driver ?? widget.driver,
         onWay: _realtime.supportsRiderSignals ? _sendOnTheWay : null,
-        pin: _tracking.showPin ? _tracking.pickupPin : null,
+        livePin: _arrivedPin..value = _shownPin,
         // The builder runs again while a closed sheet animates out.
         onRoute: (route) {
           if (token == _arrivedSheetToken) _arrivedSheetRoute = route;

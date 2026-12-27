@@ -70,22 +70,14 @@ class RiderInTripPanel extends StatelessWidget {
   /// projection does not carry one it is the contract's cashDue (fare −
   /// wallet part − [moveraCredit], never below 0; contract.json
   /// #moveraCredit.cashDue). The credit itself is never worked out here.
-  String? get _payInCarLine {
-    final credit = moveraCredit;
-    if (credit == null || credit.amountMinor <= 0) return null;
-    if (credit.currency != currency || !_inCar) {
-      return null;
-    }
-    final server = payInCar;
-    if (server != null && server.currency == currency) {
-      return L10n.current.payDriverInCar(formatMoney(server));
-    }
-    final fare = Money.fromLegacyMajor(price, currency).amountMinor;
-    final due = fare - walletAmountMinor - credit.amountMinor;
-    return L10n.current.payDriverInCar(
-      formatMoney(Money(due < 0 ? 0 : due, currency)),
-    );
-  }
+  String? get _payInCarLine => payInCarLine(
+    moveraCredit: moveraCredit,
+    payInCar: payInCar,
+    inCar: _inCar,
+    price: price,
+    currency: currency,
+    walletAmountMinor: walletAmountMinor,
+  );
 
   final String destinationAddress;
   final String rideType;
@@ -350,4 +342,31 @@ class RiderInTripPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Pay the driver {amount} in the car" on a pay-in-car trip with a Movera
+/// credit. The amount is the server's [payInCar]; only when the projection
+/// does not carry one it is the contract's cashDue (fare − wallet part −
+/// [moveraCredit], never below 0; contract.json #moveraCredit.cashDue). The
+/// credit itself is never worked out here.
+String? payInCarLine({
+  required Money? moveraCredit,
+  required Money? payInCar,
+  required bool inCar,
+  required double price,
+  required String currency,
+  required int walletAmountMinor,
+}) {
+  final credit = moveraCredit;
+  if (credit == null || credit.amountMinor <= 0) return null;
+  if (credit.currency != currency || !inCar) return null;
+  final server = payInCar;
+  if (server != null && server.currency == currency) {
+    return L10n.current.payDriverInCar(formatMoney(server));
+  }
+  final fare = Money.fromLegacyMajor(price, currency).amountMinor;
+  final due = fare - walletAmountMinor - credit.amountMinor;
+  return L10n.current.payDriverInCar(
+    formatMoney(Money(due < 0 ? 0 : due, currency)),
+  );
 }

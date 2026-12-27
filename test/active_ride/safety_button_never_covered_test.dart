@@ -219,11 +219,9 @@ void main() {
             }
           }
         }
-        // On the trip there is no room above the sheet: it is not there.
-        // Owner 2026-12-25: the closed driver sheet leaves room for it.
-        if (status == RideStatus.tripInProgress) {
-          expect(myPosition, findsNothing);
-        } else if (myPosition.evaluate().isNotEmpty) {
+        // Owner 2026-12-25: the closed driver sheet leaves room for it; T20:
+        // the same sheet on the trip.
+        if (myPosition.evaluate().isNotEmpty) {
           expect(
             t.getRect(myPosition).top - box.bottom,
             greaterThanOrEqualTo(8),
@@ -236,8 +234,8 @@ void main() {
   // Every other size keeps both buttons, apart from each other. The last
   // number: how far above the sheet "my position" stands.
   for (final (size, top, text, above) in [
-    (const Size(320, 640), 24.0, 1.0, 10.0),
-    (const Size(360, 640), 24.0, 1.3, 10.0),
+    (const Size(320, 640), 24.0, 1.0, 16.0),
+    (const Size(360, 640), 24.0, 1.3, 16.0),
     (const Size(375, 667), 20.0, 1.0, 16.0),
     (const Size(390, 844), 47.0, 1.0, 16.0),
   ]) {
@@ -246,8 +244,11 @@ void main() {
       await pumpRide(t, size, top, RideStatus.tripInProgress, 'fr', text: text);
       final box = t.getRect(myPosition);
       expect(box.top - t.getRect(safety).bottom, greaterThanOrEqualTo(8));
-      final sheet = size.height * 0.602 > 494 ? size.height * 0.602 : 494.0;
-      expect(size.height - sheet - box.bottom, moreOrLessEquals(above));
+      // T20: the closed here sheet, as before pickup.
+      final sheet = t
+          .getTopLeft(find.byKey(const ValueKey('waiting-panel')))
+          .dy;
+      expect(sheet - box.bottom, moreOrLessEquals(above));
       expect(myPosition.hitTestable(), findsOneWidget);
       await leave(t);
     });
@@ -355,13 +356,15 @@ void main() {
     }
   }
 
-  // Screens with room keep their stops: the numbers before the change.
+  // Screens with room keep their stops. T20 (owner 27 Dec): on the trip the
+  // same here sheet as before pickup, closed at first and pulled up to 8
+  // under the finer Safety Kit button.
   for (final (size, top, bottom, middle, full) in [
-    (const Size(375, 667), 20.0, 0.0, 173.0, 92.0),
-    (const Size(390, 844), 47.0, 34.0, 316.0, 119.0),
-    (const Size(402, 874), 62.0, 34.0, 346.0, 134.0),
-    (const Size(430, 932), 59.0, 34.0, 370.9, 131.0),
-    (const Size(360, 800), 24.0, 48.0, 258.0, 105.6),
+    (const Size(375, 667), 20.0, 0.0, 349.0, 81.0),
+    (const Size(390, 844), 47.0, 34.0, 526.0, 108.0),
+    (const Size(402, 874), 62.0, 34.0, 556.0, 123.0),
+    (const Size(430, 932), 59.0, 34.0, 614.0, 120.0),
+    (const Size(360, 800), 24.0, 48.0, 482.0, 85.0),
   ]) {
     testWidgets('${size.width.round()} x ${size.height.round()}: the stops '
         'stay where they were', (t) async {

@@ -12,6 +12,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
+import 'package:movera_rider/features/active_ride/presentation/driver_here_parts.dart';
 import 'package:movera_rider/features/active_ride/presentation/rider_in_trip_panel.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/driver_profile/application/driver_profile_data.dart';
@@ -104,6 +105,7 @@ Future<void> _pumpWaiting(
   RideStatus status = RideStatus.driverAssigned,
   bool routeChange = true,
   _Feed? feed,
+  MatchedDriver? driver = _driver,
 }) async {
   _phone(tester);
   AppScope.instance.ride.restoreFromBackend(status, id: 'trp_1');
@@ -117,7 +119,7 @@ Future<void> _pumpWaiting(
         rideType: 'Movera',
         price: 259,
         paymentMethod: 'cash',
-        driver: _driver,
+        driver: driver,
         realtime: feed ?? _Feed(),
         routeChangeSupported: routeChange,
       ),
@@ -130,7 +132,7 @@ Future<void> _pumpWaiting(
 /// T20 (owner 27 Dec, Rules plan/PRIORITY.md T20 (1); picture
 /// plan/pictures/one-by-one/STEP-5-in-trip.png): after pickup the SAME
 /// sheet as before it stays, with the head "Ride in progress" + the
-/// destination and the trip card "To <destination>"; no code, share or
+/// destination and the trip card "To `destination`"; no code, share or
 /// waiting rows. The older trip panel never shows.
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -243,5 +245,47 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('To Arlanda', skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('the older panel\'s lines stay: a paused stop wait shows in '
+      'the trip card', (tester) async {
+    final feed = _Feed();
+    await _pumpWaiting(tester, status: RideStatus.tripInProgress, feed: feed);
+    expect(find.byKey(const ValueKey('in-trip-stop-paused')), findsNothing);
+    feed.events.add(
+      RideRealtimeEvent(
+        tripId: 'trp_1',
+        status: RideStatus.tripInProgress,
+        sequence: 2,
+        version: 2,
+        driver: _driver,
+        payload: const {wholeProjectionKey: true, stopAwayKey: true},
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pumpAndSettle(const Duration(milliseconds: 250));
+    expect(
+      find.descendant(
+        of: find.byType(HereTripCard),
+        matching: find.byKey(const ValueKey('in-trip-stop-paused')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Waiting time paused: your driver is away from the stop.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('without a driver card the trip can still be ended here', (
+    tester,
+  ) async {
+    await _pumpWaiting(tester, status: RideStatus.tripInProgress, driver: null);
+    expect(find.byType(RiderInTripPanel, skipOffstage: false), findsNothing);
+    expect(
+      find.byKey(const ValueKey('active-trip-cancel'), skipOffstage: false),
+      findsOneWidget,
+    );
+    expect(find.text('End trip here', skipOffstage: false), findsOneWidget);
   });
 }

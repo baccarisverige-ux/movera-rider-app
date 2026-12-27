@@ -9,10 +9,11 @@ import 'package:movera_rider/features/ride_booking/application/share_location_me
 import 'package:movera_rider/core/realtime/trip_calls_on.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/ride_sheet_card_stack.dart';
-import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
 import 'package:movera_rider/features/active_ride/presentation/driver_here_contact.dart';
 import 'package:movera_rider/features/active_ride/presentation/driver_here_parts.dart';
-import 'package:movera_rider/features/active_ride/presentation/trip_pin_card.dart';
+import 'package:movera_rider/features/active_ride/presentation/long_ride_accepted_line.dart';
+import 'package:movera_rider/features/active_ride/presentation/rider_in_trip_panel.dart'
+    show payInCarLine;
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -24,7 +25,6 @@ import 'package:movera_rider/core/app_update/ride_live_signal.dart';
 import 'package:movera_rider/features/fee_payment/presentation/pay_fee_button.dart';
 import 'package:movera_rider/core/config/live_data_only.dart';
 import 'package:movera_rider/core/config/driver_profile_settings.dart';
-import 'package:movera_rider/features/driver_profile/presentation/driver_on_way_card.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
@@ -92,7 +92,6 @@ import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
 import 'package:movera_rider/features/messages/application/messages_controller.dart';
 import 'package:movera_rider/features/messages/domain/trip_messages_transport.dart';
-import 'package:movera_rider/features/active_ride/presentation/rider_in_trip_panel.dart';
 import 'package:movera_rider/features/driver_arriving/application/driver_tracking_controller.dart';
 import 'package:movera_rider/features/driver_arriving/presentation/driver_profile_page.dart';
 import 'package:movera_rider/features/finding_driver/domain/cancellation_reason.dart';
@@ -157,7 +156,6 @@ part 'waiting_for_driver_camera.dart';
 part 'waiting_for_driver_cancel.dart';
 part 'waiting_for_driver_changes.dart';
 part 'waiting_for_driver_chat.dart';
-part 'waiting_for_driver_compact_row.dart';
 part 'waiting_for_driver_details.dart';
 part 'waiting_for_driver_feed.dart';
 part 'waiting_for_driver_layout.dart';
@@ -257,9 +255,6 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   /// Plan job 21: the longer-ride question, once the server asked it.
   LongRidePrompt? _longRide;
 
-  /// Natural height of the sheet's content; the full stop ends there.
-  double? _contentHeight;
-
   /// The driver sheet (accept until pickup): its measured stops, the stop it
   /// rests at (0 closed, 1 open, 2 pulled up), and whether it already opened
   /// by itself on this ride.
@@ -267,9 +262,11 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   int _hereAt = 0;
   bool _hereSelfOpened = false;
 
-  /// From the closed sheet up to the trip panel's stop, as the trip starts.
-  bool _tripRising = false;
   bool? _hereShown;
+
+  /// T20: the code the "is here" pop-up shows while it is open.
+  final ValueNotifier<String?> _arrivedPin = ValueNotifier<String?>(null);
+  String? get _shownPin => _tracking.showPin ? _tracking.pickupPin : null;
   bool _hereProfileOpening = false;
   ScrollController? _hereScroll;
   final ValueNotifier<bool> _hereScrolled = ValueNotifier<bool>(false);
@@ -316,18 +313,9 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   @visibleForTesting
   void debugMeasureContent() => _measureContent();
 
-  /// Quick critically damped snap, soft rubber edge, light haptic on landing.
-  late final MoveraSnapSheetPhysics _sheetPhysics = MoveraSnapSheetPhysics(
-    onLanded: _onSheetLanded,
-    reduceMotion: () =>
-        mounted && (MediaQuery.maybeDisableAnimationsOf(context) ?? false),
-  );
-
-  /// job-rider-sheet-drag: the fade gates (pointer/semantics, compact row in
-  /// the tree) flip only when crossed, not every drag frame.
+  /// job-rider-sheet-drag: the open gate (dark map, head semantics) flips
+  /// only when crossed, not every drag frame.
   final ValueNotifier<bool> _revealOpen = ValueNotifier<bool>(true);
-  final ValueNotifier<bool> _compactOn = ValueNotifier<bool>(false);
-  final ValueNotifier<bool> _compactTappable = ValueNotifier<bool>(false);
 
   RideRealtime get _realtime =>
       widget.realtime ?? AppScope.instance.rideRealtime;
@@ -641,8 +629,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _settledSheet.dispose();
     _hereScrolled.dispose();
     _revealOpen.dispose();
-    _compactOn.dispose();
-    _compactTappable.dispose();
+    _arrivedPin.dispose();
     _rideCheckStillTimer?.cancel();
     _longRide?.dispose();
     _messages?.removeListener(_onTripChatChanged);
@@ -676,41 +663,8 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     // for 140 ms - the settle timer or a landing said so), not merely near
     // a stop.
     if (_sheetMoving || !_sheetAtRest) return;
-    if (!_isInTrip) return _measureHere(media);
-    // The panel is a SingleChildScrollView; its child's own size is the
-    // natural content height, whatever room the sheet gives it right now.
-    SingleChildScrollView? scrollView;
-    Element? content;
-    void find(Element element) {
-      if (content != null) return;
-      final widget = element.widget;
-      if (scrollView == null && widget is SingleChildScrollView) {
-        scrollView = widget;
-      } else if (scrollView != null && identical(widget, scrollView!.child)) {
-        content = element;
-        return;
-      }
-      element.visitChildElements(find);
-    }
-
-    body.visitChildElements(find);
-    final box = content?.renderObject;
-    if (box is! RenderBox || !box.hasSize) return;
-    final padding =
-        scrollView!.padding?.resolve(Directionality.of(context)).vertical ?? 0;
-    final header = _headerKey.currentContext?.size?.height ?? 0;
-    final needed =
-        _handleHeight +
-        header +
-        box.size.height +
-        padding +
-        media.padding.bottom;
-    final current = _contentHeight;
-    if (current != null && (current - needed).abs() < 2) return;
-    setState(() => _contentHeight = needed);
+    _measureHere(media);
   }
-
-  static const double _handleHeight = 22;
 
   @override
   Widget build(BuildContext context) {
@@ -752,19 +706,21 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     final driver = _tracking.driver ?? widget.driver;
     final eta = _tracking.eta;
     final headline = _headlineFor(eta, _tracking.status);
-    final subtitle =
-        (_tracking.status == RideStatus.driverWaiting && driver != null
-            ? context.l10n.arrivedSubtitle(driver.displayFirstName)
-            : null) ??
-        eta?.subtitle(
-          firstName: driver?.displayFirstName,
-          status: _tracking.status,
-        ) ??
-        (_tracking.status.isCompletedSurface
-            ? ''
-            : driver == null
-            ? context.l10n.driverDetailsLater
-            : context.l10n.etaLeaveNowName(driver.displayFirstName));
+    // T20 (STEP-5-in-trip.png): on the trip the head names the destination.
+    final subtitle = _isInTrip && !_tracking.status.isTerminal
+        ? shortPickupPlace(_destinationAddress)
+        : (_tracking.status == RideStatus.driverWaiting && driver != null
+                  ? context.l10n.arrivedSubtitle(driver.displayFirstName)
+                  : null) ??
+              eta?.subtitle(
+                firstName: driver?.displayFirstName,
+                status: _tracking.status,
+              ) ??
+              (_tracking.status.isCompletedSurface
+                  ? ''
+                  : driver == null
+                  ? context.l10n.driverDetailsLater
+                  : context.l10n.etaLeaveNowName(driver.displayFirstName));
     final media = MediaQuery.of(context);
     WidgetsBinding.instance.addPostFrameCallback((_) => _measureContent());
     _followHere();
@@ -835,19 +791,19 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                 ),
               ),
             ),
-            if (!_isInTrip) _hereMapTouch(media),
+            _hereMapTouch(media),
             // M18: the banners stand 8 under the top row (the Safety Kit
             // button grows with the text), never over the button; the row
             // reports its height for them.
             Positioned(
-              top: media.padding.top + (_isInTrip ? 8 : 5),
+              top: media.padding.top + 5,
               left: 12,
               right: 12,
               child: TopRowHeightProbe(
                 onHeight: (h) => _topRowHeight.value = h,
                 child: PointerInterceptor(
                   // The dark map beside the button closes the sheet.
-                  intercepting: _isInTrip,
+                  intercepting: false,
                   child: Row(
                     children: [
                       // Owner 2026-11-23: no top-left ✕ on screens 2 and 3;
@@ -860,7 +816,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                           alignment: Alignment.centerRight,
                           child: SafetyKitMapButton(
                             rideId: _rideId,
-                            fine: !_isInTrip,
+                            fine: true,
                           ),
                         ),
                       ),
@@ -869,7 +825,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                 ),
               ),
             ),
-            if (!_isInTrip) _hereDarkMap(media),
+            _hereDarkMap(media),
             // v0.18.9: the confirmed route change waits for the driver.
             if (_tracking.routeChange case final change?
                 when change.pending && !_leaving)
@@ -921,18 +877,14 @@ class _WaitingForDriverState extends State<WaitingForDriver>
               onNotification: (n) {
                 if (n is SheetDragStartNotification) {
                   _sheetMoving = true;
-                  _tripRising = false;
                   _settleTimer?.cancel();
-                  for (final physics in [_sheetPhysics, _herePhysics]) {
-                    physics.armForUserDrag(_sheetController.metrics?.offset);
-                  }
+                  _herePhysics.armForUserDrag(_sheetController.metrics?.offset);
                 } else if (n is SheetDragEndNotification ||
                     n is SheetDragCancelNotification) {
                   // Fable NO-GO: cleared at finger-up too (a body scroll may
                   // never reach the physics); settle and measure still wait
                   // until the sheet rests on a stop.
                   _sheetMoving = false;
-                  _sheetPhysics.armForRelease();
                   _herePhysics.armForRelease();
                   if (n is SheetDragEndNotification) _fitForRelease(n, media);
                   _syncSheetOverlay();
@@ -942,14 +894,12 @@ class _WaitingForDriverState extends State<WaitingForDriver>
               child: SheetViewport(
                 child: Sheet(
                   controller: _sheetController,
-                  initialOffset: SheetOffset.absolute(
-                    _isInTrip ? _minSheet(media) : _collapsedSheet(media),
-                  ),
+                  initialOffset: SheetOffset.absolute(_collapsedSheet(media)),
                   // job-rider-sheet-drag (owner 2026-12-03): same stops, fling
                   // > 500 px/s goes to the next stop, slow release to the
                   // nearest; ~0.3 s critically damped settle, soft 18 px
                   // rubber edge, light haptic on landing.
-                  physics: _isInTrip ? _sheetPhysics : _herePhysics,
+                  physics: _herePhysics,
                   snapGrid: MoveraSnapGrid(snaps: _snaps(media)),
                   // Owner 2026-11-23: the sheet now holds more (games row);
                   // a drag on the body moves the sheet first, then scrolls
@@ -958,26 +908,14 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                   child: PointerInterceptor(
                     child: SizedBox(
                       // + white room under the content for the rubber edge.
-                      height:
-                          _maxSheet(media) +
-                          (_isInTrip
-                              ? MoveraSnapSheetPhysics.contentPad
-                              : _WaitingHere.under),
+                      height: _maxSheet(media) + _WaitingHere.under,
                       width: double.infinity,
                       // Owner 2026-11-23: full width, 28 px top, a soft
                       // upward shadow (as on the searching screen).
                       child: DecoratedBox(
                         key: const ValueKey<String>('waiting-sheet-card'),
                         decoration: riderSheetGround(
-                          shadow: !_isInTrip
-                              ? HereLook.sheetShadow
-                              : const [
-                                  BoxShadow(
-                                    color: Color(0x1F162C36),
-                                    blurRadius: 24,
-                                    offset: Offset(0, -6),
-                                  ),
-                                ],
+                          shadow: HereLook.sheetShadow,
                         ),
                         child: Material(
                           key: const ValueKey<String>('waiting-panel'),
@@ -986,59 +924,9 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                             top: Radius.circular(RiderLook.sheetRadius),
                           ),
                           clipBehavior: Clip.antiAlias,
-                          child: !_isInTrip
-                              ? _hereSheet(media, driver, headline, subtitle)
-                              : Stack(
-                                  children: [
-                                    Column(
-                                      children: [
-                                        const SizedBox(
-                                          width: double.infinity,
-                                          height: _handleHeight,
-                                          child: Center(
-                                            child: DecoratedBox(
-                                              decoration: BoxDecoration(
-                                                color: RiderLook.handle,
-                                                borderRadius: BorderRadius.all(
-                                                  Radius.circular(99),
-                                                ),
-                                              ),
-                                              child: SizedBox(
-                                                width: 36,
-                                                height: 4,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        KeyedSubtree(
-                                          key: ValueKey<String>(
-                                            'waiting-stage-${_tracking.status.name}',
-                                          ),
-                                          child: const SizedBox.shrink(),
-                                        ),
-                                        Expanded(
-                                          child: KeyedSubtree(
-                                            key: _panelKey,
-                                            child: _reveal(
-                                              media,
-                                              start: 0.3,
-                                              // job-rider-sheet-drag: the body (card
-                                              // stack, pictures) in its own layer.
-                                              child: RepaintBoundary(
-                                                child: _panel(driver),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(
-                                          height:
-                                              MoveraSnapSheetPhysics.contentPad,
-                                        ),
-                                      ],
-                                    ),
-                                    _compactRow(media, driver, headline),
-                                  ],
-                                ),
+                          // T20 (owner 27 Dec): the one sheet from accept to
+                          // the end of the ride.
+                          child: _hereSheet(media, driver, headline, subtitle),
                         ),
                       ),
                     ),

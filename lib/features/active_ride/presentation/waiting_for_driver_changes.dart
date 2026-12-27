@@ -302,17 +302,12 @@ extension _WaitingChanges on _WaitingForDriverState {
   /// much that the route shrinks to a sliver when the sheet is fully up.
   double _cameraClearance(MediaQueryData media) {
     // The open driver sheet darkens the map, which then stays as it was.
-    if (!_isInTrip) return _mapStop(media);
-    final resting = _settledSheet.value ?? _minSheet(media);
-    // Rider job 3 (Fable): the resting stop's height; the full stop is
-    // framed as the middle one (cameraMiddleSheet).
-    return resting;
+    return _mapStop(media);
   }
 
   /// Low stop: the handle and one compact row (ETA, driver, plate).
   /// Until pickup the driver sheet has its own three ([_hereStops]).
-  double _collapsedSheet(MediaQueryData media) =>
-      _isInTrip ? 118 + media.padding.bottom : _hereStops(media).closed;
+  double _collapsedSheet(MediaQueryData media) => _hereStops(media).closed;
 
   /// Owner 2026-11-23: + the approved panel animation's slot (96 + 8 px)
   /// at the top, so the driver card shows as before.
@@ -320,15 +315,7 @@ extension _WaitingChanges on _WaitingForDriverState {
   /// Owner reference 2026-12-04: the middle stop is 60.2 % of the screen
   /// and the top stop at most 86.8 % (as on SEARCH), never lower than the
   /// approved panel (494 + inset).
-  double _minSheet(MediaQueryData media) => _isInTrip
-      ? math.min(
-          math.max(
-            494 + media.padding.bottom,
-            media.size.height * SearchSheetStops.mid,
-          ),
-          _sheetCeiling(media),
-        )
-      : _hereStops(media).open;
+  double _minSheet(MediaQueryData media) => _hereStops(media).open;
 
   /// L-SAFETY-SMALL-SCREEN: no stop is higher than 8 points under the
   /// Safety Kit button, as on the searching screen (rider-u110); on a short
@@ -338,29 +325,13 @@ extension _WaitingChanges on _WaitingForDriverState {
 
   /// The lower edge of the Safety Kit button: 48 points tall, taller only
   /// with very large text.
-  double _safetyBottom(MediaQueryData media) => _isInTrip
-      ? media.padding.top +
-            8 +
-            math.max(48.0, media.textScaler.scale(13.8) * 1.5 + 16)
-      // The finer button before the trip: 40 to see, 48 to touch.
-      : (media.padding.top +
-                5 +
-                2 * SafetyKitMapButton.fineEdge +
-                SafetyKitMapButton.fineHeight(media.textScaler))
-            .ceilToDouble();
+  double _safetyBottom(MediaQueryData media) =>
+      // The finer button: 40 to see, 48 to touch.
+      (media.padding.top +
+              5 +
+              2 * SafetyKitMapButton.fineEdge +
+              SafetyKitMapButton.fineHeight(media.textScaler))
+          .ceilToDouble();
 
-  double _maxSheet(MediaQueryData media) {
-    if (!_isInTrip) return _hereStops(media).full;
-    final minH = _minSheet(media);
-    final maxH = math.min(
-      media.size.height * SearchSheetStops.high,
-      media.size.height - media.padding.top - 72,
-    );
-    final wanted = maxH < minH + 48 ? minH + 48 : maxH;
-    final screenMax = math.min(wanted, _sheetCeiling(media));
-    // The full stop ends where the content does: no empty white space.
-    final content = _contentHeight;
-    if (content == null) return screenMax;
-    return content.clamp(minH, screenMax);
-  }
+  double _maxSheet(MediaQueryData media) => _hereStops(media).full;
 }

@@ -22,8 +22,6 @@ extension _WaitingLayout on _WaitingForDriverState {
     if (offset != null) {
       final open = _openness(media);
       _revealOpen.value = open >= 0.5;
-      _compactOn.value = open < 0.598;
-      _compactTappable.value = open <= 0.476;
     }
     final cover = offset != null && offset > _mapStop(media) + 12;
     if (cover == _overlayOn) return;
@@ -42,12 +40,7 @@ extension _WaitingLayout on _WaitingForDriverState {
     if (media == null || offset == null) return;
     final rest = _mapStop(media);
     if (offset <= rest + 1.5) return;
-    if (!_isInTrip) return _moveHere(0);
-    _sheetController.animateTo(
-      SheetOffset.absolute(rest),
-      duration: MoveraDurations.normal,
-      curve: Curves.easeOutCubic,
-    );
+    _moveHere(0);
   }
 
   /// Rider job 3 (Fable 2d): at the release the camera leaves for the stop
@@ -82,12 +75,11 @@ extension _WaitingLayout on _WaitingForDriverState {
   void _onSheetSettled() {
     if (!mounted || !_sheetController.hasClient || _sheetMoving) return;
     _sheetAtRest = true;
-    _tripRising = false;
     _measureContent();
     final media = MediaQuery.maybeOf(context);
     final offset = _sheetController.metrics?.offset;
     if (media == null || offset == null) return;
-    if (!_isInTrip) _noteHereStop(media, offset);
+    _noteHereStop(media, offset);
     for (final snap in _snaps(media)) {
       if ((offset - snap).abs() > 1.5) continue;
       final last = _settledSheet.value;

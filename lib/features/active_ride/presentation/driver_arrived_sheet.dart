@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:movera_rider/features/active_ride/presentation/driver_here_parts.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
@@ -19,12 +20,16 @@ import 'package:movera_rider/l10n/l10n.dart';
 /// [onRoute] receives the sheet's own route so the caller can close exactly
 /// this sheet later, whatever has been pushed above it (NAV-9). [covers]:
 /// the Google logo of the map under it stands on this sheet too (point 18).
+/// [livePin]: the code as it comes and goes while the sheet is open (T20:
+/// opened from the saved status, the code comes with the first live
+/// answer); it wins over [pin].
 Future<void> showDriverArrivedSheet(
   BuildContext context, {
   MatchedDriver? driver,
   Future<void> Function()? onWay,
   ValueChanged<Route<Object?>>? onRoute,
   String? pin,
+  ValueListenable<String?>? livePin,
   MapCovers? covers,
 }) {
   return MoveraSheet.show<void>(
@@ -34,7 +39,13 @@ Future<void> showDriverArrivedSheet(
     builder: (sheetContext) {
       final route = ModalRoute.of(sheetContext);
       if (route != null) onRoute?.call(route);
-      final sheet = DriverArrivedSheet(driver: driver, onWay: onWay, pin: pin);
+      final Widget sheet = livePin == null
+          ? DriverArrivedSheet(driver: driver, onWay: onWay, pin: pin)
+          : ValueListenableBuilder<String?>(
+              valueListenable: livePin,
+              builder: (_, code, _) =>
+                  DriverArrivedSheet(driver: driver, onWay: onWay, pin: code),
+            );
       return covers == null ? sheet : MapCover(covers: covers, child: sheet);
     },
   );

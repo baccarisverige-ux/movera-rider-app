@@ -32,6 +32,8 @@ extension _WaitingFeed on _WaitingForDriverState {
     // G6 (owner decision 6): one short message per waiting alert, no sound.
     _pumpWaitingAlerts();
     _maybeFetchPin();
+    // T20: an open "is here" pop-up follows the code.
+    _arrivedPin.value = _shownPin;
     _onTripG7();
     // v0.18.7 (item 4): the server moved the pickup (`pickup_moved`).
     if (_tracking.takeMovedPickup() case final moved?) {

@@ -211,12 +211,18 @@ class HereTripCard extends StatelessWidget {
     required this.payment,
     required this.onMore,
     this.onAddStop,
+    this.lines = const [],
   });
 
   final String rideName;
   final String place;
   final String payment;
   final VoidCallback onMore;
+
+  /// Small lines under the payment, each only when it applies (T20: the
+  /// stop price, a paused stop wait, the longer ride, the amount to pay in
+  /// the car).
+  final List<Widget> lines;
 
   /// Null where the route cannot change now.
   final VoidCallback? onAddStop;
@@ -270,12 +276,17 @@ class HereTripCard extends StatelessWidget {
                         const SizedBox(height: 1),
                         Text(
                           payment,
+                          key: const ValueKey('here-trip-payment'),
                           style: HereLook.text(
                             13.5,
                             line: 19,
                             color: HereLook.quiet,
                           ),
                         ),
+                        for (final line in lines) ...[
+                          const SizedBox(height: 4),
+                          line,
+                        ],
                       ],
                     ),
                   ),

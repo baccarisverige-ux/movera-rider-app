@@ -42,8 +42,7 @@ extension _WaitingHere on _WaitingForDriverState {
   }
 
   /// The sheet the map makes room for.
-  double _mapStop(MediaQueryData media) =>
-      _isInTrip ? _minSheet(media) : _hereStops(media).closed;
+  double _mapStop(MediaQueryData media) => _hereStops(media).closed;
 
   double _hereHeight(MediaQueryData media, int stop) {
     final stops = _hereStops(media);
@@ -102,22 +101,12 @@ extension _WaitingHere on _WaitingForDriverState {
     _openFoldedSheet();
   }
 
-  /// The trip began: the sheet goes to the resting stop of the trip panel.
+  /// T20: the same sheet stays when the trip begins; only its rows change,
+  /// and [_measureHere] keeps it on its stop.
   void _followHere() {
-    final before = _hereShown;
-    _hereShown = !_isInTrip;
-    if (before == null) _revealOpen.value = _isInTrip;
-    if (before != true || !_isInTrip) return;
-    _hereScroll = null;
-    _tripRising = true;
-    _revealOpen.value = true;
-    _compactOn.value = false;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final media = mounted ? MediaQuery.maybeOf(context) : null;
-      if (media == null || !_isInTrip || !_sheetController.hasClient) return;
-      _slideSheet(_minSheet(media));
-      _syncSheetOverlay();
-    });
+    if (_hereShown != null) return;
+    _hereShown = true;
+    _revealOpen.value = false;
   }
 
   /// Reads where the cards end, after layout.
@@ -159,7 +148,7 @@ extension _WaitingHere on _WaitingForDriverState {
     if ((_hereHeight(media, _hereAt) - before).abs() < .1) return;
     // It rests on a stop that moved: it goes with it.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _isInTrip || _sheetMoving) return;
+      if (!mounted || _sheetMoving) return;
       if (_sheetController.hasClient) {
         _slideSheet(_hereHeight(MediaQuery.of(context), _hereAt));
       }
@@ -421,9 +410,15 @@ extension _WaitingHere on _WaitingForDriverState {
   List<Widget> _hereCardsOf(MatchedDriver? driver) {
     const gap = SizedBox(height: HereLook.gap);
     final l = context.l10n;
+    // T20 (owner 27 Dec, STEP-5-in-trip.png): after pickup the same sheet,
+    // its trip card going "To <destination>", without the code, share and
+    // waiting rows.
+    final onTrip = _isInTrip;
     final trip = HereTripCard(
       rideName: rideNameFor(widget.rideType),
-      place: l.meetAt(shortPickupPlace(_pickupAddress)),
+      place: onTrip
+          ? l.toPlace(L10n.place(_destinationAddress))
+          : l.meetAt(shortPickupPlace(_pickupAddress)),
       payment: l.herePayment(
         bookedPaymentLine(
           paymentMethod: paymentLabelFor(_payment.label),
@@ -433,9 +428,11 @@ extension _WaitingHere on _WaitingForDriverState {
         ),
       ),
       onMore: _openDetails,
-      onAddStop: _routeEditable
+      // On the trip the route changes in the "…" menu.
+      onAddStop: _routeEditable && !onTrip
           ? () => unawaited(_editRoute(null, RouteChangeEntry.newStop))
           : null,
+      lines: onTrip ? _tripLines() : const [],
     );
     return [
       KeyedSubtree(key: driver == null ? _hereLastKey : null, child: trip),
@@ -485,12 +482,17 @@ extension _WaitingHere on _WaitingForDriverState {
           onChange: () => _changeRenewalCard(context),
           onConfirm: _confirmRenewalCard,
         ),
-      KeyedSubtree(
-        key: const ValueKey('here-location'),
-        child: _locationTools(driver),
-      ),
-      if (_tracking.showPin) ...[HereCodeRow(code: _tracking.pickupPin!), gap],
-      if (_waitingFeeCounter() case final counter?) ...[counter, gap],
+      if (!onTrip) ...[
+        KeyedSubtree(
+          key: const ValueKey('here-location'),
+          child: _locationTools(driver),
+        ),
+        if (_tracking.showPin) ...[
+          HereCodeRow(code: _tracking.pickupPin!),
+          gap,
+        ],
+        if (_waitingFeeCounter() case final counter?) ...[counter, gap],
+      ],
       HereRow(
         tapKey: const ValueKey('trip-safety-row'),
         drawing: SafetyKitMapButton.greyShield,
@@ -513,6 +515,63 @@ extension _WaitingHere on _WaitingForDriverState {
         rideId: _rideId,
         safetyRow: false,
       ),
+      // As in the older trip panel: without a driver card there is no "…"
+      // on it, so ending the trip stays reachable here.
+      if (onTrip && driver == null) ...[
+        gap,
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            key: const ValueKey<String>('active-trip-cancel'),
+            onPressed: _confirmCancel,
+            icon: const Icon(Icons.close_rounded, size: 18),
+            label: Text(l.endTripHere),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFFB42318),
+              side: const BorderSide(color: Color(0xFFE4B8B4)),
+              minimumSize: const Size.fromHeight(50),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(25),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ];
+  }
+
+  /// The trip card's own lines of the older trip panel, each only when it
+  /// applies: the stop price, the paused stop wait, the longer ride and the
+  /// amount to pay in the car.
+  List<Widget> _tripLines() {
+    final l = context.l10n;
+    final small = HereLook.text(13, line: 18, color: HereLook.quiet);
+    return [
+      if (_stops.isNotEmpty && _tracking.terms != null)
+        if (TripTermsLines.stopWaitLine(_tracking.terms!) case final note?)
+          Text(note, key: const ValueKey('in-trip-stop-price'), style: small),
+      if (_tracking.stopAway)
+        Text(
+          l.stopWaitingPausedDriverAway,
+          key: const ValueKey('in-trip-stop-paused'),
+          style: HereLook.text(13, line: 18, weight: FontWeight.w600),
+        ),
+      if (_longRide?.controller case final asked?)
+        LongRideAcceptedLine(controller: asked),
+      if (payInCarLine(
+            moveraCredit: _tracking.moveraCredit,
+            payInCar: _tracking.payInCar,
+            inCar: _payment.paidInCar,
+            price: _price,
+            currency: widget.currency,
+            walletAmountMinor: widget.walletAmountMinor,
+          )
+          case final line?)
+        Text(
+          line,
+          key: const ValueKey<String>('trip-pay-in-car'),
+          style: HereLook.text(14, line: 19, weight: FontWeight.w700),
+        ),
     ];
   }
 
