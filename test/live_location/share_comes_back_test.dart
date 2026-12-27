@@ -214,7 +214,7 @@ void main() {
     SharedPreferences.setMockInitialValues({_key: 'trp_1'});
     // The zone's settings and the ride's id come a little later.
     await t.pumpWidget(
-      phone.app(trip: null, settings: const LiveLocationSettings()),
+      phone.app(trip: null, settings: const LiveLocationSettings(share: false)),
     );
     await settle(t);
     expect(phone.points, isEmpty);
@@ -344,7 +344,12 @@ void main() {
   testWidgets('the zone does not allow it (any more): not on', (t) async {
     SharedPreferences.setMockInitialValues({_key: 'trp_1'});
     await t.pumpWidget(
-      phone.app(settings: const LiveLocationSettings(adjustPickupMeters: 0)),
+      phone.app(
+        settings: const LiveLocationSettings(
+          share: false,
+          adjustPickupMeters: 0,
+        ),
+      ),
     );
     await settle(t);
     go(t, otherApp);

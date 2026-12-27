@@ -202,16 +202,15 @@ void main() {
     await end(t);
   });
 
-  testWidgets('the zone\'s settings cannot be read when the page opens: read '
-      'again by itself, then on', (t) async {
-    SharedPreferences.setMockInitialValues({
-      ShareLocationMemory.answerKey: 'yes',
-    });
+  // T20 (4) (owner 27 Dec, "all places on"): with no zone value the
+  // fallback is on; the server still has the last word on each point.
+  testWidgets('the zone\'s settings cannot be read when the page opens: on '
+      'by the fallback, and still on once they are read', (t) async {
     final good = AppScope.instance.riderConfig;
     final flaky = _FailsFirst(good);
     AppScope.instance.riderConfig = flaky;
     await ride(t, 'zone-1');
-    expect(toggle, findsNothing);
+    expect(t.widget<Switch>(toggle).value, isTrue);
     flaky.works = true;
     await t.pump(const Duration(seconds: 11));
     await settle(t);
