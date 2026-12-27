@@ -262,7 +262,8 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   int _hereAt = 0;
   bool _hereSelfOpened = false;
 
-  bool? _hereShown;
+  /// Whether the sheet last showed the trip; null before the first build.
+  bool? _hereOnTrip;
 
   /// T20: the code the "is here" pop-up shows while it is open.
   final ValueNotifier<String?> _arrivedPin = ValueNotifier<String?>(null);
@@ -894,7 +895,10 @@ class _WaitingForDriverState extends State<WaitingForDriver>
               child: SheetViewport(
                 child: Sheet(
                   controller: _sheetController,
-                  initialOffset: SheetOffset.absolute(_collapsedSheet(media)),
+                  // T20: on the trip the sheet rests open ([_followHere]).
+                  initialOffset: SheetOffset.absolute(
+                    _isInTrip ? _minSheet(media) : _collapsedSheet(media),
+                  ),
                   // job-rider-sheet-drag (owner 2026-12-03): same stops, fling
                   // > 500 px/s goes to the next stop, slow release to the
                   // nearest; ~0.3 s critically damped settle, soft 18 px

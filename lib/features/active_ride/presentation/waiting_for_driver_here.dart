@@ -101,12 +101,23 @@ extension _WaitingHere on _WaitingForDriverState {
     _openFoldedSheet();
   }
 
-  /// T20: the same sheet stays when the trip begins; only its rows change,
-  /// and [_measureHere] keeps it on its stop.
+  /// T20: the same sheet stays when the trip begins, only its rows change.
+  /// On the trip it rests open (STEP-5-in-trip.png), as the older trip
+  /// panel rested on its middle stop: opened on a trip it starts there, and
+  /// when the trip begins it goes there, whatever stop it was at.
   void _followHere() {
-    if (_hereShown != null) return;
-    _hereShown = true;
-    _revealOpen.value = false;
+    final before = _hereOnTrip;
+    final onTrip = _isInTrip;
+    _hereOnTrip = onTrip;
+    if (before == null) {
+      _revealOpen.value = onTrip;
+      if (onTrip) _hereAt = 1;
+      return;
+    }
+    if (before || !onTrip) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _isInTrip) _moveHere(1);
+    });
   }
 
   /// Reads where the cards end, after layout.
