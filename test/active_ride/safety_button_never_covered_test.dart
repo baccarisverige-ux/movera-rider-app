@@ -231,6 +231,15 @@ void main() {
       });
     }
   }
+  Future<void> closeHere(WidgetTester t) async {
+    final top = t.getTopLeft(find.byKey(const ValueKey('waiting-panel'))).dy;
+    final width = t.view.physicalSize.width / t.view.devicePixelRatio;
+    await t.tapAt(Offset(width / 2, top - 30));
+    for (var i = 0; i < 12; i += 1) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
+
   // Every other size keeps both buttons, apart from each other. The last
   // number: how far above the sheet "my position" stands.
   for (final (size, top, text, above) in [
@@ -242,6 +251,9 @@ void main() {
     testWidgets('${size.width.round()} x ${size.height.round()}: both are '
         'there, 8 points or more apart', (t) async {
       await pumpRide(t, size, top, RideStatus.tripInProgress, 'fr', text: text);
+      // T20: on the trip the here sheet rests open (its dark map covers the
+      // map buttons, as before pickup); a touch on the map closes it.
+      await closeHere(t);
       final box = t.getRect(myPosition);
       expect(box.top - t.getRect(safety).bottom, greaterThanOrEqualTo(8));
       // T20: the closed here sheet, as before pickup.
@@ -262,7 +274,8 @@ void main() {
       RideStatus.tripInProgress,
       'fr',
     );
-    await t.dragFrom(const Offset(160, 90), const Offset(0, 420));
+    final top = t.getTopLeft(find.byKey(const ValueKey('waiting-panel'))).dy;
+    await t.dragFrom(Offset(160, top + 12), const Offset(0, 420));
     for (var i = 0; i < 12; i += 1) {
       await t.pump(const Duration(milliseconds: 100));
     }
@@ -357,14 +370,14 @@ void main() {
   }
 
   // Screens with room keep their stops. T20 (owner 27 Dec): on the trip the
-  // same here sheet as before pickup, closed at first and pulled up to 8
-  // under the finer Safety Kit button.
+  // same here sheet as before pickup, resting open at first (the STEP-5
+  // picture) and pulled up to 8 under the finer Safety Kit button.
   for (final (size, top, bottom, middle, full) in [
-    (const Size(375, 667), 20.0, 0.0, 349.0, 81.0),
-    (const Size(390, 844), 47.0, 34.0, 526.0, 108.0),
-    (const Size(402, 874), 62.0, 34.0, 556.0, 123.0),
-    (const Size(430, 932), 59.0, 34.0, 614.0, 120.0),
-    (const Size(360, 800), 24.0, 48.0, 482.0, 85.0),
+    (const Size(375, 667), 20.0, 0.0, 201.0, 81.0),
+    (const Size(390, 844), 47.0, 34.0, 378.0, 108.0),
+    (const Size(402, 874), 62.0, 34.0, 408.0, 123.0),
+    (const Size(430, 932), 59.0, 34.0, 466.0, 120.0),
+    (const Size(360, 800), 24.0, 48.0, 334.0, 85.0),
   ]) {
     testWidgets('${size.width.round()} x ${size.height.round()}: the stops '
         'stay where they were', (t) async {

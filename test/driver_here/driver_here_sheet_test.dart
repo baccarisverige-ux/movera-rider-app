@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/features/active_ride/presentation/rider_in_trip_panel.dart';
 import 'package:movera_rider/core/contracts/matched_driver.dart';
 import 'package:movera_rider/core/realtime/realtime_gate.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
@@ -654,16 +655,19 @@ void main() {
       await s.close();
     });
 
-    testWidgets('the trip begins: the trip panel, on its own stop, with a '
-        'light map', (t) async {
+    // T20 (owner 27 Dec, STEP-5 picture): after pickup the same here sheet
+    // stays, its trip card says where to; the old trip panel never shows.
+    testWidgets('the trip begins: the same here sheet, with its trip card', (
+      t,
+    ) async {
       final s = HereStand(t);
       await s.open();
       await s.arrive(payload: hereWaiting());
       s.feed.add(RideStatus.tripInProgress);
       await s.frames(20);
-      expect(find.byType(HereTripCard), findsNothing);
-      expect(key('here-dark'), findsNothing);
-      expect(s.height, closeTo(528, 3));
+      expect(find.byType(HereTripCard), findsOneWidget);
+      expect(find.byType(RiderInTripPanel), findsNothing);
+      expect(key('here-dark'), findsOneWidget);
       await s.close();
     });
   });

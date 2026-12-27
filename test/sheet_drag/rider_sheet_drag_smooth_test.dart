@@ -329,14 +329,14 @@ void main() {
     await t.pump(const Duration(seconds: 2));
   });
 
-  testWidgets('TRIP sheet: no screen rebuilds while dragging, quick settle, '
-      'rubber edge, map reframes once after the final settle', (t) async {
+  testWidgets('TRIP sheet: no screen rebuilds while dragging, the here '
+      'spring, rubber edge, the map keeps its room', (t) async {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     AppScope.instance.ride.restoreFromBackend(
-      // Owner 2026-12-25: these stops are the trip panel's; the sheet before
-      // the pickup has its own (test/driver_here).
+      // T20 (owner 27 Dec): on the trip the same here sheet as before the
+      // pickup, resting open (test/driver_here).
       RideStatus.tripInProgress,
       id: 'probe',
     );
@@ -367,16 +367,16 @@ void main() {
     final mid = _top(t, sk);
     final clear0 = clearance();
 
-    // Drag down to the low stop: 1:1, no screen rebuild, the map's camera
-    // room does not change mid-drag (or during the settle).
+    // Drag down to the closed stop (148 pt lower): 1:1; no screen rebuild, the map's camera room does not change
+    // mid-drag (or during the settle).
     final g = await t.startGesture(Offset(195, mid + 11));
     await t.pump(const Duration(milliseconds: 16));
     _rebuilt.clear();
     for (var i = 1; i <= 12; i++) {
-      await g.moveBy(const Offset(0, 25));
+      await g.moveBy(const Offset(0, 12));
       await t.pump(const Duration(milliseconds: 16));
       if (i > 1) {
-        expect((_top(t, sk) - mid - 25 * i).abs(), lessThan(26));
+        expect((_top(t, sk) - mid - 12 * i).abs(), lessThan(26));
       }
       expect(clearance(), clear0, reason: 'map moved mid-drag');
     }
@@ -390,9 +390,13 @@ void main() {
     );
     await g.up();
     final ms = await _settle(t, sk);
-    expect(ms, lessThan(350), reason: 'settle took $ms ms');
+    // T20: the here sheet's soft spring (SPEC-DRIVER-HERE, as before the
+    // pickup), not the old trip panel's 0.3 s.
+    expect(ms, lessThan(700), reason: 'settle took $ms ms');
     await _frames(t, 300);
-    expect(clearance(), isNot(clear0), reason: 'map reframes after settle');
+    // T20: open and closed keep the same map room (the open sheet darkens
+    // the map), as before the pickup.
+    expect(clearance(), clear0, reason: 'map room kept after settle');
 
     // Back up to the middle, then the rubber edge at the very top.
     await _fling(t, Offset(195, _top(t, sk) + 11), -50);
@@ -914,11 +918,14 @@ void main() {
     await _frames(t, 2000);
   });
 
-  testWidgets('Owner reference 2026-12-04: TRIP mid 60.2 %, top at most '
-      '86.8 %, 21 pt corners; map re-fits only after the settle', (t) async {
+  // T20 (owner 27 Dec): on the trip the here sheet rests on its open stop
+  // (515 on this screen) instead of the old trip panel's 60.2 %, and its top
+  // stop is the here sheet's: 8 under the Safety Kit button (no 86.8 % cap).
+  testWidgets('Owner reference 2026-12-04: TRIP open stop, top 8 under the '
+      'Safety Kit button, 21 pt corners', (t) async {
     await openTrip(t);
     const h = 844.0;
-    expect(h - _top(t, tripSheet), closeTo(h * 0.602, 1), reason: 'mid');
+    expect(h - _top(t, tripSheet), closeTo(515, 1), reason: 'open');
     final deco =
         t.widget<DecoratedBox>(find.byKey(tripSheet)).decoration
             as BoxDecoration;
@@ -928,7 +935,8 @@ void main() {
       const Radius.circular(21),
     );
     await tripToFull(t);
-    expect(h - _top(t, tripSheet), lessThanOrEqualTo(h * 0.868 + 1));
+    final safety = t.getRect(find.byKey(const ValueKey('trip-safety-button')));
+    expect(_top(t, tripSheet), closeTo(safety.bottom + 8, 1));
     await t.pumpWidget(const SizedBox());
     await _frames(t, 2000);
   });

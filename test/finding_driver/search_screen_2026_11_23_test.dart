@@ -272,6 +272,14 @@ void main() {
   testWidgets('the zone does not share places: the old words, no answer kept', (
     tester,
   ) async {
+    // T20 (4): with no zone value the fallback is on, so this zone says off.
+    final saved = AppScope.instance.riderConfig;
+    AppScope.instance.riderConfig = EditedZoneConfigs({
+      'Z001': {
+        'liveLocation': {'share': false},
+      },
+    });
+    addTearDown(() => AppScope.instance.riderConfig = saved);
     await pumpFinding(tester, location: _Location(null));
     GuestNames.instance.readTrip({'tripId': AppScope.instance.ride.rideId});
     marker(tester, 'rider-unknown')!.onTap!();
