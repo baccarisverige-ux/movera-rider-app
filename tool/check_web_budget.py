@@ -62,6 +62,15 @@ language, rider claude/a2-rider-design).
   (169 gzip bytes over; raw under).
   New budget: raw 7,244,800 (unchanged), gzip 2,079,936 (169 rounded up to
   the next 64 = +192) (ci.yml and publish-web-live.yml).
+
+Raised on purpose 2026-12-27, gzip only. Reason: join of T14 + T11 banner
+words, 27 Dec (rider claude/a2-rider-tf: the T14 lighter tints and the
+banner words together).
+  Old budget: raw 7,244,800, gzip 2,079,936.
+  Measured 2026-12-27, ci.yml production build (CI run 52101250188):
+  7,072,119 / 2,079,993 (57 gzip bytes over; raw under).
+  New budget: raw 7,244,800 (unchanged), gzip 2,080,000 (57 rounded up to
+  the next 64 = +64) (ci.yml and publish-web-live.yml).
 """
 import argparse
 import gzip
