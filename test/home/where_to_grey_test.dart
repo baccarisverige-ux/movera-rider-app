@@ -126,9 +126,9 @@ void main() {
       expect(fine(cx, box.top + 0.2), inInclusiveRange(0xDC, 0xEA));
       expect(fine(cx, box.bottom - 0.2), inInclusiveRange(0xDC, 0xEA));
       expect(fine(cx, box.top + 1.5), 0xFF);
-      // A soft shadow, and round ends.
+      // A soft shadow, and round ends (a square corner has the line here).
       expect(red(cx, box.bottom + 3), inInclusiveRange(0xF0, 0xFE));
-      expect(red(box.left + 2, box.top + 2), inInclusiveRange(0xE0, 0xFF));
+      expect(fine(box.left + 2, box.top + 0.2), greaterThanOrEqualTo(0xF4));
       // "Later" on its own light grey, just left of the calendar.
       final icon = t.getRect(find.byType(LaterCalendarIcon));
       expect(at(icon.left - 3, icon.center.dy), const Color(0xFFFAFAFB));

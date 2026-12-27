@@ -32,6 +32,7 @@ void main() {
   const today = SizedBox(key: ValueKey('today-bar'), height: 52);
   final view = find.byType(UiKitView);
   final todayBar = find.byKey(const ValueKey('today-bar'));
+  final ground = find.byKey(const ValueKey('glass-bar-ground'));
 
   Widget bar(int sel) => MaterialApp(
     home: Align(
@@ -40,17 +41,20 @@ void main() {
         width: 340,
         height: 62,
         child: AdaptiveGlassTabBar(
-          native: (_) => NativeGlassTabBar(
-            selectedIndex: sel,
-            fallback: today,
-            entries: [
-              for (final l in ['Home', 'Payment'])
-                LiquidGlassNavEntry(
-                  iconAsset: 'assets/icons/solar_home.svg',
-                  label: l,
-                  onTap: () {},
-                ),
-            ],
+          native: (_) => GlassBarGround(
+            origin: Offset.zero,
+            child: NativeGlassTabBar(
+              selectedIndex: sel,
+              fallback: today,
+              entries: [
+                for (final l in ['Home', 'Payment'])
+                  LiquidGlassNavEntry(
+                    iconAsset: 'assets/icons/solar_home.svg',
+                    label: l,
+                    onTap: () {},
+                  ),
+              ],
+            ),
           ),
           fallback: today,
         ),
@@ -123,6 +127,7 @@ void main() {
     await icons(t);
     expect(created, 1);
     expect(todayBar, findsNothing);
+    expect(ground, findsOneWidget);
 
     // The rider leaves the app and comes back.
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -133,14 +138,19 @@ void main() {
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await t.pump();
-    // A new view, today's bar on top until it is measured.
+    // A new view, today's bar on top until it is measured, and never the
+    // white ground of Apple's bar with it (two white bars).
     expect(todayBar, findsOneWidget);
+    expect(ground, findsNothing);
+    expect(NativeGlassTabBar.glassRect.value, isNotNull); // the touch hole
     await icons(t);
     expect(created, 2);
     expect(view, findsOneWidget);
     expect(todayBar, findsNothing);
+    expect(ground, findsOneWidget);
     expect(t.getSize(view), const Size(340, 62));
     await end(t);
+    expect(NativeGlassTabBar.glassShown.value, isFalse);
   });
 
   testWidgets('only inactive (Control Center, a call banner): no new bar', (

@@ -131,7 +131,10 @@ void main() {
 
   testWidgets('the ground of Apple\'s bar stands exactly behind the glass, '
       'and nowhere before it is measured', (t) async {
-    addTearDown(() => NativeGlassTabBar.glassRect.value = null);
+    addTearDown(() {
+      NativeGlassTabBar.glassRect.value = null;
+      NativeGlassTabBar.glassShown.value = false;
+    });
     await t.pumpWidget(
       const Directionality(
         textDirection: TextDirection.ltr,
@@ -155,6 +158,10 @@ void main() {
     expect(ground, findsNothing);
     const glass = Rect.fromLTWH(53, 410, 296, 62);
     NativeGlassTabBar.glassRect.value = glass;
+    await t.pump();
+    // Measured, but today's bar covers the slot.
+    expect(ground, findsNothing);
+    NativeGlassTabBar.glassShown.value = true;
     await t.pump();
     expect(t.getRect(ground), glass);
     final look = t.widget<DecoratedBox>(ground).decoration as BoxDecoration;

@@ -11,6 +11,7 @@ Future<bool?> showScheduledRidesSheet(BuildContext context) =>
     MoveraSheet.show<bool>(
       context: context,
       flat: true,
+      flatRaised: false,
       barrierColor: const Color(0x6114161C),
       builder: (context) => const _RidesInfo(),
     );
