@@ -364,18 +364,21 @@ void main() {
     // The info sheet of Rides (owner 2026-12-27): + ridesInfoText,
     // ridesInfoHelp: en 3381 -> 3385 with their @ notes, fr and sv 2351 ->
     // 2353; hashes recomputed.
+    // The menu banner's words as real text (owner 2026-12-27, plan B): +
+    // menuBannerTitle, menuBannerBody: en 3385 -> 3389 with their @ notes,
+    // fr and sv 2353 -> 2355; hashes recomputed.
     const before = {
       'en': (
-        'b56232d5641cf80e1f5bbe67ccda1a5489957228f6e6b2a2deeac9fad8bb54ff',
-        3385,
+        '3d29d867e45e6ff1f4df2b85b8c1918b6e0f070abfc1d16e52bb7958d25e2d27',
+        3389,
       ),
       'fr': (
-        'aa0ba6caa6f26e98dc65f9098c87e5e258685b11c11554c1f735a02770479d13',
-        2353,
+        '58788e9145cf01a4c7c8ccd55f200883f5b5156be30a81a72c7c96068c10c20e',
+        2355,
       ),
       'sv': (
-        '813923dda31566bad5437cde104f7f892f607486c447ab86a59d8ddc97625ae7',
-        2353,
+        'f384956aaaad7f917a7e6cb8fa5c91358a0805e4e1823dbc6828c48d3b4cce1f',
+        2355,
       ),
     };
     for (final lang in _langs) {

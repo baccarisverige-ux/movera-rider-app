@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../large_text/large_text_audit.dart';
 import '../../ride_selection/real_fonts.dart';
 import '../look_harness.dart';
+import '../menu_banner_contrast.dart';
 
 /// One page of the look.
 class LookPage {
@@ -298,7 +299,15 @@ void lookTests(List<LookPage> pages) {
       await pumpLook(tester, page);
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(
+        tester,
+        meetsGuideline(
+          // The menu: its banner button is proved on its own pixels.
+          page.name.startsWith('menu')
+              ? menuContrastGuideline
+              : textContrastGuideline,
+        ),
+      );
       handle.dispose();
     });
   }

@@ -25,6 +25,8 @@ import 'package:movera_rider/shared/widgets/early_input_capture.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
+import '../rider_look/menu_banner_contrast.dart';
+
 /// UI-4 / UI-5 / UI-6: every tap target on the main screens is at least
 /// 44 x 44 (iOS HIG), every tappable node has a label, and text passes
 /// Flutter's contrast check, at a common phone size and at 320 x 568.
@@ -200,6 +202,9 @@ void main() {
               everyElement(isIn(_knownCo2Labels)),
               reason: result.reason,
             );
+          } else if (entry.key == 'Menu') {
+            // The banner button is proved on its own pixels (see there).
+            await expectLater(tester, meetsGuideline(menuContrastGuideline));
           } else {
             await expectLater(tester, meetsGuideline(_contrastSkippingMapStub));
           }

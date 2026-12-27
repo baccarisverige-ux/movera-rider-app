@@ -132,11 +132,7 @@ class _MenuSheetBodyState extends State<MenuSheetBody>
           child: MenuFixedSearch(
             inset: inset,
             stretch: _stretch,
-            head: MenuBanner(
-              inset: inset,
-              scheduleLabel: context.l10n.scheduleARide,
-              onSchedule: widget.onSchedule,
-            ),
+            head: MenuBanner(inset: inset, onSchedule: widget.onSchedule),
             back: widget.back,
             field: widget.field,
             body: Column(

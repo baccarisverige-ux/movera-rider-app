@@ -53,6 +53,15 @@ deferred part, loaded on first use).
   (17,266 / 5,889 bytes over the old budget).
   New budget: raw 7,244,800, gzip 2,079,744 (ci.yml and publish-web-live.yml).
   Whoever merges after this re-measures (other open rider PRs add bytes).
+
+Raised on purpose 2026-12-27, gzip only. Reason: owner-approved banner
+words en/fr/sv, 27 Dec (the menu banner's words as real text in each
+language, rider claude/a2-rider-design).
+  Old budget: raw 7,244,800, gzip 2,079,744.
+  Measured 2026-12-27, ci.yml production build: 7,072,134 / 2,079,913
+  (169 gzip bytes over; raw under).
+  New budget: raw 7,244,800 (unchanged), gzip 2,079,936 (169 rounded up to
+  the next 64 = +192) (ci.yml and publish-web-live.yml).
 """
 import argparse
 import gzip

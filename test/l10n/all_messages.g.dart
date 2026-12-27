@@ -11,6 +11,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'menuHiName': l.menuHiName('<name>'),
   'menuWalletWithAmount': l.menuWalletWithAmount('<amount>'),
   'menuWallet': l.menuWallet,
+  'menuBannerTitle': l.menuBannerTitle,
+  'menuBannerBody': l.menuBannerBody,
   'menuRideHistory': l.menuRideHistory,
   'menuNotifications': l.menuNotifications,
   'menuSavedPlaces': l.menuSavedPlaces,
@@ -2773,6 +2775,10 @@ class _Exhaustive implements AppLocalizations {
   String menuWalletWithAmount(String amount) => '';
   @override
   String get menuWallet => '';
+  @override
+  String get menuBannerTitle => '';
+  @override
+  String get menuBannerBody => '';
   @override
   String get menuRideHistory => '';
   @override
