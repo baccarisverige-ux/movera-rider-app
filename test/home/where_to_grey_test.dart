@@ -17,6 +17,9 @@ import '../ride_selection/real_fonts.dart';
 /// #EAEAEB with two thin lines): the "Where to?" bar is white with round ends,
 /// and a soft shadow. Owner 2026-12-27 (APPROVED-home-2): one thin even line
 /// #DEE0E6, a small soft shadow, "Later" on #FAFAFB without a line.
+/// Owner 2026-12-27 (APPROVED-home-3, "Ok"): the bar is a grey rounded box
+/// #EFEEF1 (corners 9 pt) without a line; "Later" a clean white rounded
+/// square (corners 6.5 pt) with our calendar.
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -31,7 +34,7 @@ void main() {
     ('fr', 320.0, 2.0),
     ('sv', 390.0, 3.12),
   ]) {
-    testWidgets('white, one thin line, round ends: $lang $width text $scale', (
+    testWidgets('grey rounded box, no line, white Later: $lang $width text $scale', (
       t,
     ) async {
       // Tests draw shadows as hard blocks: here the real one is measured.
@@ -116,22 +119,33 @@ void main() {
       int fine(double x, double y) =>
           bigData.getUint8(((y * 3).floor() * big.width + (x * 3).floor()) * 4);
       int red(double x, double y) => (at(x, y).r * 255).round();
-      // White, flat up to the edge.
+      // Grey, flat up to the edge: no line (read from the big picture of 3
+      // per point).
       final cx = box.center.dx;
       for (final dy in const [4.0, 6.0, 9.0]) {
-        expect(at(cx, box.top + dy), const Color(0xFFFFFFFF));
+        expect(at(cx, box.top + dy), const Color(0xFFEFEEF1));
       }
-      // One thin line at the edge, above and below the same (read from the
-      // big picture of 3 per point), then white.
-      expect(fine(cx, box.top + 0.2), inInclusiveRange(0xDC, 0xEA));
-      expect(fine(cx, box.bottom - 0.2), inInclusiveRange(0xDC, 0xEA));
-      expect(fine(cx, box.top + 1.5), 0xFF);
-      // A soft shadow, and round ends (a square corner has the line here).
+      expect(fine(cx, box.top + 0.2), inInclusiveRange(0xEC, 0xF0));
+      expect(fine(cx, box.bottom - 0.2), inInclusiveRange(0xEC, 0xF0));
+      // A soft shadow under it.
       expect(red(cx, box.bottom + 3), inInclusiveRange(0xF0, 0xFE));
-      expect(fine(box.left + 2, box.top + 0.2), greaterThanOrEqualTo(0xF4));
-      // "Later" on its own light grey, just left of the calendar.
+      // Rounded corners of 9 pt, not round ends: 3 pt in, the corner is
+      // outside the box; 9 pt in, the top edge is grey.
+      expect(fine(box.left + 1, box.top + 1), greaterThanOrEqualTo(0xF4));
+      expect(fine(box.left + 10, box.top + 0.5), inInclusiveRange(0xEC, 0xF0));
+      if (scale == 1) {
+        expect(fine(box.left + 0.5, box.center.dy), inInclusiveRange(0xEC, 0xF0));
+      }
+      // "Later" on a clean white rounded square, just left of the calendar.
       final icon = t.getRect(find.byType(LaterCalendarIcon));
-      expect(at(icon.left - 3, icon.center.dy), const Color(0xFFFAFAFB));
+      expect(at(icon.left - 3, icon.center.dy), const Color(0xFFFFFFFF));
+      final square = t.getRect(
+        find.byKey(const ValueKey('home-schedule-later-square')),
+      );
+      // Its corner is rounded (grey), a little in it is white.
+      expect(fine(square.left + 0.4, square.top + 0.4), inInclusiveRange(0xEC, 0xF2));
+      expect(fine(square.left + 3, square.top + 3), 0xFF);
+      expect(fine(square.center.dx, square.top + 0.4), 0xFF);
 
       // Decision 98: one line at normal text, also on a small phone.
       if (scale == 1) {
