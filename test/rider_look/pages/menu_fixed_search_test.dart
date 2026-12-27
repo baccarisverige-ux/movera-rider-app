@@ -232,8 +232,8 @@ void main() {
     ) async {
       await open(t);
       final pin = MenuFixedSearch.pinScroll(_inset, 402);
-      await to(t, pin - 2);
-      final sheet = MenuBanner.sheetTop(_inset, 402) - (pin - 2);
+      await to(t, pin);
+      final sheet = MenuBanner.sheetTop(_inset, 402) - pin;
       final at = await readPixels(t);
       expect(at(1.5, sheet + 1), Colors.white);
       expect(at(201, sheet + 7), Colors.white);

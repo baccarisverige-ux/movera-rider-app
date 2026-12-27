@@ -40,6 +40,7 @@ class RiderGreyCard extends StatelessWidget {
     this.margin = const EdgeInsets.symmetric(horizontal: RiderLook.side),
     this.onTap,
     this.radius = RiderLook.cardRadius,
+    this.color,
   });
 
   final Widget child;
@@ -48,12 +49,15 @@ class RiderGreyCard extends StatelessWidget {
   final VoidCallback? onTap;
   final double radius;
 
+  /// A page's own grey; null: the page's ([RiderCardGround]).
+  final Color? color;
+
   @override
   Widget build(BuildContext context) => Container(
     margin: margin,
     foregroundDecoration: RiderCardGround.lineOf(context, radius),
     child: Material(
-      color: RiderCardGround.of(context),
+      color: color ?? RiderCardGround.of(context),
       borderRadius: BorderRadius.circular(radius),
       clipBehavior: Clip.antiAlias,
       child: onTap == null

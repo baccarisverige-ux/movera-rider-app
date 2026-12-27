@@ -62,7 +62,7 @@ void main() {
     'menu_face_id',
     () => const RiderMenuPage(),
     before: _live,
-    sky: RiderSky.menuPage,
+    picture: true,
     height: 1270,
   );
   final account = LookPage(

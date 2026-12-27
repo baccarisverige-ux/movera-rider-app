@@ -113,12 +113,11 @@ void main() {
       expect(find.text(title), findsOneWidget, reason: title);
     }
     expect(find.text(AppVersionLine.short(appVersion)), findsOneWidget);
-    // The back arrow returns to Home.
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('menu-back')),
-      -300,
-      scrollable: find.byType(Scrollable).first,
-    );
+    // The back arrow returns to Home: it is on the banner at the top.
+    tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position
+        .jumpTo(0);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('menu-back')));
     await tester.pumpAndSettle();

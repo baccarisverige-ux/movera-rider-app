@@ -27,8 +27,13 @@ class LookPage {
     this.after,
     this.sky = RiderSky.page,
     this.overlay = false,
+    this.picture = false,
     this.height = 874,
   });
+
+  /// The top is a picture (the menu's banner, APPROVED-menu-page-2): its
+  /// colours are read by the page's own test, not as a blue top.
+  final bool picture;
 
   /// Of the picture; a long page is shown whole.
   final double height;
@@ -231,7 +236,9 @@ void lookTests(List<LookPage> pages) {
     });
 
     if (page.overlay) continue;
-    for (final inset in [59.0, 0.0]) {
+    for (final inset in [
+      if (!page.picture) ...[59.0, 0.0],
+    ]) {
       testWidgets('${page.name}: blue up to the top edge, inset $inset', (
         tester,
       ) async {

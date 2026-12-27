@@ -398,6 +398,9 @@ void main() {
   });
 
   for (final MapEntry(key: name, value: build) in _pages.entries) {
+    // The menu's top is the owner's banner (APPROVED-menu-page-2), read by
+    // menu_fixed_search_test.
+    if (name == 'RiderMenuPage') continue;
     testWidgets('$name: light blue at the very top, white under it', (
       tester,
     ) async {
