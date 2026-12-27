@@ -46,8 +46,11 @@ void main() {
   const away = GeoPoint(59.33108, 18.0600);
 
   group('settings', () {
-    test('default OFF, 30 m, 8 s; a bad value is the default', () {
-      expect(LiveLocationSettings.fromWire(null).share, isFalse);
+    // T20 (4) (owner 27 Dec, "all places on"): the fallback is ON.
+    test('default ON, 30 m, 8 s; a bad value is the default', () {
+      expect(LiveLocationSettings.fromWire(null).share, isTrue);
+      expect(const LiveLocationSettings().share, isTrue);
+      expect(LiveLocationSettings.fromWire(const {}).share, isTrue);
       final read = LiveLocationSettings.fromWire({
         'share': true,
         'adjustPickupMeters': 45,
@@ -64,7 +67,7 @@ void main() {
       });
       expect(
         [bad.share, bad.adjustPickupMeters, bad.sendEverySeconds],
-        [false, 30, 8],
+        [true, 30, 8],
       );
     });
   });
