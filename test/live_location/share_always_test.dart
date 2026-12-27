@@ -406,10 +406,7 @@ void main() {
 
     testWidgets('no question with the zone\'s switch off, for a guest, before '
         'the trip is read, or when the ride is not coming', (t) async {
-      await show(
-        t,
-        phone.app(settings: const LiveLocationSettings(share: false)),
-      );
+      await show(t, phone.app(settings: const LiveLocationSettings()));
       read('trp_g', guest: 'Sara');
       await show(t, phone.app(trip: 'trp_g', key: UniqueKey()));
       await show(t, phone.app(trip: 'trp_unread', key: UniqueKey()));

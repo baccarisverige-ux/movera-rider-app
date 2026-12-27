@@ -283,7 +283,7 @@ void main() {
         GeoPoint? movedTo;
         await pump(
           tester,
-          settings: const LiveLocationSettings(share: false),
+          settings: const LiveLocationSettings(),
           phase: AdjustPickupPhase.driverComing,
           onAdjust: (to) async {
             movedTo = to;
@@ -352,7 +352,7 @@ void main() {
     ) async {
       await pump(
         tester,
-        settings: const LiveLocationSettings(share: false),
+        settings: const LiveLocationSettings(),
         phase: AdjustPickupPhase.driverComing,
         bannerAllowed: false,
         onAdjust: (_) async => false,
@@ -366,10 +366,7 @@ void main() {
         var reads = 0;
         await pump(
           tester,
-          settings: const LiveLocationSettings(
-            share: false,
-            adjustPickupMeters: 0,
-          ),
+          settings: const LiveLocationSettings(adjustPickupMeters: 0),
           phase: AdjustPickupPhase.driverComing,
           onAdjust: (_) async => false,
           onFix: () => reads++,
@@ -398,7 +395,7 @@ void main() {
       var reads = 0;
       await pump(
         tester,
-        settings: const LiveLocationSettings(share: false),
+        settings: const LiveLocationSettings(),
         phase: AdjustPickupPhase.searching,
         onAdjust: (_) async => false,
         onFix: () => reads++,
@@ -696,7 +693,7 @@ void main() {
       var ok = true;
       await pump(
         tester,
-        settings: const LiveLocationSettings(share: false),
+        settings: const LiveLocationSettings(),
         phase: AdjustPickupPhase.searching,
         onAdjust: (_) async => false,
         fixOk: () => ok,
