@@ -146,10 +146,9 @@ void main() {
   Future<String?> saved() async =>
       (await SharedPreferences.getInstance()).getString(_key);
 
+  // T20 (4): on from the start, no tap.
   Future<void> shared(WidgetTester t) async {
     await t.pumpWidget(phone.app());
-    await settle(t);
-    await t.tap(toggle);
     await settle(t);
     expect(on(t), isTrue);
     expect(phone.points, hasLength(1));
@@ -230,6 +229,12 @@ void main() {
   testWidgets('what is saved is the ride\'s id and nothing else', (t) async {
     await shared(t);
     final prefs = await SharedPreferences.getInstance();
+    // T20 (4): on by default saves nothing; on by hand saves the ride's id.
+    expect(prefs.getKeys(), isEmpty);
+    await t.tap(toggle);
+    await settle(t);
+    await t.tap(toggle);
+    await settle(t);
     expect(prefs.getKeys(), {_key});
     expect(prefs.getString(_key), 'trp_1');
     await end(t);
@@ -270,31 +275,26 @@ void main() {
     await end(t);
   });
 
-  testWidgets('a new ride: never on by itself', (t) async {
+  // T20 (4): every new ride is on by itself; off by hand stays with its ride.
+  testWidgets('a new ride: on by itself; off by hand stays with its ride', (
+    t,
+  ) async {
     SharedPreferences.setMockInitialValues({_key: 'trp_old'});
     await t.pumpWidget(phone.app());
     await settle(t);
-    go(t, otherApp);
-    await settle(t);
-    go(t, back);
-    await settle(t);
-    expect(on(t), isFalse);
-    expect(phone.points, isEmpty);
-    // Shared on one ride, then the screen shows another one.
+    expect(on(t), isTrue);
     await t.tap(toggle);
     await settle(t);
-    expect(on(t), isTrue);
+    expect(on(t), isFalse);
     await t.pumpWidget(phone.app(trip: 'trp_2'));
     await settle(t);
-    expect(on(t), isFalse);
-    final points = phone.points.length;
-    await t.pump(const Duration(minutes: 1));
-    expect(phone.points, hasLength(points));
+    expect(on(t), isTrue);
+    expect(phone.points.last['path'], contains('trp_2'));
     await end(t);
   });
 
-  testWidgets('permission taken away meanwhile: off, nothing sent, and it '
-      'does not come back by itself later', (t) async {
+  testWidgets('permission taken away meanwhile: off, nothing sent; allowed '
+      'again: on again by itself (T20)', (t) async {
     await shared(t);
     go(t, otherApp);
     await settle(t);
@@ -303,14 +303,13 @@ void main() {
     await settle(t);
     expect(on(t), isFalse);
     expect(phone.points, hasLength(1));
-    expect(await saved(), isNull);
     phone.allowed = true;
     go(t, otherApp);
     await settle(t);
     go(t, back);
     await settle(t);
-    expect(on(t), isFalse);
-    expect(phone.points, hasLength(1));
+    expect(on(t), isTrue);
+    expect(phone.points, hasLength(2));
     await end(t);
   });
 
@@ -322,7 +321,8 @@ void main() {
     phone.allowed = false;
     await t.pumpWidget(phone.app());
     await settle(t);
-    expect(why, findsNothing);
+    // T20 (4): on by default, so the line is there at once.
+    expect(why, findsOneWidget);
     await t.tap(toggle);
     await settle(t);
     expect(on(t), isFalse);
@@ -337,27 +337,9 @@ void main() {
     await end(t);
   });
 
-  for (final reason in ['live_location_off', 'live_location_not_active']) {
-    testWidgets('the server says $reason after he is back: off for good', (
-      t,
-    ) async {
-      await shared(t);
-      go(t, otherApp);
-      await settle(t);
-      phone.refuse = reason;
-      go(t, back);
-      await settle(t);
-      phone.refuse = null;
-      final sent = phone.bodies.length;
-      expect(await saved(), isNull);
-      go(t, otherApp);
-      await settle(t);
-      go(t, back);
-      await settle(t);
-      expect(phone.bodies, hasLength(sent));
-      await end(t);
-    });
-  }
+  // T20 (4): what the server's refusals do to an always-on share is in
+  // share_always_test.dart (one "not active" goes on, the zone said off, the
+  // ride is over: tried three times).
 
   testWidgets('the zone does not allow it (any more): not on', (t) async {
     SharedPreferences.setMockInitialValues({_key: 'trp_1'});
@@ -374,15 +356,16 @@ void main() {
     await end(t);
   });
 
-  testWidgets('he gets in: off and forgotten', (t) async {
+  testWidgets('he gets in: off and forgotten; a driver comes again: on by '
+      'itself (T20)', (t) async {
     await shared(t);
     await t.pumpWidget(phone.app(phase: AdjustPickupPhase.searching));
     await settle(t);
+    expect(toggle, findsNothing);
     expect(await saved(), isNull);
     await t.pumpWidget(phone.app());
     await settle(t);
-    expect(on(t), isFalse);
-    expect(phone.points, hasLength(1));
+    expect(on(t), isTrue);
     await end(t);
   });
 
@@ -390,6 +373,10 @@ void main() {
     t,
   ) async {
     await shared(t);
+    await t.tap(toggle);
+    await settle(t);
+    await t.tap(toggle);
+    await settle(t);
     await t.pumpWidget(const SizedBox());
     expect(await saved(), 'trp_1');
     await RideSnapshotStore.clear();
@@ -401,9 +388,7 @@ void main() {
     phone.fixOk = false;
     await t.pumpWidget(phone.app());
     await settle(t);
-    await t.tap(toggle);
-    await settle(t);
-    expect(on(t), isTrue);
+    expect(on(t), isTrue, reason: 'T20 (4): on by default');
     await t.pump(const Duration(seconds: 8));
     await t.pump(const Duration(seconds: 8));
     await settle(t);

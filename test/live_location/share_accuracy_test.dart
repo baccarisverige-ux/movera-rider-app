@@ -21,6 +21,7 @@ import 'package:movera_rider/features/active_ride/application/adjust_pickup.dart
 import 'package:movera_rider/features/active_ride/application/live_location_share.dart';
 import 'package:movera_rider/features/active_ride/presentation/ride_location_tools.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/features/ride_booking/application/share_location_memory.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _on = LiveLocationSettings(share: true, adjustPickupMeters: 0);
@@ -113,7 +114,11 @@ void main() {
   final toggle = find.byKey(const Key('share-location-switch'));
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    // T20 (4): on by default; these tests switch it on by hand, so the ride
+    // was switched off by hand before.
+    SharedPreferences.setMockInitialValues({
+      ShareLocationMemory.offKey: 'trp_1',
+    });
     _tripsReadFromServer();
   });
 

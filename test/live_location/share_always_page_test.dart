@@ -69,8 +69,6 @@ class _FailsFirst implements RiderConfigRepository {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final sheet = find.byType(ShareLocationSheet);
-  final yes = find.byKey(const ValueKey('share-location-yes'));
-  final no = find.byKey(const ValueKey('share-location-no'));
   final toggle = find.byKey(
     const Key('share-location-switch'),
     skipOffstage: false,
@@ -166,13 +164,11 @@ void main() {
     expect(RidePositionStream.running, isNull);
   }
 
-  testWidgets('a driver comes: asked, in the words for every ride; yes = on; '
-      'the next ride is on with no question', (t) async {
+  // T20 (4) (owner 27 Dec, option B): no question; on from the start.
+  testWidgets('a driver comes: no question, on; the next ride is on too', (
+    t,
+  ) async {
     await ride(t, 'always-1');
-    expect(sheet, findsOneWidget);
-    expect(find.textContaining('On every ride'), findsOneWidget);
-    await t.tap(yes);
-    await settle(t);
     expect(sheet, findsNothing);
     expect(t.widget<Switch>(toggle).value, isTrue);
     expect(RidePositionStream.running, isNotNull);
@@ -183,70 +179,25 @@ void main() {
     await end(t);
   });
 
-  testWidgets('Not now: never asked again by itself, nothing runs', (t) async {
-    gps.allowed = false;
-    await ride(t, 'no-1');
-    await t.tap(no);
-    await settle(t);
-    await t.pump(const Duration(seconds: 5));
-    await settle(t);
-    expect(sheet, findsNothing);
-    await end(t);
-    await ride(t, 'no-2');
-    expect(sheet, findsNothing);
-    expect(t.widget<Switch>(toggle).value, isFalse);
-    expect(gps.asked, 0);
-    expect(gps.opened, 0);
-    await end(t);
-  });
-
-  testWidgets('the question closed without a button is no answer: nothing '
-      'runs, and the next ride asks again; yes = on', (t) async {
-    await ride(t, 'swipe-1');
-    await t.binding.handlePopRoute();
-    await settle(t);
-    await t.pump(const Duration(seconds: 5));
-    await settle(t);
-    expect(sheet, findsNothing);
-    expect(t.widget<Switch>(toggle).value, isFalse);
-    expect(gps.opened, 0);
-    await end(t);
-    await ride(t, 'swipe-2');
-    expect(sheet, findsOneWidget);
-    await t.tap(yes);
-    await settle(t);
-    expect(t.widget<Switch>(toggle).value, isTrue);
-    await end(t);
-  });
-
   testWidgets('another sheet is open when the driver accepts (chat, call): '
-      'the question comes when it closes; yes = on', (t) async {
+      'no question, on', (t) async {
     await ride(t, 'busy-1', overlay: true);
-    expect(sheet, findsNothing);
     nav.currentState!.pop();
     await settle(t);
-    await t.pump(const Duration(seconds: 3));
-    await settle(t);
-    expect(sheet, findsOneWidget);
-    await t.tap(yes);
-    await settle(t);
+    expect(sheet, findsNothing);
     expect(t.widget<Switch>(toggle).value, isTrue);
     await end(t);
   });
 
   testWidgets('the app is updated in the middle of a ride, the driver already '
-      'waits: asked; yes = on', (t) async {
+      'waits: no question, on', (t) async {
     await ride(t, 'late-1', status: RideStatus.driverWaiting);
     await settle(t);
-    if (sheet.evaluate().isEmpty) {
+    if (find.byType(DriverArrivedSheet).evaluate().isNotEmpty) {
       nav.currentState!.pop();
       await settle(t);
-      await t.pump(const Duration(seconds: 3));
-      await settle(t);
     }
-    expect(sheet, findsOneWidget);
-    await t.tap(yes);
-    await settle(t);
+    expect(sheet, findsNothing);
     expect(t.widget<Switch>(toggle).value, isTrue);
     await end(t);
   });
@@ -269,45 +220,13 @@ void main() {
     await end(t);
   });
 
-  testWidgets('yes without the phone\'s permission: the phone asks once', (
-    t,
-  ) async {
+  testWidgets('without the phone\'s permission: no question of ours, the '
+      'phone asks once', (t) async {
     gps.allowed = false;
     await ride(t, 'perm-1');
-    await t.tap(yes);
-    await settle(t);
+    expect(sheet, findsNothing);
     expect(gps.asked, 1);
     expect(RidePositionStream.running, isNotNull);
-    await end(t);
-  });
-
-  testWidgets('the driver arrives while the question is open: that sheet '
-      'first, then the question again', (t) async {
-    await ride(t, 'arrives-1');
-    expect(sheet, findsOneWidget);
-    live().emit(RideStatus.driverWaiting);
-    await settle(t);
-    await settle(t);
-    expect(sheet, findsNothing);
-    expect(find.byType(DriverArrivedSheet), findsOneWidget);
-    expect(await ShareLocationMemory.answer(), isNull);
-    nav.currentState!.pop();
-    await settle(t);
-    await t.pump(const Duration(seconds: 3));
-    await settle(t);
-    expect(sheet, findsOneWidget);
-    await end(t);
-  });
-
-  testWidgets('the trip starts while the question is open: it goes, not '
-      'answered', (t) async {
-    await ride(t, 'starts-1');
-    live().emit(RideStatus.tripStarted);
-    await settle(t);
-    expect(sheet, findsNothing);
-    expect(await ShareLocationMemory.answer(), isNull);
-    await t.pump(const Duration(seconds: 5));
-    expect(sheet, findsNothing);
     await end(t);
   });
 

@@ -79,7 +79,6 @@ import 'package:movera_rider/features/active_ride/application/live_location_shar
 import 'package:movera_rider/features/active_ride/application/adjust_pickup.dart';
 import 'package:movera_rider/features/active_ride/application/ride_fix_watch.dart';
 import 'package:movera_rider/features/active_ride/presentation/ride_location_tools.dart';
-import 'package:movera_rider/features/finding_driver/presentation/share_location_sheet.dart';
 import 'package:movera_rider/features/active_ride/presentation/cancel_fee_texts.dart';
 import 'package:movera_rider/features/active_ride/presentation/trip_terms_note.dart';
 import 'package:movera_rider/features/active_ride/presentation/cancel_preview_note.dart';
@@ -209,11 +208,6 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   bool _modalHandoffInProgress = false;
   bool _arrivedSheetShowing = false;
   Route<Object?>? _arrivedSheetRoute;
-
-  /// The once-only "Share your location" sheet while it is open, and whether
-  /// the ride closed it (then he did not answer).
-  Route<Object?>? _shareAskRoute;
-  bool _shareAskClosed = false;
 
   /// rider-r5-26: which arrived sheet [_arrivedSheetShowing] is about. A
   /// replaced driver's sheet closes after the new one opened; its close

@@ -41,7 +41,6 @@ extension _WaitingLocation on _WaitingForDriverState {
       // Contract: no banner once the driver has arrived (pickup fixed).
       bannerAllowed: _pickupEditable,
       watch: phoneRideFixWatch,
-      ask: _askShareOnce,
       request: requestRideLocation,
       preciseOff: () => const LocationRepository().isApproximateOnly(),
       stillComing: () =>
@@ -50,41 +49,6 @@ extension _WaitingLocation on _WaitingForDriverState {
           !RiderModeration.current.value.blocksRiding &&
           GuestNames.instance.of(_rideId) == null,
     );
-  }
-
-  /// Owner 2026-12-24: "Share your location", asked once. Only its buttons are
-  /// an answer; closed in another way it comes again on the next ride.
-  Future<ShareAnswer> _askShareOnce() async {
-    if (!mounted || _leaving || _modalHandoffInProgress || !_routeIsCurrent) {
-      return ShareAnswer.later;
-    }
-    // The driver stands outside and he was not told yet: that sheet first.
-    if (_tracking.status == RideStatus.driverWaiting && !_arrivalAnnounced) {
-      return ShareAnswer.later;
-    }
-    _shareAskClosed = false;
-    final answer = await askShareLocation(
-      context,
-      always: true,
-      onRoute: (route) => _shareAskRoute = route,
-    );
-    _shareAskRoute = null;
-    if (_shareAskClosed) return ShareAnswer.later;
-    return switch (answer) {
-      true => ShareAnswer.yes,
-      false => ShareAnswer.no,
-      null => ShareAnswer.closed,
-    };
-  }
-
-  /// The driver arrived, the ride moved on or ended, or another page is
-  /// asked for while the question is open: it goes, unanswered.
-  void _closeShareAsk() {
-    final route = _shareAskRoute;
-    if (route == null) return;
-    _shareAskRoute = null;
-    _shareAskClosed = true;
-    closeRouteByReference(route);
   }
 
   /// The one way this screen moves a pickup (the banner and "Move pickup"):

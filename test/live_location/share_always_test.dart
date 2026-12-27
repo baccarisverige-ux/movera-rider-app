@@ -127,16 +127,6 @@ class _Phone {
       watches.add(watch);
       return watch;
     },
-    ask: () async {
-      asked++;
-      await thinking?.future;
-      if (closes) return ShareAnswer.closed;
-      return switch (says) {
-        true => ShareAnswer.yes,
-        false => ShareAnswer.no,
-        null => ShareAnswer.later,
-      };
-    },
     request: () async {
       phoneAsked++;
       if (allowsWhenAsked) allowed = true;
@@ -302,20 +292,6 @@ void main() {
   });
 
   group('asked once', () {
-    testWidgets('yes: on at once, and on by itself on the next ride with no '
-        'question', (t) async {
-      await show(t);
-      expect(phone.asked, 1);
-      expect(on(t), isTrue);
-      expect(phone.points, hasLength(1));
-      expect(await ShareLocationMemory.answer(), isTrue);
-      await show(t, phone.app(trip: 'trp_2', key: UniqueKey()));
-      expect(phone.asked, 1);
-      expect(on(t), isTrue);
-      expect(phone.points.last['path'], contains('trp_2'));
-      await end(t);
-    });
-
     testWidgets('the same screen showing another ride: off for the first, on '
         'for the second', (t) async {
       answered('yes');
@@ -326,72 +302,6 @@ void main() {
       final offs = phone.bodies.where((b) => b['sharing'] == false);
       expect(offs.single['path'], contains('trp_1'));
       expect(phone.points.last['path'], contains('trp_2'));
-      await end(t);
-    });
-
-    testWidgets('no: never asked again by itself; the switch still works, for '
-        'that ride', (t) async {
-      phone.says = false;
-      await show(t);
-      expect(on(t), isFalse);
-      expect(phone.phoneAsked, 0);
-      go(t, leave);
-      go(t, back);
-      await show(t, phone.app(trip: 'trp_2', key: UniqueKey()));
-      await wait(t, 10);
-      expect(phone.asked, 1);
-      expect(phone.points, isEmpty);
-      await t.tap(toggle);
-      await settle(t);
-      expect(on(t), isTrue);
-      await show(t, phone.app(key: UniqueKey()));
-      expect(on(t), isFalse, reason: 'the no stands for the other rides');
-      expect(phone.asked, 1);
-      await end(t);
-    });
-
-    testWidgets('switched on just before the question: a no stops it', (
-      t,
-    ) async {
-      phone
-        ..thinking = Completer()
-        ..says = false;
-      await show(t);
-      await t.tap(toggle);
-      await settle(t);
-      expect(on(t), isTrue);
-      phone.thinking!.complete();
-      await settle(t);
-      expect(on(t), isFalse);
-      expect(phone.watching, isFalse);
-      await end(t);
-    });
-
-    testWidgets('could not be asked now: tried again, then once', (t) async {
-      phone.says = null;
-      await show(t);
-      expect(phone.asked, 1);
-      expect(await ShareLocationMemory.answer(), isNull);
-      phone.says = true;
-      await wait(t, 3);
-      expect(phone.asked, 2);
-      expect(on(t), isTrue);
-      await wait(t, 10);
-      expect(phone.asked, 2);
-      await end(t);
-    });
-
-    testWidgets('the ride ends while the question is open: nothing starts', (
-      t,
-    ) async {
-      phone.thinking = Completer();
-      await show(t);
-      phone.coming = false;
-      await show(t, phone.app(phase: AdjustPickupPhase.searching));
-      phone.thinking!.complete();
-      await settle(t);
-      expect(phone.points, isEmpty);
-      expect(phone.watching, isFalse);
       await end(t);
     });
 
@@ -840,27 +750,6 @@ void main() {
       await end(t);
     });
 
-    testWidgets('the question closed without a button: nothing is shared, not '
-        'asked again on this ride, also after a restart; the next ride asks', (
-      t,
-    ) async {
-      phone.closes = true;
-      await show(t);
-      await wait(t, 10);
-      expect(phone.asked, 1);
-      expect(on(t), isFalse);
-      expect(phone.bodies, isEmpty);
-      await end(t);
-      await show(t);
-      await wait(t, 10);
-      expect(phone.asked, 1);
-      phone.closes = false;
-      await show(t, phone.app(trip: 'trp_2'));
-      expect(phone.asked, 2);
-      expect(on(t), isTrue);
-      await end(t);
-    });
-
     testWidgets('put away and opened many times, also very fast: on', (
       t,
     ) async {
@@ -875,15 +764,6 @@ void main() {
       await wait(t, 9);
       expect(on(t), isTrue);
       expect(phone.watches.where((w) => w.running), hasLength(1));
-      await end(t);
-    });
-
-    testWidgets('a "no" kept by the version that also took a swipe for a no: '
-        'asked once more', (t) async {
-      answered('no');
-      await show(t);
-      expect(phone.asked, 1);
-      expect(on(t), isTrue);
       await end(t);
     });
   });

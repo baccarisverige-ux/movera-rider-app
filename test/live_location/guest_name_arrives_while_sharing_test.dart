@@ -98,8 +98,8 @@ void main() {
     });
     await t.pumpWidget(screen());
     await settle(t);
-    await t.tap(toggle);
-    await settle(t);
+    // T20 (4): on by default, no tap.
+    expect(t.widget<Switch>(toggle).value, isTrue);
     await t.pump(const Duration(seconds: 8));
     await settle(t);
     expect(points().length, greaterThanOrEqualTo(2), reason: '$bodies');

@@ -79,10 +79,13 @@ Future<RideFix?> currentRideFix([
 /// rider's "Share my location" switch. Lives only while the ride screen is
 /// open: the GPS read and the sends stop with it (server CPU, audits/load).
 ///
-/// Owner 2026-12-24 ("Ask user only once then it's allways on !"): with a yes
-/// ([ask], once) sharing is on by itself on every ride while the driver
-/// comes, and with a [watch] it goes on with the phone locked or another app
-/// in front. Off by hand is off for that ride.
+/// T20 (4) (owner 27 Dec, option B "Rider + all places on"; before: owner
+/// 2026-12-24 "Ask user only once then it's allways on !"): sharing is on by
+/// itself on every own ride while the driver comes, where the zone shares,
+/// with no question first; only the phone's own permission question comes
+/// when location is not allowed yet ([request]). With a [watch] it goes on
+/// with the phone locked or another app in front. Off by hand is off for
+/// that ride.
 class RideLocationTools extends StatefulWidget {
   const RideLocationTools({
     super.key,
@@ -99,7 +102,6 @@ class RideLocationTools extends StatefulWidget {
     this.allowed = rideLocationAllowed,
     this.bannerAllowed = true,
     this.watch,
-    this.ask,
     this.request,
     this.stillComing,
     this.preciseOff,
@@ -112,10 +114,6 @@ class RideLocationTools extends StatefulWidget {
   /// The phone's place that goes on with the app away; null (a browser):
   /// sharing pauses while the app is away and comes back (decision 274).
   final RideFixWatch? Function()? watch;
-
-  /// Asks "Share your location", once for all rides. True / false: the
-  /// rider's answer. Null: it could not be asked now; it is tried again.
-  final Future<ShareAnswer> Function()? ask;
 
   /// The phone's own permission question; true: allowed.
   final Future<bool> Function()? request;
@@ -177,20 +175,20 @@ class RideLocationToolsState extends State<RideLocationTools>
   /// it starts again from here.
   String? _wantedFor;
 
-  /// The answer to the once-only question ([ShareLocationMemory.answer]).
-  bool? _answer;
   bool _memoryRead = false;
-  bool _asking = false;
-  Timer? _askAgain;
+
+  /// T20: the phone's own permission question was looked at from this
+  /// page, and whether it was ever asked by itself on this phone (kept as
+  /// [ShareLocationMemory.answer], also an earlier answer to the old
+  /// question).
+  bool _requested = false;
+  bool _askedBefore = false;
 
   /// The ride it was switched off for by hand.
   String? _offFor;
 
   /// The ride the server ended sharing for: not started again by itself.
   String? _endedFor;
-
-  /// The ride whose question he closed without a button.
-  String? _askedFor;
 
   late final RideFixWatch? _watch = widget.watch?.call();
   bool get _watching => _watch?.running ?? false;
@@ -281,12 +279,10 @@ class RideLocationToolsState extends State<RideLocationTools>
   Future<void> _readMemory() async {
     final id = await ShareLocationMemory.tripId();
     final off = await ShareLocationMemory.offTripId();
-    final answer = await ShareLocationMemory.answer();
-    final asked = await ShareLocationMemory.askedTripId();
+    final asked = await ShareLocationMemory.answer();
     if (!mounted) return;
     _memoryRead = true;
-    _answer ??= answer;
-    _askedFor ??= asked;
+    _askedBefore = asked != null;
     if (!_switched) {
       _wantedFor = id;
       _offFor = off;
@@ -312,58 +308,34 @@ class RideLocationToolsState extends State<RideLocationTools>
       widget.phase == AdjustPickupPhase.driverComing &&
       _stillComing;
 
-  /// The question, once in this rider's life on this phone: when a driver
-  /// comes to an own ride, in a zone that shares.
-  Future<void> _maybeAsk() async {
-    final ask = widget.ask;
-    if (ask == null ||
-        _asking ||
+  /// T20: no question of our own. Where location is not allowed yet the
+  /// phone's own question comes by itself once in this rider's life on this
+  /// phone (as after the earlier once-only yes), when sharing could start:
+  /// an own ride, the driver coming, the zone sharing, not switched off for
+  /// this ride. Later rides show "Location access is off"; a tap asks.
+  Future<void> _maybeRequest() async {
+    final request = widget.request;
+    if (request == null ||
+        _requested ||
         !_memoryRead ||
-        _answer != null ||
-        _askedFor == widget.tripId ||
+        _askedBefore ||
         !_possible ||
+        _offFor == widget.tripId ||
+        _endedFor == widget.tripId ||
         !GuestNames.instance.ownRideKnown(widget.tripId)) {
       return;
     }
-    _askAgain?.cancel();
-    _asking = true;
-    final id = widget.tripId;
-    var result = ShareAnswer.later;
-    try {
-      // Never in the middle of a build (this may come from didUpdateWidget).
-      await Future<void>.value();
-      if (mounted && _possible) result = await ask();
-    } finally {
-      _asking = false;
-    }
-    if (result == ShareAnswer.later) {
-      // Another sheet or page is open, or the driver arrived meanwhile.
-      if (mounted) {
-        _askAgain = Timer(askAgainAfter, () => unawaited(_maybeAsk()));
-      }
-      return;
-    }
-    if (result == ShareAnswer.closed) {
-      _askedFor = id;
-      if (id != null) await ShareLocationMemory.rememberAsked(id);
-      return;
-    }
-    final answer = result == ShareAnswer.yes;
-    if (mounted) setState(() => _answer = answer);
-    await ShareLocationMemory.rememberAnswer(answer);
+    _requested = true;
+    // Never in the middle of a build (this may come from didUpdateWidget).
+    await Future<void>.value();
+    if (!mounted || !_possible) return;
+    if (await widget.allowed()) return;
+    _askedBefore = true;
+    await ShareLocationMemory.rememberAnswer(true);
+    await request();
     if (!mounted) return;
-    if (!answer) {
-      // Switched on just before the question came: the no is the newer word.
-      if (_wantedFor == widget.tripId) _switch(false);
-      return;
-    }
-    await widget.request?.call();
-    if (!mounted) return;
-    _comeBack();
+    _comeBack(front: true);
   }
-
-  @visibleForTesting
-  static const askAgainAfter = Duration(seconds: 2);
 
   static bool _isAway(AppLifecycleState? state) =>
       state == AppLifecycleState.paused ||
@@ -374,10 +346,10 @@ class RideLocationToolsState extends State<RideLocationTools>
   /// holds: this ride, the driver comes, the zone allows it, the app is in
   /// front.
   ///
-  /// With the once-only yes: on every ride he did not switch it off for.
+  /// T20: on every own ride he did not switch it off for.
   /// [front]: the app has just come back (location may be allowed again).
   void _comeBack({bool front = false}) {
-    unawaited(_maybeAsk());
+    unawaited(_maybeRequest());
     if (_sharing || _starting || !_possible) return;
     final id = widget.tripId;
     final byHand = _wantedFor == id;
@@ -390,14 +362,10 @@ class RideLocationToolsState extends State<RideLocationTools>
     unawaited(_setSharing(true));
   }
 
-  /// His yes counts for the ride on the screen: not switched off for it, and
-  /// the server did not end it.
+  /// On by default (T20) for the ride on the screen: not switched off for
+  /// it, and the server did not end it.
   bool get _yesHolds =>
-      _memoryRead &&
-      (_answer ?? false) &&
-      !_asking &&
-      _offFor != widget.tripId &&
-      _endedFor != widget.tripId;
+      _memoryRead && _offFor != widget.tripId && _endedFor != widget.tripId;
 
   /// Another switch of this phone shares already: this one waits. Not when
   /// it is an older page of the same ride: the page on top takes over.
@@ -526,7 +494,6 @@ class RideLocationToolsState extends State<RideLocationTools>
     WidgetsBinding.instance.removeObserver(this);
     GuestNames.instance.removeListener(_onTripRead);
     _timer?.cancel();
-    _askAgain?.cancel();
     _tryAgain?.cancel();
     _all.remove(this);
     if (_sharer == this) _sharer = null;
