@@ -284,10 +284,9 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
-            RiderPageHead(
-              title: context.l10n.navPayment,
-              sticker: RiderSticker.wallet,
-            ),
+            // T19 (owner 2026-12-27, TestFlight 178): no wallet picture
+            // beside the title, nothing in its place.
+            RiderPageHead(title: context.l10n.navPayment),
             PaymentMethodsBody(
               controller: widget.controller,
               walletFirst: _walletFirst,

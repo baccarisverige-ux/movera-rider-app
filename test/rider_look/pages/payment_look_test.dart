@@ -16,7 +16,6 @@ import '../../payments/add_card/add_card_fakes.dart';
 import '../../payments/add_card/add_card_stand_in.dart';
 import '../../payments/payment_screen_fakes.dart';
 import 'page_look.dart';
-import 'package:movera_rider/shared/rider_look/rider_sticker.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
