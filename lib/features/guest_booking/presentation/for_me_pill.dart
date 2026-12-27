@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/features/guest_booking/presentation/guest_rider_sheets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -83,10 +84,10 @@ class _ForMePillState extends State<ForMePill> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const RiderStickerInRoom(
-                          RiderSticker.person,
-                          room: 16,
-                          size: 22,
+                        // The thin person (APPROVED-plan-your-ride).
+                        RiderThinIcon(
+                          AppAssets.lineUser,
+                          color: guest == null ? RiderThinIcon.ink : fore,
                         ),
                         const SizedBox(width: 6),
                         Flexible(

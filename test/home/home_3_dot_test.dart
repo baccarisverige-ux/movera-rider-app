@@ -1,7 +1,6 @@
 // Owner 2026-12-27 (APPROVED-home-3-sheet-down, "Ok"): the own-place dot and
 // its circle in the owner's blue (59,108,232); the circle has a soft edge and
 // no line. Red before: blue #3484F6 and a thin 67 % line round the circle.
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';

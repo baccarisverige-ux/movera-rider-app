@@ -132,10 +132,21 @@ extension _RoutePickerRows on _RoutePickerPageState {
       key: key,
       leading: airport != null
           ? _airportPlane()
-          : const RiderStickerInRoom(
-              RiderSticker.clock,
-              room: 24,
-              size: 92 / 3,
+          // The thin clock of the Home sheet (owner 2026-12-27,
+          // APPROVED-plan-your-ride).
+          : SizedBox.square(
+              key: const ValueKey('route-picker-recent-clock'),
+              dimension: 24,
+              child: OverflowBox(
+                maxWidth: 92 / 3,
+                maxHeight: 92 / 3,
+                child: SvgPicture.asset(
+                  AppAssets.clockLine,
+                  width: 92 / 3,
+                  height: 92 / 3,
+                  excludeFromSemantics: true,
+                ),
+              ),
             ),
       name: name,
       address: address,

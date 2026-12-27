@@ -102,6 +102,12 @@ class AppAssets {
   static const String clockLine = 'assets/images/rider_look/clock_line.svg';
   static const String workLine = 'assets/images/rider_look/work_line.svg';
 
+  /// Plan your ride chips (owner 2026-12-27, APPROVED-plan-your-ride): the
+  /// thin person of "For me" and the thin bag of Work.
+  static const String lineUser = 'assets/images/rider_look/line_user.svg';
+  static const String lineHelpBag =
+      'assets/images/rider_look/line_help_bag.svg';
+
   /// The drawn colour icons (owner 2026-12-24): the clock is in use;
   /// [tabHome], [tabCard], [tabPerson] and the unused one-colour ones below
   /// are kept (Rule 21).

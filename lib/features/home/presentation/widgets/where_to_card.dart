@@ -18,13 +18,20 @@ class WhereToCard extends StatelessWidget {
     required this.onOpenSchedule,
   });
 
-  /// Owner 2026-12-27 (APPROVED-home-2): a white bar with one thin even line
-  /// and a small soft shadow; "Later" on the grey of the boxes, no line.
-  static const Color fill = AppColor.white;
-  static const Color laterFill = RiderLook.clearCard;
+  /// Owner 2026-12-27 (APPROVED-home-3, "Ok"): a grey rounded box without
+  /// a line, the small soft shadow under it; "Later" a clean white rounded
+  /// square with our calendar. (Before, APPROVED-home-2: a white bar with a
+  /// thin line, "Later" on the grey of the boxes.)
+  static const Color fill = Color(0xFFEFEEF1);
+  static const Color laterFill = AppColor.white;
 
-  /// More than half of any height: always fully round ends.
-  static const double _round = 999;
+  /// The corners of the box and of the "Later" square (measured on
+  /// APPROVED-home-3: 27 and 20 px at 3 px per point).
+  static const double corner = 9;
+  static const double laterCorner = 6.5;
+
+  /// The tap ripples keep the rounded corners.
+  static const double _round = corner;
 
   static const Color _ink = RiderLook.ink;
 
@@ -40,11 +47,8 @@ class WhereToCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final large = MediaQuery.textScalerOf(context).scale(1) >= largeTextFrom;
-    // A grown box keeps the ends of the 58 pt box (radius 29): a box made
-    // round over its whole height would cut "Later" under the words.
-    final radius = large
-        ? BorderRadius.circular(ResSize.h * 29)
-        : BorderRadius.circular(_round);
+    // The same corners at every text size, also when the box grows.
+    final radius = BorderRadius.circular(ResSize.h * corner);
     return Container(
       height: large ? null : ResSize.h * 58,
       constraints: large ? BoxConstraints(minHeight: ResSize.h * 58) : null,
@@ -60,16 +64,9 @@ class WhereToCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: fill,
         borderRadius: radius,
-        // Layout only (transparent): the line is drawn on top.
+        // Layout only (transparent): no line.
         border: Border.all(color: Colors.transparent, width: 0.8),
         boxShadow: RiderLook.barShadow,
-      ),
-      foregroundDecoration: BoxDecoration(
-        borderRadius: radius,
-        border: Border.all(
-          color: RiderLook.barLine,
-          width: RiderLook.barLineWidth,
-        ),
       ),
       child: large
           // Large text: the words take the room they need; "Later" stays
@@ -155,16 +152,18 @@ class WhereToCard extends StatelessWidget {
   }
 
   Widget _later(BuildContext context, {required bool large}) {
+    // APPROVED-home-3: 34 pt high in the 58 pt box, 70 pt wide.
     final pill = Container(
-      height: large ? null : ResSize.h * 40.4,
+      key: const ValueKey('home-schedule-later-square'),
+      height: large ? null : ResSize.h * 34,
       constraints: large ? BoxConstraints(minHeight: ResSize.h * 28.4) : null,
       padding: EdgeInsets.symmetric(
-        horizontal: ResSize.w * 8,
+        horizontal: ResSize.w * 10.5,
         vertical: large ? 4 : 0,
       ),
       decoration: BoxDecoration(
         color: laterFill,
-        borderRadius: BorderRadius.circular(_round),
+        borderRadius: BorderRadius.circular(ResSize.h * laterCorner),
         // Layout only, no line.
         border: Border.all(color: Colors.transparent, width: 0.8),
       ),

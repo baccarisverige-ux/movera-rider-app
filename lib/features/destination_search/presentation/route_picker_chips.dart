@@ -13,9 +13,10 @@ extension _RoutePickerChips on _RoutePickerPageState {
   /// (onSetFavourite: the new booking); elsewhere only saved places, so
   /// no chip ever does nothing.
   List<Widget> _chipList() => [
+    // The thin house and bag (owner 2026-12-27, APPROVED-plan-your-ride).
     for (final (target, label, value, icon) in [
-      ('home', context.l10n.placeHome, _home, RiderSticker.home),
-      ('work', context.l10n.placeWork, _work, RiderSticker.work),
+      ('home', context.l10n.placeHome, _home, AppAssets.tabHomeOutline),
+      ('work', context.l10n.placeWork, _work, AppAssets.lineHelpBag),
     ])
       if (widget.onSetFavourite != null ||
           (value != null && value.trim().isNotEmpty))
@@ -24,7 +25,7 @@ extension _RoutePickerChips on _RoutePickerPageState {
       if (widget.savedPlaces[i].address.trim().isNotEmpty)
         _chip(
           key: ValueKey('route-picker-chip-place-$i'),
-          icon: RiderSticker.star,
+          sticker: RiderSticker.star,
           label: _savedPlaceTitle(widget.savedPlaces[i]),
           spoken: _savedPlaceTitle(widget.savedPlaces[i]),
           onTap: () => _chooseChip(widget.savedPlaces[i].address.trim()),
@@ -70,12 +71,12 @@ extension _RoutePickerChips on _RoutePickerPageState {
     String target,
     String label,
     String? value,
-    RiderSticker icon,
+    String icon,
   ) {
     final saved = value != null && value.trim().isNotEmpty;
     return _chip(
       key: ValueKey('route-picker-chip-$target'),
-      icon: icon,
+      line: icon,
       label: label,
       spoken: saved
           ? '$label, ${compactAddress(value)}'
@@ -96,7 +97,8 @@ extension _RoutePickerChips on _RoutePickerPageState {
 
   Widget _chip({
     required Key key,
-    required RiderSticker icon,
+    RiderSticker? sticker,
+    String? line,
     required String label,
     required String spoken,
     required VoidCallback onTap,
@@ -126,7 +128,10 @@ extension _RoutePickerChips on _RoutePickerPageState {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  RiderStickerInRoom(icon, room: 16, size: 22),
+                  if (line != null)
+                    RiderThinIcon(line)
+                  else
+                    RiderStickerInRoom(sticker!, room: 16, size: 22),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(

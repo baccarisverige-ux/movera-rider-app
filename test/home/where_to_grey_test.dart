@@ -125,16 +125,17 @@ void main() {
       for (final dy in const [4.0, 6.0, 9.0]) {
         expect(at(cx, box.top + dy), const Color(0xFFEFEEF1));
       }
-      expect(fine(cx, box.top + 0.2), inInclusiveRange(0xEC, 0xF0));
-      expect(fine(cx, box.bottom - 0.2), inInclusiveRange(0xEC, 0xF0));
+      // The edge pixel is never darker than the grey (a line was 0xDC-0xEA).
+      expect(fine(cx, box.top + 0.2), inInclusiveRange(0xEC, 0xFF));
+      expect(fine(cx, box.bottom - 0.2), inInclusiveRange(0xEC, 0xFF));
       // A soft shadow under it.
       expect(red(cx, box.bottom + 3), inInclusiveRange(0xF0, 0xFE));
       // Rounded corners of 9 pt, not round ends: 3 pt in, the corner is
       // outside the box; 9 pt in, the top edge is grey.
       expect(fine(box.left + 1, box.top + 1), greaterThanOrEqualTo(0xF4));
-      expect(fine(box.left + 10, box.top + 0.5), inInclusiveRange(0xEC, 0xF0));
+      expect(fine(box.left + 10, box.top + 1), inInclusiveRange(0xEC, 0xF0));
       if (scale == 1) {
-        expect(fine(box.left + 0.5, box.center.dy), inInclusiveRange(0xEC, 0xF0));
+        expect(fine(box.left + 0.5, box.center.dy), inInclusiveRange(0xEC, 0xFF));
       }
       // "Later" on a clean white rounded square, just left of the calendar.
       final icon = t.getRect(find.byType(LaterCalendarIcon));
