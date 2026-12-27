@@ -19,7 +19,7 @@ for look in light dark; do
       case " $seen " in *" $s "*) continue;; esac
       if [ "$s" = typed ]; then
         read -r _ _ px py < <(adb shell run-as $APP cat "$f" | tr -d '\r')
-        adb shell input tap "$px" "$py"; sleep 2
+        adb shell input swipe "$px" "$py" "$px" "$py" 150; sleep 2
         adb shell input text 4242424242424242; sleep 1
         adb shell input text 1234; sleep 1
         adb shell input text 123

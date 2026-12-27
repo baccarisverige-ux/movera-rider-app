@@ -28,7 +28,7 @@ for look in light dark; do
       case " $seen " in *" $s "*) continue;; esac
       if [ "$s" = typed ]; then
         read -r x y _ _ < "$f"
-        idb ui tap --udid "$udid" "$x" "$y" && sleep 2 \
+        idb ui tap --udid "$udid" --duration 0.3 "$x" "$y" && sleep 2 \
           && idb ui text --udid "$udid" "4242424242424242" && sleep 1 \
           && idb ui text --udid "$udid" "1234" && sleep 1 \
           && idb ui text --udid "$udid" "123" || echo "::warning::idb could not type ($look)"
