@@ -70,7 +70,7 @@ class WalletTabCard extends StatelessWidget {
     key: const ValueKey('wallet-tab-card'),
     padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
     decoration: BoxDecoration(
-      color: RiderLook.card,
+      color: RiderCardGround.of(context),
       borderRadius: BorderRadius.circular(RiderLook.cardRadius),
     ),
     child: child,

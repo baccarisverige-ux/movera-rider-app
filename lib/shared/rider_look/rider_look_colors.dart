@@ -17,8 +17,8 @@ abstract final class RiderLook {
   static const sheetTopSky = Color(0xFFF1F7FF);
 
   /// Rider Home's own, lighter sheet (owner 2026-12-26): its edge, and at 30.
-  static const homeSheetTopSky = Color(0xFFFAFCFF);
-  static const homeSheetSky = Color(0xFFFCFDFF);
+  static const homeSheetTopSky = Colors.white;
+  static const homeSheetSky = Colors.white;
 
   /// The ground of a sheet over the map: white, no blue.
   static const sheetGround = Colors.white;
@@ -40,6 +40,36 @@ abstract final class RiderLook {
   static const heading = Color(0xFF5B5F68);
 
   static const card = Color(0xFFF1F2F7);
+
+  /// The lighter grey card of rider Home and of Wallet & Payments, and only
+  /// theirs (owner 2026-12-27).
+  static const clearCard = Color(0xFFF7F8FA);
+
+  /// The clean edge of a white pill on white (owner 2026-12-27): "Where to?"
+  /// and the bottom bar of the tabs. One soft shadow under a thin line.
+  static const clearEdge = [
+    BoxShadow(
+      color: Color(0x33323C55),
+      blurRadius: 14.75,
+      offset: Offset(0, 7),
+    ),
+    BoxShadow(
+      color: Color(0x1A323C55),
+      blurRadius: 1.75,
+      offset: Offset(0, 1.5),
+    ),
+    BoxShadow(color: Color(0x21323C55), spreadRadius: .7),
+  ];
+
+  /// The thin line round the track of a page's tabs, and round the white pill
+  /// in it, with almost no shadow (owner 2026-12-27).
+  static const clearTrackLine = [
+    BoxShadow(color: Color(0x17323C55), spreadRadius: .7),
+  ];
+  static const clearPillLine = [
+    BoxShadow(color: Color(0x0F323C55), blurRadius: 1.75, offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x2B323C55), spreadRadius: .7),
+  ];
 
   /// The line between rows inside a grey card.
   static const cardLine = Color(0xFFDFE2E9);

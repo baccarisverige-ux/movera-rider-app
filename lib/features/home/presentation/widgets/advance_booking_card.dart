@@ -28,7 +28,7 @@ class AdvanceBookingCard extends StatelessWidget {
           ResSize.h * 12,
         ),
         decoration: BoxDecoration(
-          color: RiderLook.card,
+          color: RiderLook.clearCard,
           borderRadius: BorderRadius.circular(RiderLook.cardRadius),
           // Layout only (transparent): the card has no line.
           border: Border.all(color: Colors.transparent, width: 0.8),

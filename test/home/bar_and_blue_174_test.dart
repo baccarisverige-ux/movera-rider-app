@@ -52,15 +52,15 @@ void main() {
     expect(NativeGlassTabBar.uiTabBarHeight, 83);
   });
 
-  test('our bar is see-through as in the approved picture', () {
-    expect(LensTabBar.barRest.a, closeTo(.36, .005));
+  test('our bar is white as in the approved picture of 27 Dec', () {
+    expect(LensTabBar.barRest, Colors.white);
     expect(LensTabBar.bubble.a, closeTo(.15, .005));
   });
 
-  test('Home\'s sheet is lighter; every other sheet keeps its blue', () {
+  test('Home\'s sheet is white; every other sheet keeps its blue', () {
     expect(HomeSheetEdge.sky.colors, const [
-      Color(0xFFFAFCFF),
-      Color(0xFFFCFDFF),
+      Colors.white,
+      Colors.white,
       Colors.white,
     ]);
     expect(HomeSheetEdge.sky.height, 140);

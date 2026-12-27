@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart'
     show GoogleMapsFlutterPlatform;
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/history/presentation/past_ride_route_map.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
@@ -35,6 +36,7 @@ LookPage _rides(
     showBackButton: back,
     expandableCards: expand,
   ),
+  sky: const RiderSky.white(59),
   before: () async {
     final maps = GoogleMapsFlutterPlatform.instance;
     GoogleMapsFlutterPlatform.instance = FakeMapsPlatform();

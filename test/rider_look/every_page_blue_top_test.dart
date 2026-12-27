@@ -421,6 +421,12 @@ void main() {
           ? const RiderSky.fixed(inset + RiderFixedTopPage.height)
           : name == 'RiderMenuPage'
           ? RiderSky.menuPage
+          // Plain white (owner 2026-12-27, APPROVED-wallet-payments).
+          : const {
+              'WalletAndPaymentsScreen, the tab',
+              'RideHistory',
+            }.contains(name)
+          ? const RiderSky.white(inset)
           : RiderSky.top(inset);
       // chat-2 (owner 2026-12-25): the blue behind the clock only, then the
       // white top bar.

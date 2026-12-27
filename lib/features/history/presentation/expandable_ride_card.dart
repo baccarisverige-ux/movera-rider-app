@@ -416,7 +416,7 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
                 key: ValueKey('ride-card-help-${widget.ride.reservationId}'),
                 onPressed: widget.onGetHelp,
                 style: TextButton.styleFrom(
-                  backgroundColor: RiderLook.card,
+                  backgroundColor: RiderLook.clearCard,
                   foregroundColor: RiderLook.ink,
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   shape: shape,

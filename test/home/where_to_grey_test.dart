@@ -128,7 +128,7 @@ void main() {
       expect(red(box.left + 2, box.top + 2), inInclusiveRange(0xE0, 0xFE));
       // "Later" on its own light grey, just left of the calendar.
       final icon = t.getRect(find.byType(LaterCalendarIcon));
-      expect(at(icon.left - 3, icon.center.dy), const Color(0xFFF1F2F7));
+      expect(at(icon.left - 3, icon.center.dy), const Color(0xFFF7F8FA));
 
       // Decision 98: one line at normal text, also on a small phone.
       if (scale == 1) {

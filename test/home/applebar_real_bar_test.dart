@@ -343,7 +343,7 @@ void fadeTests() {
       final bottom = darkest(row.bottom.round() - 4, row.bottom.round() - 1);
       // ignore: avoid_print
       print('FADE pill luma top $top bottom $bottom');
-      expect(top, 0xF1 + 0xF2 + 0xF7);
+      expect(top, 0xF7 + 0xF8 + 0xFA);
       expect(bottom, lessThanOrEqualTo(top + 2));
       img.dispose();
     } finally {

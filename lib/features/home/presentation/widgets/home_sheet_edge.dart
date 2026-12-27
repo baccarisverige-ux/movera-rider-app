@@ -18,7 +18,7 @@ abstract final class HomeSheetEdge {
   /// The top corner radius below the high stop.
   static const double radius = 22;
 
-  /// Home's own, lighter than the other sheets (owner 2026-12-26). At full it stands behind
+  /// Home's own, plain white (owner 2026-12-27). At full it stands behind
   /// the status bar, up to the very edge.
   static const RiderSky sky = RiderSky.homeSheetTop();
 

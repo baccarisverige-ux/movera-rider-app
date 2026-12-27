@@ -5,6 +5,22 @@ import 'rider_look_colors.dart';
 import 'rider_marks.dart';
 import 'rider_sticker.dart';
 
+/// The ground of the grey cards under it, where a page has its own (owner
+/// 2026-12-27: Wallet & Payments is lighter). Without one: [RiderLook.card].
+class RiderCardGround extends InheritedWidget {
+  const RiderCardGround({super.key, required this.color, required super.child});
+
+  final Color color;
+
+  static Color? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<RiderCardGround>()?.color;
+
+  static Color of(BuildContext context) => maybeOf(context) ?? RiderLook.card;
+
+  @override
+  bool updateShouldNotify(RiderCardGround old) => old.color != color;
+}
+
 /// The grey card: no line, no shadow.
 class RiderGreyCard extends StatelessWidget {
   const RiderGreyCard({
@@ -26,7 +42,7 @@ class RiderGreyCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: margin,
     child: Material(
-      color: RiderLook.card,
+      color: RiderCardGround.of(context),
       borderRadius: BorderRadius.circular(radius),
       clipBehavior: Clip.antiAlias,
       child: onTap == null

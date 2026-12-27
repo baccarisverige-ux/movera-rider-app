@@ -107,8 +107,8 @@ void main() {
       [
         (AppAssets.tabHomeOutline, AppAssets.tabHomeFilled, true),
         (AppAssets.navCardOutline, AppAssets.navCardFilled, true),
-        (AppAssets.tabClock, AppAssets.tabClockSelected, false),
-        (AppAssets.tabPersonPlain, AppAssets.tabPersonPlain, false),
+        (AppAssets.tabClockLine, AppAssets.tabClockSelected, false),
+        (AppAssets.tabPersonLine, AppAssets.tabPersonPlain, false),
       ],
     );
     for (final x in e) {
@@ -182,7 +182,10 @@ void main() {
         await frames(t, 40);
       }
       final all = find.byWidgetPredicate(
-        (w) => w is AppIconAsset && w.asset == AppAssets.tabPersonPlain,
+        (w) =>
+            w is AppIconAsset &&
+            (w.asset == AppAssets.tabPersonLine ||
+                w.asset == AppAssets.tabPersonPlain),
         skipOffstage: false,
       );
       final inside = find.descendant(

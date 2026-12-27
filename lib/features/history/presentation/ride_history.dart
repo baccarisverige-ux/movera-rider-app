@@ -309,6 +309,8 @@ class _RideHistoryState extends State<RideHistory> {
       showBack: widget.showBackButton,
       backLabel: context.l10n.back,
       onBack: () => Navigator.pop(context),
+      // White up to the top edge, as rider Home (owner 2026-12-27).
+      sky: const RiderSky.white(59),
       topTrailing: IconButton(
         onPressed: _showHowItWorks,
         icon: const Icon(Icons.info_outline_rounded, color: _ink),
@@ -323,11 +325,7 @@ class _RideHistoryState extends State<RideHistory> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                RiderPageHead(
-                  title: context.l10n.rides,
-                  sticker: RiderSticker.car,
-                  below: 8,
-                ),
+                RiderPageHead(title: context.l10n.rides, below: 8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: RidesTabs(

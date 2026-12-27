@@ -18,10 +18,10 @@ class WhereToCard extends StatelessWidget {
     required this.onOpenSchedule,
   });
 
-  /// Owner 2026-12-24 (APPROVED-home-sheet): a white bar with a soft shadow
-  /// on the sheet, no lines; "Later" on the light grey.
+  /// Owner 2026-12-27 (APPROVED-home-sheet-up): a white bar with a thin clear
+  /// line and one soft shadow; "Later" on the grey of the boxes.
   static const Color fill = AppColor.white;
-  static const Color laterFill = RiderLook.card;
+  static const Color laterFill = RiderLook.clearCard;
 
   /// More than half of any height: always fully round ends.
   static const double _round = 999;
@@ -62,13 +62,7 @@ class WhereToCard extends StatelessWidget {
         borderRadius: radius,
         // Layout only (transparent): the bar has no line.
         border: Border.all(color: Colors.transparent, width: 0.8),
-        boxShadow: const [
-          BoxShadow(
-            color: RiderLook.cardShadow,
-            blurRadius: 40 / 3,
-            offset: Offset(0, 4),
-          ),
-        ],
+        boxShadow: RiderLook.clearEdge,
       ),
       child: large
           // Large text: the words take the room they need; "Later" stays

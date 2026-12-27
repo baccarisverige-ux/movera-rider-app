@@ -248,7 +248,7 @@ void lookTests(List<LookPage> pages) {
           }
         } else {
           final got = (await readPixels(tester))(399, 0);
-          expect((got.b - got.r) * 255, greaterThan(8));
+          expect((got.b - got.r) * 255, page.sky.isWhite ? 0 : greaterThan(8));
         }
         final style = SystemChrome.latestStyle!;
         expect(style.statusBarIconBrightness, Brightness.dark);

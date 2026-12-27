@@ -50,10 +50,16 @@ class PremiumTopActions extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(28),
             boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF282C38).withValues(alpha: 0.18),
-                blurRadius: 15,
-                offset: const Offset(0, 4),
+              // The same clean light as the bar, softer (owner 2026-12-27).
+              const BoxShadow(
+                color: Color(0x213C465F),
+                blurRadius: 10.5 / _scale,
+                offset: Offset(0, 6 / _scale),
+              ),
+              const BoxShadow(
+                color: Color(0x143C465F),
+                blurRadius: .5 / _scale,
+                offset: Offset(0, 1 / _scale),
               ),
             ],
           ),

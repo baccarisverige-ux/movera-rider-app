@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/config/demo_features.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/home/presentation/widgets/rider_tab_scope.dart';
@@ -67,12 +68,14 @@ void main() {
         child: const WalletAndPaymentsScreen(initialTab: 1),
       ),
       before: _live,
+      sky: const RiderSky.white(59),
     ),
     LookPage(
       'wallet_tab',
       () =>
           RiderTabScope(goHome: () {}, child: const WalletAndPaymentsScreen()),
       before: _live,
+      sky: const RiderSky.white(59),
     ),
     LookPage(
       'wallet_menu',

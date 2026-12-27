@@ -28,8 +28,8 @@ const _names = ['Home', 'Payment', 'Activity', 'Account'];
 const _plain = [
   AppAssets.tabHomeOutline,
   AppAssets.navCardOutline,
-  AppAssets.tabClock,
-  AppAssets.tabPersonPlain,
+  AppAssets.tabClockLine,
+  AppAssets.tabPersonLine,
 ];
 const _chosen = [
   AppAssets.tabHomeFilled,
