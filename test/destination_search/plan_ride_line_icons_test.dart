@@ -27,7 +27,9 @@ List<String> _svgs(WidgetTester t, Finder of) => [
 ];
 
 int _stickers(WidgetTester t, Finder of) => t
-    .widgetList(find.descendant(of: of, matching: find.byType(RiderStickerIcon)))
+    .widgetList(
+      find.descendant(of: of, matching: find.byType(RiderStickerIcon)),
+    )
     .length;
 
 void main() {

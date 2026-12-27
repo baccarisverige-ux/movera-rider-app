@@ -14,7 +14,10 @@ void main() {
     const side = 160.0;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)
-      ..drawRect(const Rect.fromLTWH(0, 0, side, side), Paint()..color = _ground);
+      ..drawRect(
+        const Rect.fromLTWH(0, 0, side, side),
+        Paint()..color = _ground,
+      );
     const c = Offset(side / 2, side / 2);
     RiderPositionDot.paintCircle(canvas, 0, c);
     RiderPositionDot.paintPin(canvas, 0, c);
