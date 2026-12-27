@@ -29,7 +29,7 @@ def get(url)
   req = Net::HTTP::Get.new(uri); req['Authorization'] = "Bearer #{TOKEN}"
   res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |h| h.request(req) }
   return JSON.parse(res.body) if res.code.to_i == 200
-  puts "  GET #{uri.path} -> #{res.code} (#{res.code.to_i == 404 ? 'endpoint or app not found; skipped' : res.body.to_s.gsub(EMAIL, '[email]')[0, 300]})"
+  puts "  GET #{uri.path} -> #{res.code} (#{res.code.to_i == 404 ? 'endpoint or app not found; skipped' : res.body.to_s.gsub(EMAIL, '[email]').gsub(/\s+/, " ")[0, 400]})"
   nil
 end
 
@@ -38,13 +38,13 @@ end
 ENV.fetch('APP_IDS').split(',').each do |pair|
   name, app = pair.split('=', 2)
   puts "\n== #{name} =="
-  page = get("/v1/builds?filter[app]=#{app}&sort=-uploadedDate&limit=30&include=buildBetaDetail&fields[builds]=version,uploadedDate,expired,buildBetaDetail&fields[buildBetaDetails]=internalBuildState,externalBuildState") or next
+  page = get("/v1/builds?filter[app]=#{app}&sort=-uploadedDate&limit=14&include=buildBetaDetail&fields[builds]=version,uploadedDate,expired,buildBetaDetail&fields[buildBetaDetails]=internalBuildState,externalBuildState") or next
   det = (page['included'] || []).to_h { |d| [d['id'], d['attributes']] }
   page['data'].each do |b|
     d = det[b.dig('relationships', 'buildBetaDetail', 'data', 'id')] || {}
-    use = get("/v1/builds/#{b['id']}/metrics/betaBuildUsages?limit=5")
+    use = get("/v1/builds/#{b['id']}/metrics/betaBuildUsages")
     v = use && use.dig('data', 0, 'dataPoints', 0, 'values')
-    puts "build #{b.dig('attributes', 'version')} #{b.dig('attributes', 'uploadedDate').to_s[0, 16]} internal=#{d['internalBuildState']} external=#{d['externalBuildState']} usage=#{v.to_json}"
+    puts "build #{b.dig("attributes", "version")} usage=#{v.to_json}"
   end
   groups = get("/v1/apps/#{app}/betaGroups?limit=50&fields[betaGroups]=isInternalGroup,hasAccessToAllBuilds,publicLinkEnabled") or next
   groups['data'].each_with_index do |g, i|
@@ -54,4 +54,10 @@ ENV.fetch('APP_IDS').split(',').each do |pair|
     list = (t ? t['data'] : []).map { |b| b.dig('attributes', 'version').to_i }.sort.reverse
     puts "group #{i + 1}: internal=#{a['isInternalGroup']} allBuilds=#{a['hasAccessToAllBuilds']} publicLink=#{a['publicLinkEnabled']} testers=#{n && n.dig('meta', 'paging', 'total')} builds=#{list.first(12).inspect}"
   end
+end
+# Sessions per tester, numbers only (no id, no name).
+ENV.fetch('APP_IDS').split(',').each do |pair|
+  name, app = pair.split('=', 2)
+  r = get("/v1/apps/#{app}/metrics/betaTesterUsages?period=P7D&groupBy=betaTesters") or next
+  r['data'].each_with_index { |t, i| puts "#{name} tester #{i + 1} 7 days: #{(t['dataPoints'] || []).map { |p| p['values'] }.to_json}" }
 end
