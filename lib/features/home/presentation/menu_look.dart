@@ -172,10 +172,14 @@ class MenuWhereTo extends StatelessWidget {
     super.key,
     required this.onWhereTo,
     required this.onLater,
+    this.laterKey = const ValueKey('menu-later-square'),
   });
 
   final VoidCallback onWhereTo;
   final VoidCallback onLater;
+
+  /// The Later square's key (Saved Places has its own).
+  final Key laterKey;
 
   @override
   Widget build(BuildContext context) {
@@ -247,7 +251,7 @@ class MenuWhereTo extends StatelessWidget {
   }
 
   Widget _laterSquare(BuildContext context) => Material(
-    key: const ValueKey('menu-later-square'),
+    key: laterKey,
     color: WhereToCard.laterFill,
     borderRadius: BorderRadius.circular(WhereToCard.laterCorner),
     clipBehavior: Clip.antiAlias,

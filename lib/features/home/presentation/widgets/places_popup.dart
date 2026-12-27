@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:movera_rider/shared/widgets/later_calendar_icon.dart';
-import 'package:movera_rider/features/home/presentation/widgets/premium_top_actions.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:movera_rider/core/constants/appassets.dart';
+import 'package:movera_rider/features/home/presentation/menu_look.dart';
+import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
 import 'package:movera_rider/features/saved_places/application/quick_save.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
@@ -73,7 +75,6 @@ class PlacesPopup extends StatelessWidget {
 
   static const _ink = RiderLook.ink;
   static const _muted = RiderLook.muted;
-  static const _blue = RiderLook.blueText;
 
   /// The bottom edge of the panel: straight (owner 2026-12-24,
   /// rpp4-pin.png; it was 28 round).
@@ -132,7 +133,8 @@ class PlacesPopup extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: RiderSky.top(media.padding.top),
+              // T15 (APPROVED-saved-places): a very light top, no blue.
+              gradient: RiderSky.lightTop(media.padding.top),
             ),
             child: Material(
               type: MaterialType.transparency,
@@ -147,7 +149,7 @@ class PlacesPopup extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 14, 12, 6),
+                        padding: const EdgeInsets.fromLTRB(20, 14, 14, 6),
                         child: Row(
                           children: [
                             Expanded(
@@ -161,16 +163,12 @@ class PlacesPopup extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            SizedBox(
-                              height: 46,
-                              child: PremiumTopActions(
-                                onMenuTap: () {
-                                  Navigator.of(context).pop();
-                                  onMenuTap?.call();
-                                },
-                                onPlacesTap: () => Navigator.of(context).pop(),
-                                placesOpen: true,
-                              ),
+                            _TopPill(
+                              onMenuTap: () {
+                                Navigator.of(context).pop();
+                                onMenuTap?.call();
+                              },
+                              onPlacesTap: () => Navigator.of(context).pop(),
                             ),
                           ],
                         ),
@@ -191,27 +189,8 @@ class PlacesPopup extends StatelessWidget {
                                 chevron: true,
                                 onTap: () => pick(PickSavedPlace(p)),
                               ),
-                            ListTile(
-                              key: const ValueKey('places-popup-add'),
-                              dense: true,
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                              ),
-                              minLeadingWidth: 24,
-                              leading: const RiderStickerInRoom(
-                                RiderSticker.plus,
-                                room: 24,
-                                size: 30,
-                              ),
-                              title: Text(
-                                l10n.spAddLocation,
-                                style: const TextStyle(
-                                  color: _blue,
-                                  fontSize: 15.5,
-                                  letterSpacing: 0,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
+                            _AddLocation(
+                              label: l10n.spAddLocation,
                               onTap: () => pick(const PickAddPlace()),
                             ),
                             if (recent.isNotEmpty) ...[
@@ -235,7 +214,7 @@ class PlacesPopup extends StatelessWidget {
                               for (final (i, a) in recent.indexed)
                                 _row(
                                   key: ValueKey('places-popup-recent-$i'),
-                                  sticker: RiderSticker.clock,
+                                  sticker: null,
                                   title: _head(a),
                                   subtitle: _tail(a),
                                   chevron: false,
@@ -246,8 +225,17 @@ class PlacesPopup extends StatelessWidget {
                         ),
                       ),
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                        child: _whereToBar(context, pick),
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+                        // T15: the Where to of the approved Home (grey box,
+                        // white Later square).
+                        child: KeyedSubtree(
+                          key: const ValueKey('places-popup-where-to'),
+                          child: MenuWhereTo(
+                            onWhereTo: () => pick(const PickWhereTo()),
+                            onLater: () => pick(const PickLater()),
+                            laterKey: const ValueKey('places-popup-later'),
+                          ),
+                        ),
                       ),
                       Center(
                         child: GestureDetector(
@@ -286,7 +274,7 @@ class PlacesPopup extends StatelessWidget {
 
   Widget _row({
     required Key key,
-    required RiderSticker sticker,
+    required RiderSticker? sticker,
     required String title,
     required String subtitle,
     required bool chevron,
@@ -299,11 +287,23 @@ class PlacesPopup extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 9, 16, 9),
+            padding: EdgeInsets.fromLTRB(sticker == null ? 16 : 20, 9, 16, 9),
             child: Row(
               children: [
-                RiderStickerInRoom(sticker, room: 24, size: 34),
-                const SizedBox(width: 14),
+                if (sticker != null) ...[
+                  RiderStickerInRoom(sticker, room: 24, size: 34),
+                  const SizedBox(width: 14),
+                ] else ...[
+                  // T15: the thin clock of Home's recent places; the words
+                  // start where they did.
+                  SvgPicture.asset(
+                    AppAssets.clockLine,
+                    width: 32,
+                    height: 32,
+                    excludeFromSemantics: true,
+                  ),
+                  const SizedBox(width: 20),
+                ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -353,91 +353,6 @@ class PlacesPopup extends StatelessWidget {
       ),
     );
   }
-
-  Widget _whereToBar(
-    BuildContext context,
-    void Function(PlacesPopupChoice) pick,
-  ) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: const [
-          BoxShadow(
-            color: RiderLook.cardShadow,
-            blurRadius: 18,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          key: const ValueKey('places-popup-where-to'),
-          borderRadius: BorderRadius.circular(28),
-          onTap: () => pick(const PickWhereTo()),
-          child: SizedBox(
-            height: 54,
-            child: Row(
-              children: [
-                const SizedBox(width: 16),
-                const SizedBox.square(
-                  dimension: 24,
-                  child: Center(child: RiderSearchMark()),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    context.l10n.whereTo,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      letterSpacing: 0,
-                      fontWeight: FontWeight.w600,
-                      color: _ink,
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: Material(
-                    color: RiderLook.card,
-                    shape: const StadiumBorder(),
-                    child: InkWell(
-                      key: const ValueKey('places-popup-later'),
-                      customBorder: const StadiumBorder(),
-                      onTap: () => pick(const PickLater()),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const LaterCalendarIcon(size: 14.5, box: 16),
-                            const SizedBox(width: 5),
-                            Text(
-                              context.l10n.later,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                letterSpacing: 0,
-                                fontWeight: FontWeight.w500,
-                                color: _ink,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// The pop-up's list from Home's places: Hem, Jobb, then the others.
@@ -467,3 +382,167 @@ List<PopupPlace> popupPlaces({
         type: o.type,
       ),
 ];
+
+/// T15 (owner, APPROVED-saved-places.png): the menu lines and the pin with
+/// its small arrow up in ONE grey pill (#EAEBEE), no white around it and no
+/// shadow. 90.5 x 35.3 in the picture; each half answers its own tap in the
+/// header's full height.
+class _TopPill extends StatelessWidget {
+  const _TopPill({required this.onMenuTap, required this.onPlacesTap});
+
+  final VoidCallback onMenuTap;
+  final VoidCallback onPlacesTap;
+
+  static const Color fill = Color(0xFFEAEBEE);
+  static const double width = 272 / 3;
+  static const double height = 106 / 3;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return SizedBox(
+      width: width,
+      height: 46,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          ExcludeSemantics(
+            child: Container(
+              key: const ValueKey('home-top-capsule'),
+              width: width,
+              height: height,
+              decoration: const ShapeDecoration(
+                color: fill,
+                shape: StadiumBorder(),
+              ),
+              child: const Stack(
+                children: [
+                  // Measured on the picture: the lines' middle 23 pt from
+                  // the pill's left, the pin's 59.5, the arrow's 77.5.
+                  Positioned(
+                    left: 23 - 19 / 2,
+                    top: (height - 19) / 2,
+                    child: Icon(
+                      Icons.menu_rounded,
+                      size: 19,
+                      color: RiderLook.ink,
+                    ),
+                  ),
+                  Positioned(
+                    left: 59.5 - 12,
+                    top: (height - 24) / 2,
+                    child: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: RiderStickerInRoom(
+                        RiderSticker.pin,
+                        room: 24,
+                        size: 25,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 77.5 - 6,
+                    top: (height - 12) / 2,
+                    child: Icon(
+                      Icons.keyboard_arrow_up_rounded,
+                      key: ValueKey('home-places-up'),
+                      size: 12,
+                      color: RiderLook.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: MoveraHitArea(
+                  key: const ValueKey('home-menu'),
+                  label: l10n.menu,
+                  onTap: onMenuTap,
+                  minWidth: 0,
+                  minHeight: 46,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+              Expanded(
+                child: MoveraHitArea(
+                  key: const ValueKey('home-places'),
+                  label: l10n.menuSavedPlaces,
+                  onTap: onPlacesTap,
+                  minWidth: 0,
+                  minHeight: 46,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// T15 (owner, APPROVED-saved-places.png): "Add location" is a white pill
+/// with a thin black line, a black plus and black words and a soft shadow;
+/// no blue. 28 pt high to look at, 44 or more to tap.
+class _AddLocation extends StatelessWidget {
+  const _AddLocation({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 2, 20, 2),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: MoveraHitArea(
+          label: label,
+          onTap: onTap,
+          minWidth: 44,
+          minHeight: 44,
+          child: Container(
+            key: const ValueKey('places-popup-add'),
+            height: 28,
+            // 153 wide in English, as in the picture.
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 22.5, 0),
+            decoration: const ShapeDecoration(
+              color: Colors.white,
+              shape: StadiumBorder(side: BorderSide(color: RiderLook.ink)),
+              shadows: [
+                BoxShadow(
+                  color: Color(0x24000000),
+                  blurRadius: 8,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.add, size: 14, color: RiderLook.ink),
+                const SizedBox(width: 8.5),
+                ExcludeSemantics(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      color: RiderLook.ink,
+                      fontSize: 15.5,
+                      letterSpacing: 0,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

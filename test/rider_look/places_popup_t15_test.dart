@@ -130,7 +130,10 @@ void main() {
         expect(at(r.center.dx, r.top + 3), isPaint(const Color(0xFFEAEBEE)));
         // Under the pin too: the same grey, no chip of its own.
         final chip = t.getRect(find.byKey(const ValueKey('home-places')));
-        expect(at(chip.right - 4, r.top + 3), isPaint(const Color(0xFFEAEBEE)));
+        expect(
+          at(chip.right - 20, r.top + 3),
+          isPaint(const Color(0xFFEAEBEE)),
+        );
         // Around it: the page, no white ring and no shadow.
         expect(near(at(r.center.dx, r.bottom + 2), Colors.white, 2), isTrue);
         expect(near(at(r.center.dx, r.bottom + 6), Colors.white, 2), isTrue);
@@ -160,7 +163,7 @@ void main() {
         expect(plus.icon, Icons.add);
         expect(plus.color, RiderLook.ink);
         final at = await paintedPixels(t);
-        expect(at(r.center.dx + 50, r.center.dy), isPaint(Colors.white));
+        expect(at(r.right - 8, r.center.dy), isPaint(Colors.white));
         // The line: dark at the very edge.
         expect(at(r.center.dx + 50, r.top + .3).r, lessThan(.5));
         // The soft shadow under it.

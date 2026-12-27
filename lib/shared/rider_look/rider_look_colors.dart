@@ -9,6 +9,10 @@ abstract final class RiderLook {
   /// How far it goes stands in [RiderSky.top].
   static const sky = Color(0xFFF4F9FF);
 
+  /// The very light top of the Saved Places page (T15, owner,
+  /// APPROVED-saved-places.png: 252 253 254 at the top edge).
+  static const lightSky = Color(0xFFFCFDFE);
+
   /// What the blue of a fixed top (the page slides under it) fades to.
   static const fixedSkyEnd = Colors.white;
 

@@ -33,6 +33,16 @@ class RiderSky extends LinearGradient {
   const RiderSky.top(double inset)
     : this(inset + _below, full: inset > _short ? inset - _short : 0);
 
+  /// As [RiderSky.top], with the very light [RiderLook.lightSky] in place
+  /// of the blue (the Saved Places page, T15).
+  const RiderSky.lightTop(double inset)
+    : this._(
+        inset + _below,
+        above: 0,
+        full: inset > _short ? inset - _short : 0,
+        colors: const [RiderLook.lightSky, Colors.white],
+      );
+
   /// A fixed top that the page slides under: the same blue, white at its
   /// lower edge ([height]).
   const RiderSky.fixed(this.height)

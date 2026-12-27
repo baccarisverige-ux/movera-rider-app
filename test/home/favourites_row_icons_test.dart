@@ -65,7 +65,9 @@ void main() {
     );
   });
 
-  testWidgets("Home's places pop-up keeps its own Home, Work and plus", (
+  // T15 (APPROVED-saved-places): its "Add location" has a plain black plus
+  // now, no drawing.
+  testWidgets("Home's places pop-up keeps its own Home and Work", (
     tester,
   ) async {
     await _pump(tester, const Scaffold());
@@ -83,14 +85,8 @@ void main() {
       tester,
       find.byType(PlacesPopup),
     ).map((d) => d.$1).toList();
-    expect(
-      shown,
-      containsAllInOrder([
-        '$_look/homei.svg',
-        '$_look/work.svg',
-        '$_look/plus.svg',
-      ]),
-    );
+    expect(shown, containsAllInOrder(['$_look/homei.svg', '$_look/work.svg']));
     expect(shown, isNot(contains('$_look/plus_white.svg')));
+    expect(shown, isNot(contains('$_look/plus.svg')));
   });
 }
