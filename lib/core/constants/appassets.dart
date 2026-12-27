@@ -82,6 +82,10 @@ class AppAssets {
       'assets/images/rider_look/tab_clock_line.svg';
   static const String tabPersonLine =
       'assets/images/rider_look/tab_person_line.svg';
+
+  /// Account when chosen: one blue, as Home and Payment (owner 2026-12-27).
+  static const String tabPersonFilled =
+      'assets/images/rider_look/tab_person_filled.svg';
   static const String clockLine = 'assets/images/rider_look/clock_line.svg';
   static const String workLine = 'assets/images/rider_look/work_line.svg';
 

@@ -417,7 +417,10 @@ void main() {
       expect(tester.takeException(), isNull);
       final at = await paintedPixels(tester);
       final fixed = find.byType(RiderFixedTopPage).evaluate().isNotEmpty;
-      final RiderSky sky = fixed
+      // Account is plain white (owner 2026-12-27, APPROVED-account).
+      final RiderSky sky = name == 'AccountHomePage'
+          ? const RiderSky.white(inset)
+          : fixed
           ? const RiderSky.fixed(inset + RiderFixedTopPage.height)
           : name == 'RiderMenuPage'
           ? RiderSky.menuPage

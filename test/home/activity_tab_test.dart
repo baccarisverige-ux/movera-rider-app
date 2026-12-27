@@ -101,14 +101,14 @@ void main() {
       ['Home', 'Payment', 'Activity', 'Account'],
     );
     // Owner 2026-12-26: Home and Payment a black line, filled blue when
-    // chosen; the clock's colours swapped when chosen; Account the same, without a face.
+    // chosen; the clock in colour when chosen. Account too (2026-12-27).
     expect(
       [for (final x in e) (x.iconAsset, x.selectedIconAsset, x.tintIcon)],
       [
         (AppAssets.tabHomeOutline, AppAssets.tabHomeFilled, true),
         (AppAssets.navCardOutline, AppAssets.navCardFilled, true),
         (AppAssets.tabClockLine, AppAssets.tabClockSelected, false),
-        (AppAssets.tabPersonLine, AppAssets.tabPersonPlain, false),
+        (AppAssets.tabPersonLine, AppAssets.tabPersonFilled, false),
       ],
     );
     for (final x in e) {
@@ -185,7 +185,7 @@ void main() {
         (w) =>
             w is AppIconAsset &&
             (w.asset == AppAssets.tabPersonLine ||
-                w.asset == AppAssets.tabPersonPlain),
+                w.asset == AppAssets.tabPersonFilled),
         skipOffstage: false,
       );
       final inside = find.descendant(
