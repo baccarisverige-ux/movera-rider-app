@@ -168,14 +168,15 @@ void main() {
 
   test('help stays reachable from Account and the side menu', () {
     // Owner round 1: the Home sheet no longer links Help centre; these two
-    // entry points must stay.
+    // entry points must stay. A3-4: they open Support through its loader
+    // (lib/app/deferred_screens.dart), supportHomeScreen() = SupportHome.
     for (final path in [
       'lib/features/profile/presentation/account_home.dart',
       'lib/features/home/presentation/side_menu.dart',
     ]) {
       expect(
         File(path).readAsStringSync(),
-        contains('SupportHome()'),
+        contains('supportHomeScreen()'),
         reason: path,
       );
     }

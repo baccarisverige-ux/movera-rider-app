@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
+import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
@@ -24,7 +25,12 @@ import 'job19_support_server.dart';
 /// Plan job 19, F2 step 2 (owner "Yes, he can do that"): a blocked rider
 /// writes to support inside the app, and nothing else. Against the stand-in.
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    // A3-4: the support pages load on first open (lib/app/deferred_screens.dart);
+    // a deferred load does not finish inside a widget test's fake clock.
+    await loadDeferredScreens();
+  });
   late BlockedServer server;
 
   final contact = find.byKey(const ValueKey('account-status-support'));
