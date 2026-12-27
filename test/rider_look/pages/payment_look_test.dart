@@ -16,6 +16,9 @@ import '../../payments/add_card/add_card_fakes.dart';
 import '../../payments/add_card/add_card_stand_in.dart';
 import '../../payments/payment_screen_fakes.dart';
 import 'page_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_sticker.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
+import 'package:movera_rider/l10n/l10n.dart';
 
 const _offer = {'cash': 'available', 'apple_pay': 'available'};
 
@@ -115,4 +118,32 @@ void main() {
       ),
     ),
   ]);
+
+  // T19 (owner 2026-12-27, TestFlight 178: "Remove wallet image"): the
+  // Payment page has no wallet picture at the top right; the title stays
+  // where it was and nothing takes the picture's place.
+  testWidgets('Payment: no wallet picture beside the title, the title and '
+      'the cards where they were', (tester) async {
+    await pumpLook(tester, LookPage('payment', _payment, before: _live));
+    final head = find.byType(RiderPageHead);
+    expect(head, findsOneWidget);
+    expect(
+      find.descendant(of: head, matching: find.byType(RiderStickerIcon)),
+      findsNothing,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is RiderStickerIcon && w.sticker == RiderSticker.wallet,
+      ),
+      findsNothing,
+    );
+    final title = find.descendant(
+      of: head,
+      matching: find.text(L10n.current.navPayment),
+    );
+    expect(title, findsOneWidget);
+    // Measured before the change (b9bf2477), 402 x 874, bar 59.
+    expect(tester.getTopLeft(title), const Offset(18, 107));
+    expect(tester.getSize(head), const Size(402, 85));
+  });
 }
