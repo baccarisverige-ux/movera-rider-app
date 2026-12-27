@@ -1,6 +1,7 @@
 """Job 15 (owner 2026-12-22, no postal code on Add card): the iPhone part of
 flutter_stripe is our copy, packages/stripe_ios = stripe_ios 11.5.0 from
-pub.dev with two Swift files changed (no postal code; the form's height).
+pub.dev with two Swift files changed (no postal code; the form's height;
+rider 177: the form is light by itself, also when the phone is dark).
 Red when flutter_stripe moves (the copy would silently stay old) or when the
 copy differs in any other way. Here and not in Dart: it only reads files, and
 CI's Test integrity step limits Dart tests that do.
@@ -50,6 +51,13 @@ HEIGHT_IN_VIEW = '''\
         setNeedsLayout()
 '''
 
+LIGHT_FORM = '''\
+        // Movera (rider 177, owner 2026-12-27): the form is light by itself.
+        // setStyles paints it white but Stripe's text, lines and pictures
+        // follow the phone: in dark mode one typed white on white.
+        _cardForm.overrideUserInterfaceStyle = .light
+'''
+
 HEIGHT_IN_FACTORY = '''\
         // Movera (job 15): the height the form needs, on our own channel.
         let heightChannel = FlutterMethodChannel(name: "movera/card_form_height",
@@ -68,6 +76,7 @@ CHANGES = {
         ('UIView, STPCardFormViewDelegate, STPCardFormViewInternalDelegate {',
          'UIView, STPCardFormViewDelegate {'),
         (HEIGHT_IN_VIEW, ''),
+        (LIGHT_FORM, ''),
     ],
     f'{SOURCE}/CardFormFactory.swift': [(HEIGHT_IN_FACTORY, '')],
 }

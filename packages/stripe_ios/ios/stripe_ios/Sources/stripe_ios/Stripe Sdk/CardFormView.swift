@@ -30,6 +30,10 @@ class CardFormView: UIView, STPCardFormViewDelegate, STPCardFormViewInternalDele
         let _cardForm = STPCardFormView(billingAddressCollection: .automatic, style: style, postalCodeRequirement: .upe)
         _cardForm.delegate = self
         _cardForm.isUserInteractionEnabled = !disabled
+        // Movera (rider 177, owner 2026-12-27): the form is light by itself.
+        // setStyles paints it white but Stripe's text, lines and pictures
+        // follow the phone: in dark mode one typed white on white.
+        _cardForm.overrideUserInterfaceStyle = .light
         
         if autofocus == true {
             let _ = _cardForm.becomeFirstResponder()
