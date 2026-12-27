@@ -37,9 +37,12 @@ void main() {
     expect(onDisk, listed, reason: 'files added or removed without a re-sync');
   });
 
-  test('the copy is contract v0.18.333 and the app claims 0.18.258', () {
+  test('the copy is contract v0.18.337 and the app claims 0.18.258', () {
     expect(contract['contract'], 'movera');
-    expect(contract['version'], '0.18.333');
+    expect(contract['version'], '0.18.337');
+    // 0.18.337 on 2026-12-27 (movera-contracts a909adde, claude/a3-support-ai):
+    // working number, set by the release session at the join (support chat
+    // with the AI). The copy only; the claim stays 0.18.258.
     // 0.18.333 on 2026-12-26 (movera-contracts d19a279a), copied by
     // tool/sync_contract.sh, the same copy in all five repositories. The copy
     // only; the app reads nothing new from it, so the claim stays 0.18.258.
