@@ -24,7 +24,7 @@ class RidesTabs extends StatelessWidget {
     final stacked = MediaQuery.textScalerOf(context).scale(1) >= _stackedFrom;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: RiderLook.clearCard,
+        color: RiderLook.clearGround,
         borderRadius: BorderRadius.circular(24),
         boxShadow: RiderLook.clearTrackLine,
       ),

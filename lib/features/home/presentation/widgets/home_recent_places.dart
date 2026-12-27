@@ -280,7 +280,7 @@ class _ScrollingRowsState extends State<_ScrollingRows> {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Color(0x00FAFAFB), RiderLook.clearCard],
+                        colors: [Color(0x00F8F8FB), RiderLook.clearCard],
                       ),
                     ),
                   ),

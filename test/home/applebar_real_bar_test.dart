@@ -344,7 +344,8 @@ void fadeTests() {
       final bottom = darkest(box.bottom.floor() - 4, box.bottom.floor() - 2);
       // ignore: avoid_print
       print('FADE pill luma top $top bottom $bottom');
-      expect(top, 0xFA + 0xFA + 0xFB);
+      // The places box: the cards' grey, 248 248 251 (T12).
+      expect(top, 0xF8 + 0xF8 + 0xFB);
       expect(bottom, inInclusiveRange(top - 2, top + 2));
       img.dispose();
     } finally {

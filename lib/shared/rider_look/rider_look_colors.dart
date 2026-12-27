@@ -45,7 +45,14 @@ abstract final class RiderLook {
   /// and Account, and only theirs, with its thin line (owner 2026-12-27,
   /// APPROVED-home-2 and rider-same-look). "Later" and the ground of Home's
   /// pin have the grey without the line.
-  static const clearCard = Color(0xFFFAFAFB);
+  ///
+  /// T12 (owner, mock-payment-lighter-grey.png): 248 248 251 on every rider
+  /// screen, the card fill only (it was 250 250 251).
+  static const clearCard = Color(0xFFF8F8FB);
+
+  /// The grey the cards had before T12, kept where it is not a card: the
+  /// tab tracks (Wallet & Payments, Rides) and the ground of Home's pin.
+  static const clearGround = Color(0xFFFAFAFB);
   static const clearBoxLine = Color(0xFFE8E9EC);
   static const clearLine = Border.fromBorderSide(
     BorderSide(color: clearBoxLine, width: .7),

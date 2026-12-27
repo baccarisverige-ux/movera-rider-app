@@ -37,7 +37,7 @@ void main() {
     await t.pumpAndSettle();
     final box = find.byKey(const ValueKey('home-places-box'));
     final look = t.widget<Container>(box).decoration! as BoxDecoration;
-    expect(look.color, const Color(0xFFFAFAFB));
+    expect(look.color, const Color(0xFFF8F8FB));
     _expectLine(t.widget<Container>(box).foregroundDecoration);
     expect(t.getSize(box).width, 402);
     // No card has a ground of its own any more.
@@ -76,58 +76,61 @@ void main() {
     );
   });
 
-  testWidgets('Recent and the Plan ahead card: #FAFAFB with the thin line; '
-      '"Schedule a ride" is the dark blue of the car', (t) async {
-    await pumpMoveraScreen(
-      t,
-      Scaffold(
-        body: Column(
-          children: [
-            HomeRecentPlaces(addresses: const ['Street 1'], onTap: (_) {}),
-            AdvanceBookingCard(onOpenSchedule: () {}),
-          ],
+  testWidgets(
+    'Recent and the Plan ahead card: #F8F8FB (T12) with the thin line; '
+    '"Schedule a ride" is the dark blue of the car',
+    (t) async {
+      await pumpMoveraScreen(
+        t,
+        Scaffold(
+          body: Column(
+            children: [
+              HomeRecentPlaces(addresses: const ['Street 1'], onTap: (_) {}),
+              AdvanceBookingCard(onOpenSchedule: () {}),
+            ],
+          ),
         ),
-      ),
-      viewport: const Size(402, 874),
-    );
-    await t.pumpAndSettle();
-    for (final type in [HomeRecentPlaces, AdvanceBookingCard]) {
-      final box = t
-          .widgetList<Container>(
-            find.descendant(
-              of: find.byType(type),
-              matching: find.byType(Container),
-            ),
-          )
-          .firstWhere((c) => c.foregroundDecoration != null);
-      expect(
-        (box.decoration! as BoxDecoration).color,
-        const Color(0xFFFAFAFB),
-        reason: '$type',
+        viewport: const Size(402, 874),
       );
-      _expectLine(box.foregroundDecoration);
-    }
-    // The white ground of the picture is the grey of the card.
-    final car = t.widget<Image>(find.byType(Image));
-    expect(car.color, const Color(0xFFFAFAFB));
-    expect(car.colorBlendMode, BlendMode.multiply);
-    final button = t.widget<Container>(
-      find
-          .ancestor(
-            of: find.text(L10n.current.scheduleARide),
-            matching: find.byType(Container),
-          )
-          .first,
-    );
-    expect(
-      (button.decoration! as BoxDecoration).color,
-      const Color(0xFF324758),
-    );
-    expect(
-      t.widget<Text>(find.text(L10n.current.scheduleARide)).style!.color,
-      Colors.white,
-    );
-  });
+      await t.pumpAndSettle();
+      for (final type in [HomeRecentPlaces, AdvanceBookingCard]) {
+        final box = t
+            .widgetList<Container>(
+              find.descendant(
+                of: find.byType(type),
+                matching: find.byType(Container),
+              ),
+            )
+            .firstWhere((c) => c.foregroundDecoration != null);
+        expect(
+          (box.decoration! as BoxDecoration).color,
+          const Color(0xFFF8F8FB),
+          reason: '$type',
+        );
+        _expectLine(box.foregroundDecoration);
+      }
+      // The white ground of the picture is the grey of the card.
+      final car = t.widget<Image>(find.byType(Image));
+      expect(car.color, const Color(0xFFF8F8FB));
+      expect(car.colorBlendMode, BlendMode.multiply);
+      final button = t.widget<Container>(
+        find
+            .ancestor(
+              of: find.text(L10n.current.scheduleARide),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      expect(
+        (button.decoration! as BoxDecoration).color,
+        const Color(0xFF324758),
+      );
+      expect(
+        t.widget<Text>(find.text(L10n.current.scheduleARide)).style!.color,
+        Colors.white,
+      );
+    },
+  );
 
   testWidgets('the ground of Apple\'s bar stands exactly behind the glass, '
       'and nowhere before it is measured', (t) async {

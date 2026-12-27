@@ -21,7 +21,7 @@ import '../ride_selection/real_fonts.dart';
 
 // Rider look 2026-12-24: new colours, round ends; sizes and places as before.
 // Owner 2026-12-27: lighter; the white pill is the track's own and glides.
-const _track = RiderLook.clearCard;
+const _track = RiderLook.clearGround;
 const _radius = 21.0;
 
 Finder _tab(int index) => find.byKey(ValueKey('wallet-tab-$index'));

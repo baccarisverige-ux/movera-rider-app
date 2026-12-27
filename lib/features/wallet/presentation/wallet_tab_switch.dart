@@ -70,7 +70,7 @@ class WalletTabTrack extends StatelessWidget {
     return DecoratedBox(
       key: const ValueKey('wallet-tab-track'),
       decoration: const BoxDecoration(
-        color: RiderLook.clearCard,
+        color: RiderLook.clearGround,
         borderRadius: _round,
         boxShadow: RiderLook.clearTrackLine,
       ),

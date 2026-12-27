@@ -14,7 +14,7 @@ import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/shared/widgets/later_calendar_icon.dart';
 
 /// The menu's cards (APPROVED-menu-page-2: 248 248 251).
-const Color menuCard = Color(0xFFF8F8FB);
+const Color menuCard = RiderLook.clearCard;
 
 /// The room between the menu's cards.
 const double menuGap = 28 / 3;
