@@ -17,7 +17,7 @@ import 'package:movera_rider/app/router/ride_stage_observer.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/web/web_search_interrupted.dart';
 import 'package:movera_rider/core/debug/web_qa_hooks.dart';
-import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
+import 'package:movera_rider/features/active_ride/presentation/ride_page_road.dart';
 import 'package:movera_rider/features/auth/application/pending_rider_name.dart';
 import 'package:movera_rider/features/auth/presentation/rider_name.dart';
 import 'package:movera_rider/features/auth/presentation/sign_in.dart';
@@ -581,22 +581,9 @@ class RideRestoreCoordinator {
           routePolyline: snapshot.routePolyline,
         );
       case RestoredSurface.waiting:
-        return WaitingForDriver(
-          pickupAddress: snapshot.pickupAddress,
-          destinationAddress: snapshot.destinationAddress,
-          pickupPosition: pickup,
-          destinationPosition: drop,
-          rideType: snapshot.rideType,
-          price: snapshot.price,
-          cardOffMinor: snapshot.cardOffMinor,
-          moveraDiscountMinor: snapshot.moveraDiscountMinor,
-          currency: snapshot.currency,
-          paymentMethod: snapshot.paymentMethod,
-          walletAmountMinor: snapshot.walletAmountMinor,
-          notes: snapshot.notes,
-          stops: snapshot.stops,
-          driver: snapshot.driver,
-        );
+        // T20 (3): the one road to the ride page, as the live accept takes
+        // it.
+        return RidePageRoad.of(snapshot);
       case RestoredSurface.complete:
         // Cold restore rebuilds this in-memory completion context from the
         // still-owned snapshot so driver/vehicle/route/booked-price cards are

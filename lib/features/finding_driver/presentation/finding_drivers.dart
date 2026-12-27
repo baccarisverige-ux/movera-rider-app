@@ -70,7 +70,7 @@ import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/active_ride/presentation/route_change_flow.dart';
 import 'package:movera_rider/features/active_ride/presentation/route_change_sheet.dart'
     show isCashPayment;
-import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
+import 'package:movera_rider/features/active_ride/presentation/ride_page_road.dart';
 import 'package:movera_rider/features/active_ride/presentation/cancel_preview_note.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/active_ride/application/active_ride_controller.dart';
@@ -883,20 +883,23 @@ class _FindingDriversState extends State<FindingDrivers>
     final researchDriver = await Navigator.push<bool>(
       context,
       RideStageTransition(
-        WaitingForDriver(
-          pickupAddress: _pickupAddress,
-          destinationAddress: _destinationAddress,
-          pickupPosition: _pickupPosition,
-          destinationPosition: _destinationPosition,
-          rideType: widget.rideType,
-          price: _match.currentPrice,
-          moveraDiscountMinor: _match.moveraDiscountMinor,
-          currency: _match.currency,
-          paymentMethod: _payment.label,
-          walletAmountMinor: widget.walletAmountMinor,
-          notes: widget.notes,
-          stops: _stops,
-          driver: _match.matchedDriver,
+        // T20 (3): the one road to the ride page, as a reopen takes it.
+        RidePageRoad.of(
+          RidePageRoad.accepted(
+            pickupAddress: _pickupAddress,
+            destinationAddress: _destinationAddress,
+            pickupPosition: _pickupPosition,
+            destinationPosition: _destinationPosition,
+            rideType: widget.rideType,
+            price: _match.currentPrice,
+            moveraDiscountMinor: _match.moveraDiscountMinor,
+            currency: _match.currency,
+            paymentMethod: _payment.label,
+            walletAmountMinor: widget.walletAmountMinor,
+            notes: widget.notes,
+            stops: _stops,
+            driver: _match.matchedDriver,
+          ),
           realtime: widget.realtime,
         ),
         settings: const RouteSettings(name: AppRoutes.waitingForDriver),
