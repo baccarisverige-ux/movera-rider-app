@@ -19,7 +19,8 @@ const double _cardIconGap = 8;
 class _PlaceSticker extends StatelessWidget {
   const _PlaceSticker(this.sticker);
 
-  /// null: Home, the thin black house of the tab bar.
+  /// null: Home, the thin black house of the tab bar. Business: Work, a thin
+  /// black bag beside it (owner 2026-12-27).
   final RiderSticker? sticker;
 
   @override
@@ -29,6 +30,12 @@ class _PlaceSticker extends StatelessWidget {
       maxWidth: 24,
       maxHeight: 24,
       child: switch (sticker) {
+        RiderSticker.business => SvgPicture.asset(
+          AppAssets.workLine,
+          width: 18.4,
+          height: 18.4,
+          excludeFromSemantics: true,
+        ),
         final sticker? => RiderStickerIcon(sticker, size: 24),
         null => SvgPicture.asset(
           AppAssets.tabHomeOutline,
@@ -158,14 +165,34 @@ class SavedPlacesRow extends StatelessWidget {
     // UI-2: a minimum, not a fixed height, so large text grows the row.
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: ResSize.h * 46),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        physics: const ClampingScrollPhysics(),
-        child: Row(
-          children: [
-            for (var i = 0; i < cards.length; i++)
-              _staggered((i + 1) ~/ 2, cards[i]),
-          ],
+      // One box for all of them, no gaps (owner 2026-12-27); more places
+      // scroll inside it. It comes in with the first card.
+      child: Center(
+        heightFactor: 1,
+        child: Container(
+          key: const ValueKey('home-places-box'),
+          width: double.infinity,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: RiderLook.clearCard.withValues(alpha: reveal.clamp(0, 1)),
+            borderRadius: BorderRadius.circular(RiderLook.cardRadius),
+          ),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(RiderLook.cardRadius),
+            border: reveal <= 0
+                ? null
+                : Border.lerp(null, RiderLook.clearLine, reveal.clamp(0, 1)),
+          ),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            physics: const ClampingScrollPhysics(),
+            child: Row(
+              children: [
+                for (var i = 0; i < cards.length; i++)
+                  _staggered((i + 1) ~/ 2, cards[i]),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -246,8 +273,6 @@ class _CustomPlaceCard extends StatelessWidget {
           constraints: BoxConstraints(minHeight: ResSize.h * 44),
           padding: EdgeInsets.symmetric(horizontal: ResSize.w * 9),
           decoration: BoxDecoration(
-            color: RiderLook.card,
-            borderRadius: BorderRadius.circular(RiderLook.cardRadius),
             // Layout only (transparent): the card has no line.
             border: Border.all(color: Colors.transparent, width: 0.8),
           ),
@@ -320,8 +345,6 @@ class _QuickPlaceCard extends StatelessWidget {
           constraints: BoxConstraints(minHeight: ResSize.h * 44),
           padding: EdgeInsets.symmetric(horizontal: ResSize.w * 9),
           decoration: BoxDecoration(
-            color: RiderLook.card,
-            borderRadius: BorderRadius.circular(RiderLook.cardRadius),
             // Layout only (transparent): the card has no line.
             border: Border.all(color: Colors.transparent, width: 0.8),
           ),

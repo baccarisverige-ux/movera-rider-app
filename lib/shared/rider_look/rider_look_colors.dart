@@ -17,8 +17,8 @@ abstract final class RiderLook {
   static const sheetTopSky = Color(0xFFF1F7FF);
 
   /// Rider Home's own, lighter sheet (owner 2026-12-26): its edge, and at 30.
-  static const homeSheetTopSky = Color(0xFFFAFCFF);
-  static const homeSheetSky = Color(0xFFFCFDFF);
+  static const homeSheetTopSky = Colors.white;
+  static const homeSheetSky = Colors.white;
 
   /// The ground of a sheet over the map: white, no blue.
   static const sheetGround = Colors.white;
@@ -40,6 +40,40 @@ abstract final class RiderLook {
   static const heading = Color(0xFF5B5F68);
 
   static const card = Color(0xFFF1F2F7);
+
+  /// The very light grey of the boxes on rider Home, Wallet & Payments, Rides
+  /// and Account, and only theirs, with its thin line (owner 2026-12-27,
+  /// APPROVED-home-2 and rider-same-look). "Later" and the ground of Home's
+  /// pin have the grey without the line.
+  static const clearCard = Color(0xFFFAFAFB);
+  static const clearBoxLine = Color(0xFFE8E9EC);
+  static const clearLine = Border.fromBorderSide(
+    BorderSide(color: clearBoxLine, width: .7),
+  );
+
+  /// The clean edge of a white pill on white (owner 2026-12-27): "Where to?"
+  /// and the bottom bar. One thin even line, drawn inside the edge, and one
+  /// small soft shadow.
+  static const barLine = Color(0xFFDEE0E6);
+  static const barLineWidth = .7;
+  static const barShadow = [
+    BoxShadow(
+      color: Color(0x17323C55),
+      blurRadius: 4.5,
+      spreadRadius: -.5,
+      offset: Offset(0, 3),
+    ),
+  ];
+
+  /// The thin line round the track of a page's tabs, and round the white pill
+  /// in it, with almost no shadow (owner 2026-12-27).
+  static const clearTrackLine = [
+    BoxShadow(color: clearBoxLine, spreadRadius: .7),
+  ];
+  static const clearPillLine = [
+    BoxShadow(color: Color(0x0F323C55), blurRadius: 1.75, offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x2B323C55), spreadRadius: .7),
+  ];
 
   /// The line between rows inside a grey card.
   static const cardLine = Color(0xFFDFE2E9);

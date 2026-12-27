@@ -23,11 +23,10 @@ TextStyle rideCardText(
 bool rideCardLarge(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(1) >= 1.6;
 
-/// The white card with its thin line.
-const rideCardLine = RiderLook.cardFrame;
+/// The very light grey card with its thin line (owner 2026-12-27).
 final rideCardShape = RoundedRectangleBorder(
   borderRadius: BorderRadius.circular(RiderLook.cardRadius),
-  side: const BorderSide(color: rideCardLine),
+  side: const BorderSide(color: RiderLook.clearBoxLine, width: .7),
 );
 
 /// The ride's car, on white.

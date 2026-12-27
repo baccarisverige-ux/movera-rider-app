@@ -693,6 +693,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'dropoffAround': l.dropoffAround('<time>'),
   'historyHowBody': l.historyHowBody,
   'historyHow': l.historyHow,
+  'ridesInfoText': l.ridesInfoText,
+  'ridesInfoHelp': l.ridesInfoHelp,
   'upcoming': l.upcoming,
   'learnHow': l.learnHow,
   'loadingRides': l.loadingRides,
@@ -4135,6 +4137,10 @@ class _Exhaustive implements AppLocalizations {
   String get historyHowBody => '';
   @override
   String get historyHow => '';
+  @override
+  String get ridesInfoText => '';
+  @override
+  String get ridesInfoHelp => '';
   @override
   String get upcoming => '';
   @override

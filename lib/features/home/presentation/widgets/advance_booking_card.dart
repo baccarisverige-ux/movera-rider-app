@@ -14,6 +14,10 @@ class AdvanceBookingCard extends StatelessWidget {
 
   final VoidCallback onOpenSchedule;
 
+  /// The dark blue of the car in the picture above it, only on this button
+  /// (owner 2026-12-27).
+  static const Color buttonFill = Color(0xFF324758);
+
   @override
   Widget build(BuildContext context) {
     return InkWell(
@@ -28,10 +32,14 @@ class AdvanceBookingCard extends StatelessWidget {
           ResSize.h * 12,
         ),
         decoration: BoxDecoration(
-          color: RiderLook.card,
+          color: RiderLook.clearCard,
           borderRadius: BorderRadius.circular(RiderLook.cardRadius),
-          // Layout only (transparent): the card has no line.
+          // Layout only (transparent): the line is drawn on top.
           border: Border.all(color: Colors.transparent, width: 0.8),
+        ),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(RiderLook.cardRadius),
+          border: RiderLook.clearLine,
         ),
         child: Column(
           children: [
@@ -47,6 +55,9 @@ class AdvanceBookingCard extends StatelessWidget {
                   fit: BoxFit.cover,
                   alignment: const Alignment(0, -0.2),
                   filterQuality: FilterQuality.high,
+                  // The picture's white ground takes the card's grey.
+                  color: RiderLook.clearCard,
+                  colorBlendMode: BlendMode.multiply,
                   cacheWidth: 800,
                 ),
               ),
@@ -74,7 +85,7 @@ class AdvanceBookingCard extends StatelessWidget {
               height: ResSize.h * 38,
               width: double.infinity,
               decoration: BoxDecoration(
-                color: RiderLook.ink,
+                color: buttonFill,
                 borderRadius: BorderRadius.circular(999),
               ),
               alignment: Alignment.center,

@@ -15,6 +15,8 @@ import 'package:movera_rider/features/profile/presentation/language_picker.dart'
 import 'package:movera_rider/features/profile/presentation/personal_info.dart';
 import 'package:movera_rider/features/profile/presentation/privacy.dart';
 
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+
 import 'page_look.dart';
 
 late ProfileController _profile;
@@ -61,7 +63,7 @@ LookPage _sheet(String name, void Function(BuildContext) open) => LookPage(
 );
 
 void main() => lookTests([
-  LookPage('account', _account, before: _rider, sky: LookPage.fixed),
+  LookPage('account', _account, before: _rider, sky: const RiderSky.white(59)),
   LookPage(
     'personal_info',
     () => PersonalInfoPage(controller: _profile, securityController: _security),

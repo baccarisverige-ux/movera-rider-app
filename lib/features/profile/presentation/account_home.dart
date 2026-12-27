@@ -119,28 +119,22 @@ class _AccountHomePageState extends State<AccountHomePage> {
 
     return RiderFixedTopPage(
       title: context.l10n.navAccount,
+      plain: true,
       backLabel: context.l10n.back,
       // maybePop: a page can hold Back while it is busy.
       onBack: () => Navigator.maybePop(context),
       child: ListView(
         padding: EdgeInsets.only(
-          top: RiderFixedTopPage.over(context) + 14,
+          top: RiderFixedTopPage.over(context) + 28 / 3,
           bottom: RiderPageFrame.end(context),
         ),
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Text(
-              context.l10n.accountHeadlineBody,
-              style: RiderPageHead.subtitleStyle.copyWith(fontSize: 40 / 3),
-            ),
-          ),
-          const SizedBox(height: 26 / 3),
           _who(name, email, hasPhoto ? ride.photoAsset : null),
           const SizedBox(height: 56 / 3),
           Column(
             children: [
               RiderLineRow(
+                fine: true,
                 icon: RiderLineIcon.user,
                 title: context.l10n.accountPersonalInfo,
                 heard: context.l10n.accountPersonalInfoBody,
@@ -153,6 +147,7 @@ class _AccountHomePageState extends State<AccountHomePage> {
               ),
               if (_security.built)
                 RiderLineRow(
+                  fine: true,
                   icon: RiderLineIcon.shieldCheck,
                   title: context.l10n.accountSecurity,
                   heard: context.l10n.accountSecurityBody,
@@ -162,12 +157,14 @@ class _AccountHomePageState extends State<AccountHomePage> {
               // Face ID / fingerprint: hidden without it on this phone.
               BiometricSettingRow(
                 line: (drawing, title, toggle) => RiderLineRow(
+                  fine: true,
                   drawing: drawing,
                   title: title,
                   trailing: toggle,
                 ),
               ),
               RiderLineRow(
+                fine: true,
                 icon: RiderLineIcon.lock,
                 title: context.l10n.accountPrivacy,
                 heard: context.l10n.accountPrivacyBody,
@@ -175,6 +172,7 @@ class _AccountHomePageState extends State<AccountHomePage> {
               ),
               // Q48: the choice wins over the zone default.
               RiderLineRow(
+                fine: true,
                 key: const ValueKey('account-language'),
                 icon: RiderLineIcon.globe,
                 title: context.l10n.language,
@@ -200,6 +198,7 @@ class _AccountHomePageState extends State<AccountHomePage> {
                 children: [
                   for (final money in owed.byCurrency)
                     RiderLineRow(
+                      fine: true,
                       icon: RiderLineIcon.document,
                       title: context.l10n.accountOutstandingFees,
                       subtitle: context.l10n.outstandingInCurrency(
@@ -232,6 +231,7 @@ class _AccountHomePageState extends State<AccountHomePage> {
           ),
           if (!checkupComplete)
             RiderLineRow(
+              fine: true,
               icon: RiderLineIcon.shieldCheck,
               title: context.l10n.accountFinish,
               subtitle: security == null
@@ -247,24 +247,28 @@ class _AccountHomePageState extends State<AccountHomePage> {
           Column(
             children: [
               RiderLineRow(
+                fine: true,
                 icon: RiderLineIcon.shieldCheck,
                 title: context.l10n.accountSafety,
                 heard: context.l10n.accountSafetyBody,
                 onTap: () => _open(const SafetyHub(), name: AppRoutes.safety),
               ),
               RiderLineRow(
+                fine: true,
                 icon: RiderLineIcon.chat,
                 title: context.l10n.menuSupport,
                 heard: context.l10n.accountSupportBody,
                 onTap: () => _open(const SupportHome()),
               ),
               RiderLineRow(
+                fine: true,
                 icon: RiderLineIcon.document,
                 title: context.l10n.accountTerms,
                 heard: context.l10n.accountTermsBody,
                 onTap: () => _open(const AccountLegalPage(kind: 'terms')),
               ),
               RiderLineRow(
+                fine: true,
                 icon: RiderLineIcon.info,
                 title: context.l10n.accountPrivacyNotice,
                 heard: context.l10n.accountPrivacyNoticeBody,
@@ -275,12 +279,14 @@ class _AccountHomePageState extends State<AccountHomePage> {
           Column(
             children: [
               RiderLineRow(
+                fine: true,
                 icon: RiderLineIcon.signOut,
                 title: context.l10n.accountSignOut,
                 heard: context.l10n.accountSignOutBody,
                 onTap: () => unawaited(confirmAndSignOut(context)),
               ),
               RiderLineRow(
+                fine: true,
                 icon: RiderLineIcon.bin,
                 title: context.l10n.accountDelete,
                 last: true,
@@ -294,23 +300,21 @@ class _AccountHomePageState extends State<AccountHomePage> {
     );
   }
 
-  /// Who is signed in: the rider's photo or the drawing, the name, the
-  /// e-mail as the server says it.
-  Widget _who(String name, String? email, String? photo) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 24),
+  /// Who is signed in: the rider's own photo when there is one, the name,
+  /// the e-mail as the server says it.
+  Widget _who(String name, String? email, String? photo) => RiderCardGround(
+    color: RiderLook.clearCard,
     child: RiderGreyCard(
-      margin: EdgeInsets.zero,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 80),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 44 / 3, vertical: 10),
           child: Row(
             children: [
-              if (photo == null)
-                const RiderStickerIcon(RiderSticker.person, size: 52)
-              else
+              if (photo != null) ...[
                 AccountInitials(name: name, photoAsset: photo, size: 52),
-              const SizedBox(width: 52 / 3),
+                const SizedBox(width: 52 / 3),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

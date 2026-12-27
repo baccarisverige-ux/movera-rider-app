@@ -9,6 +9,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
 import 'package:movera_rider/shared/design_system/tokens.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// Owner 2026-12-07 (PROTOTYPE): on iOS 26+ the tab bar is Apple's own
 /// UITabBar (system Liquid Glass, as in WhatsApp), shown through a platform
@@ -70,6 +71,11 @@ class NativeGlassTabBar extends StatefulWidget {
   /// coordinates; null without a measure or without a found glass.
   static final ValueNotifier<Rect?> glassRect = ValueNotifier<Rect?>(null);
 
+  /// Apple's bar is the one on screen now. False while it is made (again,
+  /// after the app was in the background: [glassRect] then stays for the
+  /// touch hole) and today's bar covers the slot.
+  static final ValueNotifier<bool> glassShown = ValueNotifier<bool>(false);
+
   /// Fable fix 4: the bar frame height the view reported ("barH"); null
   /// before the first measure.
   static final ValueNotifier<double?> measuredBarHeight =
@@ -119,6 +125,7 @@ class NativeGlassTabBar extends StatefulWidget {
     barTop.value = null;
     measuredBarHeight.value = null;
     glassRect.value = null;
+    glassShown.value = false;
   }
 
   /// APPLEBAR 1.1, the one bar top: the system bar's visible (glass) top,
@@ -257,6 +264,7 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar>
     _hardTimeout?.cancel();
     _channel?.setMethodCallHandler(null);
     _channel = null;
+    NativeGlassTabBar.glassShown.value = false;
     setState(() {
       _generation++;
       _ready = false;
@@ -283,6 +291,7 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar>
     NativeGlassTabBar.barTop.value = null;
     NativeGlassTabBar.measuredBarHeight.value = null;
     NativeGlassTabBar.glassRect.value = null;
+    NativeGlassTabBar.glassShown.value = false;
     setState(() => _failed = true);
   }
 
@@ -308,6 +317,7 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar>
         'glassFound': m is Map && m['glassFound'] == 1.0,
       },
     );
+    NativeGlassTabBar.glassShown.value = true;
     setState(() => _ready = true);
   }
 
@@ -343,6 +353,7 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar>
       NativeGlassTabBar.barTop.value = null;
       NativeGlassTabBar.measuredBarHeight.value = null;
       NativeGlassTabBar.glassRect.value = null;
+      NativeGlassTabBar.glassShown.value = false;
     }
     super.dispose();
   }
@@ -606,4 +617,58 @@ class _AdaptiveGlassTabBarState extends State<AdaptiveGlassTabBar> {
           !NativeGlassTabBar._failedThisSession
       ? widget.native(context)
       : widget.fallback;
+}
+
+/// The white ground of Apple's bar with the clean edge (owner 2026-12-27,
+/// APPROVED-home-2): behind the glass, where the iPhone says that the
+/// glass stands, and only while Apple's bar is the one on screen (else
+/// today's bar shows, with its own ground).
+class GlassBarGround extends StatelessWidget {
+  const GlassBarGround({super.key, required this.origin, required this.child});
+
+  /// The window place of [child]'s top left corner; the glass is measured in
+  /// the window.
+  final Offset origin;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    clipBehavior: Clip.none,
+    children: [
+      ListenableBuilder(
+        listenable: Listenable.merge([
+          NativeGlassTabBar.glassRect,
+          NativeGlassTabBar.glassShown,
+        ]),
+        builder: (context, _) => Stack(
+          clipBehavior: Clip.none,
+          children: [
+            if (NativeGlassTabBar.glassShown.value)
+              if (NativeGlassTabBar.glassRect.value case final glass?)
+                Positioned.fromRect(
+                  rect: glass.shift(-origin),
+                  child: const IgnorePointer(
+                    child: DecoratedBox(
+                      key: ValueKey('glass-bar-ground'),
+                      decoration: BoxDecoration(
+                        color: Color(0xFFFFFFFF),
+                        borderRadius: BorderRadius.all(Radius.circular(999)),
+                        border: Border.fromBorderSide(
+                          BorderSide(
+                            color: RiderLook.barLine,
+                            width: RiderLook.barLineWidth,
+                          ),
+                        ),
+                        boxShadow: RiderLook.barShadow,
+                      ),
+                    ),
+                  ),
+                ),
+          ],
+        ),
+      ),
+      child,
+    ],
+  );
 }

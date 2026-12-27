@@ -5,7 +5,33 @@ import 'rider_look_colors.dart';
 import 'rider_marks.dart';
 import 'rider_sticker.dart';
 
-/// The grey card: no line, no shadow.
+/// The ground of the grey cards under it, where a page has its own (owner
+/// 2026-12-27: Wallet & Payments is lighter). Without one: [RiderLook.card].
+class RiderCardGround extends InheritedWidget {
+  const RiderCardGround({super.key, required this.color, required super.child});
+
+  final Color color;
+
+  static Color? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<RiderCardGround>()?.color;
+
+  static Color of(BuildContext context) => maybeOf(context) ?? RiderLook.card;
+
+  /// The thin line drawn over a box on such a page (owner 2026-12-27); on
+  /// other pages the grey cards have none.
+  static BoxDecoration? lineOf(BuildContext context, double radius) =>
+      maybeOf(context) == null
+      ? null
+      : BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          border: RiderLook.clearLine,
+        );
+
+  @override
+  bool updateShouldNotify(RiderCardGround old) => old.color != color;
+}
+
+/// The grey card: no shadow; a line only under a [RiderCardGround].
 class RiderGreyCard extends StatelessWidget {
   const RiderGreyCard({
     super.key,
@@ -23,10 +49,11 @@ class RiderGreyCard extends StatelessWidget {
   final double radius;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: margin,
+  Widget build(BuildContext context) => Container(
+    margin: margin,
+    foregroundDecoration: RiderCardGround.lineOf(context, radius),
     child: Material(
-      color: RiderLook.card,
+      color: RiderCardGround.of(context),
       borderRadius: BorderRadius.circular(radius),
       clipBehavior: Clip.antiAlias,
       child: onTap == null

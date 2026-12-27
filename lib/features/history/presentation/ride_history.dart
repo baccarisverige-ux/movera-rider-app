@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
@@ -12,6 +14,8 @@ import 'package:movera_rider/features/history/presentation/rides_empty_look.dart
 import 'package:movera_rider/features/history/presentation/rides_tabs.dart';
 import 'package:movera_rider/features/ride_complete/presentation/server_receipt_lines.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
+import 'package:movera_rider/core/constants/appassets.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/router/routes.dart';
@@ -297,10 +301,14 @@ class _RideHistoryState extends State<RideHistory> {
   }
 
   Future<void> _showHowItWorks() async {
-    // NAV-12: the sheet closes with a choice and Schedule opens only after
+    // NAV-12: the sheet closes with a choice and Support opens only after
     // its exit animation has finished (MoveraSheet.show waits for that).
-    final schedule = await showScheduledRidesSheet(context);
-    if (schedule == true && mounted) _openSchedule();
+    final support = await showScheduledRidesSheet(context);
+    if (support == true && mounted) {
+      unawaited(
+        Navigator.push(context, RightToLeftTransition(const SupportHome())),
+      );
+    }
   }
 
   @override
@@ -309,9 +317,17 @@ class _RideHistoryState extends State<RideHistory> {
       showBack: widget.showBackButton,
       backLabel: context.l10n.back,
       onBack: () => Navigator.pop(context),
+      // White up to the top edge, as rider Home (owner 2026-12-27).
+      sky: const RiderSky.white(59),
       topTrailing: IconButton(
         onPressed: _showHowItWorks,
-        icon: const Icon(Icons.info_outline_rounded, color: _ink),
+        icon: SvgPicture.asset(
+          AppAssets.infoBadge,
+          key: const ValueKey('rides-info-badge'),
+          width: 52 * 402 / 920,
+          height: 52 * 402 / 920,
+          excludeFromSemantics: true,
+        ),
         tooltip: context.l10n.historyHow,
       ),
       child: Column(
@@ -323,11 +339,7 @@ class _RideHistoryState extends State<RideHistory> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                RiderPageHead(
-                  title: context.l10n.rides,
-                  sticker: RiderSticker.car,
-                  below: 8,
-                ),
+                RiderPageHead(title: context.l10n.rides, below: 8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: RidesTabs(

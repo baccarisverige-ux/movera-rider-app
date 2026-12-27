@@ -69,7 +69,7 @@ void main() {
     'account_face_id',
     _account,
     before: _live,
-    sky: LookPage.fixed,
+    sky: const RiderSky.white(59),
     height: 940,
   );
   final row = find.text('Sign in with Face ID', skipOffstage: false);

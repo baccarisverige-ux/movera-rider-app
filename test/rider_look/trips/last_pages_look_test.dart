@@ -175,7 +175,7 @@ void main() {
     ),
   });
 
-  testWidgets('"Learn how it works" opens the Scheduled rides sheet', (
+  testWidgets('"Learn how it works" opens the info sheet of Rides', (
     tester,
   ) async {
     await pumpMoveraScreen(tester, const RideHistory());
@@ -185,8 +185,8 @@ void main() {
     await tester.pump();
     await tester.tap(link);
     await frames(tester);
-    expect(find.text(L10n.current.scheduledRides), findsOneWidget);
-    expect(find.text(L10n.current.historyHowBody), findsOneWidget);
+    expect(find.text(L10n.current.ridesInfoText), findsOneWidget);
+    expect(find.text(L10n.current.startContactSupport), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));
   });

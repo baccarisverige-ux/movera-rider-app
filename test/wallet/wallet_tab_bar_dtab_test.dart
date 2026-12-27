@@ -20,7 +20,8 @@ import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import '../ride_selection/real_fonts.dart';
 
 // Rider look 2026-12-24: new colours, round ends; sizes and places as before.
-const _track = RiderLook.card;
+// Owner 2026-12-27: lighter; the white pill is the track's own and glides.
+const _track = RiderLook.clearCard;
 const _radius = 21.0;
 
 Finder _tab(int index) => find.byKey(ValueKey('wallet-tab-$index'));
@@ -67,19 +68,12 @@ void _expectSelected(WidgetTester tester, int selected) {
       BorderRadius.circular(_radius),
       reason: 'radius',
     );
-    if (index == selected) {
-      expect(fill, Colors.white, reason: 'tab $index selected: white');
-      expect(side?.color, _track, reason: 'tab $index selected: inside');
-      expect(side?.width, 1.5);
-      expect(side?.style, BorderStyle.solid);
-    } else {
-      expect(fill, Colors.transparent, reason: 'tab $index: no fill');
-      expect(
-        side == null || side.style == BorderStyle.none || side.width == 0,
-        isTrue,
-        reason: 'tab $index: no outline',
-      );
-    }
+    expect(fill, Colors.transparent, reason: 'tab $index: no fill');
+    expect(
+      side == null || side.style == BorderStyle.none || side.width == 0,
+      isTrue,
+      reason: 'tab $index: no outline',
+    );
     // Both words medium, 15 pt; the chosen one black, the other grey.
     final text = tester.widget<Text>(
       find.descendant(of: _tab(index), matching: find.byType(Text)),
@@ -125,6 +119,13 @@ void _expectSelected(WidgetTester tester, int selected) {
   expect(tester.getSize(_tab(0)).height, greaterThanOrEqualTo(44));
   expect(tester.getSize(_tab(1)).height, greaterThanOrEqualTo(44));
   expect(a.left, trackRect.left);
+  // The white pill lies under the chosen tab, exactly its half.
+  final pill = find.byKey(const ValueKey('wallet-tab-pill'));
+  final pillLook = tester.widget<DecoratedBox>(pill).decoration;
+  expect((pillLook as BoxDecoration).color, Colors.white);
+  final under = tester.getRect(pill);
+  expect(under.left, closeTo(drawn(selected).left, .5));
+  expect(under.right, closeTo(drawn(selected).right, .5));
   expect(b.right, trackRect.right);
   expect(b.left, closeTo(a.right, 0.5), reason: 'the halves touch');
 }

@@ -3,7 +3,8 @@ import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// Upcoming, Completed, Cancelled: the light grey round track with the
-/// chosen one white. With large text they stand one under the other.
+/// chosen one white with a thin line (owner 2026-12-27, APPROVED-rides). With
+/// large text they stand one under the other.
 class RidesTabs extends StatelessWidget {
   const RidesTabs({
     super.key,
@@ -23,8 +24,9 @@ class RidesTabs extends StatelessWidget {
     final stacked = MediaQuery.textScalerOf(context).scale(1) >= _stackedFrom;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: RiderLook.card,
+        color: RiderLook.clearCard,
         borderRadius: BorderRadius.circular(24),
+        boxShadow: RiderLook.clearTrackLine,
       ),
       child: stacked
           ? Column(
@@ -59,15 +61,7 @@ class RidesTabs extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: on ? Colors.white : null,
                   borderRadius: BorderRadius.circular(21),
-                  boxShadow: on
-                      ? const [
-                          BoxShadow(
-                            color: RiderLook.cardShadow,
-                            blurRadius: 16 / 3,
-                            offset: Offset(0, 4 / 3),
-                          ),
-                        ]
-                      : null,
+                  boxShadow: on ? RiderLook.clearPillLine : null,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(

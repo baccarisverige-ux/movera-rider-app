@@ -33,8 +33,8 @@ Future<void> _pump(WidgetTester tester, Widget page) async {
 }
 
 void main() {
-  testWidgets('the row: thin black house, Business bag, white plus; a custom '
-      'place keeps its pin', (tester) async {
+  testWidgets('the row: thin black house and bag, white plus; a custom place '
+      'keeps its pin', (tester) async {
     await _pump(
       tester,
       Scaffold(
@@ -52,7 +52,7 @@ void main() {
     final row = find.byType(SavedPlacesRow);
     expect(_drawings(tester, row), const [
       ('$_look/tab_home_outline.svg', 19.2),
-      ('$_look/business.svg', 24.0),
+      ('$_look/work_line.svg', 18.4),
       ('$_look/plus_white.svg', 24.0),
       ('$_look/pin.svg', 24.0),
     ]);
