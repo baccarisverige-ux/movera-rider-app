@@ -18,7 +18,6 @@ import 'package:movera_rider/features/ride_booking/application/ride_restore_coor
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/application/support_updates.dart';
-import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/features/wallet/application/rider_refunds_repository.dart';
 import 'package:movera_rider/features/wallet/presentation/refund_choice_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -145,7 +144,7 @@ Future<bool> openSupportTicketFromNotification(String ticketId) async {
   unawaited(
     nav.push<void>(
       RightToLeftTransition(
-        SupportTicketThread(ticketId: id, repository: repository),
+        supportTicketThreadScreen(ticketId: id, repository: repository),
         settings: RouteSettings(name: AppRoutes.supportTicket, arguments: id),
       ),
     ),

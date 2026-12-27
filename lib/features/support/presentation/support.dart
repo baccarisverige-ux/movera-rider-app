@@ -21,6 +21,9 @@ import 'package:movera_rider/shared/widgets/later_calendar_icon.dart';
 import 'package:movera_rider/shared/widgets/movera_calendar_sheet.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/domain/support.dart';
+import 'package:movera_rider/features/support/domain/support_step.dart';
+
+export 'package:movera_rider/features/support/domain/support_step.dart';
 import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
@@ -491,10 +494,6 @@ class SupportMessages extends StatelessWidget {
     );
   }
 }
-
-/// A page on the way to a message (the ride, the issue, the message): gone
-/// from under the conversation once it is sent.
-const supportStep = RouteSettings(arguments: 'support-step');
 
 RightToLeftTransition<void> _step(Widget page) =>
     RightToLeftTransition<void>(page, settings: supportStep);

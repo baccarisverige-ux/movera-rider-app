@@ -1,7 +1,7 @@
+import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
-import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// Why a blocked rider cannot change a booked ride, and support. Not in the
@@ -27,7 +27,7 @@ class PausedBookingNote extends StatelessWidget {
         label: context.l10n.accountStatusContactSupport,
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => const SupportMessages(canWrite: true),
+            builder: (_) => supportMessagesScreen(canWrite: true),
           ),
         ),
       ),

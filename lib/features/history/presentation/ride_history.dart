@@ -1,3 +1,5 @@
+import 'package:movera_rider/features/support/domain/support_step.dart';
+import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
@@ -6,7 +8,6 @@ import 'package:movera_rider/features/history/application/trip_details_data.dart
 import 'package:movera_rider/features/history/presentation/expandable_ride_card.dart';
 import 'package:movera_rider/features/history/presentation/trip_details_page.dart';
 import 'package:movera_rider/features/history/presentation/past_ride_route_map.dart';
-import 'package:movera_rider/features/support/presentation/ride_help_screen.dart';
 import 'package:movera_rider/features/history/presentation/ride_history_result.dart';
 import 'package:movera_rider/features/history/presentation/rides_empty_look.dart';
 import 'package:movera_rider/features/history/presentation/rides_tabs.dart';
@@ -35,7 +36,6 @@ import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
 import 'package:movera_rider/shared/design_system/movera_loader.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/features/support/application/support_controller.dart';
-import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
@@ -500,7 +500,7 @@ class _RideHistoryState extends State<RideHistory> {
             onRebook: () => widget.onRebook?.call(ride),
             onGetHelp: () => guardedPush(
               context,
-              RightToLeftTransition(RideHelpScreen(ride: ride)),
+              RightToLeftTransition(rideHelpScreen(ride: ride)),
             ),
             pathLoader: widget.pathLoader,
             summaryLoader: widget.summaryLoader,
@@ -681,7 +681,7 @@ class _RideHistoryState extends State<RideHistory> {
                   guardedPush(
                     this.context,
                     RightToLeftTransition(
-                      SelectIssue(ride: SupportController.rideFor(ride)),
+                      selectIssueScreen(ride: SupportController.rideFor(ride)),
                       settings: supportStep,
                     ),
                   );

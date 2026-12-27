@@ -22,7 +22,6 @@ import 'package:movera_rider/features/profile/presentation/security.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_details_sheet.dart';
 import 'package:movera_rider/features/safety/presentation/safety_hub.dart';
 import 'package:movera_rider/features/saved_places/presentation/saved_places.dart';
-import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
@@ -250,7 +249,7 @@ class RiderMenuPage extends StatelessWidget {
     MenuTap(
       label: context.l10n.menuSupport,
       hint: context.l10n.menuStartChat,
-      onTap: () => _pushPage(context, const SupportHome()),
+      onTap: () => _pushPage(context, supportHomeScreen()),
       child: MenuWideCard(
         title: context.l10n.menuSupport,
         below: context.l10n.menuStartChat,
@@ -313,7 +312,7 @@ class RiderMenuPage extends StatelessWidget {
           sticker: RiderSticker.people,
           onTap: () => _pushPage(
             context,
-            HelpArticle(
+            helpArticleScreen(
               title: context.l10n.menuFamily,
               body: context.l10n.menuFamilyArticle,
             ),
@@ -334,7 +333,7 @@ class RiderMenuPage extends StatelessWidget {
           sticker: RiderSticker.business,
           onTap: () => _pushPage(
             context,
-            HelpArticle(
+            helpArticleScreen(
               title: context.l10n.menuBusiness,
               body: context.l10n.menuBusinessArticle,
             ),
@@ -346,7 +345,7 @@ class RiderMenuPage extends StatelessWidget {
         sticker: RiderSticker.leaf,
         onTap: () => _pushPage(
           context,
-          HelpArticle(
+          helpArticleScreen(
             title: context.l10n.menuGreener,
             body: context.l10n.menuGreenerArticle,
             sticker: RiderSticker.leaf,
@@ -408,7 +407,7 @@ class RiderMenuPage extends StatelessWidget {
         context.l10n.menuAboutBody,
         () => _pushPage(
           context,
-          HelpArticle(
+          helpArticleScreen(
             title: context.l10n.menuAboutMovera,
             body: context.l10n.menuAboutArticle,
             subtitle: context.l10n.menuAboutBody,

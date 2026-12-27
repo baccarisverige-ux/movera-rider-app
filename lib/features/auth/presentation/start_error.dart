@@ -1,8 +1,8 @@
+import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/auth/application/auth_controller.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_style.dart';
-import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/features/support/presentation/support_contact_lines.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
@@ -27,7 +27,7 @@ class StartError extends StatefulWidget {
   final AuthController? auth;
 
   /// "Contact support" opens the in-app support messages (owner
-  /// 2026-10-29: "Open the in-app support chat"); null: SupportMessages.
+  /// 2026-10-29: "Open the in-app support chat"); null: the support messages.
   final Widget Function()? supportBuilder;
 
   @override
@@ -39,7 +39,7 @@ class _StartErrorState extends State<StartError> {
 
   void _contact() => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => widget.supportBuilder?.call() ?? const SupportMessages(),
+      builder: (_) => widget.supportBuilder?.call() ?? supportMessagesScreen(),
     ),
   );
 
