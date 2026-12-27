@@ -136,14 +136,27 @@ class MenuBanner extends StatelessWidget {
   final String scheduleLabel;
   final VoidCallback onSchedule;
 
-  static double pictureTop(double inset) => math.max(0, inset - 32);
+  /// The top of the words "Plan your" in the picture (px).
+  static const double _wordsTop = 211;
+
+  /// On the approved 402 pt page the words start 15.3 pt under the back
+  /// arrow's middle. On a narrower phone the picture comes down just enough
+  /// to keep that, so the arrow never touches the words (boss 2026-12-27);
+  /// from 402 pt up nothing moves.
+  static double pictureTop(double inset, double width) => math.max(
+    math.max(0, inset - 32),
+    inset +
+        23 +
+        (27 + _wordsTop / 3 - (59 + 23)) -
+        width * _wordsTop / _pixels.width,
+  );
 
   static double pictureHeight(double width) =>
       width * _pixels.height / _pixels.width;
 
   /// The picture's lower end on the page, under the sheet's corners.
   static double pictureBottom(double inset, double width) =>
-      pictureTop(inset) + pictureHeight(width);
+      pictureTop(inset, width) + pictureHeight(width);
 
   /// The sheet's top on the page.
   static double sheetTop(double inset, double width) =>
@@ -153,7 +166,7 @@ class MenuBanner extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final width = box.maxWidth;
-      final top = pictureTop(inset);
+      final top = pictureTop(inset, width);
       final height = pictureHeight(width);
       final natural = pictureBottom(inset, width);
       // Stretched: larger from its top middle.
