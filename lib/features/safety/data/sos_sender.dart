@@ -56,7 +56,8 @@ SosPosition? sosPositionOf({
   required double accuracy,
   required DateTime timestamp,
 }) {
-  if (latitude.abs() > 90 || longitude.abs() > 180) return null;
+  // Asked this way round so a place that is not on the map is never taken.
+  if (!(latitude.abs() <= 90 && longitude.abs() <= 180)) return null;
   return SosPosition(
     lat: latitude,
     lng: longitude,
