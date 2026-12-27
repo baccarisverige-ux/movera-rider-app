@@ -4,6 +4,8 @@
   "menuHiName": "Hej {name}",
   "menuWalletWithAmount": "Plånbok, {amount}",
   "menuWallet": "Plånbok",
+  "menuBannerTitle": "Planera din kväll",
+  "menuBannerBody": "Boka din resa i förväg",
   "menuRideHistory": "Resehistorik",
   "menuNotifications": "Aviseringar",
   "menuSavedPlaces": "Sparade platser",

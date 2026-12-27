@@ -163,7 +163,7 @@ void main() {
           drawing(e.widget),
       };
       for (final a in const [
-        'assets/images/menu/menu_banner_plan_evening.jpg',
+        'assets/images/menu/menu_banner_evening.jpg',
         'assets/images/menu/menu_wallet_line.svg',
         'assets/images/menu/menu_support_robot.png',
         'assets/images/menu/menu_safety_shield.png',

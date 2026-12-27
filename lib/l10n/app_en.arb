@@ -25,6 +25,14 @@
     }
   },
   "menuWallet": "Wallet",
+  "menuBannerTitle": "Plan your evening",
+  "@menuBannerTitle": {
+    "description": "Menu banner title (owner 2026-12-27; the picture's words, plan B)"
+  },
+  "menuBannerBody": "Book your ride in advance",
+  "@menuBannerBody": {
+    "description": "Menu banner line under the title (owner 2026-12-27, plan B)"
+  },
   "menuRideHistory": "Ride History",
   "menuNotifications": "Notifications",
   "menuSavedPlaces": "Saved Places",

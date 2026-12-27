@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show ValueListenable, clampDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
+import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/pull_end.dart';
 
 enum MenuSlot { head, back, body, field }
@@ -114,26 +116,21 @@ class MenuFixedSearch
 
 /// The owner's banner (owner-banner-plan-your-evening.png): full width from
 /// 32 pt above the phone's bar's end; above it its first line goes on to the
-/// top edge. [onSchedule] is the button drawn in it.
+/// top edge. Its words and button are real text in each language (owner
+/// 2026-12-27, plan B), at the place and size they had in the picture, and
+/// they scale with it. [onSchedule] is the button.
 class MenuBanner extends StatelessWidget {
-  const MenuBanner({
-    super.key,
-    required this.inset,
-    required this.scheduleLabel,
-    required this.onSchedule,
-  });
+  const MenuBanner({super.key, required this.inset, required this.onSchedule});
 
-  static const String asset = 'assets/images/menu/menu_banner_plan_evening.jpg';
+  static const String asset = 'assets/images/menu/menu_banner_evening.jpg';
 
-  /// The picture's own size in pixels, and its button in it.
+  /// The picture's own size in pixels.
   static const Size _pixels = Size(1206, 720);
-  static const Rect _button = Rect.fromLTRB(72, 460, 350, 525);
 
   /// How far over the picture's lower end the sheet starts.
   static const double _under = 20;
 
   final double inset;
-  final String scheduleLabel;
   final VoidCallback onSchedule;
 
   /// The top of the words "Plan your" in the picture (px).
@@ -223,23 +220,19 @@ class MenuBanner extends StatelessWidget {
                   height: height,
                   child: picture(key: const ValueKey('menu-banner-picture')),
                 ),
-                // The drawn button, its touch at least 44 pt high.
-                Positioned.fromRect(
-                  rect: Rect.fromCenter(
-                    center: Offset(0, top) + _button.center * perPixel,
-                    width: math.max(44, _button.width * perPixel),
-                    height: math.max(44, _button.height * perPixel),
+                Positioned(
+                  left: 72 * perPixel,
+                  top: top + _Words.titleTop * perPixel,
+                  // Down to 4 pt above the sheet.
+                  height: math.max(
+                    0,
+                    (720 - _Words.titleTop) * perPixel - _under - 4,
                   ),
-                  child: Semantics(
-                    button: true,
-                    label: scheduleLabel,
-                    onTap: onSchedule,
-                    excludeSemantics: true,
-                    child: GestureDetector(
-                      key: const ValueKey('menu-banner-schedule'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: onSchedule,
-                    ),
+                  child: _bannerWords(
+                    context,
+                    perPixel,
+                    onSchedule,
+                    (520 - 72) * perPixel,
                   ),
                 ),
               ],
@@ -248,6 +241,138 @@ class MenuBanner extends StatelessWidget {
         ),
       );
     },
+  );
+}
+
+/// The banner's words, measured on the owner's picture in its own pixels
+/// (1206 wide): the title Inter Bold, its capitals 54 px high from 211 px,
+/// lines 83 px apart, #1F2639; the line under it 33 px, its capitals from
+/// 388 px, #3D4456; the button a #5056E8 pill 64 px high from 460 px, its
+/// calendar and words white, 24.5 px semibold.
+abstract final class _Words {
+  /// The top of the title's first line box (its capitals start at 211 px).
+  static const double titleTop = 211 - 12.5;
+}
+
+Widget _bannerWords(
+  BuildContext context,
+  double px,
+  VoidCallback onSchedule,
+  double width,
+) {
+  final l = context.l10n;
+  const noScale = TextScaler.noScaling;
+  final tap = math.max(44.0, 64 * px);
+  // The pill 40 px under the line; its touch at least 44 pt high.
+  final gap = 41.2 * px - (tap - 64 * px) / 2;
+  // The title and the line under it. Longer words than the picture's wrap;
+  // should they still not fit above the sheet, they get smaller, never cut,
+  // so the button stays whole above the sheet.
+  final words = SizedBox(
+    width: width,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          l.menuBannerTitle,
+          textScaler: noScale,
+          style: moveraFont(
+            fontSize: 74 * px,
+            fontWeight: FontWeight.w700,
+            height: 80 / 74,
+            letterSpacing: -1.8 * px,
+            color: const Color(0xFF1F2639),
+          ),
+        ),
+        SizedBox(height: 18.7 * px),
+        Text(
+          l.menuBannerBody,
+          textScaler: noScale,
+          style: moveraFont(
+            fontSize: 33 * px,
+            height: 1.2,
+            letterSpacing: -.5 * px,
+            color: const Color(0xFF3D4456),
+          ),
+        ),
+      ],
+    ),
+  );
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Flexible(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.topLeft,
+          child: words,
+        ),
+      ),
+      SizedBox(height: math.max(0, gap)),
+      Transform.translate(
+        // On a narrow phone the 44 pt touch reaches over the gap above.
+        offset: Offset(0, math.min(0, gap)),
+        child: Semantics(
+          button: true,
+          label: l.scheduleARide,
+          onTap: onSchedule,
+          excludeSemantics: true,
+          child: GestureDetector(
+            key: const ValueKey('menu-banner-schedule'),
+            behavior: HitTestBehavior.opaque,
+            onTap: onSchedule,
+            child: SizedBox(
+              height: tap,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                widthFactor: 1,
+                child: Container(
+                  height: 64 * px,
+                  padding: EdgeInsets.only(left: 28 * px, right: 30 * px),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF5056E8),
+                    borderRadius: BorderRadius.circular(32 * px),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0x2E000000),
+                        blurRadius: 18 * px,
+                        offset: Offset(0, 6 * px),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // The picture's calendar: 24 x 26 px from 104 px.
+                      Icon(
+                        Icons.calendar_today_outlined,
+                        size: 31 * px,
+                        color: Colors.white,
+                      ),
+                      SizedBox(width: 13 * px),
+                      Text(
+                        l.scheduleARide,
+                        maxLines: 1,
+                        textScaler: noScale,
+                        style: moveraFont(
+                          fontSize: 24.5 * px,
+                          fontWeight: FontWeight.w600,
+                          height: 1,
+                          letterSpacing: -.5 * px,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
   );
 }
 

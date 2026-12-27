@@ -4,6 +4,8 @@
   "menuHiName": "Bonjour {name}",
   "menuWalletWithAmount": "Portefeuille, {amount}",
   "menuWallet": "Portefeuille",
+  "menuBannerTitle": "Planifiez votre soirée",
+  "menuBannerBody": "Réservez votre course à l'avance",
   "menuRideHistory": "Historique de mes courses",
   "menuNotifications": "Notifications",
   "menuSavedPlaces": "Mes adresses enregistrées",
