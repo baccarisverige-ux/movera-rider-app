@@ -23,7 +23,8 @@ SIGNING = r"secrets\.(MOVERA_RELEASE|MOVERA_UPLOAD|STORE_ANDROID)_"
 # L-MIRROR-GUARD-NAMES (2026-12-22): the ONLY workflows that may use the copy of Maven Central and the saved Gradle
 # downloads. None of them signs with a real key. Every other workflow counts as signed, whatever its secrets are
 # called: a new one that needs the copy is added here on purpose, in a reviewed change.
-MAVEN_COPY_ALLOWED = ("android-test-apk.yml", "batch6-phase79-inbound-push.yml", "ci.yml")
+# Rider 177 (2026-12-27): card-dark-shots.yml, debug pictures on an emulator, never signed.
+MAVEN_COPY_ALLOWED = ("android-test-apk.yml", "batch6-phase79-inbound-push.yml", "card-dark-shots.yml", "ci.yml")
 
 # A made-up signed build: its key has a name the old guard did not know, and it uses the copy and the saved downloads.
 MADE_UP_SIGNED = """name: Play upload
