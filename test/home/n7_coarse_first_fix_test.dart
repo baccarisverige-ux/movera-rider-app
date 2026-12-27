@@ -52,7 +52,11 @@ class _Location extends LocationRepository {
   Future<GeoPoint?> readLastGoodFix() async => null;
 
   @override
-  Future<void> saveLastGoodFix(GeoPoint point) async {}
+  Future<void> saveLastGoodFix(
+    GeoPoint point, {
+    DateTime? measuredAt,
+    double? accuracyM,
+  }) async {}
 
   @override
   Future<bool> isApproximateOnly() async => false;

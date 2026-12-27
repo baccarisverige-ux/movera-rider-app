@@ -511,7 +511,14 @@ class HomeLocationController extends ChangeNotifier {
   void _rememberGoodFix(Position position) {
     final point = GeoPoint(position.latitude, position.longitude);
     LocationRepository.noteSessionFix(point);
-    unawaited(location.saveLastGoodFix(point));
+    // A2 SOS place: kept with the time the phone measured it and its width.
+    unawaited(
+      location.saveLastGoodFix(
+        point,
+        measuredAt: position.timestamp,
+        accuracyM: position.accuracy,
+      ),
+    );
     onGoodFix?.call(point);
   }
 
