@@ -72,7 +72,7 @@ void _installHomeLock() {
     window._moveraHomeLock = !!lock;
     try {
       document.documentElement.classList.toggle('movera-home-lock', !!lock);
-    } catch (_) { }
+    } catch (_) { /* best effort */ }
     if (lock) window._moveraHomeUrl = location.href;
   };
   window.addEventListener('popstate', function(event) {
@@ -82,7 +82,7 @@ void _installHomeLock() {
     event.stopImmediatePropagation();
     try {
       history.pushState({ flutter: true }, 'flutter', window._moveraHomeUrl || location.href);
-    } catch (_) { }
+    } catch (_) { /* best effort */ }
   }, true);
 })();
 ''';
