@@ -110,16 +110,16 @@ class HomeRecentPlaces extends StatelessWidget {
         ),
         Container(
           decoration: BoxDecoration(
-            color: RiderLook.homeBox,
+            color: RiderLook.clearCard,
             borderRadius: BorderRadius.circular(RiderLook.cardRadius),
           ),
           foregroundDecoration: BoxDecoration(
             borderRadius: BorderRadius.circular(RiderLook.cardRadius),
-            border: RiderLook.homeBoxLine,
+            border: RiderLook.clearLine,
           ),
           clipBehavior: Clip.antiAlias,
           child: Material(
-            color: RiderLook.homeBox,
+            color: RiderLook.clearCard,
             child: _rowsArea(
               Column(
                 key: rowsKey,
@@ -280,7 +280,7 @@ class _ScrollingRowsState extends State<_ScrollingRows> {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Color(0x00FAFAFB), RiderLook.homeBox],
+                        colors: [Color(0x00FAFAFB), RiderLook.clearCard],
                       ),
                     ),
                   ),

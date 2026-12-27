@@ -73,6 +73,7 @@ class WalletTabCard extends StatelessWidget {
       color: RiderCardGround.of(context),
       borderRadius: BorderRadius.circular(RiderLook.cardRadius),
     ),
+    foregroundDecoration: RiderCardGround.lineOf(context, RiderLook.cardRadius),
     child: child,
   );
 }

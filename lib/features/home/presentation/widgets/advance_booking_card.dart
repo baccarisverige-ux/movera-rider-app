@@ -32,14 +32,14 @@ class AdvanceBookingCard extends StatelessWidget {
           ResSize.h * 12,
         ),
         decoration: BoxDecoration(
-          color: RiderLook.homeBox,
+          color: RiderLook.clearCard,
           borderRadius: BorderRadius.circular(RiderLook.cardRadius),
           // Layout only (transparent): the line is drawn on top.
           border: Border.all(color: Colors.transparent, width: 0.8),
         ),
         foregroundDecoration: BoxDecoration(
           borderRadius: BorderRadius.circular(RiderLook.cardRadius),
-          border: RiderLook.homeBoxLine,
+          border: RiderLook.clearLine,
         ),
         child: Column(
           children: [
@@ -56,7 +56,7 @@ class AdvanceBookingCard extends StatelessWidget {
                   alignment: const Alignment(0, -0.2),
                   filterQuality: FilterQuality.high,
                   // The picture's white ground takes the card's grey.
-                  color: RiderLook.homeBox,
+                  color: RiderLook.clearCard,
                   colorBlendMode: BlendMode.multiply,
                   cacheWidth: 800,
                 ),

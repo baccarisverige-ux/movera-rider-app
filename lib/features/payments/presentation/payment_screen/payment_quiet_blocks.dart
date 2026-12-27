@@ -26,6 +26,7 @@ class PaymentQuietBlock extends StatelessWidget {
         color: RiderCardGround.maybeOf(context) ?? color,
         borderRadius: BorderRadius.circular(radius),
       ),
+      foregroundDecoration: RiderCardGround.lineOf(context, radius),
     ),
   );
 }

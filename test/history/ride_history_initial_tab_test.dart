@@ -60,7 +60,7 @@ void main() {
       ),
     );
     expect(find.byTooltip('Back'), findsNothing);
-    expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
+    expect(find.byKey(const ValueKey('rides-info-badge')), findsOneWidget);
   });
 
   testWidgets('onStartBooking: Book a ride calls it and pops nothing', (

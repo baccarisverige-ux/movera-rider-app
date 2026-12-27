@@ -41,15 +41,14 @@ abstract final class RiderLook {
 
   static const card = Color(0xFFF1F2F7);
 
-  /// The lighter grey card of Wallet & Payments, Rides and Account, and only
-  /// theirs (owner 2026-12-27). Home has [homeBox].
-  static const clearCard = Color(0xFFF7F8FA);
-
-  /// Rider Home on white (owner 2026-12-27, APPROVED-home-2): the boxes, the
-  /// "Later" ground and the ground of the pin; only the boxes have the line.
-  static const homeBox = Color(0xFFFAFAFB);
-  static const homeBoxLine = Border.fromBorderSide(
-    BorderSide(color: Color(0xFFE8E9EC), width: .7),
+  /// The very light grey of the boxes on rider Home, Wallet & Payments, Rides
+  /// and Account, and only theirs, with its thin line (owner 2026-12-27,
+  /// APPROVED-home-2 and rider-same-look). "Later" and the ground of Home's
+  /// pin have the grey without the line.
+  static const clearCard = Color(0xFFFAFAFB);
+  static const clearBoxLine = Color(0xFFE8E9EC);
+  static const clearLine = Border.fromBorderSide(
+    BorderSide(color: clearBoxLine, width: .7),
   );
 
   /// The clean edge of a white pill on white (owner 2026-12-27): "Where to?"
@@ -69,7 +68,7 @@ abstract final class RiderLook {
   /// The thin line round the track of a page's tabs, and round the white pill
   /// in it, with almost no shadow (owner 2026-12-27).
   static const clearTrackLine = [
-    BoxShadow(color: Color(0x17323C55), spreadRadius: .7),
+    BoxShadow(color: clearBoxLine, spreadRadius: .7),
   ];
   static const clearPillLine = [
     BoxShadow(color: Color(0x0F323C55), blurRadius: 1.75, offset: Offset(0, 1)),

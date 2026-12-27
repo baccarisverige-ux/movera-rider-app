@@ -135,7 +135,7 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: Colors.white,
+        color: RiderLook.clearCard,
         shape: rideCardShape,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -416,7 +416,9 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
                 key: ValueKey('ride-card-help-${widget.ride.reservationId}'),
                 onPressed: widget.onGetHelp,
                 style: TextButton.styleFrom(
-                  backgroundColor: RiderLook.clearCard,
+                  // White on the light grey card (owner 2026-12-27).
+                  backgroundColor: Colors.white,
+                  side: const BorderSide(color: Color(0xFFE2E3E7), width: .7),
                   foregroundColor: RiderLook.ink,
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   shape: shape,

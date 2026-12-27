@@ -163,7 +163,7 @@ void main() {
           )
           .first,
     );
-    expect(card.color, const Color(0xFFF7F8FA));
+    expect(card.color, const Color(0xFFFAFAFB));
     await t.pumpWidget(
       const MaterialApp(home: RiderGreyCard(child: SizedBox(height: 40))),
     );

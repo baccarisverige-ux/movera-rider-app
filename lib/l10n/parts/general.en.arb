@@ -582,6 +582,14 @@
   },
   "historyHowBody": "Pick a time in advance. Your reservation, current reserved estimate, and driver-assignment status stay together under Upcoming.",
   "historyHow": "How history works",
+  "ridesInfoText": "View your scheduled and past rides here.",
+  "@ridesInfoText": {
+    "description": "The info sheet of Rides (owner 2026-12-27): its first line."
+  },
+  "ridesInfoHelp": "Need help with a ride?",
+  "@ridesInfoHelp": {
+    "description": "The info sheet of Rides: before the link Contact support (startContactSupport)."
+  },
   "upcoming": "Upcoming",
   "learnHow": "Learn how it works",
   "loadingRides": "Loading rides",

@@ -323,12 +323,12 @@ void fadeTests() {
       }
 
       // Owner 2026-12-27: the box is one flat grey with a thin line, which
-      // is left out here (it would hide a fade). Darkest pixel left of its words, in its middle and near its
+      // is left out here with the corner (it would hide a fade). Darkest pixel left of its words, in its middle and near its
       // bottom edge: a fade over it would make the bottom paler.
       int darkest(int y0, int y1) {
         var best = 255 * 3;
         for (var y = y0; y <= y1; y++) {
-          for (var x = row.left.round() + 3; x < pill.left.round(); x++) {
+          for (var x = row.left.round() + 14; x < pill.left.round(); x++) {
             final l = luma(x, y);
             if (l < best) best = l;
           }

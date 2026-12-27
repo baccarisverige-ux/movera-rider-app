@@ -33,7 +33,7 @@ class PremiumTopActions extends StatelessWidget {
 
   /// The places chip's ground: the light grey of Home's boxes, no light blue
   /// (owner 2026-12-27); a little darker while the pop-up is open.
-  static const Color chip = RiderLook.homeBox;
+  static const Color chip = RiderLook.clearCard;
   static const Color chipOpen = Color(0xFFF0F1F3);
 
   final VoidCallback onMenuTap;

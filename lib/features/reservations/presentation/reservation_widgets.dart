@@ -348,7 +348,7 @@ class ReservationHistoryCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: Colors.white,
+        color: RiderLook.clearCard,
         shape: rideCardShape,
         child: InkWell(
           onTap: onTap,

@@ -33,7 +33,7 @@ void main() {
       t.widget<RiderPageFrame>(find.byType(RiderPageFrame)).sky.isWhite,
       isTrue,
     );
-    expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
+    expect(find.byKey(const ValueKey('rides-info-badge')), findsOneWidget);
     final looks = [
       for (final d in t.widgetList<DecoratedBox>(
         find.descendant(
@@ -43,7 +43,7 @@ void main() {
       ))
         d.decoration as BoxDecoration,
     ];
-    expect(looks.first.color, const Color(0xFFF7F8FA));
+    expect(looks.first.color, const Color(0xFFFAFAFB));
     expect(looks.first.boxShadow, RiderLook.clearTrackLine);
     final chosen = looks.where((l) => l.color == Colors.white).toList();
     expect(chosen, hasLength(1));

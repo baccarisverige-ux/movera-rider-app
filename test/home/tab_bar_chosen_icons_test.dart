@@ -34,7 +34,7 @@ const _plain = [
 const _chosen = [
   AppAssets.tabHomeFilled,
   AppAssets.navCardFilled,
-  AppAssets.tabClockSelected,
+  AppAssets.tabClockArrowFilled,
   AppAssets.tabPersonFilled,
 ];
 

@@ -101,13 +101,13 @@ void main() {
       ['Home', 'Payment', 'Activity', 'Account'],
     );
     // Owner 2026-12-26: Home and Payment a black line, filled blue when
-    // chosen; the clock in colour when chosen. Account too (2026-12-27).
+    // chosen. Activity and Account too (2026-12-27).
     expect(
       [for (final x in e) (x.iconAsset, x.selectedIconAsset, x.tintIcon)],
       [
         (AppAssets.tabHomeOutline, AppAssets.tabHomeFilled, true),
         (AppAssets.navCardOutline, AppAssets.navCardFilled, true),
-        (AppAssets.tabClockArrowLine, AppAssets.tabClockSelected, false),
+        (AppAssets.tabClockArrowLine, AppAssets.tabClockArrowFilled, false),
         (AppAssets.tabPersonLine, AppAssets.tabPersonFilled, false),
       ],
     );

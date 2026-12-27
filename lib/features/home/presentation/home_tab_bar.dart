@@ -46,7 +46,7 @@ extension _HomeTabBar on _HomeState {
     final entries = <LiquidGlassNavEntry>[
       // Owner 2026-12-26: Home and Payment are a thin black line, filled blue
       // when chosen. Owner 2026-12-27: Activity (a clock with a small
-      // arrow) and Account are a thin black line too; chosen, Account is filled blue and the clock as before. On
+      // arrow) and Account are a thin black line too; chosen, both are filled blue. On
       // both bars; the chosen ones in their own colours (UIKit gets them as .alwaysOriginal).
       LiquidGlassNavEntry(
         iconAsset: AppAssets.tabHomeOutline,
@@ -67,7 +67,7 @@ extension _HomeTabBar on _HomeState {
       LiquidGlassNavEntry(
         iconAsset: AppAssets.tabClockArrowLine,
         tintIcon: false,
-        selectedIconAsset: AppAssets.tabClockSelected,
+        selectedIconAsset: AppAssets.tabClockArrowFilled,
         selectedIconInColor: true,
         label: context.l10n.navActivityTab,
         onTap: () => _selectTab(HomeTabs.activity),

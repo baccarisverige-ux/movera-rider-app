@@ -21,7 +21,7 @@ class WhereToCard extends StatelessWidget {
   /// Owner 2026-12-27 (APPROVED-home-2): a white bar with one thin even line
   /// and a small soft shadow; "Later" on the grey of the boxes, no line.
   static const Color fill = AppColor.white;
-  static const Color laterFill = RiderLook.homeBox;
+  static const Color laterFill = RiderLook.clearCard;
 
   /// More than half of any height: always fully round ends.
   static const double _round = 999;
