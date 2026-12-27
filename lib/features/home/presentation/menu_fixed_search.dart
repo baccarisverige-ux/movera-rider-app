@@ -330,7 +330,7 @@ Widget _bannerWords(
                 widthFactor: 1,
                 child: Container(
                   height: 64 * px,
-                  padding: EdgeInsets.only(left: 28 * px, right: 30 * px),
+                  padding: EdgeInsets.only(left: 32 * px, right: 30 * px),
                   decoration: BoxDecoration(
                     color: const Color(0xFF5056E8),
                     borderRadius: BorderRadius.circular(32 * px),
@@ -345,13 +345,11 @@ Widget _bannerWords(
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // The picture's calendar: 24 x 26 px from 104 px.
-                      Icon(
-                        Icons.calendar_today_outlined,
-                        size: 31 * px,
-                        color: Colors.white,
+                      CustomPaint(
+                        size: Size(24 * px, 26 * px),
+                        painter: const _BannerCalendar(),
                       ),
-                      SizedBox(width: 13 * px),
+                      SizedBox(width: 17 * px),
                       Text(
                         l.scheduleARide,
                         maxLines: 1,
@@ -374,6 +372,34 @@ Widget _bannerWords(
       ),
     ],
   );
+}
+
+/// The button's white calendar as drawn in the picture: a round box with a
+/// line under its top and two rings, about 3 px lines (24 x 26 px).
+class _BannerCalendar extends CustomPainter {
+  const _BannerCalendar();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final u = size.width / 24;
+    final line = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6 * u
+      ..strokeCap = StrokeCap.round;
+    final box = Rect.fromLTWH(1.3 * u, 4.5 * u, 21.4 * u, 20.2 * u);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(box, Radius.circular(4.5 * u)),
+      line,
+    );
+    canvas.drawLine(Offset(box.left, 11 * u), Offset(box.right, 11 * u), line);
+    for (final x in [7.5, 16.5]) {
+      canvas.drawLine(Offset(x * u, 1.3 * u), Offset(x * u, 6.5 * u), line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BannerCalendar oldDelegate) => false;
 }
 
 class RenderMenuFixedSearch extends RenderBox
