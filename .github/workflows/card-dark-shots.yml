@@ -1,0 +1,157 @@
+name: Card box in dark mode, pictures (no signing, no upload)
+
+# Rider 177 (owner 27 Dec, PRIORITY.md T8): on an iPhone in dark mode one
+# could not see what one types in the card box. Pictures of the app's own
+# card box (integration_test/card_dark) in light and dark mode, empty and
+# with a test card number typed, on an iOS simulator and an Android
+# emulator, for this branch ("head") and for rider 176 f75d1e87 ("before").
+# No secrets, no signing; nothing leaves the runner except the pictures.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/a2-rider-177]
+    paths:
+      - 'ios/**'
+      - 'android/**'
+      - 'packages/stripe_ios/**'
+      - 'lib/features/payments/presentation/add_card/**'
+      - 'integration_test/card_dark/**'
+      - 'tool/card_dark/**'
+      - '.github/workflows/card-dark-shots.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: card-dark-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.47.7'
+  BEFORE: f75d1e87aa1ddbe1d2143787172902e6e6d05239
+
+jobs:
+  ios:
+    name: iOS simulator (${{ matrix.which }})
+    runs-on: macos-26
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        which: [head, before]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Before = rider 176, with this branch's picture test
+        if: matrix.which == 'before'
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/keep/test /tmp/keep/tool && cp integration_test/card_dark/* /tmp/keep/test/ && cp tool/card_dark/* /tmp/keep/tool/
+          git checkout --detach "$BEFORE"
+          mkdir -p integration_test/card_dark tool/card_dark
+          cp /tmp/keep/test/* integration_test/card_dark/ && cp /tmp/keep/tool/* tool/card_dark/
+      - name: Select Xcode 26 or later
+        run: |
+          set -euo pipefail
+          x="$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1 || true)"
+          [ -n "$x" ] || { echo "::error::No Xcode 26+"; exit 1; }
+          sudo xcode-select -s "$x/Contents/Developer"
+      - name: Find an iOS simulator runtime
+        id: rt
+        run: |
+          rt="$(xcrun simctl list runtimes -j | python3 -c '
+          import json,sys
+          rs=[r for r in json.load(sys.stdin)["runtimes"] if r.get("isAvailable") and r["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-")]
+          rs.sort(key=lambda r:[int(x) for x in r["version"].split(".")])
+          print(rs[-1]["identifier"] if rs else "")')"
+          [ -n "$rt" ] || { echo "::error::No iOS runtime"; exit 1; }
+          echo "runtime=$rt" >> "$GITHUB_OUTPUT"
+      - name: idb, to type into the simulator
+        run: |
+          brew tap facebook/fb && brew install idb-companion
+          python3 -m pip install --break-system-packages fb-idb || pipx install fb-idb
+          idb --help >/dev/null && echo "idb ready"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Maps placeholder for the simulator build
+        run: echo "GOOGLE_MAPS_API_KEY = card-dark-placeholder" > ios/Flutter/Secrets.xcconfig
+      - name: Pictures, light and dark
+        run: bash tool/card_dark/ios_shots.sh "${{ steps.rt.outputs.runtime }}" "${{ matrix.which }}"
+      - name: Pictures into the log (JPEG, base64)
+        if: always()
+        run: |
+          for f in shots/*.png; do
+            [ -e "$f" ] || continue
+            sips -s format jpeg -s formatOptions 70 -Z 1200 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "CARD_JPEG_BEGIN $(basename "${f%.png}")"; base64 -i "${f%.png}.jpg" | fold -w 4000; echo "CARD_JPEG_END"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: card-dark-ios-${{ matrix.which }}
+          path: shots/
+
+  android:
+    name: Android emulator (${{ matrix.which }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        which: [head, before]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Before = rider 176, with this branch's picture test
+        if: matrix.which == 'before'
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/keep/test /tmp/keep/tool && cp integration_test/card_dark/* /tmp/keep/test/ && cp tool/card_dark/* /tmp/keep/tool/
+          git checkout --detach "$BEFORE"
+          mkdir -p integration_test/card_dark tool/card_dark
+          cp /tmp/keep/test/* integration_test/card_dark/ && cp /tmp/keep/tool/* tool/card_dark/
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Ask a copy of Maven Central first
+        run: mkdir -p ~/.gradle/init.d && cp android/ci/maven_mirror.init.gradle ~/.gradle/init.d/
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Pictures, light and dark
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash tool/card_dark/android_shots.sh ${{ matrix.which }}
+      - name: Pictures into the log (JPEG, base64)
+        if: always()
+        run: |
+          for f in shots/*.png; do
+            [ -e "$f" ] || continue
+            python3 -c "
+          from PIL import Image; import sys
+          im=Image.open(sys.argv[1]).convert('RGB'); im.thumbnail((1200,1200)); im.save(sys.argv[2],quality=70)" "$f" "${f%.png}.jpg" 2>/dev/null || cp "$f" "${f%.png}.jpg"
+            echo "CARD_JPEG_BEGIN $(basename "${f%.png}")"; base64 -w 4000 "${f%.png}.jpg"; echo "CARD_JPEG_END"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: card-dark-android-${{ matrix.which }}
+          path: shots/
