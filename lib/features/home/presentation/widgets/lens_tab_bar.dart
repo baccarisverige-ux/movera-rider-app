@@ -67,7 +67,7 @@ class LensTabBar extends StatefulWidget {
   /// map, UI-13; under the bar lies the sheet's plain white).
   static const Color barRest = Color(0xFFFFFFFF);
   static const Color barPressed = Color(0xFFFFFFFF);
-  static const Color barOutline = Color(0xFFFEFEFE);
+  static const Color barOutline = RiderLook.barLine;
   static const Color bubble = Color(0x263C465A);
   static const Color band = Color(0xFFE1E3E4);
   static const Color fringeWarm = Color(0xFFFAD6D6);
@@ -740,8 +740,8 @@ class _BarPainter extends CustomPainter {
       Offset.zero & size,
       Radius.circular(size.height / 2),
     );
-    // The clean edge (owner 2026-12-27), only outside the bar, then the fill
-    // and a 1 px outline.
+    // The small shadow (owner 2026-12-27), only outside the bar, then the
+    // fill and the thin line.
     canvas.save();
     canvas.clipPath(
       Path()
@@ -749,16 +749,16 @@ class _BarPainter extends CustomPainter {
         ..addRect((Offset.zero & size).inflate(60))
         ..addRRect(r),
     );
-    for (final s in RiderLook.clearEdge) {
+    for (final s in RiderLook.barShadow) {
       canvas.drawRRect(r.shift(s.offset).inflate(s.spreadRadius), s.toPaint());
     }
     canvas.restore();
     canvas.drawRRect(r, Paint()..color = fill);
     canvas.drawRRect(
-      r.deflate(0.5),
+      r.deflate(RiderLook.barLineWidth / 2),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
+        ..strokeWidth = RiderLook.barLineWidth
         ..color = LensTabBar.barOutline,
     );
   }

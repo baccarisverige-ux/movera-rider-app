@@ -322,13 +322,13 @@ void fadeTests() {
         return data.getUint8(o) + data.getUint8(o + 1) + data.getUint8(o + 2);
       }
 
-      // Owner 2026-12-24: the pill has no line any more, it is one flat
-      // grey. Darkest pixel left of its words, in its middle and near its
+      // Owner 2026-12-27: the box is one flat grey with a thin line, which
+      // is left out here (it would hide a fade). Darkest pixel left of its words, in its middle and near its
       // bottom edge: a fade over it would make the bottom paler.
       int darkest(int y0, int y1) {
         var best = 255 * 3;
         for (var y = y0; y <= y1; y++) {
-          for (var x = row.left.round(); x < pill.left.round(); x++) {
+          for (var x = row.left.round() + 3; x < pill.left.round(); x++) {
             final l = luma(x, y);
             if (l < best) best = l;
           }
@@ -340,11 +340,12 @@ void fadeTests() {
         row.center.dy.round() + 14,
         row.center.dy.round() + 16,
       );
-      final bottom = darkest(row.bottom.round() - 4, row.bottom.round() - 1);
+      final box = t.getRect(find.byKey(const ValueKey('home-places-box')));
+      final bottom = darkest(box.bottom.floor() - 4, box.bottom.floor() - 2);
       // ignore: avoid_print
       print('FADE pill luma top $top bottom $bottom');
-      expect(top, 0xF7 + 0xF8 + 0xFA);
-      expect(bottom, lessThanOrEqualTo(top + 2));
+      expect(top, 0xFA + 0xFA + 0xFB);
+      expect(bottom, inInclusiveRange(top - 2, top + 2));
       img.dispose();
     } finally {
       await t.pumpWidget(const SizedBox.shrink());

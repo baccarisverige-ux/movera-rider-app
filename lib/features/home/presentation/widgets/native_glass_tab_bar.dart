@@ -610,7 +610,7 @@ class _AdaptiveGlassTabBarState extends State<AdaptiveGlassTabBar> {
 }
 
 /// The white ground of Apple's bar with the clean edge (owner 2026-12-27,
-/// APPROVED-home-sheet-up): behind the glass, where the iPhone says that the
+/// APPROVED-home-2): behind the glass, where the iPhone says that the
 /// glass stands. Nothing until it is measured (today's bar shows then).
 class GlassBarGround extends StatelessWidget {
   const GlassBarGround({super.key, required this.origin, required this.child});
@@ -639,7 +639,13 @@ class GlassBarGround extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: Color(0xFFFFFFFF),
                       borderRadius: BorderRadius.all(Radius.circular(999)),
-                      boxShadow: RiderLook.clearEdge,
+                      border: Border.fromBorderSide(
+                        BorderSide(
+                          color: RiderLook.barLine,
+                          width: RiderLook.barLineWidth,
+                        ),
+                      ),
+                      boxShadow: RiderLook.barShadow,
                     ),
                   ),
                 ),

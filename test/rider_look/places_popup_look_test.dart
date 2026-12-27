@@ -129,7 +129,7 @@ void main() {
     });
   }
 
-  testWidgets('the open button is light blue with the red pin, arrow up', (
+  testWidgets('the open button is light grey with the red pin, arrow up', (
     t,
   ) async {
     await open(
@@ -139,7 +139,7 @@ void main() {
         final at = await paintedPixels(t);
         expect(
           at(chip.left + 5, chip.center.dy),
-          isPaint(const Color(0xFFE9F3FD)),
+          isPaint(const Color(0xFFF0F1F3)),
         );
         final arrow = t.widget<Icon>(
           find.byKey(const ValueKey('home-places-up')),

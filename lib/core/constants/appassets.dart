@@ -80,6 +80,11 @@ class AppAssets {
   /// line without a colour; the clock of Home's Recent and the Work bag too.
   static const String tabClockLine =
       'assets/images/rider_look/tab_clock_line.svg';
+
+  /// Activity when not chosen: a clock with a small filled arrow, our own
+  /// drawing (owner 2026-12-27). [tabClockLine] is kept (Rule 21).
+  static const String tabClockArrowLine =
+      'assets/images/rider_look/tab_clock_arrow_line.svg';
   static const String tabPersonLine =
       'assets/images/rider_look/tab_person_line.svg';
 

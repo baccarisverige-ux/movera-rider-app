@@ -174,8 +174,14 @@ class SavedPlacesRow extends StatelessWidget {
           width: double.infinity,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: RiderLook.clearCard.withValues(alpha: reveal.clamp(0, 1)),
+            color: RiderLook.homeBox.withValues(alpha: reveal.clamp(0, 1)),
             borderRadius: BorderRadius.circular(RiderLook.cardRadius),
+          ),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(RiderLook.cardRadius),
+            border: reveal <= 0
+                ? null
+                : Border.lerp(null, RiderLook.homeBoxLine, reveal.clamp(0, 1)),
           ),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,

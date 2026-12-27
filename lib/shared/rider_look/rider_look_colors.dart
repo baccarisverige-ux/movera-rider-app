@@ -41,24 +41,29 @@ abstract final class RiderLook {
 
   static const card = Color(0xFFF1F2F7);
 
-  /// The lighter grey card of rider Home and of Wallet & Payments, and only
-  /// theirs (owner 2026-12-27).
+  /// The lighter grey card of Wallet & Payments, Rides and Account, and only
+  /// theirs (owner 2026-12-27). Home has [homeBox].
   static const clearCard = Color(0xFFF7F8FA);
 
+  /// Rider Home on white (owner 2026-12-27, APPROVED-home-2): the boxes, the
+  /// "Later" ground and the ground of the pin; only the boxes have the line.
+  static const homeBox = Color(0xFFFAFAFB);
+  static const homeBoxLine = Border.fromBorderSide(
+    BorderSide(color: Color(0xFFE8E9EC), width: .7),
+  );
+
   /// The clean edge of a white pill on white (owner 2026-12-27): "Where to?"
-  /// and the bottom bar of the tabs. One soft shadow under a thin line.
-  static const clearEdge = [
+  /// and the bottom bar. One thin even line, drawn inside the edge, and one
+  /// small soft shadow.
+  static const barLine = Color(0xFFDEE0E6);
+  static const barLineWidth = .7;
+  static const barShadow = [
     BoxShadow(
-      color: Color(0x33323C55),
-      blurRadius: 14.75,
-      offset: Offset(0, 7),
+      color: Color(0x17323C55),
+      blurRadius: 4.5,
+      spreadRadius: -.5,
+      offset: Offset(0, 3),
     ),
-    BoxShadow(
-      color: Color(0x1A323C55),
-      blurRadius: 1.75,
-      offset: Offset(0, 1.5),
-    ),
-    BoxShadow(color: Color(0x21323C55), spreadRadius: .7),
   ];
 
   /// The thin line round the track of a page's tabs, and round the white pill

@@ -15,7 +15,8 @@ import '../ride_selection/real_fonts.dart';
 
 /// Owner 2026-12-24 (APPROVED-home-sheet; before it the bar was the flat grey
 /// #EAEAEB with two thin lines): the "Where to?" bar is white with round ends,
-/// no line and a soft shadow; "Later" stands on the light grey #F1F2F7.
+/// and a soft shadow. Owner 2026-12-27 (APPROVED-home-2): one thin even line
+/// #DEE0E6, a small soft shadow, "Later" on #FAFAFB without a line.
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -30,7 +31,7 @@ void main() {
     ('fr', 320.0, 2.0),
     ('sv', 390.0, 3.12),
   ]) {
-    testWidgets('white, no line, round ends: $lang $width text $scale', (
+    testWidgets('white, one thin line, round ends: $lang $width text $scale', (
       t,
     ) async {
       // Tests draw shadows as hard blocks: here the real one is measured.
@@ -120,15 +121,17 @@ void main() {
       for (final dy in const [4.0, 6.0, 9.0]) {
         expect(at(cx, box.top + dy), const Color(0xFFFFFFFF));
       }
-      // No line at the edge (read from the big picture of 3 per point).
-      expect(fine(cx, box.top + 0.5), 0xFF);
+      // One thin line at the edge, above and below the same (read from the
+      // big picture of 3 per point), then white.
+      expect(fine(cx, box.top + 0.2), inInclusiveRange(0xDC, 0xEA));
+      expect(fine(cx, box.bottom - 0.2), inInclusiveRange(0xDC, 0xEA));
       expect(fine(cx, box.top + 1.5), 0xFF);
       // A soft shadow, and round ends.
-      expect(red(cx, box.bottom + 3), inInclusiveRange(0xD8, 0xF4));
-      expect(red(box.left + 2, box.top + 2), inInclusiveRange(0xE0, 0xFE));
+      expect(red(cx, box.bottom + 3), inInclusiveRange(0xF0, 0xFE));
+      expect(red(box.left + 2, box.top + 2), inInclusiveRange(0xE0, 0xFF));
       // "Later" on its own light grey, just left of the calendar.
       final icon = t.getRect(find.byType(LaterCalendarIcon));
-      expect(at(icon.left - 3, icon.center.dy), const Color(0xFFF7F8FA));
+      expect(at(icon.left - 3, icon.center.dy), const Color(0xFFFAFAFB));
 
       // Decision 98: one line at normal text, also on a small phone.
       if (scale == 1) {

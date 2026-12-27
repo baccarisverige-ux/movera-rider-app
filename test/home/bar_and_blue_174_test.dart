@@ -71,8 +71,9 @@ void main() {
     ]);
   });
 
-  testWidgets('the places button: its blue 55 % of the way to white, closed '
-      'and open; the shared blue stays', (t) async {
+  // Owner 2026-12-27 (APPROVED-home-2): no light blue behind the pin.
+  testWidgets('the places button: the light grey of the boxes, a little '
+      'darker when open; the shared blue stays', (t) async {
     Future<Color?> chip({required bool open}) async {
       await t.pumpWidget(
         MaterialApp(
@@ -90,15 +91,14 @@ void main() {
       return (box.decoration! as BoxDecoration).color;
     }
 
-    Color lighter(int was) => Color.lerp(Color(was), Colors.white, .55)!;
     void same(Color? got, Color want) {
       expect(got!.r, closeTo(want.r, .003));
       expect(got.g, closeTo(want.g, .003));
       expect(got.b, closeTo(want.b, .003));
     }
 
-    same(await chip(open: false), lighter(0xFFE3F0FE));
-    same(await chip(open: true), lighter(0xFFCFE4FB));
+    same(await chip(open: false), const Color(0xFFFAFAFB));
+    same(await chip(open: true), const Color(0xFFF0F1F3));
     expect(RiderLook.blueFill, const Color(0xFFE3F0FE));
   });
 }

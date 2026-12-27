@@ -1,4 +1,4 @@
-// Owner 2026-12-27 (APPROVED-home-sheet-up and -down): Home / Work / Add on
+// Owner 2026-12-27 (APPROVED-home-2-sheet-up and -down): Home / Work / Add on
 // one box without gaps, the clocks without blue, and the clean white ground
 // behind Apple's bar. Red before: three boxes, blue clocks, no ground.
 import 'package:flutter/material.dart';
@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/home/application/home_places_controller.dart';
+import 'package:movera_rider/features/home/presentation/widgets/advance_booking_card.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
 import 'package:movera_rider/features/home/presentation/widgets/saved_places_row.dart';
@@ -36,7 +37,8 @@ void main() {
     await t.pumpAndSettle();
     final box = find.byKey(const ValueKey('home-places-box'));
     final look = t.widget<Container>(box).decoration! as BoxDecoration;
-    expect(look.color, RiderLook.clearCard);
+    expect(look.color, const Color(0xFFFAFAFB));
+    _expectLine(t.widget<Container>(box).foregroundDecoration);
     expect(t.getSize(box).width, 402);
     // No card has a ground of its own any more.
     final own = t
@@ -74,6 +76,59 @@ void main() {
     );
   });
 
+  testWidgets('Recent and the Plan ahead card: #FAFAFB with the thin line; '
+      '"Schedule a ride" is the dark blue of the car', (t) async {
+    await pumpMoveraScreen(
+      t,
+      Scaffold(
+        body: Column(
+          children: [
+            HomeRecentPlaces(addresses: const ['Street 1'], onTap: (_) {}),
+            AdvanceBookingCard(onOpenSchedule: () {}),
+          ],
+        ),
+      ),
+      viewport: const Size(402, 874),
+    );
+    await t.pumpAndSettle();
+    for (final type in [HomeRecentPlaces, AdvanceBookingCard]) {
+      final box = t
+          .widgetList<Container>(
+            find.descendant(
+              of: find.byType(type),
+              matching: find.byType(Container),
+            ),
+          )
+          .firstWhere((c) => c.foregroundDecoration != null);
+      expect(
+        (box.decoration! as BoxDecoration).color,
+        const Color(0xFFFAFAFB),
+        reason: '$type',
+      );
+      _expectLine(box.foregroundDecoration);
+    }
+    // The white ground of the picture is the grey of the card.
+    final car = t.widget<Image>(find.byType(Image));
+    expect(car.color, const Color(0xFFFAFAFB));
+    expect(car.colorBlendMode, BlendMode.multiply);
+    final button = t.widget<Container>(
+      find
+          .ancestor(
+            of: find.text(L10n.current.scheduleARide),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    expect(
+      (button.decoration! as BoxDecoration).color,
+      const Color(0xFF324758),
+    );
+    expect(
+      t.widget<Text>(find.text(L10n.current.scheduleARide)).style!.color,
+      Colors.white,
+    );
+  });
+
   testWidgets('the ground of Apple\'s bar stands exactly behind the glass, '
       'and nowhere before it is measured', (t) async {
     addTearDown(() => NativeGlassTabBar.glassRect.value = null);
@@ -104,6 +159,16 @@ void main() {
     expect(t.getRect(ground), glass);
     final look = t.widget<DecoratedBox>(ground).decoration as BoxDecoration;
     expect(look.color, Colors.white);
-    expect(look.boxShadow, RiderLook.clearEdge);
+    expect(look.boxShadow, RiderLook.barShadow);
+    expect(look.border!.top.color, const Color(0xFFDEE0E6));
+    expect(look.border!.top.width, .7);
   });
+}
+
+/// The boxes' line: #E8E9EC, .7 pt, all round.
+void _expectLine(Decoration? d) {
+  final border = (d! as BoxDecoration).border!;
+  expect(border.isUniform, isTrue);
+  expect(border.top.color, const Color(0xFFE8E9EC));
+  expect(border.top.width, .7);
 }

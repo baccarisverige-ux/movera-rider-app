@@ -107,7 +107,7 @@ void main() {
       [
         (AppAssets.tabHomeOutline, AppAssets.tabHomeFilled, true),
         (AppAssets.navCardOutline, AppAssets.navCardFilled, true),
-        (AppAssets.tabClockLine, AppAssets.tabClockSelected, false),
+        (AppAssets.tabClockArrowLine, AppAssets.tabClockSelected, false),
         (AppAssets.tabPersonLine, AppAssets.tabPersonFilled, false),
       ],
     );
