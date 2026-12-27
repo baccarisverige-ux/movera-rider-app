@@ -288,4 +288,30 @@ void main() {
     );
     expect(find.text('End trip here', skipOffstage: false), findsOneWidget);
   });
+
+  testWidgets('with a known arrival time the head still reads "Ride in '
+      'progress" (boss Q1, 27 Dec)', (tester) async {
+    final feed = _Feed();
+    await _pumpWaiting(tester, status: RideStatus.tripInProgress, feed: feed);
+    feed.events.add(
+      RideRealtimeEvent(
+        tripId: 'trp_1',
+        status: RideStatus.tripInProgress,
+        sequence: 2,
+        version: 2,
+        driver: _driver,
+        latitude: 59.335,
+        longitude: 18.065,
+        etaSeconds: 600,
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pumpAndSettle(const Duration(milliseconds: 250));
+    final head = find.byKey(const ValueKey('here-head'));
+    expect(
+      find.descendant(of: head, matching: find.text('Ride in progress')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Arrive by'), findsNothing);
+  });
 }
