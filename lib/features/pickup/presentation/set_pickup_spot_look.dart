@@ -15,6 +15,9 @@ part of 'set_pickup_page.dart';
 // Colours and shapes: APPROVED-confirm-pickup-sheet (owner 2026-12-24).
 
 const Color _spotGrey = RiderLook.card;
+
+/// "Choose on the map", lighter than the other rows (owner 2026-12-27, T14).
+const Color _chooseOnMapGrey = Color(0xFFF8F8FB);
 const Color _spotGreyInk = Color(0xFFA6A6A6);
 const Color _spotText = RiderLook.ink;
 const Color _spotSub = RiderLook.sheetSubtitle;
@@ -383,7 +386,9 @@ extension _SetPickupSpotLook on _SetPickupPageState {
                     key: const ValueKey('set-pickup-sheet'),
                     width: double.infinity,
                     clipBehavior: Clip.antiAlias,
-                    decoration: riderSheetGround(),
+                    decoration: riderSheetGround(
+                      sky: const RiderSky.pickupSheetTop(),
+                    ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -552,6 +557,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
         child: _tapCard(
           key: const ValueKey('set-pickup-choose-on-map'),
           onTap: _chooseOnMap,
+          color: _chooseOnMapGrey,
           minHeight: 56,
           padding: const EdgeInsets.fromLTRB(11, 8, 14, 8),
           child: Row(
@@ -605,6 +611,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
     required double minHeight,
     required EdgeInsets padding,
     required Widget child,
+    Color color = _spotGrey,
   }) {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(RiderLook.chosenRadius),
@@ -612,7 +619,7 @@ extension _SetPickupSpotLook on _SetPickupPageState {
     return Semantics(
       button: true,
       child: Material(
-        color: _spotGrey,
+        color: color,
         shape: shape,
         child: InkWell(
           key: key,

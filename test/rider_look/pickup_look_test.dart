@@ -70,7 +70,7 @@ void main() {
   }
 
   testWidgets(
-    'the sheet is light blue at its top edge, the chosen spot has the '
+    'the sheet is almost white at its top edge (T14), the chosen spot has the '
     'blue line, Confirm is black and full round',
     (tester) async {
       L10n.use('en');
@@ -91,7 +91,7 @@ void main() {
         final y = (sheet.top + dy).ceilToDouble();
         expect(
           at(sheet.left + 40, y),
-          isPaint(sheetTopBlueAt(y - sheet.top)),
+          isPaint(_pickupSheetTopAt(y - sheet.top)),
           reason: '$dy below the edge',
         );
       }
@@ -147,9 +147,5 @@ Color _pickupSheetTopAt(double y) {
   const at30 = Color(0xFFFCFEFF);
   return y + .5 < 30
       ? Color.lerp(edge, at30, (y + .5) / 30)!
-      : Color.lerp(
-          at30,
-          Colors.white,
-          ((y + .5 - 30) / 110).clamp(0.0, 1.0),
-        )!;
+      : Color.lerp(at30, Colors.white, ((y + .5 - 30) / 110).clamp(0.0, 1.0))!;
 }

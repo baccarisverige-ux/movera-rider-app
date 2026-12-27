@@ -20,6 +20,11 @@ abstract final class RiderLook {
   static const homeSheetTopSky = Color(0xFFFAFCFF);
   static const homeSheetSky = Color(0xFFFCFDFF);
 
+  /// Confirm pickup spot's own sheet (owner 2026-12-27, T14, "make it
+  /// light"): the sheet top 75 % closer to white; its edge, and at 30.
+  static const pickupSheetTopSky = Color(0xFFFCFDFF);
+  static const pickupSheetSky = Color(0xFFFCFEFF);
+
   /// The ground of a sheet over the map: white, no blue.
   static const sheetGround = Colors.white;
 
