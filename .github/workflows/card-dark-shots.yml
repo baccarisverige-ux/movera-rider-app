@@ -68,8 +68,9 @@ jobs:
           [ -n "$rt" ] || { echo "::error::No iOS runtime"; exit 1; }
           echo "runtime=$rt" >> "$GITHUB_OUTPUT"
       - name: idb, to type into the simulator
+        continue-on-error: true
         run: |
-          brew tap facebook/fb && brew install idb-companion
+          brew tap facebook/fb && brew trust facebook/fb && brew install idb-companion
           python3 -m pip install --break-system-packages fb-idb || pipx install fb-idb
           idb --help >/dev/null && echo "idb ready"
       - uses: subosito/flutter-action@v2

@@ -26,7 +26,7 @@ for look in light dark; do
       fi
       sleep 2
       adb exec-out screencap -p > "shots/$TAG-android-$look-$s.png" && echo "shot $TAG android $look $s"
-      adb shell run-as $APP sh -c "echo ok > ${f%/*}/card_ack_$s"; seen="$seen $s"
+      adb shell "run-as $APP sh -c 'echo ok > ${f%/*}/card_ack_$s'"; seen="$seen $s"
     done
     sleep 1
   done
