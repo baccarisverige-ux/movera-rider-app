@@ -5,6 +5,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/rider_look/rider_person_filled.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/payments/presentation/payment_opening_ring.dart';
@@ -30,7 +31,13 @@ class RideProfileChip extends StatefulWidget {
     this.business,
     this.turns = 0,
     this.waiting = false,
+    this.filledPerson = false,
   });
+
+  /// T13 (APPROVED-ride-choice, ride choice only): Personal shows the person
+  /// of line_user.svg filled royal blue instead of the sticker. Business
+  /// keeps its sticker.
+  final bool filledPerson;
 
   /// The profile to show; null: the chip reads it itself.
   final bool? business;
@@ -199,11 +206,24 @@ class _RideProfileChipState extends State<RideProfileChip>
 
   // The sticker keeps the old icon's room and is drawn larger.
   Widget _icon(bool dense) => _layers(
-    (business) => RiderStickerInRoom(
-      business ? RiderSticker.business : RiderSticker.person,
-      room: dense ? 15 : 17,
-      size: 21,
-    ),
+    (business) => !business && widget.filledPerson
+        // The person's ink 12.6 pt wide, as in the approved picture.
+        ? SizedBox.square(
+            dimension: dense ? 15 : 17,
+            child: const OverflowBox(
+              maxWidth: 17,
+              maxHeight: 17,
+              child: CustomPaint(
+                size: Size.square(17),
+                painter: RiderPersonFilled(),
+              ),
+            ),
+          )
+        : RiderStickerInRoom(
+            business ? RiderSticker.business : RiderSticker.person,
+            room: dense ? 15 : 17,
+            size: 21,
+          ),
     up: 7,
     below: 8,
     shrink: .15,

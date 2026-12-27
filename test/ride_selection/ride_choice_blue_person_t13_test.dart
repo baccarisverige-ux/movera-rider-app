@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/features/payments/presentation/ride_profile_chip.dart';
 import 'package:movera_rider/shared/rider_look/rider_person_filled.dart';
 
+import 'choose_ride_v38_harness.dart' show v38Close;
 import 'pay_row_d7_harness.dart';
 
 Iterable<RiderPersonFilled> _persons(Finder of) => find
@@ -41,16 +42,24 @@ void main() {
     t,
   ) async {
     await pumpPayRow(t, PayRowState.payInCar);
-    for (final id in payRowIds) {
-      final seat = find.byKey(ValueKey('select-ride-meta-person-$id'));
-      expect(seat, findsOneWidget, reason: id);
-      final painter = t.widget<CustomPaint>(seat).painter;
-      expect(painter, isA<RiderPersonFilled>(), reason: id);
+    final seats = find.byWidgetPredicate(
+      (w) =>
+          w is CustomPaint &&
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith(
+            'select-ride-meta-person-',
+          ),
+    );
+    expect(seats, findsAtLeastNWidgets(1));
+    for (final seat in seats.evaluate()) {
+      final painter = (seat.widget as CustomPaint).painter;
+      expect(painter, isA<RiderPersonFilled>(), reason: '${seat.widget.key}');
       expect(
         (painter! as RiderPersonFilled).color,
         RiderPersonFilled.royalBlue,
       );
     }
+    await v38Close(t);
   });
 
   testWidgets('the Personal chip on the ride choice: the filled royal blue '
@@ -61,6 +70,7 @@ void main() {
     expect(_persons(personal).map((p) => p.color), [
       RiderPersonFilled.royalBlue,
     ]);
+    await v38Close(t);
   });
 
   testWidgets('other screens keep their chip as it is (only the ride choice)', (

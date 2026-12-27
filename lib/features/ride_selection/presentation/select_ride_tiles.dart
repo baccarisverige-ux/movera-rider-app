@@ -1248,7 +1248,12 @@ extension _SelectRideTiles on _SelectRideState {
               child: CustomPaint(
                 key: ValueKey('select-ride-meta-person-${ride.id}'),
                 size: Size.square(icon),
-                painter: const _SeatPerson(),
+                // T13 (APPROVED-ride-choice): line_user's person, filled
+                // royal blue, standing where the old one stood.
+                painter: const RiderPersonFilled(
+                  field: 22,
+                  footAt: 1 - _seatIconInkFoot,
+                ),
               ),
             ),
             const SizedBox(width: 1),
