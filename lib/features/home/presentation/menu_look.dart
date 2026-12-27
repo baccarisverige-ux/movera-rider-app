@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/features/home/presentation/menu_fixed_search.dart';
+import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
@@ -12,6 +13,9 @@ import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/shared/widgets/later_calendar_icon.dart';
 
+/// The menu's cards (APPROVED-menu-page-2: 248 248 251).
+const Color menuCard = RiderLook.clearCard;
+
 /// The room between the menu's cards.
 const double menuGap = 28 / 3;
 
@@ -19,224 +23,261 @@ const double menuGap = 28 / 3;
 bool menuLargeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(1) > 1.35;
 
-/// The menu: [head] on the blue, the city with the car, Where to ([field])
-/// half over the road and [children] on white. [field] and [back] stay at the
-/// top while the page scrolls ([MenuFixedSearch]).
-class MenuCityBody extends StatelessWidget {
-  const MenuCityBody({
+/// The menu page (owner, APPROVED-menu-page-2.png): the owner's banner with
+/// the back arrow, then the white sheet with Where to ([field]), [children]
+/// at the sides and [rows] over the whole width. Its own scroll view, so a
+/// pull down at the top can stretch the banner ([MenuFixedSearch]).
+class MenuSheetBody extends StatefulWidget {
+  const MenuSheetBody({
     super.key,
-    required this.head,
     required this.back,
     required this.field,
+    required this.onSchedule,
     required this.rows,
     required this.children,
   });
 
-  final Widget head;
   final Widget back;
   final Widget field;
+
+  /// The banner's own button: as the Later square.
+  final VoidCallback onSchedule;
   final List<Widget> children;
 
   /// Under [children], over the whole width.
   final List<Widget> rows;
 
-  /// How far Where to reaches up over the road.
-  static const _over = 52 / 3;
-
-  static double _share(double wide) => math.min(wide / 402, 1.6);
-  static double _city(double wide) => 400 / 3 * _share(wide);
-  static double _fieldTop(double wide) => _city(wide) - _over;
-
   @override
-  Widget build(BuildContext context) => MenuFixedSearch(
-    inset: MediaQuery.paddingOf(context).top,
-    restInBody: _fieldTop,
-    head: head,
-    back: back,
-    field: field,
-    body: _body(),
-  );
-
-  Widget _body() => LayoutBuilder(
-    builder: (context, box) {
-      final wide = box.maxWidth;
-      final share = _share(wide);
-      final city = _city(wide);
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Stack(
-            children: [
-              Positioned(
-                left: 0,
-                right: 0,
-                top: city - 1,
-                bottom: 0,
-                child: const ColoredBox(color: Colors.white),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                height: city,
-                child: SvgPicture.asset(
-                  RiderPicture.city.asset,
-                  fit: BoxFit.cover,
-                  alignment: Alignment.bottomCenter,
-                  excludeFromSemantics: true,
-                ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                top: city - (22 + 190 / 3) * share,
-                child: Center(
-                  child: SvgPicture.asset(
-                    RiderSticker.car.asset,
-                    width: 250 / 3 * share,
-                    height: 190 / 3 * share,
-                    excludeFromSemantics: true,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.only(
-                  top: _fieldTop(wide) + MenuFixedSearch.restHeight,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: RiderLook.side,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: children,
-                      ),
-                    ),
-                    ...rows,
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      );
-    },
-  );
+  State<MenuSheetBody> createState() => _MenuSheetBodyState();
 }
 
-/// The white Where to pill with the grey Later chip.
+class _MenuSheetBodyState extends State<MenuSheetBody>
+    with SingleTickerProviderStateMixin {
+  final _stretch = ValueNotifier<double>(0);
+
+  /// The finger's way down past the top.
+  double _finger = 0;
+  late final AnimationController _back =
+      AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 260),
+      )..addListener(() {
+        _stretch.value = _from * (1 - Curves.easeOut.transform(_back.value));
+      });
+  double _from = 0;
+
+  @override
+  void dispose() {
+    _back.dispose();
+    _stretch.dispose();
+    super.dispose();
+  }
+
+  /// More pull, less stretch: never more than [MenuFixedSearch.stretchMost].
+  void _pullTo(double finger) {
+    _finger = math.max(0, finger);
+    const most = MenuFixedSearch.stretchMost;
+    _stretch.value = most * (1 - math.exp(-_finger / (2 * most)));
+  }
+
+  void _letGo() {
+    if (_stretch.value == 0) return;
+    _finger = 0;
+    _from = _stretch.value;
+    _back.forward(from: 0);
+  }
+
+  bool _onScroll(Notification n) {
+    switch (n) {
+      case OverscrollIndicatorNotification(depth: 0, leading: true):
+        // The banner stretches instead of Android's own stretch.
+        n.disallowIndicator();
+      case OverscrollNotification(
+            depth: 0,
+            dragDetails: _?,
+            :final overscroll,
+            :final metrics,
+          )
+          when overscroll < 0 && metrics.pixels <= metrics.minScrollExtent:
+        if (_back.isAnimating) _back.stop();
+        _pullTo(_finger - overscroll);
+      case ScrollUpdateNotification(
+            depth: 0,
+            dragDetails: _?,
+            :final scrollDelta?,
+            :final context?,
+          )
+          when scrollDelta > 0 && _finger > 0:
+        // Up again: the stretch goes first, the page waits at its top.
+        final undone = math.min(scrollDelta, _finger);
+        final position = Scrollable.maybeOf(context)?.position;
+        position?.correctPixels(position.pixels - undone);
+        _pullTo(_finger - undone);
+      case ScrollEndNotification(depth: 0):
+        _letGo();
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final inset = MediaQuery.paddingOf(context).top;
+    return NotificationListener<Notification>(
+      onNotification: _onScroll,
+      child: Listener(
+        onPointerUp: (_) => _letGo(),
+        onPointerCancel: (_) => _letGo(),
+        child: SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          child: MenuFixedSearch(
+            inset: inset,
+            stretch: _stretch,
+            head: MenuBanner(
+              inset: inset,
+              scheduleLabel: context.l10n.scheduleARide,
+              onSchedule: widget.onSchedule,
+            ),
+            back: widget.back,
+            field: widget.field,
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(
+                  height:
+                      MenuFixedSearch.fieldDown + MenuFixedSearch.fieldHeight,
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: RiderLook.side,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: widget.children,
+                  ),
+                ),
+                ...widget.rows,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Where to as on Home (APPROVED-home-3): the grey rounded box with the
+/// small soft shadow, "Later" a white rounded square with our calendar.
 class MenuWhereTo extends StatelessWidget {
   const MenuWhereTo({
     super.key,
     required this.onWhereTo,
     required this.onLater,
+    this.laterKey = const ValueKey('menu-later-square'),
   });
 
   final VoidCallback onWhereTo;
   final VoidCallback onLater;
 
+  /// The Later square's key (Saved Places has its own).
+  final Key laterKey;
+
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: context.l10n.whereTo,
-    child: DecoratedBox(
-      decoration: const ShapeDecoration(
-        color: Colors.white,
-        shape: StadiumBorder(),
-        shadows: [
-          BoxShadow(
-            color: Color(0x24141E32),
-            blurRadius: 14,
-            offset: Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.white,
-        shape: const StadiumBorder(side: BorderSide(color: Color(0xFFE3E7EE))),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onWhereTo,
-          child: SizedBox(
-            height: MenuFixedSearch.restHeight,
-            // UI-10: the Later chip may take what the label leaves free, so
-            // large text shrinks it instead of overflowing.
-            child: LayoutBuilder(
-              builder: (context, box) => Row(
-                children: [
-                  const SizedBox(width: 18),
-                  const RiderSearchMark(),
-                  const SizedBox(width: 12),
-                  // The whole question fits: it shrinks a little on narrow
-                  // phones instead of being cut.
-                  Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Text(
-                        context.l10n.whereTo,
-                        maxLines: 1,
-                        style: moveraFont(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -.4,
-                          color: RiderLook.ink,
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(WhereToCard.corner);
+    return Semantics(
+      button: true,
+      label: context.l10n.whereTo,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: RiderLook.barShadow,
+        ),
+        child: Material(
+          color: WhereToCard.fill,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onWhereTo,
+            child: SizedBox(
+              height: MenuFixedSearch.fieldHeight,
+              // UI-10: the Later square may take what the label leaves
+              // free, so large text shrinks it instead of overflowing.
+              child: LayoutBuilder(
+                builder: (context, box) => Row(
+                  children: [
+                    const SizedBox(width: 17),
+                    const RiderSearchMark(),
+                    const SizedBox(width: 12),
+                    // The whole question fits: it shrinks a little on narrow
+                    // phones instead of being cut.
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          context.l10n.whereTo,
+                          maxLines: 1,
+                          style: moveraFont(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -.4,
+                            color: RiderLook.ink,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: math.max(48, box.maxWidth - 150),
+                    const SizedBox(width: 8),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: math.max(48, box.maxWidth - 150),
+                      ),
+                      child: MoveraHitArea(
+                        // LOW 16: its own label, not just "Later".
+                        label: context.l10n.scheduleForLaterChip,
+                        onTap: onLater,
+                        minWidth: 0,
+                        child: _laterSquare(context),
+                      ),
                     ),
-                    child: MoveraHitArea(
-                      // LOW 16: its own label, not just "Later".
-                      label: context.l10n.scheduleForLaterChip,
-                      onTap: onLater,
-                      minWidth: 0,
-                      child: _laterChip(context),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                ],
+                    const SizedBox(width: 9.5),
+                  ],
+                ),
               ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
-  Widget _laterChip(BuildContext context) => Material(
-    color: RiderLook.card,
-    shape: const StadiumBorder(),
+  Widget _laterSquare(BuildContext context) => Material(
+    key: laterKey,
+    color: WhereToCard.laterFill,
+    borderRadius: BorderRadius.circular(WhereToCard.laterCorner),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onLater,
       excludeFromSemantics: true,
       child: Container(
-        height: 42,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        // LOW 16: the chip is read by its own label only, not "… Later".
+        height: 34,
+        padding: const EdgeInsets.symmetric(horizontal: 10.5),
+        // LOW 16: the square is read by its own label only, not "… Later".
         child: ExcludeSemantics(
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const LaterCalendarIcon(size: 17),
-                const SizedBox(width: 7),
+                const LaterCalendarIcon(size: 14.5),
+                const SizedBox(width: 6),
                 Text(
                   context.l10n.later,
                   maxLines: 1,
+                  // APPROVED-menu-page-2: the word 25 pt wide.
                   style: moveraFont(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: -.2,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -.1,
                     color: RiderLook.ink,
                   ),
                 ),
@@ -272,17 +313,22 @@ class MenuTap extends StatelessWidget {
     hint: hint,
     onTap: onTap,
     child: ExcludeSemantics(
-      child: RiderGreyCard(margin: EdgeInsets.zero, onTap: onTap, child: child),
+      child: RiderGreyCard(
+        margin: EdgeInsets.zero,
+        color: menuCard,
+        onTap: onTap,
+        child: child,
+      ),
     ),
   );
 }
 
-/// Wallet and Support: words at the left, a big sticker at the right.
+/// Wallet and Support: words at the left, the owner's picture at the right.
 class MenuWideCard extends StatelessWidget {
   const MenuWideCard({
     super.key,
     required this.title,
-    required this.sticker,
+    required this.picture,
     this.below,
     this.blue = false,
   });
@@ -292,7 +338,9 @@ class MenuWideCard extends StatelessWidget {
   /// Null keeps its line empty (the balance is on its way).
   final String? below;
   final bool blue;
-  final RiderSticker sticker;
+
+  /// In a 56 pt room at the right ([MenuPictures]).
+  final Widget picture;
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
@@ -329,10 +377,7 @@ class MenuWideCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          SizedBox.square(
-            dimension: 56,
-            child: FittedBox(child: RiderStickerIcon(sticker, size: 56)),
-          ),
+          SizedBox.square(dimension: 56, child: picture),
         ],
       ),
     ),
@@ -428,14 +473,16 @@ class MenuHalf {
   const MenuHalf({
     required this.title,
     required this.body,
-    required this.sticker,
+    required this.picture,
     required this.onTap,
     this.isNew = false,
   });
 
   final String title;
   final String body;
-  final RiderSticker sticker;
+
+  /// At the lower end ([MenuPictures], or a sticker in demo builds).
+  final Widget picture;
   final VoidCallback onTap;
   final bool isNew;
 }
@@ -520,7 +567,7 @@ class MenuHalves extends StatelessWidget {
             ),
             Align(
               alignment: AlignmentDirectional.bottomEnd,
-              child: RiderStickerIcon(card.sticker, size: 40),
+              child: card.picture,
             ),
           ],
         ),
@@ -605,4 +652,56 @@ abstract final class MenuIcons {
   static const history = AppAssets.solarHistory;
   static const bell = AppAssets.solarBell;
   static const pin = AppAssets.solarMapPoint;
+}
+
+/// The owner's pictures on the menu (APPROVED-menu-page-2), at their size
+/// in the picture.
+abstract final class MenuPictures {
+  static const wallet = 'assets/images/menu/menu_wallet_line.svg';
+  static const robot = 'assets/images/menu/menu_support_robot.png';
+  static const shield = 'assets/images/menu/menu_safety_shield.png';
+  static const leaf = 'assets/images/menu/menu_greener_leaf.png';
+
+  /// The wallet line drawing, 35 pt wide, 23 pt from the card's side.
+  static Widget walletLine() => Align(
+    alignment: AlignmentDirectional.centerEnd,
+    child: Padding(
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: SvgPicture.asset(
+        wallet,
+        key: const ValueKey('menu-wallet-line'),
+        width: 35,
+        excludeFromSemantics: true,
+      ),
+    ),
+  );
+
+  /// The support robot in its round, 54 pt.
+  static Widget supportRobot() => Center(
+    child: Image.asset(
+      robot,
+      key: const ValueKey('menu-support-robot'),
+      width: 54,
+      height: 54,
+      excludeFromSemantics: true,
+    ),
+  );
+
+  static Widget safetyShield() => Image.asset(
+    shield,
+    width: 38,
+    height: 38 * 618 / 539,
+    excludeFromSemantics: true,
+  );
+
+  static Widget greenerLeaf() => Image.asset(
+    leaf,
+    width: 34,
+    height: 34 * 628 / 495,
+    excludeFromSemantics: true,
+  );
+
+  /// A sticker as the cards had before (demo builds' cards).
+  static Widget sticker(RiderSticker sticker) =>
+      RiderStickerIcon(sticker, size: 40);
 }

@@ -260,7 +260,15 @@ void main() {
       final u = RiderPositionDot.phaseOf(
         RiderPositionDot.stepFor(RiderPositionDot.phaseFor(13)),
       );
-      expect(circle.width, closeTo(2 * RiderPositionDot.circleRadius(u), 1));
+      expect(
+        circle.width,
+        closeTo(
+          2 *
+              (RiderPositionDot.circleRadius(u) +
+                  3 * RiderPositionDot.circleSoftEdge),
+          1,
+        ),
+      );
       expect(circle.width, lessThanOrEqualTo(2 * RiderPositionDot.circleFar));
       final dot = byId('live_user_location')!.icon as BytesMapBitmap;
       expect(dot.width, RiderPositionDot.pinSide);

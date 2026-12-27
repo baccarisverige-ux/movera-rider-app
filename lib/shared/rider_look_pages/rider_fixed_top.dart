@@ -24,6 +24,7 @@ class RiderFixedTopPage extends StatelessWidget {
     this.close = false,
     this.showBack = true,
     this.trailing,
+    this.plain = false,
   });
 
   final String title;
@@ -37,6 +38,10 @@ class RiderFixedTopPage extends StatelessWidget {
 
   /// At the right of the title (Messages).
   final Widget? trailing;
+
+  /// White up to the edge, without the blue, the line and the shadow (owner
+  /// 2026-12-27: Account only). The page still slides under it.
+  final bool plain;
   final Widget child;
 
   static const height = 60.0;
@@ -94,15 +99,19 @@ class RiderFixedTopPage extends StatelessWidget {
       height: whole,
       padding: EdgeInsets.only(top: whole - height),
       decoration: BoxDecoration(
-        gradient: RiderSky.fixed(whole),
-        border: const Border(bottom: BorderSide(color: lineColor)),
-        boxShadow: const [
-          BoxShadow(
-            color: RiderLook.cardShadow,
-            blurRadius: 34 / 3,
-            offset: Offset(0, 14 / 3),
-          ),
-        ],
+        gradient: plain ? RiderSky.white(whole) : RiderSky.fixed(whole),
+        border: plain
+            ? null
+            : const Border(bottom: BorderSide(color: lineColor)),
+        boxShadow: plain
+            ? null
+            : const [
+                BoxShadow(
+                  color: RiderLook.cardShadow,
+                  blurRadius: 34 / 3,
+                  offset: Offset(0, 14 / 3),
+                ),
+              ],
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -338,6 +347,7 @@ class RiderLineRow extends StatelessWidget {
     this.tools = false,
     this.onTap,
     this.last = false,
+    this.fine = false,
     this.side = RiderLook.side,
     this.weight = FontWeight.w400,
   });
@@ -373,11 +383,17 @@ class RiderLineRow extends StatelessWidget {
 
   /// Without the line under it.
   final bool last;
+
+  /// The line is thinner and lighter and starts under the words (owner
+  /// 2026-12-27: Account only).
+  final bool fine;
   final double side;
   final FontWeight weight;
 
   static const line = RiderLook.line;
+  static const fineLine = Color(0xFFECEEF2);
   static const _icon = 74 / 3;
+  static const _gap = 46 / 3;
 
   static TextStyle titleStyleOf(FontWeight weight) => moveraFont(
     fontSize: 16,
@@ -425,7 +441,7 @@ class RiderLineRow extends StatelessWidget {
                       height: _icon,
                       excludeFromSemantics: true,
                     ),
-                  const SizedBox(width: 46 / 3),
+                  const SizedBox(width: _gap),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -466,11 +482,11 @@ class RiderLineRow extends StatelessWidget {
           ),
           if (!last)
             Positioned(
-              left: side,
+              left: fine ? side + _icon + _gap : side,
               right: side,
               bottom: 0,
-              height: 1,
-              child: const ColoredBox(color: line),
+              height: fine ? .7 : 1,
+              child: ColoredBox(color: fine ? fineLine : line),
             ),
         ],
       ),

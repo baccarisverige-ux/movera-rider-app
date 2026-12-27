@@ -211,7 +211,10 @@ class _ReceiptsSectionState extends State<ReceiptsSection> {
     title: Text(l10n.workEmailTitle, style: RiderRow.titleStyle),
     subtitle: Text(
       l10n.workEmailAddHint,
-      style: RiderRow.subtitleStyle.copyWith(color: ReceiptsSection.hint),
+      // On the light page as the other small lines (owner 2026-12-27).
+      style: RiderCardGround.maybeOf(context) == null
+          ? RiderRow.subtitleStyle.copyWith(color: ReceiptsSection.hint)
+          : RiderRow.subtitleStyle,
     ),
     trailing: const RiderChevron(),
   );

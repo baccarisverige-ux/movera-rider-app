@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
@@ -32,12 +33,11 @@ import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/features/home/presentation/menu_look.dart';
-import 'package:movera_rider/features/profile/presentation/account_look.dart';
 
-/// The rider's menu as a full-screen page: name and photo over the city,
-/// Where to, Wallet, three tiles, Support, the cards and the account rows
-/// (rider look, approved 2026-12-24). The unDraw pictures it showed before
-/// stay in assets/images/menu.
+/// The rider's menu as a full-screen page (owner, APPROVED-menu-page-2): the
+/// owner's banner, then on a white sheet Where to, Wallet, three tiles,
+/// Support, the cards and the account rows. No name and no photo any more.
+/// The unDraw pictures it showed before stay in assets/images/menu.
 class RiderMenuPage extends StatelessWidget {
   const RiderMenuPage({super.key, this.onStartBooking, this.onSchedule});
 
@@ -92,96 +92,42 @@ class RiderMenuPage extends StatelessWidget {
       action?.call();
     }
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: RiderBlueTop(
-        sky: RiderSky.menuPage,
-        child: Stack(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // Dark clock and icons on the light banner.
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: MenuSheetBody(
+          back: MenuBack(onTap: () => Navigator.of(context).maybePop()),
+          // Where to, Later and the banner's button leave the menu and go
+          // on on Home.
+          field: MenuWhereTo(
+            onWhereTo: () => leave(onStartBooking),
+            onLater: () => leave(onSchedule),
+          ),
+          onSchedule: () => leave(onSchedule),
+          rows: [
+            const SizedBox(height: 12),
+            ..._accountRows(context),
+            // The only place with the version (owner 2026-12-26,
+            // version-small-1.png): the number, very small.
+            Text(
+              AppVersionLine.short(appVersion),
+              key: const ValueKey<String>('menu-app-version'),
+              textAlign: TextAlign.center,
+              style: moveraFont(fontSize: 9, color: const Color(0xFFA9AEB8)),
+            ),
+            SizedBox(height: RiderPageFrame.end(context, 28)),
+          ],
           children: [
-            // A short menu on a tall screen, and the room under a menu pulled
-            // up at its end: white to the bottom edge.
-            const Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 200,
-              child: ColoredBox(color: Colors.white),
-            ),
-            SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
-              child: MenuCityBody(
-                head: _head(context),
-                rows: [
-                  const SizedBox(height: 12),
-                  ..._accountRows(context),
-                  // The only place with the version (owner 2026-12-26,
-                  // version-small-1.png): the number, very small.
-                  Text(
-                    AppVersionLine.short(appVersion),
-                    key: const ValueKey<String>('menu-app-version'),
-                    textAlign: TextAlign.center,
-                    style: moveraFont(
-                      fontSize: 9,
-                      color: const Color(0xFFA9AEB8),
-                    ),
-                  ),
-                  SizedBox(height: RiderPageFrame.end(context, 28)),
-                ],
-                back: MenuBack(onTap: () => Navigator.of(context).maybePop()),
-                // Where to and Later leave the menu and go on on Home.
-                field: MenuWhereTo(
-                  onWhereTo: () => leave(onStartBooking),
-                  onLater: () => leave(onSchedule),
-                ),
-                children: [
-                  const SizedBox(height: 14),
-                  _walletCard(context),
-                  const SizedBox(height: menuGap),
-                  ..._cards(context),
-                ],
-              ),
-            ),
+            // APPROVED-menu-page-2: 34 px under Where to.
+            const SizedBox(height: 34 / 3),
+            _walletCard(context),
+            const SizedBox(height: menuGap),
+            ..._cards(context),
           ],
         ),
       ),
-    );
-  }
-
-  /// The rider's name and the round photo or initials, under the arrow.
-  Widget _head(BuildContext context) {
-    final controller = AppScope.instance.profile;
-    final profile = controller.profile;
-    final hasPhoto = profile.photoAsset.trim().isNotEmpty;
-    final first = profile.name.trim().split(RegExp(r'\s+')).first;
-    final greeting = first.isEmpty
-        ? controller.displayName()
-        : L10n.current.menuHiName(first);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // The back arrow's room.
-        const SizedBox(height: 48),
-        Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(18, 1, 20, 0),
-          child: Row(
-            children: [
-              Expanded(
-                child: RiderWholeWords(
-                  greeting,
-                  style: RiderPageTitle.titleStyle.copyWith(fontSize: 26),
-                ),
-              ),
-              const SizedBox(width: 16),
-              AccountInitials(
-                name: profile.name,
-                photoAsset: hasPhoto ? profile.photoAsset : null,
-                size: 44,
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 
@@ -213,7 +159,7 @@ class RiderMenuPage extends StatelessWidget {
       child: MenuWideCard(
         title: context.l10n.menuWallet,
         below: amount,
-        sticker: RiderSticker.wallet,
+        picture: MenuPictures.walletLine(),
       ),
     );
   }
@@ -255,7 +201,7 @@ class RiderMenuPage extends StatelessWidget {
         title: context.l10n.menuSupport,
         below: context.l10n.menuStartChat,
         blue: true,
-        sticker: RiderSticker.carHeadset,
+        picture: MenuPictures.supportRobot(),
       ),
     ),
     const SizedBox(height: menuGap),
@@ -280,7 +226,7 @@ class RiderMenuPage extends StatelessWidget {
         MenuHalf(
           title: context.l10n.menuYourPromos,
           body: promoBody,
-          sticker: RiderSticker.star,
+          picture: MenuPictures.sticker(RiderSticker.star),
           isNew: promotion != null,
           onTap: () {
             if (promotion != null) {
@@ -302,7 +248,7 @@ class RiderMenuPage extends StatelessWidget {
       MenuHalf(
         title: context.l10n.menuSafetyCheckup,
         body: context.l10n.menuSafetyCheckupBody,
-        sticker: RiderSticker.shield,
+        picture: MenuPictures.safetyShield(),
         onTap: () =>
             _pushPage(context, const SafetyHub(), name: AppRoutes.safety),
       ),
@@ -310,7 +256,7 @@ class RiderMenuPage extends StatelessWidget {
         MenuHalf(
           title: context.l10n.menuFamily,
           body: context.l10n.menuFamilyBody,
-          sticker: RiderSticker.people,
+          picture: MenuPictures.sticker(RiderSticker.people),
           onTap: () => _pushPage(
             context,
             HelpArticle(
@@ -324,14 +270,14 @@ class RiderMenuPage extends StatelessWidget {
           title: context.l10n.menuInviteFriends,
           // FLOW-16: no reward exists yet, so the card promises none.
           body: context.l10n.menuInviteFriendsBody,
-          sticker: RiderSticker.share,
+          picture: MenuPictures.sticker(RiderSticker.share),
           onTap: () => _pushPage(context, const ReferAndEarn()),
         ),
       if (demo)
         MenuHalf(
           title: context.l10n.menuBusiness,
           body: context.l10n.menuBusinessBody,
-          sticker: RiderSticker.business,
+          picture: MenuPictures.sticker(RiderSticker.business),
           onTap: () => _pushPage(
             context,
             HelpArticle(
@@ -343,7 +289,7 @@ class RiderMenuPage extends StatelessWidget {
       MenuHalf(
         title: context.l10n.menuGreener,
         body: context.l10n.menuGreenerBody,
-        sticker: RiderSticker.leaf,
+        picture: MenuPictures.greenerLeaf(),
         onTap: () => _pushPage(
           context,
           HelpArticle(

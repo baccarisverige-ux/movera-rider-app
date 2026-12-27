@@ -118,9 +118,12 @@ void main() {
         top: top,
         look: () async {
           final at = await paintedPixels(t);
-          for (final y in [0.0, 20.0, 50.0, top + 60]) {
-            expect(at(6, y), isPaint(topBlueAt(y, top)), reason: 'y=$y');
+          // T15 (APPROVED-saved-places): very light, no blue; white below.
+          expect(at(6, 0), isPaint(RiderLook.lightSky), reason: 'y=0');
+          if (top > 0) {
+            expect(at(6, 40), isPaint(RiderLook.lightSky), reason: 'y=40');
           }
+          expect(at(6, top + 60), isPaint(Colors.white), reason: 'bottom');
           // The bottom edge is straight: white in the very corner.
           final panel = t.getRect(find.byKey(const ValueKey('places-popup')));
           expect(at(1, panel.bottom - 2), isPaint(Colors.white));
@@ -129,7 +132,9 @@ void main() {
     });
   }
 
-  testWidgets('the open button is light blue with the red pin, arrow up', (
+  // T15 (APPROVED-saved-places): the menu lines and the pin in one grey
+  // pill #EAEBEE.
+  testWidgets('the open button is the grey pill with the red pin, arrow up', (
     t,
   ) async {
     await open(
@@ -138,8 +143,8 @@ void main() {
         final chip = t.getRect(find.byKey(const ValueKey('home-places')));
         final at = await paintedPixels(t);
         expect(
-          at(chip.left + 5, chip.center.dy),
-          isPaint(const Color(0xFFE9F3FD)),
+          at(chip.right - 3, chip.center.dy),
+          isPaint(const Color(0xFFEAEBEE)),
         );
         final arrow = t.widget<Icon>(
           find.byKey(const ValueKey('home-places-up')),
@@ -147,7 +152,7 @@ void main() {
         expect(arrow.color, RiderLook.ink);
         expect(
           find.descendant(
-            of: find.byKey(const ValueKey('home-places')),
+            of: find.byKey(const ValueKey('home-top-capsule')),
             matching: _drawing(RiderSticker.pin),
           ),
           findsOneWidget,
@@ -186,8 +191,6 @@ void main() {
         for (final (key, sticker) in const [
           ('places-popup-place-home-Home', RiderSticker.home),
           ('places-popup-place-work-Work', RiderSticker.work),
-          ('places-popup-add', RiderSticker.plus),
-          ('places-popup-recent-0', RiderSticker.clock),
         ]) {
           expect(row(key, sticker), findsOneWidget, reason: key);
         }

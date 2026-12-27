@@ -136,6 +136,8 @@ void main() {
       expect(_icon(tester, 'saved-places-add').sticker.asset, _blue);
     });
 
+    // T15 (APPROVED-saved-places): the pop-up's "Add location" has a plain
+    // black plus now, never the white one.
     testWidgets("Home's places pop-up", (tester) async {
       late BuildContext context;
       await open(
@@ -151,7 +153,17 @@ void main() {
       );
       PlacesPopup.open(context, places: const [], recent: const []).ignore();
       await tester.pumpAndSettle();
-      expect(_icon(tester, 'places-popup-add').sticker.asset, _blue);
+      final add = find.byKey(const ValueKey('places-popup-add'));
+      expect(
+        find.descendant(of: add, matching: find.byType(RiderStickerIcon)),
+        findsNothing,
+      );
+      expect(
+        tester
+            .widget<Icon>(find.descendant(of: add, matching: find.byType(Icon)))
+            .icon,
+        Icons.add,
+      );
     });
   });
 }

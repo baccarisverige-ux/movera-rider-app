@@ -40,6 +40,9 @@ const _dataFiles = {
   'lib/core/web/web_overlay_web.dart',
   // Solar icon SVG path data (licence note, not shown text).
   'lib/features/driver_profile/presentation/card_solar_icons.dart',
+  // The small globe's land, its numbers packed into letters (data, never
+  // shown; boss 2026-12-27, web size budget).
+  'lib/shared/widgets/small_globe_land.dart',
 };
 
 const _allowed = <String, Set<String>>{

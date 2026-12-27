@@ -117,8 +117,11 @@ void main() {
     expect(RiderPositionDot.ringWidth(0), RiderPositionDot.ringFar);
     expect(RiderPositionDot.beamOpacity(0), 0);
     expect(RiderPositionDot.circleFill.a, closeTo(0.19, 0.005));
-    expect(RiderPositionDot.circleEdge.a, closeTo(0.67, 0.005));
-    expect(RiderPositionDot.blue, const Color(0xFF3484F6));
+    // Owner 2026-12-27 (APPROVED-home-3-sheet-down): the owner's blue
+    // (59,108,232), a soft edge and no line round the circle.
+    expect(RiderPositionDot.circleEdgeWidth, 0);
+    expect(RiderPositionDot.circleSoftEdge, greaterThan(0));
+    expect(RiderPositionDot.blue, const Color(0xFF3B6CE8));
   });
 
   test('the arc and the beam come in before the circle reaches the dot', () {

@@ -12,7 +12,7 @@ import 'package:movera_rider/shared/widgets/movera_map_markers.dart';
 /// driven by the map's zoom, continuously and in both directions.
 ///
 /// - Zoomed far out ([farZoom]): the blue dot in a white ring, inside a
-///   clean blue accuracy circle (19 % blue fill, a thin blue edge).
+///   clean blue accuracy circle (19 % blue fill, a soft edge, no line).
 ///   It replaces the grey halo ([RiderAccuracyHalo]).
 /// - Zooming in: the circle shrinks smoothly towards the dot and the white
 ///   ring grows thicker (the dot stays blue).
@@ -48,8 +48,9 @@ abstract final class RiderPositionDot {
   static const int steps = 24;
 
   /// Mockup v3 numbers (supervisor 2026-12-12, pt on a 402 pt screen).
-  /// The blue of the mockup, the dot and its white ring.
-  static const Color blue = Color(0xFF3484F6);
+  /// The dot and its white ring. Owner 2026-12-27 (APPROVED-home-3-sheet-
+  /// down, "Ok"): the owner's blue (59,108,232), before #3484F6.
+  static const Color blue = Color(0xFF3B6CE8);
   static const double dotRadius = 6;
   static const double ringFar = 1.7;
   static const double ringNear = 4.7;
@@ -59,14 +60,17 @@ abstract final class RiderPositionDot {
   static const double shadowBlur = 1.7;
   static const double shadowDy = 1;
 
-  /// The accuracy circle: its radius far out (the old halo's size), its
-  /// fill (19 %) and edge (67 %, 1 pt). Near, it ends inside the dot at
-  /// [circleNearFactor] × the dot's radius.
+  /// The accuracy circle: its radius far out (the old halo's size) and its
+  /// fill (19 %). Near, it ends inside the dot at [circleNearFactor] × the
+  /// dot's radius. Owner 2026-12-27 (APPROVED-home-3-sheet-down): no line
+  /// round it ([circleEdgeWidth] 0, before 1 pt at 67 %), a soft edge
+  /// ([circleSoftEdge], the blur of its rim in pt).
   static const double circleFar = 60;
   static const double circleNearFactor = 0.6;
-  static const Color circleFill = Color(0x303484F6);
-  static const Color circleEdge = Color(0xAB3484F6);
-  static const double circleEdgeWidth = 1;
+  static const Color circleFill = Color(0x303B6CE8);
+  static const Color circleEdge = Color(0x003B6CE8);
+  static const double circleEdgeWidth = 0;
+  static const double circleSoftEdge = 0.9;
 
   /// The orientation arc: just outside the ring, its stroke, its full span
   /// and the soft glow under it.
@@ -75,7 +79,7 @@ abstract final class RiderPositionDot {
   static const double arcSweepDegrees = 85;
   static const double arcGlowStroke = 3.3;
   static const double arcGlowBlur = 1.3;
-  static const Color arcGlow = Color(0x593484F6);
+  static const Color arcGlow = Color(0x593B6CE8);
 
   /// The beam: a fan from the ring outwards, [beamLength] past the ring,
   /// [beamExtraDegrees] wider than the arc on each side, 67 % at the dot.
@@ -145,15 +149,16 @@ abstract final class RiderPositionDot {
     final opacity = circleOpacity(u);
     if (opacity <= 0) return;
     final r = circleRadius(u);
-    canvas
-      ..drawCircle(
-        centre,
-        r,
-        Paint()
-          ..color = circleFill.withValues(alpha: circleFill.a * opacity)
-          ..isAntiAlias = true,
-      )
-      ..drawCircle(
+    canvas.drawCircle(
+      centre,
+      r,
+      Paint()
+        ..color = circleFill.withValues(alpha: circleFill.a * opacity)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, circleSoftEdge)
+        ..isAntiAlias = true,
+    );
+    if (circleEdgeWidth > 0) {
+      canvas.drawCircle(
         centre,
         math.max(0, r - circleEdgeWidth / 2),
         Paint()
@@ -162,6 +167,7 @@ abstract final class RiderPositionDot {
           ..color = circleEdge.withValues(alpha: circleEdge.a * opacity)
           ..isAntiAlias = true,
       );
+    }
   }
 
   /// Paints the blue dot in its white ring at [u], with its drop shadow.
@@ -307,8 +313,9 @@ abstract final class RiderPositionDot {
     final t = phaseOf(step);
     if (circleOpacity(t) <= 0) return Future.value();
     return _cache.putIfAbsent('c$step@$pixelRatio', () {
-      // The edge is stroked inside the radius.
-      final side = 2 * circleRadius(t);
+      // Room round the circle for its soft edge (the anchor stays the
+      // middle, so the circle stays on the rider).
+      final side = 2 * (circleRadius(t) + 3 * circleSoftEdge);
       return _bitmap(side, pixelRatio, (canvas) {
         paintCircle(canvas, t, Offset(side / 2, side / 2));
       });

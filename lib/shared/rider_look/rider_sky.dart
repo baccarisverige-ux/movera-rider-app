@@ -33,6 +33,16 @@ class RiderSky extends LinearGradient {
   const RiderSky.top(double inset)
     : this(inset + _below, full: inset > _short ? inset - _short : 0);
 
+  /// As [RiderSky.top], with the very light [RiderLook.lightSky] in place
+  /// of the blue (the Saved Places page, T15).
+  const RiderSky.lightTop(double inset)
+    : this._(
+        inset + _below,
+        above: 0,
+        full: inset > _short ? inset - _short : 0,
+        colors: const [RiderLook.lightSky, Colors.white],
+      );
+
   /// A fixed top that the page slides under: the same blue, white at its
   /// lower edge ([height]).
   const RiderSky.fixed(this.height)
@@ -72,7 +82,7 @@ class RiderSky extends LinearGradient {
       );
 
   /// The top of rider Home's sheet, and only that one: as [RiderSky.sheetTop],
-  /// lighter (owner 2026-12-26).
+  /// plain white since the clean page (owner 2026-12-27).
   const RiderSky.homeSheetTop()
     : height = 140,
       above = 0,
@@ -135,6 +145,9 @@ class RiderSky extends LinearGradient {
 
   bool get isMenu => colors.first == RiderLook.menuSky;
 
+  /// [RiderSky.white]: the page has no blue at its top.
+  bool get isWhite => colors.every((c) => c == RiderLook.sheetGround);
+
   @override
   Shader createShader(Rect rect, {TextDirection? textDirection}) {
     final box = Rect.fromLTWH(
@@ -188,7 +201,8 @@ class RiderBlueTop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final inset = MediaQuery.paddingOf(context).top;
-    final sky = this.sky.isMenu ? this.sky : RiderSky.top(inset);
+    final own = this.sky.isMenu || this.sky.isWhite;
+    final sky = own ? this.sky : RiderSky.top(inset);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // Dark clock and icons; Android draws no bar of its own on it.
       value: SystemUiOverlayStyle.dark.copyWith(

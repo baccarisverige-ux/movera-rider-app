@@ -250,6 +250,8 @@
   "dropoffAround": "Arrivée vers {time}",
   "historyHowBody": "Choisissez une heure à l’avance. Votre réservation, le prix estimé réservé et l’attribution du chauffeur restent regroupés dans À venir.",
   "historyHow": "Fonctionnement de l’historique",
+  "ridesInfoText": "Consultez ici vos courses programmées et passées.",
+  "ridesInfoHelp": "Besoin d’aide pour une course ?",
   "upcoming": "À venir",
   "learnHow": "Découvrir le fonctionnement",
   "loadingRides": "Chargement des courses",

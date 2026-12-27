@@ -167,7 +167,9 @@ Rect _withNewLaterIcon(String part, Rect main, double width) => part == 'where'
     ? Rect.fromLTRB(
         main.left,
         main.top,
-        main.right + (22 - 5) * width / 375 - 20.5,
+        // APPROVED-home-3 (owner 2026-12-27): the white Later square is
+        // 2 x 2.5 pt (design) wider, so the words end that much sooner.
+        main.right + (22 - 5) * width / 375 - 20.5 - 2 * 2.5 * width / 375,
         main.bottom,
       )
     : main;

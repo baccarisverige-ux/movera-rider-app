@@ -175,11 +175,12 @@ void main() {
     expect(find.text('Personal info'), findsOneWidget);
     expect(find.text('Security'), findsOneWidget);
     expect(find.text('Privacy'), findsOneWidget);
+    // No drawing beside the name (owner 2026-12-27, APPROVED-account).
     expect(
       find.byWidgetPredicate(
         (w) => w is RiderStickerIcon && w.sticker == RiderSticker.person,
       ),
-      findsWidgets,
+      findsNothing,
     );
     expect(find.text('Add your name'), findsOneWidget);
     expect(find.text('rider@example.test · Verified'), findsOneWidget);

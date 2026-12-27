@@ -62,14 +62,14 @@ void main() {
     'menu_face_id',
     () => const RiderMenuPage(),
     before: _live,
-    sky: RiderSky.menuPage,
+    picture: true,
     height: 1270,
   );
   final account = LookPage(
     'account_face_id',
     _account,
     before: _live,
-    sky: LookPage.fixed,
+    sky: const RiderSky.white(59),
     height: 940,
   );
   final row = find.text('Sign in with Face ID', skipOffstage: false);

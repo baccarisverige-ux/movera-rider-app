@@ -4,7 +4,9 @@
 // before/*.png were made with the code BEFORE the promotion row (rider main
 // dcf55d6a). Made again on 2026-12-24 (twice), for the new colours of the
 // whole page only (rider look, then clean and white; owner); never for
-// anything else.
+// anything else. T13 (owner, APPROVED-ride-choice): the seat icons and the
+// Personal chip's icon are left out (they are the filled royal blue person
+// now), the pictures were not made again.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -105,6 +107,21 @@ void main() {
           ),
           standIn.inflate(1),
           standIn.shift(-map.topLeft).inflate(1),
+          // T13: the filled royal blue person (seats and Personal chip).
+          for (final e
+              in find
+                  .byWidgetPredicate(
+                    (w) =>
+                        w.key is ValueKey<String> &&
+                        ((w.key! as ValueKey<String>).value.startsWith(
+                              'select-ride-meta-person-',
+                            ) ||
+                            (w.key! as ValueKey<String>).value ==
+                                'ride-profile-chip-personal'),
+                  )
+                  .evaluate())
+            // The seat is drawn a little lower than its box (its foot).
+            t.getRect(find.byWidget(e.widget)).inflate(4),
         ];
         final different = await t.runAsync(
           () => _differentRows(

@@ -30,6 +30,7 @@ import 'package:movera_rider/features/wallet/application/rider_refunds_repositor
 import 'package:movera_rider/features/wallet/presentation/refund_choice_page.dart';
 import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
+import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
@@ -38,6 +39,7 @@ import 'package:movera_rider/features/payments/presentation/payment_screen/mover
 import 'package:movera_rider/features/vouchers/application/voucher_wiring.dart';
 import 'package:movera_rider/features/wallet/application/card_debt_pay_now.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet_tab_header.dart';
+import 'package:movera_rider/features/wallet/presentation/wallet_tab_switch.dart';
 import 'package:movera_rider/features/wallet/presentation/card_debt_balance_row.dart';
 import 'package:movera_rider/features/payments/domain/payment_default.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
@@ -109,7 +111,8 @@ class WalletAndPaymentsScreen extends StatefulWidget {
       _WalletAndPaymentsScreenState();
 }
 
-class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
+class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen>
+    with SingleTickerProviderStateMixin {
   /// Large text (job C4): from this text scale the tabs stack (as the
   /// app's other large-text layouts, 1.6).
   static const _stackedTabsFrom = 1.6;
@@ -118,6 +121,40 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
   static const _tabMaxTextScale = 2.0;
 
   late int _tab = widget.initialTab;
+
+  /// The glide to [_tab] (owner 2026-12-27): 1 at rest.
+  late final AnimationController _move = AnimationController(
+    vsync: this,
+    duration: WalletTabMove.glide,
+    value: 1,
+  );
+
+  /// Where the white pill was when the glide began.
+  late double _pillFrom = _tab.toDouble();
+
+  double get _pill =>
+      _pillFrom + (_tab - _pillFrom) * WalletTabMove.spring(_move.value);
+
+  void _choose(int index) {
+    if (index == _tab) return;
+    final from = _pill;
+    setState(() {
+      if (index == 1) _paymentsVisits++;
+      _pillFrom = from;
+      _tab = index;
+    });
+    if (MoveraMotion.reduced(context)) {
+      _move.value = 1;
+    } else {
+      _move.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _move.dispose();
+    super.dispose();
+  }
 
   /// The tabs whose list is scrolled away from its top (job C8).
   final Set<int> _scrolled = {};
@@ -154,28 +191,27 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
           selected: _tab == index,
           child: OutlinedButton(
             key: ValueKey('wallet-tab-$index'),
-            onPressed: () => setState(() {
-              if (index == 1 && _tab != 1) {
-                _paymentsVisits++;
-              }
-              _tab = index;
-            }),
+            onPressed: () => _choose(index),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(0, 42),
               padding: const EdgeInsets.symmetric(horizontal: 8),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(21),
               ),
-              backgroundColor: _tab == index
+              // The white pill is the track's own and glides under the
+              // words; one above the other each tab paints itself.
+              backgroundColor: stacked && _tab == index
                   ? Colors.white
                   : Colors.transparent,
-              foregroundColor: _tab == index
-                  ? RiderLook.ink
-                  : RiderLook.heading,
-              // The white pill stands inside the grey track.
-              side: _tab == index
-                  ? const BorderSide(color: RiderLook.card, width: 1.5)
+              foregroundColor: Color.lerp(
+                RiderLook.heading,
+                RiderLook.ink,
+                (index == 1 ? _pill : 1 - _pill).clamp(0.0, 1.0),
+              ),
+              side: stacked && _tab == index
+                  ? const BorderSide(color: Color(0x2B323C55), width: .7)
                   : BorderSide.none,
+              animationDuration: Duration.zero,
               // The app's button font (theme), 15 pt medium.
               textStyle: moveraFont(
                 fontSize: 15,
@@ -206,44 +242,45 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
     void back() => scope != null ? scope.goHome() : Navigator.pop(context);
     final body = [
       // Payment screens D-tab, in the rider look: the light grey round
-      // track; the selected tab is a white pill and fills its half; the other one has no fill and no outline.
+      // track; the selected tab is a white pill and fills its half; the
+      // other one has no fill and no outline.
       // The track and the outlines are 42 pt (the pictures); each tab
       // keeps its 48 pt tap target (Material's padding around it).
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 19),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned.fill(
-              child: Center(
-                child: SizedBox(
-                  height: stacked ? double.infinity : 42,
-                  width: double.infinity,
-                  child: DecoratedBox(
-                    key: const ValueKey('wallet-tab-track'),
-                    decoration: BoxDecoration(
-                      color: RiderLook.card,
-                      borderRadius: BorderRadius.circular(21),
+        child: AnimatedBuilder(
+          animation: _move,
+          builder: (context, _) => Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned.fill(
+                child: Center(
+                  child: SizedBox(
+                    height: stacked ? double.infinity : 42,
+                    width: double.infinity,
+                    child: WalletTabTrack(
+                      place: stacked ? null : _pill,
+                      at: _move.value,
                     ),
                   ),
                 ),
               ),
-            ),
-            if (stacked)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (index, title) in tabs) tab(index, title),
-                ],
-              )
-            else
-              Row(
-                children: [
-                  for (final (index, title) in tabs)
-                    Expanded(child: tab(index, title)),
-                ],
-              ),
-          ],
+              if (stacked)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (index, title) in tabs) tab(index, title),
+                  ],
+                )
+              else
+                Row(
+                  children: [
+                    for (final (index, title) in tabs)
+                      Expanded(child: tab(index, title)),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
       Expanded(
@@ -255,8 +292,9 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              IndexedStack(
-                index: _tab,
+              WalletTabPages(
+                tab: _tab,
+                at: _move,
                 children: [
                   const WalletHome(embedded: true),
                   WalletScreen(embedded: true, refreshToken: _paymentsVisits),
@@ -290,34 +328,41 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
     // From the menu it is one of the inside pages: the fixed top (owner
     // 2026-12-24). The tab of the bottom bar keeps its own approved head.
     if (scope == null) {
-      return RiderFixedTopPage(
-        title: context.l10n.walletAndPayments,
-        backLabel: context.l10n.back,
-        onBack: back,
-        child: Padding(
-          padding: EdgeInsets.only(top: RiderFixedTopPage.over(context) + 16),
-          child: SafeArea(top: false, child: Column(children: body)),
+      return RiderCardGround(
+        color: RiderLook.clearCard,
+        child: RiderFixedTopPage(
+          title: context.l10n.walletAndPayments,
+          backLabel: context.l10n.back,
+          onBack: back,
+          child: Padding(
+            padding: EdgeInsets.only(top: RiderFixedTopPage.over(context) + 16),
+            child: SafeArea(top: false, child: Column(children: body)),
+          ),
         ),
       );
     }
-    return RiderPageFrame(
-      backLabel: context.l10n.back,
-      onBack: back,
-      child: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            // It stands over the tabs, so its text is held at 2.0 as theirs.
-            MediaQuery.withClampedTextScaling(
-              maxScaleFactor: _tabMaxTextScale,
-              child: RiderPageHead(
-                title: context.l10n.walletAndPayments,
-                sticker: RiderSticker.wallet,
-                below: 8,
+    return RiderCardGround(
+      color: RiderLook.clearCard,
+      child: RiderPageFrame(
+        backLabel: context.l10n.back,
+        onBack: back,
+        // White up to the top edge, as rider Home (owner 2026-12-27).
+        sky: const RiderSky.white(59),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              // It stands over the tabs, so its text is held at 2.0 as theirs.
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: _tabMaxTextScale,
+                child: RiderPageHead(
+                  title: context.l10n.walletAndPayments,
+                  below: 8,
+                ),
               ),
-            ),
-            ...body,
-          ],
+              ...body,
+            ],
+          ),
         ),
       ),
     );

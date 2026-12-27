@@ -28,14 +28,14 @@ const _names = ['Home', 'Payment', 'Activity', 'Account'];
 const _plain = [
   AppAssets.tabHomeOutline,
   AppAssets.navCardOutline,
-  AppAssets.tabClock,
-  AppAssets.tabPersonPlain,
+  AppAssets.tabClockArrowLine,
+  AppAssets.tabPersonLine,
 ];
 const _chosen = [
   AppAssets.tabHomeFilled,
   AppAssets.navCardFilled,
-  AppAssets.tabClockSelected,
-  AppAssets.tabPersonPlain,
+  AppAssets.tabClockArrowFilled,
+  AppAssets.tabPersonFilled,
 ];
 
 void main() {

@@ -37,43 +37,6 @@ class _RowGround extends CustomPainter {
   bool shouldRepaint(_RowGround old) => false;
 }
 
-/// The small person before the seats: blue with a black outline (rider look).
-/// It takes the room of the icon it replaces and stands on the same line.
-class _SeatPerson extends CustomPainter {
-  const _SeatPerson();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Drawn on a 24 x 24 field; its feet end at 22.1.
-    final unit = size.width / 22;
-    canvas
-      ..translate(
-        size.width / 2 - 12 * unit,
-        size.height * (1 - _seatIconInkFoot) - 22.1 * unit,
-      )
-      ..scale(unit);
-    final body = Path()
-      ..moveTo(3.5, 21)
-      ..cubicTo(3.5, 16, 7, 13.5, 12, 13.5)
-      ..cubicTo(17, 13.5, 20.5, 16, 20.5, 21)
-      ..close();
-    final fill = Paint()..color = RiderLook.blue;
-    final line = Paint()
-      ..color = RiderLook.ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
-      ..strokeJoin = StrokeJoin.round;
-    for (final paint in [fill, line]) {
-      canvas
-        ..drawCircle(const Offset(12, 7.5), 4.5, paint)
-        ..drawPath(body, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_SeatPerson old) => false;
-}
-
 /// CHOOSE-RIDE-REDESIGN 4: the pill and a 6 pt gap after it; the gap
 /// closes with the pill (never wider than what is left of it), so the
 /// description slides all the way into the pill's place.

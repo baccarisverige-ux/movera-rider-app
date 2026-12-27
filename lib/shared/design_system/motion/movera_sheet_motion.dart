@@ -65,19 +65,27 @@ class MoveraSheetMotion {
 
   /// Owner-approved Add card pop-up: a straight top edge, a thin #E9E9E9
   /// top line and a soft shadow above (0 -8 24, 18 % black).
-  static SheetDecoration flatDecoration({Color color = Colors.white}) {
+  static SheetDecoration flatDecoration({
+    Color color = Colors.white,
+    // False: no line and no shadow, only the straight edge.
+    bool raised = true,
+  }) {
     return BoxSheetDecoration(
       size: SheetSize.fit,
       decoration: BoxDecoration(
         color: color,
-        border: const Border(top: BorderSide(color: Color(0xFFE9E9E9))),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x2E000000),
-            offset: Offset(0, -8),
-            blurRadius: 24,
-          ),
-        ],
+        border: raised
+            ? const Border(top: BorderSide(color: Color(0xFFE9E9E9)))
+            : null,
+        boxShadow: !raised
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x2E000000),
+                  offset: Offset(0, -8),
+                  blurRadius: 24,
+                ),
+              ],
       ),
     );
   }

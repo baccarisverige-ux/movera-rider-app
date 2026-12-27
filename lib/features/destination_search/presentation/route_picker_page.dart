@@ -1,6 +1,8 @@
 import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:movera_rider/core/constants/appassets.dart';
 import 'dart:math' as math;
 
 import 'package:movera_rider/app/theme/app_font.dart';

@@ -9,7 +9,7 @@ import 'package:movera_rider/l10n/l10n.dart';
 /// push-pin and a small down arrow in a grey chip; mock/B11-bluepin.png).
 /// Step 8: the profile button is gone; the profile is under "Konto".
 /// Owner 2026-12-24 (home-top-button.png): the same button, white, the places
-/// chip light blue with the drawn red pin.
+/// chip with the drawn red pin, on light grey (2026-12-27).
 /// While the places pop-up is open ([placesOpen]) the chip turns black and
 /// the arrow points up (step 2, mock/step2-popup.png P2-3).
 class PremiumTopActions extends StatelessWidget {
@@ -31,10 +31,10 @@ class PremiumTopActions extends StatelessWidget {
   static const Color ink = Color(0xFF111614);
   static const Color pinBlue = Color(0xFF1A73E8);
 
-  /// The places chip's own light blue, closed and open: [RiderLook.blueFill]
-  /// and CFE4FB, each 55 % of the way to white (owner 2026-12-26).
-  static const Color chip = Color(0xFFF2F8FF);
-  static const Color chipOpen = Color(0xFFE9F3FD);
+  /// The places chip's ground: the light grey of Home's boxes, no light blue
+  /// (owner 2026-12-27); a little darker while the pop-up is open.
+  static const Color chip = RiderLook.clearGround;
+  static const Color chipOpen = Color(0xFFF0F1F3);
 
   final VoidCallback onMenuTap;
   final VoidCallback onPlacesTap;
@@ -50,10 +50,16 @@ class PremiumTopActions extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(28),
             boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF282C38).withValues(alpha: 0.18),
-                blurRadius: 15,
-                offset: const Offset(0, 4),
+              // The same clean light as the bar, softer (owner 2026-12-27).
+              const BoxShadow(
+                color: Color(0x213C465F),
+                blurRadius: 10.5 / _scale,
+                offset: Offset(0, 6 / _scale),
+              ),
+              const BoxShadow(
+                color: Color(0x143C465F),
+                blurRadius: .5 / _scale,
+                offset: Offset(0, 1 / _scale),
               ),
             ],
           ),
@@ -156,7 +162,7 @@ class _Tap extends StatelessWidget {
   }
 }
 
-/// Light blue chip, red pin, small arrow; a little more blue with the arrow
+/// Light grey chip, red pin, small arrow; a little darker with the arrow
 /// up while the pop-up is open.
 class _PlacesChip extends StatelessWidget {
   const _PlacesChip({required this.open});

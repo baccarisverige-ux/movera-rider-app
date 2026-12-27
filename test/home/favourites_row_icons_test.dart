@@ -33,8 +33,8 @@ Future<void> _pump(WidgetTester tester, Widget page) async {
 }
 
 void main() {
-  testWidgets('the row: thin black house, Business bag, white plus; a custom '
-      'place keeps its pin', (tester) async {
+  testWidgets('the row: thin black house and bag, white plus; a custom place '
+      'keeps its pin', (tester) async {
     await _pump(
       tester,
       Scaffold(
@@ -52,7 +52,7 @@ void main() {
     final row = find.byType(SavedPlacesRow);
     expect(_drawings(tester, row), const [
       ('$_look/tab_home_outline.svg', 19.2),
-      ('$_look/business.svg', 24.0),
+      ('$_look/work_line.svg', 18.4),
       ('$_look/plus_white.svg', 24.0),
       ('$_look/pin.svg', 24.0),
     ]);
@@ -65,7 +65,9 @@ void main() {
     );
   });
 
-  testWidgets("Home's places pop-up keeps its own Home, Work and plus", (
+  // T15 (APPROVED-saved-places): its "Add location" has a plain black plus
+  // now, no drawing.
+  testWidgets("Home's places pop-up keeps its own Home and Work", (
     tester,
   ) async {
     await _pump(tester, const Scaffold());
@@ -83,14 +85,8 @@ void main() {
       tester,
       find.byType(PlacesPopup),
     ).map((d) => d.$1).toList();
-    expect(
-      shown,
-      containsAllInOrder([
-        '$_look/homei.svg',
-        '$_look/work.svg',
-        '$_look/plus.svg',
-      ]),
-    );
+    expect(shown, containsAllInOrder(['$_look/homei.svg', '$_look/work.svg']));
     expect(shown, isNot(contains('$_look/plus_white.svg')));
+    expect(shown, isNot(contains('$_look/plus.svg')));
   });
 }

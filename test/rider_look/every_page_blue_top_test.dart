@@ -398,6 +398,9 @@ void main() {
   });
 
   for (final MapEntry(key: name, value: build) in _pages.entries) {
+    // The menu's top is the owner's banner (APPROVED-menu-page-2), read by
+    // menu_fixed_search_test.
+    if (name == 'RiderMenuPage') continue;
     testWidgets('$name: light blue at the very top, white under it', (
       tester,
     ) async {
@@ -417,10 +420,19 @@ void main() {
       expect(tester.takeException(), isNull);
       final at = await paintedPixels(tester);
       final fixed = find.byType(RiderFixedTopPage).evaluate().isNotEmpty;
-      final RiderSky sky = fixed
+      // Account is plain white (owner 2026-12-27, APPROVED-account).
+      final RiderSky sky = name == 'AccountHomePage'
+          ? const RiderSky.white(inset)
+          : fixed
           ? const RiderSky.fixed(inset + RiderFixedTopPage.height)
           : name == 'RiderMenuPage'
           ? RiderSky.menuPage
+          // Plain white (owner 2026-12-27, APPROVED-wallet-payments).
+          : const {
+              'WalletAndPaymentsScreen, the tab',
+              'RideHistory',
+            }.contains(name)
+          ? const RiderSky.white(inset)
           : RiderSky.top(inset);
       // chat-2 (owner 2026-12-25): the blue behind the clock only, then the
       // white top bar.

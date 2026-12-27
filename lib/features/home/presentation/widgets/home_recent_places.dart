@@ -1,5 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -108,12 +110,16 @@ class HomeRecentPlaces extends StatelessWidget {
         ),
         Container(
           decoration: BoxDecoration(
-            color: RiderLook.card,
+            color: RiderLook.clearCard,
             borderRadius: BorderRadius.circular(RiderLook.cardRadius),
+          ),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(RiderLook.cardRadius),
+            border: RiderLook.clearLine,
           ),
           clipBehavior: Clip.antiAlias,
           child: Material(
-            color: RiderLook.card,
+            color: RiderLook.clearCard,
             child: _rowsArea(
               Column(
                 key: rowsKey,
@@ -164,7 +170,13 @@ class HomeRecentPlaces extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
           child: Row(
             children: [
-              const RiderStickerIcon(RiderSticker.clock, size: 32),
+              // Without blue, on the box's own ground (owner 2026-12-27).
+              SvgPicture.asset(
+                AppAssets.clockLine,
+                width: 32,
+                height: 32,
+                excludeFromSemantics: true,
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -268,7 +280,7 @@ class _ScrollingRowsState extends State<_ScrollingRows> {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Color(0x00F1F2F7), RiderLook.card],
+                        colors: [Color(0x00F8F8FB), RiderLook.clearCard],
                       ),
                     ),
                   ),

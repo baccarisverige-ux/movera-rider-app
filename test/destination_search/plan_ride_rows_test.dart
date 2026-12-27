@@ -5,7 +5,9 @@
 // whole row speaks once: "name, address, km".
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/di.dart';
@@ -129,12 +131,23 @@ void main() {
     expect(km.style!.color, _darkGrey);
   });
 
-  testWidgets('recent: the clock is the drawn sticker', (tester) async {
+  // Owner 2026-12-27 (APPROVED-plan-your-ride): the thin clock of the Home
+  // sheet replaces the drawn sticker.
+  testWidgets('recent: the clock is the thin clock of the Home sheet', (
+    tester,
+  ) async {
     await pump(tester);
-    final clock = tester.widget<RiderStickerIcon>(
-      inRow('route-picker-recent-0', find.byType(RiderStickerIcon)),
+    final clock = tester.widget<SvgPicture>(
+      inRow('route-picker-recent-0', find.byType(SvgPicture)),
     );
-    expect(clock.sticker, RiderSticker.clock);
+    expect(
+      (clock.bytesLoader as SvgAssetLoader).assetName,
+      AppAssets.clockLine,
+    );
+    expect(
+      inRow('route-picker-recent-0', find.byType(RiderStickerIcon)),
+      findsNothing,
+    );
   });
 
   testWidgets('no km: clock only, same height', (tester) async {

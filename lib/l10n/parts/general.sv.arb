@@ -250,6 +250,8 @@
   "dropoffAround": "Framme runt {time}",
   "historyHowBody": "Välj en tid i förväg. Din bokning, det bokade uppskattade priset och förartilldelningen finns samlade under Kommande.",
   "historyHow": "Så fungerar historiken",
+  "ridesInfoText": "Se dina förbokade och tidigare resor här.",
+  "ridesInfoHelp": "Behöver du hjälp med en resa?",
   "upcoming": "Kommande",
   "learnHow": "Så fungerar det",
   "loadingRides": "Laddar resor",

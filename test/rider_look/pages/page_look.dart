@@ -27,8 +27,13 @@ class LookPage {
     this.after,
     this.sky = RiderSky.page,
     this.overlay = false,
+    this.picture = false,
     this.height = 874,
   });
+
+  /// The top is a picture (the menu's banner, APPROVED-menu-page-2): its
+  /// colours are read by the page's own test, not as a blue top.
+  final bool picture;
 
   /// Of the picture; a long page is shown whole.
   final double height;
@@ -231,7 +236,9 @@ void lookTests(List<LookPage> pages) {
     });
 
     if (page.overlay) continue;
-    for (final inset in [59.0, 0.0]) {
+    for (final inset in [
+      if (!page.picture) ...[59.0, 0.0],
+    ]) {
       testWidgets('${page.name}: blue up to the top edge, inset $inset', (
         tester,
       ) async {
@@ -250,15 +257,23 @@ void lookTests(List<LookPage> pages) {
           // T14 (owner 2026-12-27): the blue is almost white now, so the
           // edge is checked against the page's own first colour, exactly.
           final got = (await readPixels(tester))(399, 0);
-          final want = page.sky.colors.first;
-          for (final (a, b) in [
-            (got.r, want.r),
-            (got.g, want.g),
-            (got.b, want.b),
-          ]) {
-            expect((a - b).abs() * 255, lessThanOrEqualTo(1.5), reason: '$got');
+          if (page.sky.isWhite) {
+            expect((got.b - got.r) * 255, 0);
+          } else {
+            final want = page.sky.colors.first;
+            for (final (a, b) in [
+              (got.r, want.r),
+              (got.g, want.g),
+              (got.b, want.b),
+            ]) {
+              expect(
+                (a - b).abs() * 255,
+                lessThanOrEqualTo(1.5),
+                reason: '$got',
+              );
+            }
+            expect(want, isNot(Colors.white));
           }
-          expect(want, isNot(Colors.white));
         }
         final style = SystemChrome.latestStyle!;
         expect(style.statusBarIconBrightness, Brightness.dark);

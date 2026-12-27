@@ -4,7 +4,6 @@ import 'package:movera_rider/app/config/demo_features.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/home/presentation/side_menu.dart';
 import 'package:movera_rider/features/profile/presentation/account_look.dart';
-import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 import 'page_look.dart';
 
@@ -51,7 +50,7 @@ void main() {
       'menu',
       () => const RiderMenuPage(),
       before: menuRider,
-      sky: RiderSky.menuPage,
+      picture: true,
       height: 1210,
     ),
   ]);

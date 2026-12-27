@@ -20,8 +20,9 @@ void main() {
     expect(RiderLook.blueTextOnGrey, const Color(0xFF1B67C9));
     expect(RiderLook.blueFill, const Color(0xFFE3F0FE));
     expect(RiderLook.blueButton, const Color(0xFF058CFF));
-    // Home's own sheet was made light by the owner on 2026-12-26.
-    expect(RiderLook.homeSheetTopSky, const Color(0xFFFAFCFF));
-    expect(RiderLook.homeSheetSky, const Color(0xFFFCFDFF));
+    // Home's own sheet: plain white since the owner's clean page of
+    // 2026-12-27 (claude/a2-rider-design), not part of T14.
+    expect(RiderLook.homeSheetTopSky, Colors.white);
+    expect(RiderLook.homeSheetSky, Colors.white);
   });
 }

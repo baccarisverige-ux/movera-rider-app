@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_person_filled.dart';
 import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';

@@ -202,6 +202,7 @@ class SelectRidePayRow extends StatelessWidget {
                 if (showChip) ...[
                   const SizedBox(width: 4),
                   RideProfileChip(
+                    filledPerson: true,
                     onTap: switch (profile) {
                       final profile? when onTap != null => () => unawaited(
                         profile.touch(),

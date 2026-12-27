@@ -361,18 +361,21 @@ void main() {
     // Get help with this ride as a conversation (owner 2026-12-25): +
     // rideHelpWelcome, rideHelpTellUs: en 3377 -> 3381 with their @ notes,
     // fr and sv 2349 -> 2351; hashes recomputed.
+    // The info sheet of Rides (owner 2026-12-27): + ridesInfoText,
+    // ridesInfoHelp: en 3381 -> 3385 with their @ notes, fr and sv 2351 ->
+    // 2353; hashes recomputed.
     const before = {
       'en': (
-        'bdd3c86348f7a7eb5e549f6eb2005bfd56e833b8bc04523657bdb9e8adf57d8f',
-        3381,
+        'b56232d5641cf80e1f5bbe67ccda1a5489957228f6e6b2a2deeac9fad8bb54ff',
+        3385,
       ),
       'fr': (
-        'c90d7d7e058d6488568cae13e5b5ec575b5c82d7707404ab824a7b26036fe715',
-        2351,
+        'aa0ba6caa6f26e98dc65f9098c87e5e258685b11c11554c1f735a02770479d13',
+        2353,
       ),
       'sv': (
-        'e40e5414c867478bc173950e53677b5bc385f49a4184a63b8ec7480020cb1816',
-        2351,
+        '813923dda31566bad5437cde104f7f892f607486c447ab86a59d8ddc97625ae7',
+        2353,
       ),
     };
     for (final lang in _langs) {

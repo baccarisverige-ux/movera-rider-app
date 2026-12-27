@@ -69,9 +69,8 @@ Color topBlueAt(double y, double inset) {
 Color sheetTopBlueAt(double y) =>
     _sheetTopAt(y, const Color(0xFFFCFDFF), const Color(0xFFFCFEFF));
 
-/// Rider Home's own sheet, lighter (owner 2026-12-26): FAFCFF at the edge.
-Color homeSheetTopBlueAt(double y) =>
-    _sheetTopAt(y, const Color(0xFFFAFCFF), const Color(0xFFFCFDFF));
+/// Rider Home's own sheet: plain white (owner 2026-12-27).
+Color homeSheetTopBlueAt(double y) => Colors.white;
 
 Color _sheetTopAt(double y, Color edge, Color at30) => y + .5 < 30
     ? Color.lerp(edge, at30, (y + .5) / 30)!
