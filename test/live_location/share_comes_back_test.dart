@@ -337,9 +337,43 @@ void main() {
     await end(t);
   });
 
-  // T20 (4): what the server's refusals do to an always-on share is in
-  // share_always_test.dart (one "not active" goes on, the zone said off, the
-  // ride is over: tried three times).
+  // T20 (4): sharing is on by default, so a refusal no longer ends it for
+  // good. Each reason checks the new rule for the same case (more in
+  // share_always_test.dart).
+  testWidgets('the server says live_location_off after he is back: the '
+      'switch goes, no point while the zone says off', (t) async {
+    await shared(t);
+    go(t, otherApp);
+    await settle(t);
+    phone.refuse = 'live_location_off';
+    go(t, back);
+    await settle(t);
+    expect(toggle, findsNothing);
+    final points = phone.points.length;
+    expect(await saved(), isNull);
+    await t.pump(const Duration(minutes: 1));
+    await settle(t);
+    expect(phone.points, hasLength(points));
+    phone.refuse = null;
+    await end(t);
+  });
+
+  testWidgets('the server says live_location_not_active once after he is '
+      'back: the driver still comes, so it goes on', (t) async {
+    await shared(t);
+    go(t, otherApp);
+    await settle(t);
+    phone.refuse = 'live_location_not_active';
+    go(t, back);
+    await settle(t);
+    phone.refuse = null;
+    final points = phone.points.length;
+    await t.pump(const Duration(seconds: 10));
+    await settle(t);
+    expect(on(t), isTrue);
+    expect(phone.points.length, greaterThan(points));
+    await end(t);
+  });
 
   testWidgets('the zone does not allow it (any more): not on', (t) async {
     SharedPreferences.setMockInitialValues({_key: 'trp_1'});

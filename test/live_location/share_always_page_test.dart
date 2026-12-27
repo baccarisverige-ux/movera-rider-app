@@ -229,6 +229,74 @@ void main() {
     await end(t);
   });
 
+  // T20 (4): these cases were about the question on the page; there is no
+  // question now, so each checks the new rule for the same case.
+  testWidgets('an old "Not now": no question; it only stops the phone\'s own '
+      'question by itself; the switch says location access is off', (t) async {
+    SharedPreferences.setMockInitialValues({
+      ShareLocationMemory.answerKey: 'not_now',
+    });
+    gps.allowed = false;
+    await ride(t, 'no-1');
+    await t.pump(const Duration(seconds: 5));
+    await settle(t);
+    expect(sheet, findsNothing);
+    expect(gps.asked, 0);
+    expect(gps.opened, 0);
+    expect(t.widget<Switch>(toggle).value, isFalse);
+    await end(t);
+    await ride(t, 'no-2');
+    expect(sheet, findsNothing);
+    expect(gps.asked, 0);
+    await end(t);
+  });
+
+  testWidgets('nothing to close without a button: no question on any ride, '
+      'on from the start', (t) async {
+    await ride(t, 'swipe-1');
+    await t.pump(const Duration(seconds: 5));
+    await settle(t);
+    expect(sheet, findsNothing);
+    expect(t.widget<Switch>(toggle).value, isTrue);
+    await end(t);
+    await ride(t, 'swipe-2');
+    expect(sheet, findsNothing);
+    expect(t.widget<Switch>(toggle).value, isTrue);
+    await end(t);
+  });
+
+  testWidgets('the driver arrives: his sheet, no share question before or '
+      'after it, nothing kept as an answer', (t) async {
+    await ride(t, 'arrives-1');
+    expect(sheet, findsNothing);
+    expect(t.widget<Switch>(toggle).value, isTrue);
+    live().emit(RideStatus.driverWaiting);
+    await settle(t);
+    await settle(t);
+    expect(find.byType(DriverArrivedSheet), findsOneWidget);
+    expect(sheet, findsNothing);
+    nav.currentState!.pop();
+    await settle(t);
+    await t.pump(const Duration(seconds: 3));
+    await settle(t);
+    expect(sheet, findsNothing);
+    expect(await ShareLocationMemory.answer(), isNull);
+    await end(t);
+  });
+
+  testWidgets('the trip starts: no question, nothing kept as an answer', (
+    t,
+  ) async {
+    await ride(t, 'starts-1');
+    live().emit(RideStatus.tripStarted);
+    await settle(t);
+    expect(sheet, findsNothing);
+    expect(await ShareLocationMemory.answer(), isNull);
+    await t.pump(const Duration(seconds: 5));
+    expect(sheet, findsNothing);
+    await end(t);
+  });
+
   for (final status in [
     RideStatus.tripStarted,
     RideStatus.cancelledByRider,

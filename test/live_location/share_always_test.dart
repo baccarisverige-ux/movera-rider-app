@@ -129,6 +129,8 @@ class _Phone {
     },
     request: () async {
       phoneAsked++;
+      // T20: the phone's own question, open until [thinking] completes.
+      await thinking?.future;
       if (allowsWhenAsked) allowed = true;
       return allowed;
     },
@@ -292,6 +294,103 @@ void main() {
   });
 
   group('asked once', () {
+    // T20 (4): these cases were about the once-only question; there is no
+    // question now, so each checks the new rule for the same case.
+    testWidgets('an old yes: on at once, and on by itself on the next ride, '
+        'no question', (t) async {
+      answered('yes');
+      await show(t);
+      expect(phone.asked, 0);
+      expect(on(t), isTrue);
+      expect(phone.points, hasLength(1));
+      await show(t, phone.app(trip: 'trp_2', key: UniqueKey()));
+      expect(phone.asked, 0);
+      expect(on(t), isTrue);
+      expect(phone.points.last['path'], contains('trp_2'));
+      await end(t);
+    });
+
+    testWidgets('an old "Not now": sharing is on all the same; it only stops '
+        'the phone\'s question by itself; off by hand is for that ride', (
+      t,
+    ) async {
+      answered('not_now');
+      phone.allowed = false;
+      await show(t);
+      expect(phone.asked, 0);
+      expect(phone.phoneAsked, 0, reason: 'not by itself after a Not now');
+      expect(find.text('Location access is off'), findsOneWidget);
+      go(t, leave);
+      go(t, back);
+      await wait(t, 10);
+      expect(phone.phoneAsked, 0);
+      await t.tap(toggle);
+      await settle(t);
+      expect(phone.phoneAsked, 1, reason: 'a tap asks');
+      expect(on(t), isTrue);
+      await t.tap(toggle);
+      await settle(t);
+      expect(on(t), isFalse);
+      await show(t, phone.app(key: UniqueKey()));
+      expect(on(t), isFalse, reason: 'off for that ride');
+      await show(t, phone.app(trip: 'trp_2', key: UniqueKey()));
+      expect(on(t), isTrue, reason: 'the next ride is on');
+      expect(phone.asked, 0);
+      await end(t);
+    });
+
+    testWidgets('switched off and on again at the start: it stays on, '
+        'nothing comes later to switch it off', (t) async {
+      await show(t);
+      await t.tap(toggle);
+      await settle(t);
+      expect(on(t), isFalse);
+      await t.tap(toggle);
+      await settle(t);
+      expect(on(t), isTrue);
+      await wait(t, 10);
+      expect(on(t), isTrue);
+      expect(phone.asked, 0);
+      expect(phone.points.length, greaterThan(1));
+      await end(t);
+    });
+
+    testWidgets('the phone\'s question, location still not allowed: asked '
+        'once, not again by itself on this phone; a tap asks', (t) async {
+      phone
+        ..allowed = false
+        ..allowsWhenAsked = false;
+      await show(t);
+      expect(phone.phoneAsked, 1);
+      expect(on(t), isFalse);
+      await wait(t, 10);
+      expect(phone.phoneAsked, 1);
+      await show(t, phone.app(trip: 'trp_2', key: UniqueKey()));
+      await wait(t, 10);
+      expect(phone.phoneAsked, 1, reason: 'once per phone');
+      await t.tap(toggle);
+      await settle(t);
+      expect(phone.phoneAsked, 2);
+      expect(phone.asked, 0);
+      await end(t);
+    });
+
+    testWidgets('the ride ends while the phone\'s question is open: nothing '
+        'starts', (t) async {
+      phone
+        ..allowed = false
+        ..thinking = Completer();
+      await show(t);
+      expect(phone.phoneAsked, 1);
+      phone.coming = false;
+      await show(t, phone.app(phase: AdjustPickupPhase.searching));
+      phone.thinking!.complete();
+      await settle(t);
+      expect(phone.points, isEmpty);
+      expect(phone.watching, isFalse);
+      await end(t);
+    });
+
     testWidgets('the same screen showing another ride: off for the first, on '
         'for the second', (t) async {
       answered('yes');
@@ -565,6 +664,44 @@ void main() {
   // Owner 2026-12-25 ("Share location allways on by default"): off is only
   // right after his own touch, his own no, a missing permission or a guest.
   group('never off by itself on an own ride', () {
+    // T20 (4): there is no question to close now: on from the start.
+    testWidgets('the phone\'s question closed without an answer: nothing is '
+        'shared, not asked again by itself, also after a restart; the next '
+        'ride shows the line; a tap asks', (t) async {
+      phone
+        ..allowed = false
+        ..allowsWhenAsked = false;
+      await show(t);
+      await wait(t, 10);
+      expect(phone.phoneAsked, 1);
+      expect(on(t), isFalse);
+      expect(phone.points, isEmpty);
+      await end(t);
+      await show(t, phone.app(key: UniqueKey()));
+      await wait(t, 10);
+      expect(phone.phoneAsked, 1);
+      await show(t, phone.app(trip: 'trp_2', key: UniqueKey()));
+      expect(phone.phoneAsked, 1);
+      expect(find.text('Location access is off'), findsOneWidget);
+      phone.allowsWhenAsked = true;
+      await t.tap(toggle);
+      await settle(t);
+      expect(phone.phoneAsked, 2);
+      expect(on(t), isTrue);
+      expect(phone.asked, 0);
+      await end(t);
+    });
+
+    testWidgets('a "no" kept by the version that also took a swipe for a no: '
+        'on, no question', (t) async {
+      answered('no');
+      await show(t);
+      expect(phone.asked, 0);
+      expect(on(t), isTrue);
+      expect(phone.points, hasLength(1));
+      await end(t);
+    });
+
     testWidgets('indoors, the first place takes long: the switch is on from '
         'the start, and a tap turns it off', (t) async {
       answered('yes');
