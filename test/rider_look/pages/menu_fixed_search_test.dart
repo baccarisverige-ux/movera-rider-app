@@ -405,4 +405,33 @@ void main() {
       );
     });
   }
+
+  // Boss 2026-12-27: on a narrow phone the back arrow must not touch the
+  // baked "Plan your". The words' top (211 of 720 px in the picture) stays
+  // as far under the arrow as on the approved 402 pt page; from 402 pt up
+  // nothing moves.
+  test('the back arrow never touches "Plan your", at any width', () {
+    const wordsAt = 211 / 1206;
+    final clearAt402 = 27 + wordsAt * 402 - (59 + 23);
+    for (final inset in const [0.0, 20.0, 47.0, 59.0, 62.0]) {
+      for (final w in const [320.0, 344.0, 360.0, 375.0, 390.0, 402.0, 430.0]) {
+        final top = MenuBanner.pictureTop(inset, w);
+        expect(
+          top + wordsAt * w - (inset + 23),
+          greaterThanOrEqualTo(
+            inset >= 32 || w >= 402 ? clearAt402 - 1e-9 : -1e9,
+          ),
+          reason: 'inset $inset, width $w',
+        );
+        if (w >= 402) {
+          expect(top, inset > 32 ? inset - 32 : 0, reason: 'inset $inset');
+        }
+      }
+    }
+    // An iPhone SE (320 wide, bar 20): the words clear the arrow too.
+    expect(
+      MenuBanner.pictureTop(20, 320) + wordsAt * 320,
+      greaterThanOrEqualTo(20 + 23 + clearAt402 - 1e-9),
+    );
+  });
 }
