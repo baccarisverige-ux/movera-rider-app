@@ -138,6 +138,56 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
+
+  testWidgets(
+    'owner 2026-12-27 (T14): a straight top edge; the chosen spot has a '
+    'thin blue line and no shadow',
+    (tester) async {
+      L10n.use('en');
+      final stand = SpotStand(tester)..maps = drawn();
+      await stand.open(used: [usedAt(pickupHome)], still: true);
+      await stand.settle(12);
+      final sheet = tester.getRect(
+        find.byKey(const ValueKey('set-pickup-sheet')),
+      );
+      final card = tester.getRect(
+        find.byKey(const ValueKey('set-pickup-used-card')),
+      );
+      final at = await paintedPixels(tester);
+      // The corner is the sheet's, not the map's.
+      expect(
+        at(sheet.left + 1, sheet.top.ceilToDouble() + 1),
+        isPaint(_pickupSheetTopAt(1)),
+      );
+      // 1 point of blue at the bottom edge, white at once above it.
+      expect(at(card.center.dx, card.bottom - .5), isPaint(RiderLook.blue));
+      expect(at(card.center.dx, card.bottom - 1.5), isPaint(Colors.white));
+      // No shadow under it: the white of the sheet.
+      expect(at(card.center.dx, card.bottom + 3), isPaint(Colors.white));
+      await stand.close();
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
+    'owner 2026-12-27 (T14): the address card of a new place is #F8F8FB',
+    (tester) async {
+      L10n.use('en');
+      final stand = SpotStand(tester)..maps = drawn();
+      await stand.open(still: true);
+      await stand.settle(12);
+      final row = tester.getRect(
+        find.byKey(const ValueKey('set-pickup-address-row')),
+      );
+      final at = await paintedPixels(tester);
+      expect(
+        at(row.center.dx - 40, row.top + 6),
+        isPaint(const Color(0xFFF8F8FB)),
+      );
+      await stand.close();
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
 }
 
 /// T14 (owner 2026-12-27, "make it light"): the old sheet top, 75 % closer to
