@@ -15,6 +15,7 @@ class CardRefundRow extends StatelessWidget {
     required this.amount,
     this.loweredDebt = false,
     this.methodName,
+    this.givenBack = false,
   });
 
   /// What went back to the card, with its currency's decimals.
@@ -27,6 +28,11 @@ class CardRefundRow extends StatelessWidget {
   /// Contract v0.18.258 (refundDestinationCardRow.method): Apple Pay or
   /// Google Pay names itself; null keeps "your card".
   final String? methodName;
+
+  /// Contract v0.18.293 (refundDestinationCardRow.givenBack): Movera gave
+  /// the money back another way. Its own words: no card, no wallet name, no
+  /// days.
+  final bool givenBack;
 
   @override
   Widget build(BuildContext context) {
@@ -42,11 +48,15 @@ class CardRefundRow extends StatelessWidget {
             borderRadius: BorderRadius.circular(6),
             border: Border.all(color: RiderLook.cardLine),
           ),
-          child: const CustomPaint(painter: _CardBackPainter()),
+          child: givenBack
+              ? const Icon(Icons.undo_rounded, size: 18, color: RiderLook.ink)
+              : const CustomPaint(painter: _CardBackPainter()),
         ),
         children: [
           Text(
-            methodName == null
+            givenBack
+                ? l10n.cardRefundRowGivenBack(formatMoneyFull(amount))
+                : methodName == null
                 ? l10n.cardRefundRowTitle(formatMoneyFull(amount))
                 : l10n.cardRefundRowTitleMethod(
                     formatMoneyFull(amount),
@@ -55,8 +65,13 @@ class CardRefundRow extends StatelessWidget {
             style: RiderRow.titleStyle.copyWith(fontSize: 43 / 3),
           ),
           const SizedBox(height: 2),
-          Text(l10n.cardRefundRowDays, style: RiderRow.subtitleStyle),
-          if (loweredDebt) ...[
+          Text(
+            givenBack
+                ? l10n.cardRefundRowGivenBackHelp
+                : l10n.cardRefundRowDays,
+            style: RiderRow.subtitleStyle,
+          ),
+          if (loweredDebt && !givenBack) ...[
             const SizedBox(height: 2),
             Text(l10n.cardRefundRowRest, style: RiderRow.subtitleStyle),
           ],
