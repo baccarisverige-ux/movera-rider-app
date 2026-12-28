@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/ride_sheet_card_stack.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
 import 'package:movera_rider/core/contracts/money.dart';
@@ -9,7 +10,6 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/features/safety/presentation/ride_safety_kit.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_split.dart';
-import 'package:movera_rider/shared/design_system/tokens.dart';
 import 'package:movera_rider/features/active_ride/application/long_ride_controller.dart';
 import 'package:movera_rider/features/active_ride/presentation/long_ride_accepted_line.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
@@ -70,22 +70,14 @@ class RiderInTripPanel extends StatelessWidget {
   /// projection does not carry one it is the contract's cashDue (fare −
   /// wallet part − [moveraCredit], never below 0; contract.json
   /// #moveraCredit.cashDue). The credit itself is never worked out here.
-  String? get _payInCarLine {
-    final credit = moveraCredit;
-    if (credit == null || credit.amountMinor <= 0) return null;
-    if (credit.currency != currency || !_inCar) {
-      return null;
-    }
-    final server = payInCar;
-    if (server != null && server.currency == currency) {
-      return L10n.current.payDriverInCar(formatMoney(server));
-    }
-    final fare = Money.fromLegacyMajor(price, currency).amountMinor;
-    final due = fare - walletAmountMinor - credit.amountMinor;
-    return L10n.current.payDriverInCar(
-      formatMoney(Money(due < 0 ? 0 : due, currency)),
-    );
-  }
+  String? get _payInCarLine => payInCarLine(
+    moveraCredit: moveraCredit,
+    payInCar: payInCar,
+    inCar: _inCar,
+    price: price,
+    currency: currency,
+    walletAmountMinor: walletAmountMinor,
+  );
 
   final String destinationAddress;
   final String rideType;
@@ -150,16 +142,16 @@ class RiderInTripPanel extends StatelessWidget {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F7),
+                        color: RiderLook.softButton,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
-                            Icons.navigation_rounded,
+                          const RiderRideMarkIcon(
+                            RiderRideMark.onTrip,
                             size: 14,
-                            color: MoveraTokens.accent,
+                            color: RiderLook.blueTextOnGrey,
                           ),
                           const SizedBox(width: 6),
                           // rider-u39: the label ellipsizes rather than
@@ -174,7 +166,7 @@ class RiderInTripPanel extends StatelessWidget {
                               style: waitingText(
                                 11,
                                 weight: FontWeight.w700,
-                                color: MoveraTokens.accent,
+                                color: RiderLook.blueTextOnGrey,
                               ).copyWith(letterSpacing: 0.7),
                             ),
                           ),
@@ -197,7 +189,7 @@ class RiderInTripPanel extends StatelessWidget {
                       style: waitingText(
                         14,
                         weight: FontWeight.w500,
-                        color: MoveraTokens.muted,
+                        color: RiderLook.sheetSubtitle,
                       ).copyWith(height: 1.35),
                     ),
                     if (stopNote case final note?) ...[
@@ -205,7 +197,7 @@ class RiderInTripPanel extends StatelessWidget {
                       Text(
                         note,
                         key: const ValueKey('in-trip-stop-price'),
-                        style: waitingText(13, color: MoveraTokens.muted),
+                        style: waitingText(13, color: RiderLook.sheetSubtitle),
                       ),
                     ],
                     if (stopPaused) ...[
@@ -216,7 +208,7 @@ class RiderInTripPanel extends StatelessWidget {
                         style: waitingText(
                           13,
                           weight: FontWeight.w600,
-                          color: MoveraTokens.ink,
+                          color: RiderLook.ink,
                         ),
                       ),
                     ],
@@ -246,7 +238,7 @@ class RiderInTripPanel extends StatelessWidget {
             style: waitingText(
               13.5,
               weight: FontWeight.w500,
-              color: MoveraTokens.muted,
+              color: RiderLook.sheetSubtitle,
             ),
           ),
           if (longRide case final asked?)
@@ -282,21 +274,20 @@ class RiderInTripPanel extends StatelessWidget {
           const SizedBox(height: 14),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+            padding: const EdgeInsets.fromLTRB(15, 15, 15, 13),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFB),
+              color: RiderLook.card,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: MoveraTokens.line),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    const Icon(
-                      Icons.shield_outlined,
-                      size: 18,
-                      color: MoveraTokens.ink,
+                    const RiderStickerInRoom(
+                      RiderSticker.shield,
+                      room: 18,
+                      size: 24,
                     ),
                     const SizedBox(width: 8),
                     Flexible(
@@ -308,7 +299,7 @@ class RiderInTripPanel extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 10),
-                SafetyKitSheetRow(rideId: rideId),
+                SafetyKitSheetRow(rideId: rideId, onGrey: true),
               ],
             ),
           ),
@@ -331,7 +322,7 @@ class RiderInTripPanel extends StatelessWidget {
                   side: const BorderSide(color: Color(0xFFE4B8B4)),
                   minimumSize: const Size.fromHeight(50),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(25),
                   ),
                 ),
               ),
@@ -351,4 +342,31 @@ class RiderInTripPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Pay the driver {amount} in the car" on a pay-in-car trip with a Movera
+/// credit. The amount is the server's [payInCar]; only when the projection
+/// does not carry one it is the contract's cashDue (fare − wallet part −
+/// [moveraCredit], never below 0; contract.json #moveraCredit.cashDue). The
+/// credit itself is never worked out here.
+String? payInCarLine({
+  required Money? moveraCredit,
+  required Money? payInCar,
+  required bool inCar,
+  required double price,
+  required String currency,
+  required int walletAmountMinor,
+}) {
+  final credit = moveraCredit;
+  if (credit == null || credit.amountMinor <= 0) return null;
+  if (credit.currency != currency || !inCar) return null;
+  final server = payInCar;
+  if (server != null && server.currency == currency) {
+    return L10n.current.payDriverInCar(formatMoney(server));
+  }
+  final fare = Money.fromLegacyMajor(price, currency).amountMinor;
+  final due = fare - walletAmountMinor - credit.amountMinor;
+  return L10n.current.payDriverInCar(
+    formatMoney(Money(due < 0 ? 0 : due, currency)),
+  );
 }

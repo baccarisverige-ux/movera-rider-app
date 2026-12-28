@@ -44,6 +44,9 @@ extension _FindingDriverCancel on FindingDriverController {
         );
         await FindingDriverController._forgetOutboxEntry(id);
         ride.observeProjection(response);
+        cancelOutcome = RiderCancelOutcomeFee.fromProjection(
+          response['projection'] ?? response['ride'] ?? response,
+        );
         return SearchCancelResult.confirmed;
       } catch (error) {
         AppLog.warning(

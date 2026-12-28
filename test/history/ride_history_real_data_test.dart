@@ -69,7 +69,7 @@ void main() {
 
     await openTab(tester, 'Completed');
     expectSettledHistory();
-    expect(find.byIcon(Icons.route_outlined), findsOneWidget);
+    expect(find.byKey(const ValueKey('rides-empty-completed')), findsOneWidget);
     expect(find.text('No completed rides yet'), findsOneWidget);
     expect(
       find.text(
@@ -81,7 +81,7 @@ void main() {
 
     await openTab(tester, 'Cancelled');
     expectSettledHistory();
-    expect(find.byIcon(Icons.event_busy_outlined), findsOneWidget);
+    expect(find.byKey(const ValueKey('rides-empty-cancelled')), findsOneWidget);
     expect(find.text('No cancelled rides'), findsOneWidget);
     expect(
       find.text(

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_style.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/profile/application/app_language_controller.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
 
 /// Owner decision 7: the globe in the sign-in screens' top corner. Opens
 /// a small sheet of the app languages, each in its own name.
@@ -48,22 +50,25 @@ class AuthLanguageButton extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const CustomPaint(
-                          size: Size(20, 20),
-                          painter: _GlobePainter(),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          controller.code.toUpperCase(),
-                          style: AuthText.body(
-                            size: 12,
-                            weight: FontWeight.w700,
-                          ).copyWith(height: 1),
-                        ),
-                      ],
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CustomPaint(
+                            size: Size(20, 20),
+                            painter: _GlobePainter(),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            controller.code.toUpperCase(),
+                            style: AuthText.body(
+                              size: 12,
+                              weight: FontWeight.w700,
+                            ).copyWith(height: 1),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 1),
                     const Icon(
@@ -114,38 +119,40 @@ Future<void> showAuthLanguageSheet(
 }) async {
   final next = await MoveraSheet.show<String>(
     context: context,
-    builder: (sheet) => SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AuthColors.stepIdle,
-                  borderRadius: BorderRadius.circular(4),
+    builder: (sheet) => RiderSheetBody(
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: RiderLook.handle,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
-              child: Semantics(
-                header: true,
-                child: Text(sheet.l10n.language, style: AuthText.cardTitle()),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
+                child: Semantics(
+                  header: true,
+                  child: Text(sheet.l10n.language, style: AuthText.cardTitle()),
+                ),
               ),
-            ),
-            for (final code in language.available)
-              _LanguageRow(
-                code: code,
-                selected: code == language.code,
-                onTap: () => Navigator.of(sheet).pop(code),
-              ),
-          ],
+              for (final code in language.available)
+                _LanguageRow(
+                  code: code,
+                  selected: code == language.code,
+                  onTap: () => Navigator.of(sheet).pop(code),
+                ),
+            ],
+          ),
         ),
       ),
     ),
@@ -183,7 +190,7 @@ class _LanguageRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: selected
               ? BoxDecoration(
-                  color: AuthColors.noteGround,
+                  color: AuthColors.chip,
                   borderRadius: BorderRadius.circular(14),
                 )
               : null,
@@ -197,12 +204,16 @@ class _LanguageRow extends StatelessWidget {
                   border: Border.all(color: AuthColors.line),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(
-                  code.toUpperCase(),
-                  style: AuthText.body(
-                    size: 11,
-                    weight: FontWeight.w600,
-                    color: AuthColors.muted,
+                // Large text: the letters end at the frame, never outside.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    code.toUpperCase(),
+                    style: AuthText.body(
+                      size: 11,
+                      weight: FontWeight.w600,
+                      color: AuthColors.muted,
+                    ),
                   ),
                 ),
               ),
@@ -220,7 +231,7 @@ class _LanguageRow extends StatelessWidget {
                 const Icon(
                   Icons.check_rounded,
                   size: 20,
-                  color: AuthColors.green,
+                  color: AuthColors.blueText,
                 ),
             ],
           ),

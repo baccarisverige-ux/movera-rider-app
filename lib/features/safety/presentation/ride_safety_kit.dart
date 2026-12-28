@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/core/config/emergency_numbers.dart';
 import 'package:movera_rider/core/realtime/sos_availability.dart';
 import 'package:movera_rider/features/safety/application/emergency_call_service.dart';
@@ -13,20 +16,20 @@ import 'package:movera_rider/features/safety/presentation/share_trip_sheet.dart'
 import 'package:movera_rider/features/ride_booking/application/sheet_coordinator.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
+import 'package:movera_rider/shared/design_system/tokens.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
-const Color _ink = Color(0xFF1D252C);
-const Color _muted = Color(0xFF5C656C);
-const Color _line = Color(0xFFE7EBEE);
-const Color _icon = Color(0xFF3A4550);
+const Color _ink = RiderLook.ink;
+const Color _muted = RiderLook.muted;
 
 class SafetyKitMapButton extends StatelessWidget {
   const SafetyKitMapButton({
     super.key,
     this.rideId,
     this.driverAssigned = true,
+    this.fine = false,
   });
 
   final String? rideId;
@@ -34,8 +37,23 @@ class SafetyKitMapButton extends StatelessWidget {
   /// G14: false while Movera is still finding a driver (no trip yet).
   final bool driverAssigned;
 
+  /// Owner 2026-12-25 (driver-here-FINAL.png): smaller and finer on the map
+  /// of the driver sheet, with the grey shield of that sheet's row.
+  final bool fine;
+
+  /// The shield with the check mark, grey where it was blue.
+  static const greyShield = 'assets/images/shield_grey.svg';
+
+  /// What a touch reaches around the [fine] button, on every side.
+  static const fineEdge = 4.0;
+
+  /// The [fine] button as it is seen: 40, taller with very large text.
+  static double fineHeight(TextScaler scaler) =>
+      math.max(40, scaler.scale(13.5) * 1.5 + 12);
+
   @override
   Widget build(BuildContext context) {
+    if (fine) return _fine(context);
     return PointerInterceptor(
       child: Material(
         color: Colors.white,
@@ -53,11 +71,21 @@ class SafetyKitMapButton extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 13.6,
+                vertical: 8,
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.shield_outlined, size: 18, color: _icon),
+                  // The owner's own shield (2026-12-23, decision 292).
+                  const ExcludeSemantics(
+                    child: Image(
+                      image: AssetImage('assets/images/safety_kit_shield.png'),
+                      width: 20,
+                      height: 24,
+                    ),
+                  ),
                   const SizedBox(width: 8),
                   // L-SEARCH-LARGE-CUTS: the pill keeps its one line; a name
                   // too long for it is written just small enough, no "…".
@@ -68,8 +96,9 @@ class SafetyKitMapButton extends StatelessWidget {
                         context.l10n.safetyKit,
                         maxLines: 1,
                         style: moveraFont(
-                          fontSize: 13,
+                          fontSize: 13.8,
                           fontWeight: FontWeight.w600,
+                          letterSpacing: -.15,
                           color: _ink,
                         ),
                       ),
@@ -83,10 +112,82 @@ class SafetyKitMapButton extends StatelessWidget {
       ),
     );
   }
+
+  Widget _fine(BuildContext context) => PointerInterceptor(
+    child: Semantics(
+      container: true,
+      button: true,
+      child: GestureDetector(
+        key: const ValueKey('trip-safety-button'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => showRideSafetyKit(
+          context,
+          rideId: rideId,
+          driverAssigned: driverAssigned,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(fineEdge),
+          child: Container(
+            height: fineHeight(MediaQuery.textScalerOf(context)),
+            padding: const EdgeInsetsDirectional.only(start: 10, end: 15),
+            decoration: const ShapeDecoration(
+              color: Colors.white,
+              shape: StadiumBorder(
+                side: BorderSide(color: Color(0x0D1B1D21), width: .5),
+              ),
+              shadows: [
+                BoxShadow(
+                  color: Color(0x1F18223A),
+                  blurRadius: 18,
+                  offset: Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SvgPicture.asset(
+                  greyShield,
+                  width: 24,
+                  height: 24,
+                  excludeFromSemantics: true,
+                ),
+                const SizedBox(width: 6),
+                // As above: one line, written small enough, no "…".
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      context.l10n.safetyKit,
+                      maxLines: 1,
+                      style: moveraFont(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: -.1,
+                        color: _ink,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class SafetyKitSheetRow extends StatelessWidget {
-  const SafetyKitSheetRow({super.key, this.rideId, this.driverAssigned = true});
+  const SafetyKitSheetRow({
+    super.key,
+    this.rideId,
+    this.driverAssigned = true,
+    this.onGrey = false,
+  });
+
+  /// It stands in a grey card, so it is white itself.
+  final bool onGrey;
 
   final String? rideId;
 
@@ -96,7 +197,7 @@ class SafetyKitSheetRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: onGrey ? Colors.white : RiderLook.card,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         key: const ValueKey('trip-safety-row'),
@@ -107,14 +208,10 @@ class SafetyKitSheetRow extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(18),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: _line),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
           child: Row(
             children: [
-              const Icon(Icons.shield_outlined, size: 22, color: _icon),
+              const RiderStickerInRoom(RiderSticker.shield, room: 22, size: 34),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -126,7 +223,10 @@ class SafetyKitSheetRow extends StatelessWidget {
                   ),
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: _muted),
+              const SizedBox.square(
+                dimension: 24,
+                child: Center(child: RiderChevron()),
+              ),
             ],
           ),
         ),
@@ -320,165 +420,167 @@ class _RideSafetyKitSheetState extends State<RideSafetyKitSheet> {
     // is already running still shows its Stop, so it is never left on.
     final showsAudio = SafetyAudioOption.enabled || recording;
     return PointerInterceptor(
-      // rider-u216: at large text the sheet scrolls instead of clipping
-      // its last rows (Safety preferences).
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(20, 8, 20, 20 + inset),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close_rounded, color: _ink),
-                    tooltip: context.l10n.close,
-                  ),
-                  Expanded(
-                    child: Text(
-                      context.l10n.accountSafety,
-                      textAlign: TextAlign.center,
-                      style: _text(17, weight: FontWeight.w600),
-                    ),
-                  ),
-                  const SizedBox(width: 48),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                context.l10n.safetyTools,
-                style: _text(22, weight: FontWeight.w700),
-              ),
-              const SizedBox(height: 16),
-              if (!_duringTrip)
-                // v0.18.57 §79: one call button per emergency number of the
-                // country; only the dialer opens, nothing goes to Movera.
-                Column(
-                  children: [
-                    for (final (i, row) in EmergencyNumbers.current.indexed)
-                      Padding(
-                        padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: _Tool(
-                                key: ValueKey('safety-call-${row.number}'),
-                                icon: Icons.call_outlined,
-                                label: EmergencyNumbers.labelFor(
-                                  row,
-                                  context.l10n.safetyCall112,
-                                ),
-                                onTap: () => _dial112(row.number),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                )
-              else
+      child: DecoratedBox(
+        decoration: riderSheetGround(radius: MoveraTokens.radiusSheet),
+        // rider-u216: at large text the sheet scrolls instead of clipping
+        // its last rows (Safety preferences).
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, 8, 20, 20 + inset),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Row(
                   children: [
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close_rounded, color: _ink),
+                      tooltip: context.l10n.close,
+                    ),
                     Expanded(
-                      child: _Tool(
-                        key: const ValueKey('safety-sos'),
-                        icon: Icons.call_outlined,
-                        label: EmergencyNumbers.labelFor(
-                          EmergencyNumbers.main,
-                          context.l10n.contact112,
-                        ),
-                        onTap: _call112,
+                      child: Text(
+                        context.l10n.accountSafety,
+                        textAlign: TextAlign.center,
+                        style: _text(17, weight: FontWeight.w600),
                       ),
                     ),
-                    if (showsAudio) ...[
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _Tool(
-                          icon: recording
-                              ? Icons.stop_circle_outlined
-                              : Icons.mic_outlined,
-                          label: recording
-                              ? context.l10n.stopAudio
-                              : context.l10n.recordAudio,
-                          onTap: _toggleAudio,
-                        ),
-                      ),
-                    ],
-                    // Share my trip: not shown while the zone's switch is
-                    // off or after a 403 share_trip_off.
-                    if (_ctl.shareTripOn &&
-                        !_ctl.shareRefusedFor(widget.rideId ?? '')) ...[
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _Tool(
-                          key: const ValueKey('safety-share-trip'),
-                          icon: Icons.ios_share_outlined,
-                          label: context.l10n.shareTrip,
-                          onTap: _shareTrip,
-                        ),
-                      ),
-                    ],
+                    const SizedBox(width: 48),
                   ],
                 ),
-              if (_duringTrip && _sosSent)
-                for (final row in EmergencyNumbers.others) ...[
-                  const SizedBox(height: 10),
-                  _Tool(
-                    key: ValueKey('sos-call-${row.number}'),
-                    icon: Icons.call_outlined,
-                    label: row.callText,
-                    onTap: () => _dial112(row.number),
-                  ),
-                ],
-              if (_audioNote != null) ...[
-                const SizedBox(height: 12),
-                Text(_audioNote!, style: _text(12, color: _muted)),
-              ],
-              const SizedBox(height: 14),
-              Material(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                child: InkWell(
-                  onTap: _openHub,
-                  borderRadius: BorderRadius.circular(18),
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: _line),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.shield_outlined,
-                          size: 22,
-                          color: _icon,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 4),
+                Text(
+                  context.l10n.safetyTools,
+                  style: _text(22, weight: FontWeight.w700),
+                ),
+                const SizedBox(height: 16),
+                if (!_duringTrip)
+                  // v0.18.57 §79: one call button per emergency number of the
+                  // country; only the dialer opens, nothing goes to Movera.
+                  Column(
+                    children: [
+                      for (final (i, row) in EmergencyNumbers.current.indexed)
+                        Padding(
+                          padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
+                          child: Row(
                             children: [
-                              Text(
-                                context.l10n.safetyPreferences,
-                                style: _text(14, weight: FontWeight.w600),
-                              ),
-                              Text(
-                                context.l10n.safetyPreferencesBody,
-                                style: _text(12, color: _muted),
+                              Expanded(
+                                child: _Tool(
+                                  key: ValueKey('safety-call-${row.number}'),
+                                  sticker: RiderSticker.call,
+                                  label: EmergencyNumbers.labelFor(
+                                    row,
+                                    context.l10n.safetyCall112,
+                                  ),
+                                  onTap: () => _dial112(row.number),
+                                ),
                               ),
                             ],
                           ),
                         ),
-                        const Icon(Icons.chevron_right_rounded, color: _muted),
+                    ],
+                  )
+                else
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _Tool(
+                          key: const ValueKey('safety-sos'),
+                          sticker: RiderSticker.call,
+                          label: EmergencyNumbers.labelFor(
+                            EmergencyNumbers.main,
+                            context.l10n.contact112,
+                          ),
+                          onTap: _call112,
+                        ),
+                      ),
+                      if (showsAudio) ...[
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _Tool(
+                            icon: recording
+                                ? Icons.stop_circle_outlined
+                                : Icons.mic_outlined,
+                            label: recording
+                                ? context.l10n.stopAudio
+                                : context.l10n.recordAudio,
+                            onTap: _toggleAudio,
+                          ),
+                        ),
                       ],
+                      // Share my trip: not shown while the zone's switch is
+                      // off or after a 403 share_trip_off.
+                      if (_ctl.shareTripOn &&
+                          !_ctl.shareRefusedFor(widget.rideId ?? '')) ...[
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _Tool(
+                            key: const ValueKey('safety-share-trip'),
+                            sticker: RiderSticker.share,
+                            label: context.l10n.shareTrip,
+                            onTap: _shareTrip,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                if (_duringTrip && _sosSent)
+                  for (final row in EmergencyNumbers.others) ...[
+                    const SizedBox(height: 10),
+                    _Tool(
+                      key: ValueKey('sos-call-${row.number}'),
+                      sticker: RiderSticker.call,
+                      label: row.callText,
+                      onTap: () => _dial112(row.number),
+                    ),
+                  ],
+                if (_audioNote != null) ...[
+                  const SizedBox(height: 12),
+                  Text(_audioNote!, style: _text(12, color: _muted)),
+                ],
+                const SizedBox(height: 14),
+                Material(
+                  color: RiderLook.card,
+                  borderRadius: BorderRadius.circular(18),
+                  child: InkWell(
+                    onTap: _openHub,
+                    borderRadius: BorderRadius.circular(18),
+                    child: Container(
+                      padding: const EdgeInsets.all(15),
+                      child: Row(
+                        children: [
+                          const RiderStickerInRoom(
+                            RiderSticker.shield,
+                            room: 22,
+                            size: 34,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  context.l10n.safetyPreferences,
+                                  style: _text(14, weight: FontWeight.w600),
+                                ),
+                                Text(
+                                  context.l10n.safetyPreferencesBody,
+                                  style: _text(12, color: _muted),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox.square(
+                            dimension: 24,
+                            child: Center(child: RiderChevron()),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -489,32 +591,33 @@ class _RideSafetyKitSheetState extends State<RideSafetyKitSheet> {
 class _Tool extends StatelessWidget {
   const _Tool({
     super.key,
-    required this.icon,
+    this.icon,
+    this.sticker,
     required this.label,
     required this.onTap,
   });
 
-  final IconData icon;
+  final IconData? icon;
+  final RiderSticker? sticker;
   final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: RiderLook.card,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: _line),
-          ),
+          padding: const EdgeInsets.symmetric(vertical: 19, horizontal: 9),
           child: Column(
             children: [
-              Icon(icon, color: _icon, size: 22),
+              if (sticker case final sticker?)
+                RiderStickerInRoom(sticker, room: 22, size: 38)
+              else
+                Icon(icon, color: RiderLook.blueText, size: 26),
               const SizedBox(height: 10),
               Text(
                 label,

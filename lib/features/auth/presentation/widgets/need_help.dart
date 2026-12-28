@@ -94,7 +94,7 @@ class NeedHelpLink extends StatelessWidget {
       key: const ValueKey('auth-need-help'),
       onPressed: () => _show(context),
       style: TextButton.styleFrom(
-        foregroundColor: AuthColors.muted,
+        foregroundColor: AuthColors.blueText,
         minimumSize: const Size(0, 36),
       ),
       child: Text(
@@ -102,7 +102,7 @@ class NeedHelpLink extends StatelessWidget {
         style: AuthText.body(
           size: 13,
           weight: FontWeight.w600,
-          color: AuthColors.muted,
+          color: AuthColors.blueText,
         ),
       ),
     ),

@@ -1,10 +1,16 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/idempotency.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
+import 'package:movera_rider/core/storage/preferences_store.dart';
 import 'package:movera_rider/core/utils/request_id.dart';
 import 'package:movera_rider/features/safety/data/ride_check_reporter.dart';
+import 'package:movera_rider/features/safety/data/ride_check_shown.dart';
+import 'package:movera_rider/features/safety/data/ride_check_unsent.dart';
 import 'package:movera_rider/features/safety/data/safety_data_sources.dart';
 import 'package:movera_rider/features/safety/data/sos_sender.dart';
 import 'package:movera_rider/features/safety/domain/audio_recording.dart';
@@ -34,7 +40,9 @@ class SafetyStore {
     ApiClient? api,
     SosSender? sos,
     RideCheckReporter? rideCheckReporter,
-  }) : _local = local ?? PreferencesSafetyLocalDataSource(),
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now,
+       _local = local ?? PreferencesSafetyLocalDataSource(),
        _remote = remote ?? _remoteFor(api ?? AppScope.instance.api),
        _sos =
            sos ?? _sosFor(remote == null ? api ?? AppScope.instance.api : api),
@@ -47,6 +55,94 @@ class SafetyStore {
   static RideCheckReporter? _reporterFor(ApiClient? api) =>
       api != null && api.contractWire ? RideCheckReporter(api) : null;
   final RideCheckReporter? _reporter;
+  final DateTime Function() _clock;
+
+  late final RideCheckResend? _resend = switch (_reporter) {
+    null => null,
+    final reporter => RideCheckResend(
+      reporter: reporter,
+      clock: _clock,
+      read: _unsentRideChecks,
+      write: _keepUnsent,
+    ),
+  };
+
+  /// Sends again what the rider answered on a Ride check and the server has
+  /// not confirmed. Called when the app opens and when it is online again.
+  Future<void> sendUnsentRideChecks() async {
+    final resend = _resend;
+    if (resend == null || resend.ended) return;
+    try {
+      if (!_loaded && !await _phoneHasUnsent()) return;
+      await _ensure();
+      await resend.run();
+    } catch (error) {
+      AppLog.warning(
+        'safety.ridecheck.unsent_failed',
+        extra: {'error': error.runtimeType.toString()},
+      );
+    }
+  }
+
+  /// A look at what the phone holds: at the app's start nothing is loaded
+  /// and nothing is asked of the server when there is nothing to send.
+  Future<bool> _phoneHasUnsent() async {
+    final local = _local;
+    if (local is! PreferencesSafetyLocalDataSource || local.memoryOnly) {
+      return true;
+    }
+    final prefs = await PreferencesStore.load();
+    if (prefs.getString(RideCheckShownKept.prefKey) != null) return true;
+    final kept = prefs.getString(PreferencesSafetyLocalDataSource.cacheKey);
+    return kept?.contains('"${RideCheckUnsent.field}"') ?? false;
+  }
+
+  final _shownKept = RideCheckShownKept();
+
+  Future<List<({String id, RideCheckEvent event})>> _unsentRideChecks() async =>
+      [
+        for (final event in await _shownKept.read())
+          (id: RideCheckShownKept.idFor(event.eventId), event: event),
+        for (final event in _cache.events)
+          if (RideCheckUnsent.of(event) != null)
+            (id: event.eventId, event: event),
+      ];
+
+  Future<void> _keepUnsent(
+    String id,
+    RideCheckUnsent? unsent, {
+    required String held,
+    bool stored = false,
+    bool known = false,
+  }) async {
+    if (_resend?.ended ?? true) return;
+    final shown = RideCheckShownKept.checkIdOf(id);
+    if (shown != null) {
+      await _shownKept.update(shown, unsent);
+    } else {
+      await _updateCheck(id, (event) {
+        if (RideCheckUnsent.of(event)?.key != held) return event;
+        final next = unsent?.on(event) ?? RideCheckUnsent.off(event);
+        return stored ? _with(next, 'detailsStored') : next;
+      });
+    }
+    if (known) await rideCheckKnown(shown ?? id);
+  }
+
+  static RideCheckEvent _with(RideCheckEvent event, String field) =>
+      event.copyWith(payload: {...event.payload, field: true});
+
+  Future<void> _updateCheck(
+    String checkId,
+    RideCheckEvent Function(RideCheckEvent event) next,
+  ) async {
+    if (!_cache.events.any((event) => event.eventId == checkId)) return;
+    _cache.events = [
+      for (final event in _cache.events)
+        if (event.eventId == checkId) next(event) else event,
+    ];
+    await _local.save(_cache);
+  }
 
   /// True when Ride checks go to movera-server (live builds).
   bool get reportsRideCheck => _reporter != null;
@@ -59,11 +155,25 @@ class SafetyStore {
     required RideCheckTrigger trigger,
     required DateTime at,
   }) async {
-    await _reporter?.report(
-      tripId: tripId,
-      checkId: checkId,
-      trigger: trigger,
-      at: at,
+    final resend = _resend;
+    if (resend == null || resend.ended) return;
+    // Kept before the first try, as an SOS.
+    await _shownKept.add(tripId, checkId, trigger, at);
+    // Signed out meanwhile: nothing stays.
+    if (resend.ended) return _shownKept.update(checkId, null);
+    await resend.sendNow(RideCheckShownKept.idFor(checkId));
+  }
+
+  final Set<String> _knownChecks = {};
+
+  /// Movera has a report of [checkId], or asked it itself.
+  Future<void> rideCheckKnown(String checkId) async {
+    if (_resend?.ended ?? true) return;
+    _knownChecks.add(checkId);
+    await _shownKept.update(checkId, null);
+    await _updateCheck(
+      checkId,
+      (event) => _with(event, RideCheckUnsent.knownField),
     );
   }
 
@@ -115,7 +225,13 @@ class SafetyStore {
 
   static SafetyStore? _shared;
   static SafetyStore get shared => _shared ??= SafetyStore();
-  static void resetShared() => _shared = null;
+  static void resetShared() {
+    _shared?._resend?.end();
+    _shared = null;
+  }
+
+  @visibleForTesting
+  static set sharedForTest(SafetyStore? store) => _shared = store;
 
   final SafetyLocalDataSource _local;
   final SafetyRemoteDataSource _remote;
@@ -267,10 +383,29 @@ class SafetyStore {
     final before = previous.isEmpty ? null : previous.last;
     return () => _cache.events = [
       for (final event in _cache.events)
-        if (event.eventId != eventId) event else if (before != null) before,
+        // The rider's alarm or last answers, not sent yet, are never undone.
+        if (event.eventId != eventId || RideCheckUnsent.of(event) != null)
+          event
+        else if (before != null)
+          before,
       if (before != null && !_cache.events.any((e) => e.eventId == eventId))
         before,
     ];
+  }
+
+  /// The server's contact list is replaced as a whole, so a change is made
+  /// only on the list read from it: a read that failed at the start is done
+  /// again ([_readContacts]). When it fails too, the change fails and
+  /// nothing is sent.
+  bool get _contactsUnread {
+    final remote = _remote;
+    return remote is ContractContactsRemoteDataSource && !remote.contactsRead;
+  }
+
+  Future<void> _readContacts() async {
+    final remote = _remote as ContractContactsRemoteDataSource;
+    _cache.contacts = await remote.syncContacts(_cache.contacts);
+    await _local.save(_cache);
   }
 
   Future<SafetyPreferences> patchPreferences(SafetyPreferences next) {
@@ -309,6 +444,7 @@ class SafetyStore {
     if (e164 == null) {
       throw SafetyException('INVALID_PHONE', L10n.current.contactInvalidPhone);
     }
+    if (_contactsUnread) await _readContacts();
     if (_cache.contacts.any((c) => c.phoneE164 == e164)) {
       throw SafetyException(
         'DUPLICATE_PHONE',
@@ -371,6 +507,8 @@ class SafetyStore {
     if (contact.name.trim().isEmpty) {
       throw SafetyException('INVALID_NAME', L10n.current.contactInvalidName);
     }
+    await _ensure();
+    if (_contactsUnread) await _readContacts();
     if (_cache.contacts.any((c) => c.phoneE164 == e164 && c.id != contact.id)) {
       throw SafetyException(
         'DUPLICATE_PHONE',
@@ -382,16 +520,17 @@ class SafetyStore {
       name: contact.name.trim(),
       updatedAt: DateTime.now().toUtc(),
     );
-    return _write(() => _remote.updateContact(next), next, (value) {
-      _cache.contacts = [
-        for (final item in _cache.contacts)
-          if (item.id == value.id) value else item,
-      ];
-    }, keep: _keepContacts);
+    return _write(
+      () => _remote.updateContact(next),
+      next,
+      (value) => _cache.contacts = _withContact(_cache.contacts, value),
+      keep: _keepContacts,
+    );
   }
 
   Future<void> deleteContact(String id) async {
     await _ensure();
+    if (_contactsUnread) await _readContacts();
     final previous = [..._cache.contacts];
     _cache.contacts = _cache.contacts.where((c) => c.id != id).toList();
     if (_cache.contacts.isNotEmpty &&
@@ -410,6 +549,7 @@ class SafetyStore {
 
   Future<List<EmergencyContact>> setPrimary(String id) async {
     await _ensure();
+    if (_contactsUnread) await _readContacts();
     final optimistic = [
       for (final item in _cache.contacts)
         item.copyWith(isPrimary: item.id == id),
@@ -719,19 +859,11 @@ class SafetyStore {
     RideCheckSubmission submission,
   ) async {
     await keepRideCheckAnswers(submission);
-    final reporter = _reporter;
-    if (reporter != null) {
+    final resend = _resend;
+    if (resend != null) {
       // Contract v0.12.0: red rows and Call 112 are "I need help" (the
       // safety team's alarm); everything else is "I'm OK", only saved.
-      final sent = await reporter.report(
-        tripId: submission.context.rideId,
-        checkId: submission.checkId,
-        trigger: submission.trigger,
-        at: DateTime.now().toUtc(),
-        answer: submission.alert
-            ? RideCheckWireAnswer.needHelp
-            : RideCheckWireAnswer.ok,
-      );
+      final sent = await resend.sendNow(submission.checkId);
       return RideCheckReceipt(
         checkId: submission.checkId,
         alertId: submission.alert && sent != null
@@ -764,12 +896,21 @@ class SafetyStore {
   /// before it).
   Future<void> keepRideCheckAnswers(RideCheckSubmission submission) async {
     await _ensure();
+    // Signed out meanwhile: nothing of the rider is written back.
+    if (_resend?.ended ?? false) return;
     RideCheckEvent? current;
     for (final event in _cache.events) {
       if (event.eventId == submission.checkId) current = event;
     }
     // A closed card's answers are final; an earlier send never reopens it.
     if (!submission.isFinal && current?.status == RideCheckStatus.resolved) {
+      return;
+    }
+    final answers = [for (final a in submission.answers) a.toJson()];
+    // Saved at Done already: what is left to send stays as it is.
+    if (submission.isFinal &&
+        current?.status == RideCheckStatus.resolved &&
+        jsonEncode(current?.payload['answers']) == jsonEncode(answers)) {
       return;
     }
     final base =
@@ -791,7 +932,7 @@ class SafetyStore {
         'kind': rideCheckEventKind,
         'trigger': submission.trigger.wire,
         'reason': submission.reason.toJson(),
-        'answers': [for (final a in submission.answers) a.toJson()],
+        'answers': answers,
         'answeredAt': DateTime.now().toUtc().toIso8601String(),
         if (alertId != null) 'alertId': alertId,
         // rider-u195: an alert was asked for. Kept on the device before
@@ -799,7 +940,19 @@ class SafetyStore {
         // failed (no alertId) rather than as no alert.
         if (submission.alert || base.payload['alertRequested'] == true)
           'alertRequested': true,
-      },
+        if (_knownChecks.contains(submission.checkId))
+          RideCheckUnsent.knownField: true,
+        // On the phone until the server says it kept them.
+        if (_resend != null)
+          RideCheckUnsent.field: newRideCheckUnsent(
+            at: _clock(),
+            answer: submission.alert
+                ? RideCheckWireAnswer.needHelp
+                : RideCheckWireAnswer.ok,
+            details: submission.details,
+          ).toJson(),
+        // Said again by the server once it kept these answers.
+      }..remove('detailsStored'),
     );
     void keep(RideCheckEvent next) {
       _cache.events = [
@@ -816,6 +969,8 @@ class SafetyStore {
       ),
     );
     await _local.save(_cache);
+    // The answer tells Movera of the check by itself.
+    if (submission.isFinal) await _shownKept.update(submission.checkId, null);
   }
 
   /// RC5: a Ride check recording is kept on this device only. No server
@@ -941,6 +1096,16 @@ class SafetyStore {
     }
   }
 }
+
+/// [list] with [contact] in the place of its old row, or at the end when
+/// the row was removed on another phone: what the rider saved is kept.
+List<EmergencyContact> _withContact(
+  List<EmergencyContact> list,
+  EmergencyContact contact,
+) => [
+  for (final c in list) c.id == contact.id ? contact : c,
+  if (!list.any((c) => c.id == contact.id)) contact,
+];
 
 class RidePinRepository {
   RidePinRepository({SafetyStore? store})
@@ -1137,6 +1302,15 @@ class ContractContactsRemoteDataSource extends UnservedSafetyRemoteDataSource {
 
   List<EmergencyContact> _known = const <EmergencyContact>[];
 
+  /// The server's list was read (or first uploaded) in this session: only
+  /// then is [_known] the server's list and may a change be sent.
+  bool get contactsRead => _contactsRead;
+  bool _contactsRead = false;
+
+  Future<void> _readFirst() async {
+    if (!_contactsRead) await syncContacts(const []);
+  }
+
   /// The server's list; when the server never had one, [local] goes up once.
   Future<List<EmergencyContact>> syncContacts(
     List<EmergencyContact> local,
@@ -1144,9 +1318,12 @@ class ContractContactsRemoteDataSource extends UnservedSafetyRemoteDataSource {
     final answer = await _api.get(_path);
     if (answer['updatedAt'] == null) {
       if (local.isNotEmpty) await _put(local);
+      _contactsRead = true;
       return _known = local;
     }
-    return _known = merge(answer['items'], local);
+    _known = merge(answer['items'], local);
+    _contactsRead = true;
+    return _known;
   }
 
   /// Server rows as contacts, keeping the phone's extra fields by number.
@@ -1264,19 +1441,23 @@ class ContractContactsRemoteDataSource extends UnservedSafetyRemoteDataSource {
     EmergencyContact contact, {
     String? idempotencyKey,
   }) async {
+    await _readFirst();
     await _put([..._known.where((c) => c.id != contact.id), contact]);
     return contact;
   }
 
   @override
   Future<EmergencyContact> updateContact(EmergencyContact contact) async {
-    await _put([for (final c in _known) c.id == contact.id ? contact : c]);
+    await _readFirst();
+    await _put(_withContact(_known, contact));
     return contact;
   }
 
   @override
-  Future<void> deleteContact(String id) =>
-      _put(_known.where((c) => c.id != id).toList());
+  Future<void> deleteContact(String id) async {
+    await _readFirst();
+    await _put(_known.where((c) => c.id != id).toList());
+  }
 
   @override
   Future<List<EmergencyContact>> setPrimary(String id) async => [

@@ -289,6 +289,45 @@ class RideCheckSubmission {
   /// The card is closed: these are all the answers.
   final bool isFinal;
 
+  /// Contract 0.18.285 `details` of the ride-check report: the chosen row,
+  /// the follow-up answers and the rider's own words; null without a row. A
+  /// red row stays the reason when a restored card got a second one.
+  Map<String, dynamic>? get details {
+    final rows = answers.where((a) => a.kind == RideCheckAnswerKind.row);
+    if (rows.isEmpty) return null;
+    final red = {
+      for (final row in rideCheckAllRows)
+        if (row.red) row.wire,
+    };
+    final reason = rows.where((a) => red.contains(a.id)).firstOrNull;
+    final chosen = [
+      for (final a in answers)
+        if (a.kind == RideCheckAnswerKind.question && a.value != null)
+          {'questionId': a.id, 'optionId': a.value},
+    ].take(6).toList();
+    final note = _wireNote(
+      answers
+          .where((a) => a.kind == RideCheckAnswerKind.note)
+          .lastOrNull
+          ?.label,
+    );
+    return {
+      'reasonCode': (reason ?? rows.last).id,
+      if (chosen.isNotEmpty) 'answers': chosen,
+      if (note.isNotEmpty) 'note': note,
+    };
+  }
+
+  /// At most 280 characters, never ending in half of a surrogate pair.
+  static String _wireNote(String? text) {
+    var note = (text ?? '').trim();
+    if (note.length > 280) note = note.substring(0, 280);
+    if (note.isNotEmpty && (note.codeUnits.last & 0xFC00) == 0xD800) {
+      note = note.substring(0, note.length - 1);
+    }
+    return note.trim();
+  }
+
   Map<String, dynamic> toJson() => {
     'checkId': checkId,
     'rideId': context.rideId,

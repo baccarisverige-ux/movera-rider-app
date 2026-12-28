@@ -6,7 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
+import 'package:movera_rider/features/active_ride/presentation/ride_page_road.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
+import 'package:movera_rider/features/active_ride/application/route_change_controller.dart'
+    show RideSnapshot;
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/features/reservations/application/reservation_ride_realtime.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
@@ -14,6 +17,7 @@ import 'package:movera_rider/features/reservations/domain/scheduled_ride_rules.d
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
+import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/features/ride_complete/presentation/ride_completed.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
@@ -79,107 +83,120 @@ abstract final class ReservationLiveRide {
       reservations.byId(ride.reservationId) ?? ride,
     );
 
-    return WaitingForDriver(
-      pickupAddress: ride.pickup.label,
-      destinationAddress: ride.destination.label,
-      pickupPosition: _point(ride.pickup),
-      destinationPosition: _point(ride.destination),
-      // rider-r4-28: the booked stops reach the live ride.
-      stops: [
-        for (final stop in ride.stops)
-          if (stop.lat != null && stop.lng != null)
-            RouteStop(
-              address: stop.label,
-              latitude: stop.lat!,
-              longitude: stop.lng!,
-            ),
-      ],
-      rideType: ride.categoryName,
-      price: ride.price,
-      moveraDiscountMinor: ride.moveraDiscountMinor,
-      cardOffMinor: ride.cardOffMinor,
-      // Row L-LIVE-CARD-RENEWAL-NOTE: the booked ride's card note goes live.
-      cardRenewal: ride.cardRenewal,
-      // The booked ride as the controller has it now (its note may go).
-      cardRenewalNow: () => reservations.byId(ride.reservationId)?.cardRenewal,
-      paymentBrand: ride.paymentBrand,
-      cardRenewalChanges: reservations,
-      changeRidePaymentFor: changeRidePayment,
-      // The ride's pickup zone, read once: no pay in the car there = the
-      // refused note keeps only its deadline (L 09:23).
-      payInCarOffered:
-          payInCarOffered ??
-          () async => payInCarOfferedIn(
-            await AppScope.instance.riderConfig.forPickup(
-              ride.pickup.lat,
-              ride.pickup.lng,
-            ),
-          ),
-      cardConfirm: cardConfirm,
-      timeZone: ride.timeZone,
-      currency: ride.currency,
-      paymentMethod: ride.paymentMethod,
-      notes: notesOf(ride),
-      driver: ride.driver == null ? null : driverOf(ride.driver!),
-      rideId: ride.reservationId,
-      // rider-u44: the reservation's own category for its waiting terms,
-      // never the Book Now session's last booked one.
-      categoryId: ride.categoryId,
+    final pickup = _point(ride.pickup);
+    final drop = _point(ride.destination);
+    // T20 (3): the one road to the ride page, with the booked ride's own
+    // feed and hooks.
+    return RidePageRoad.booked(
+      RideSnapshot(
+        // The page takes its stage from the feed, not from here.
+        status: RideStatus.driverAssigned,
+        savedAt: DateTime.now(),
+        pickupAddress: ride.pickup.label,
+        destinationAddress: ride.destination.label,
+        pickupLat: pickup.latitude,
+        pickupLng: pickup.longitude,
+        destinationLat: drop.latitude,
+        destinationLng: drop.longitude,
+        // rider-r4-28: the booked stops reach the live ride.
+        stops: [
+          for (final stop in ride.stops)
+            if (stop.lat != null && stop.lng != null)
+              RouteStop(
+                address: stop.label,
+                latitude: stop.lat!,
+                longitude: stop.lng!,
+              ),
+        ],
+        rideType: ride.categoryName,
+        price: ride.price,
+        moveraDiscountMinor: ride.moveraDiscountMinor,
+        cardOffMinor: ride.cardOffMinor,
+        currency: ride.currency,
+        paymentMethod: ride.paymentMethod,
+        notes: notesOf(ride),
+        driver: ride.driver == null ? null : driverOf(ride.driver!),
+        rideId: ride.reservationId,
+      ),
       realtime: realtime,
-      persistRideSnapshot: false,
-      // rider-u55: reservations are device-local; no server route quote.
-      routeChangeSupported: false,
-      cancelFeeNote: () async {
-        final terms = termsNow();
-        shownTerms = terms;
-        return ReservationFormat.cancelTermsTitle(terms);
-      },
-      onCancel: (context, reasonId) async {
-        final terms = shownTerms ?? termsNow();
-        shownTerms = null;
-        await reservations.cancel(
-          ride.reservationId,
-          reason: reasonId ?? 'rider_cancelled_live',
-          fee: terms.fee,
-        );
-        if (!context.mounted) return;
-        Navigator.of(context).popUntil(AppRoutes.isHomeRoute);
-      },
-      onDriverCancelled: (context) async {
-        if (!context.mounted) return;
-        // The parent is either Upcoming Reservation or Home. Returning one
-        // route preserves the reverse path and leaves the reservation alive.
-        Navigator.of(context).pop();
-      },
-      onTerminal: (context, status) async {
-        if (!context.mounted) return;
-        Navigator.of(context).popUntil(AppRoutes.isHomeRoute);
-      },
-      onCompleted: (context, status) async {
-        if (!context.mounted) return;
-        rememberCompleted(reservations.byId(ride.reservationId) ?? ride);
-        final completionRealtime = ReservationRideRealtime(
-          controller: reservations,
-          reservationId: ride.reservationId,
-        );
-        Navigator.of(context).pushReplacement(
-          RideStageTransition(
-            RideCompleted(
-              status: status,
-              rideId: ride.reservationId,
-              realtime: completionRealtime,
-              persistOnDemandState: false,
-              feedbackAvailableOnCompletion: true,
-              showConnectionBanner: false,
-              onClose: (completionContext) async {
-                if (!completionContext.mounted) return;
-                Navigator.of(completionContext).popUntil(AppRoutes.isHomeRoute);
-              },
+      hooks: BookedRideHooks(
+        // Row L-LIVE-CARD-RENEWAL-NOTE: the booked ride's card note goes live.
+        cardRenewal: ride.cardRenewal,
+        // The booked ride as the controller has it now (its note may go).
+        cardRenewalNow: () =>
+            reservations.byId(ride.reservationId)?.cardRenewal,
+        paymentBrand: ride.paymentBrand,
+        cardRenewalChanges: reservations,
+        changeRidePaymentFor: changeRidePayment,
+        // The ride's pickup zone, read once: no pay in the car there = the
+        // refused note keeps only its deadline (L 09:23).
+        payInCarOffered:
+            payInCarOffered ??
+            () async => payInCarOfferedIn(
+              await AppScope.instance.riderConfig.forPickup(
+                ride.pickup.lat,
+                ride.pickup.lng,
+              ),
             ),
-            settings: const RouteSettings(name: AppRoutes.rideCompleted),
-          ),
-        );
-      },
+        cardConfirm: cardConfirm,
+        timeZone: ride.timeZone,
+        // rider-u44: the reservation's own category for its waiting terms,
+        // never the Book Now session's last booked one.
+        categoryId: ride.categoryId,
+        cancelFeeNote: () async {
+          final terms = termsNow();
+          shownTerms = terms;
+          return ReservationFormat.cancelTermsTitle(terms);
+        },
+        onCancel: (context, reasonId) async {
+          final terms = shownTerms ?? termsNow();
+          shownTerms = null;
+          await reservations.cancel(
+            ride.reservationId,
+            reason: reasonId ?? 'rider_cancelled_live',
+            fee: terms.fee,
+          );
+          if (!context.mounted) return;
+          Navigator.of(context).popUntil(AppRoutes.isHomeRoute);
+        },
+        onDriverCancelled: (context) async {
+          if (!context.mounted) return;
+          // The parent is either Upcoming Reservation or Home. Returning one
+          // route preserves the reverse path and leaves the reservation alive.
+          Navigator.of(context).pop();
+        },
+        onTerminal: (context, status) async {
+          if (!context.mounted) return;
+          Navigator.of(context).popUntil(AppRoutes.isHomeRoute);
+        },
+        onCompleted: (context, status) async {
+          if (!context.mounted) return;
+          rememberCompleted(reservations.byId(ride.reservationId) ?? ride);
+          final completionRealtime = ReservationRideRealtime(
+            controller: reservations,
+            reservationId: ride.reservationId,
+          );
+          Navigator.of(context).pushReplacement(
+            RideStageTransition(
+              RideCompleted(
+                status: status,
+                rideId: ride.reservationId,
+                realtime: completionRealtime,
+                persistOnDemandState: false,
+                feedbackAvailableOnCompletion: true,
+                showConnectionBanner: false,
+                onClose: (completionContext) async {
+                  if (!completionContext.mounted) return;
+                  Navigator.of(
+                    completionContext,
+                  ).popUntil(AppRoutes.isHomeRoute);
+                },
+              ),
+              settings: const RouteSettings(name: AppRoutes.rideCompleted),
+            ),
+          );
+        },
+      ),
     );
   }
 

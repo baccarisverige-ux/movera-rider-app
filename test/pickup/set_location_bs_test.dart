@@ -16,6 +16,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/core/location/app_geocoding.dart';
 import 'package:movera_rider/features/airport/application/airport_repository.dart';
 import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart';
@@ -200,6 +201,10 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
     await loadRealFonts();
   });
+  // The sheet an airport pickup keeps (owner 2026-12-23): other places have
+  // the new look, test/pickup/set_pickup_spot_look_test.dart.
+  setUp(() => SetPickupPage.spotLook = false);
+  tearDown(() => SetPickupPage.spotLook = true);
   setUp(() {
     L10n.use('en');
     _business = false;
@@ -216,7 +221,7 @@ void main() {
       find.byKey(const ValueKey('set-pickup-seats')),
     );
     expect(seats.data, '4 seats');
-    expect(seats.style!.color, const Color(0xFF6E6E73));
+    expect(seats.style!.color, RiderLook.muted);
     expect(find.byKey(const ValueKey('set-pickup-seats-person')), findsNothing);
     await _close(tester);
   });
@@ -228,7 +233,7 @@ void main() {
     );
     expect(change.data, 'Change');
     expect(change.style!.decoration, TextDecoration.underline);
-    expect(change.style!.color, const Color(0xFF111111));
+    expect(change.style!.color, RiderLook.ink);
     await _close(tester);
   });
 
@@ -257,7 +262,7 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('bags: the chosen pill is outlined in ink; 44 pt targets', (
+  testWidgets('bags: the chosen pill is outlined in blue; 44 pt targets', (
     tester,
   ) async {
     await _pump(tester);
@@ -273,7 +278,7 @@ void main() {
                 )
                 .decoration!
             as BoxDecoration;
-    expect((pill.border! as Border).top.color, const Color(0xFF111111));
+    expect((pill.border! as Border).top.color, RiderLook.blue);
     expect(pill.boxShadow, isNull);
     expect(
       tester.getSize(find.byKey(const ValueKey('set-pickup-bags-1'))).height,
@@ -308,16 +313,29 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('Business: the chip is light blue "Business"', (tester) async {
+  testWidgets('Business: the chip is as Personal, with the black briefcase', (
+    tester,
+  ) async {
     _business = true;
     await _pump(tester);
     final chip = find.byKey(const ValueKey('ride-profile-chip-business'));
     expect(chip, findsOneWidget);
     final material = tester.widget<Material>(chip);
-    expect(material.color, const Color(0xFFEAF2FF));
+    expect(material.color, RiderLook.softButton);
+    // Owner 2026-12-24 (business-luxury.png): a pill without a line, black
+    // words, its own drawing.
     expect(
-      (material.shape! as RoundedRectangleBorder).side.color,
-      const Color(0xFF1D4ED8),
+      tester
+          .widget<RiderStickerIcon>(
+            find.descendant(of: chip, matching: find.byType(RiderStickerIcon)),
+          )
+          .sticker,
+      RiderSticker.business,
+    );
+    expect(material.shape, const StadiumBorder());
+    expect(
+      tester.widget<Text>(find.text('Business')).style!.color,
+      RiderLook.ink,
     );
     expect(find.text('Business'), findsOneWidget);
     await _close(tester);
@@ -452,7 +470,7 @@ void main() {
       expect(chosen.color, Colors.white);
       expect(
         (chosen.shape! as RoundedRectangleBorder).side.color,
-        const Color(0xFF111111),
+        RiderLook.blue,
       );
       await expectLater(
         find.byType(SetPickupPage),

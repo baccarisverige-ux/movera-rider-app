@@ -443,7 +443,9 @@ void main() {
       await openAndConfirm(tester, s, booking, method: 'cash');
       expect(booking.methods, ['cash']);
       expect(find.byKey(const ValueKey('d15-overlay')), findsNothing);
-      expect(find.byKey(const ValueKey('held-searching')), findsNothing);
+      // Owner 2026-12-23 (decision 248): the zoomed-out searching look here
+      // too.
+      expect(find.byKey(const ValueKey('held-searching')), findsOneWidget);
       expect(find.byKey(const ValueKey('confirming-ride-sheet')), findsNothing);
       gate.complete(apiError('payment_declined'));
       for (var i = 0; i < 20; i++) {

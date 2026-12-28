@@ -43,6 +43,7 @@ import 'package:movera_rider/features/safety/application/ride_check_controller.d
 import 'package:movera_rider/features/safety/presentation/safety_hub.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/features/safety/data/prefs_sos_not_sent_flag.dart';
+import 'package:movera_rider/features/safety/data/safety_store.dart';
 import 'package:movera_rider/features/safety/data/sos_sender.dart';
 import 'package:movera_rider/features/safety/presentation/sos_not_sent_notice.dart';
 
@@ -114,6 +115,10 @@ void wireTripWatch(ApiRiderConfigRepository config, RiderTripWatch watch) {
   config.eventTaps.add(watch.onConfigEvent);
   // E15: hints lost while the stream was down are read again.
   config.reconnectTaps.add(watch.onStreamReconnected);
+  // Online again: Ride check answers the server has not confirmed.
+  config.reconnectTaps.add(
+    () => unawaited(SafetyStore.shared.sendUnsentRideChecks()),
+  );
   // v0.18.145 loadCut: the trip watch polls every 60 s while connected.
   config.streamUpTaps.add(watch.onStreamUp);
   watch.start();
@@ -402,6 +407,10 @@ Future<void> _bootSteps() async {
       // content) from the same stream.
       config.eventTaps.add(AppScope.instance.content.onConfigEvent);
       config.eventTaps.add(AppScope.instance.zones.onConfigEvent);
+      // Online again: a terms tick the server does not have yet.
+      config.reconnectTaps.add(
+        () => unawaited(AppScope.instance.legal.sendTick()),
+      );
       wireTripWatch(config, RiderTripWatch.instance);
     }
   }, loud: true);
@@ -442,7 +451,8 @@ void _showFirstScreen() {
     runApp(const MoveraApp());
     _pushCoordinator ??= PushCoordinator(
       push: AppScope.instance.push,
-      openRide: openRideFromNotification,
+      openRide: openRideFromPush,
+      openReceipt: openReceiptFromPush,
       openSupport: openSupportTicketFromNotification,
       openRefund: openRefundFromNotification,
       // v0.18.228 (debtWallet.notices): card debt notices open the Wallet.

@@ -81,7 +81,7 @@ void main() {
     tester,
   ) async {
     await open(tester, size: const Size(360, 640));
-    await tester.tap(find.text('Klockarvägen 37').first);
+    await tester.tap(find.byKey(const ValueKey('set-pickup-address-row')));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -137,6 +137,10 @@ void main() {
     tester,
   ) async {
     expect(SetPickupPage.optionA, isTrue);
+    // Owner 2026-12-23: an airport keeps this look; elsewhere the button is
+    // grey while the map moves (set_pickup_spot_look_test.dart).
+    SetPickupPage.spotLook = false;
+    addTearDown(() => SetPickupPage.spotLook = true);
     final quotes = <LatLng>[];
     var done = false;
     final result = await open(

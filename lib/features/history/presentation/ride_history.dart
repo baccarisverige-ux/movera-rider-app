@@ -1,3 +1,6 @@
+import 'dart:async' show unawaited;
+
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
 import 'package:movera_rider/features/calls/presentation/call_window_gate.dart';
@@ -7,8 +10,12 @@ import 'package:movera_rider/features/history/presentation/trip_details_page.dar
 import 'package:movera_rider/features/history/presentation/past_ride_route_map.dart';
 import 'package:movera_rider/features/support/presentation/ride_help_screen.dart';
 import 'package:movera_rider/features/history/presentation/ride_history_result.dart';
+import 'package:movera_rider/features/history/presentation/rides_empty_look.dart';
+import 'package:movera_rider/features/history/presentation/rides_tabs.dart';
 import 'package:movera_rider/features/ride_complete/presentation/server_receipt_lines.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
+import 'package:movera_rider/core/constants/appassets.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/router/routes.dart';
@@ -19,6 +26,7 @@ import 'package:movera_rider/features/safety/presentation/ride_check_trip_entry.
 import 'package:movera_rider/features/history/application/on_demand_history_controller.dart';
 import 'package:movera_rider/features/history/application/trip_path.dart';
 import 'package:movera_rider/features/history/domain/ride_history_repository.dart';
+import 'package:movera_rider/features/history/presentation/scheduled_rides_sheet.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
@@ -30,10 +38,12 @@ import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
 import 'package:movera_rider/shared/design_system/movera_loader.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
-import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
 import 'package:movera_rider/features/support/application/support_controller.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 
 class RideHistory extends StatefulWidget {
   const RideHistory({
@@ -104,11 +114,10 @@ class RideHistory extends StatefulWidget {
 }
 
 class _RideHistoryState extends State<RideHistory> {
-  static const Color _ink = Color(0xFF1D252C);
-  static const Color _muted = Color(0xFF5C656C);
-  static const Color _line = Color(0xFFE7EBEE);
-  static const Color _accent = Color(0xFF2D5878);
-  static const Color _cta = Color(0xFF11181D);
+  static const Color _ink = RiderLook.ink;
+  static const Color _muted = RiderLook.muted;
+  static const Color _line = RiderLook.line;
+  static const Color _accent = Color(0xFF1B65C5);
   static const OnDemandHistoryController _onDemandController =
       OnDemandHistoryController();
   late final ReservationController _reservations;
@@ -262,17 +271,7 @@ class _RideHistoryState extends State<RideHistory> {
   /// ACTIVITY-TAB (Fable 1): centred as today; on Home's tab layer (less
   /// room, above the bar) it scrolls when it does not fit, so its button
   /// can always be reached above the bar.
-  Widget _tabFitted(Widget child) {
-    if (RiderTabScope.maybeOf(context) == null) return Center(child: child);
-    return LayoutBuilder(
-      builder: (context, c) => SingleChildScrollView(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: c.maxHeight),
-          child: Center(child: child),
-        ),
-      ),
-    );
-  }
+  Widget _tabFitted(Widget child) => PullEndRoom.middle(child: child);
 
   TextStyle _text(
     double size, {
@@ -302,116 +301,60 @@ class _RideHistoryState extends State<RideHistory> {
   }
 
   Future<void> _showHowItWorks() async {
-    // NAV-12: the sheet closes with a choice and Schedule opens only after
+    // NAV-12: the sheet closes with a choice and Support opens only after
     // its exit animation has finished (MoveraSheet.show waits for that).
-    final schedule = await MoveraSheet.show<bool>(
-      context: context,
-      builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 38,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: _line,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                context.l10n.scheduledRides,
-                style: _text(20, weight: FontWeight.w700),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                context.l10n.historyHowBody,
-                style: _text(14, color: _muted, height: 1.45),
-              ),
-              const SizedBox(height: 22),
-              ButtonMinHeight(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton(
-                  onPressed: () => Navigator.pop(context, true),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: _cta,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(26),
-                    ),
-                  ),
-                  child: Text(
-                    context.l10n.scheduleARide,
-                    style: _text(
-                      16,
-                      weight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-    if (schedule == true && mounted) _openSchedule();
+    final support = await showScheduledRidesSheet(context);
+    if (support == true && mounted) {
+      unawaited(
+        Navigator.push(context, RightToLeftTransition(const SupportHome())),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final top = MediaQuery.of(context).padding.top;
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return RiderPageFrame(
+      showBack: widget.showBackButton,
+      backLabel: context.l10n.back,
+      onBack: () => Navigator.pop(context),
+      // White up to the top edge, as rider Home (owner 2026-12-27).
+      sky: const RiderSky.white(59),
+      topTrailing: IconButton(
+        onPressed: _showHowItWorks,
+        icon: SvgPicture.asset(
+          AppAssets.infoBadge,
+          key: const ValueKey('rides-info-badge'),
+          width: 52 * 402 / 920,
+          height: 52 * 402 / 920,
+          excludeFromSemantics: true,
+        ),
+        tooltip: context.l10n.historyHow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(height: top + 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
+          // They stand over the list, so their text is held at 2.0.
+          MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 2,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (widget.showBackButton)
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.arrow_back_rounded, color: _ink),
-                    tooltip: context.l10n.back,
-                  )
-                else
-                  // Same row height as with the arrow (48 pt).
-                  const SizedBox(height: 48),
-                const Spacer(),
-                IconButton(
-                  onPressed: _showHowItWorks,
-                  icon: const Icon(Icons.info_outline_rounded, color: _ink),
-                  tooltip: context.l10n.historyHow,
+                RiderPageHead(title: context.l10n.rides, below: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: RidesTabs(
+                    labels: [
+                      context.l10n.upcoming,
+                      context.l10n.resCompleted,
+                      context.l10n.resCancelled,
+                    ],
+                    selected: _tab,
+                    onSelected: (tab) => setState(() => _tab = tab),
+                  ),
                 ),
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-            child: Text(
-              context.l10n.rides,
-              style: _text(34, weight: FontWeight.w700, letterSpacing: -0.8),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              children: [
-                _tabLabel(context.l10n.upcoming, 0),
-                _tabLabel(context.l10n.resCompleted, 1),
-                _tabLabel(context.l10n.resCancelled, 2),
-              ],
-            ),
-          ),
-          const Divider(height: 1, color: _line),
           Expanded(
             // ACTIVITY-TAB (Fable 1): on Home's tab layer the lists and the
             // empty states end above the bar (the layer gives the bar room
@@ -435,45 +378,12 @@ class _RideHistoryState extends State<RideHistory> {
     );
   }
 
-  Widget _tabLabel(String label, int index) {
-    final selected = _tab == index;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _tab = index),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10, top: 6),
-              child: Text(
-                label,
-                style: _text(
-                  15,
-                  weight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: selected ? _ink : _muted,
-                ),
-              ),
-            ),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              height: 3,
-              width: selected ? 36 : 0,
-              decoration: BoxDecoration(
-                color: _accent,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _upcoming() {
     final upcoming = _reservations.upcoming();
     if (upcoming.isEmpty) return _emptyUpcoming();
     // UI-19: cards are built lazily; the last item is the Schedule button.
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
       itemCount: upcoming.length + 1,
       itemBuilder: (context, index) {
         if (index < upcoming.length) {
@@ -524,86 +434,8 @@ class _RideHistoryState extends State<RideHistory> {
     );
   }
 
-  Widget _emptyUpcoming() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-      child: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              child: Padding(
-                padding: const EdgeInsets.only(top: 20, bottom: 20),
-                child: Column(
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      height: 140,
-                      // Owner 2026-12-11: the owner's own picture (was
-                      // schedule_timeline_exact_v3.png, kept: Book for later
-                      // still shows it).
-                      child: Image.asset(
-                        'assets/images/rides_upcoming_empty.webp',
-                        key: const ValueKey('rides-upcoming-empty-picture'),
-                        fit: BoxFit.contain,
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                    Text(
-                      context.l10n.noUpcomingRides,
-                      style: _text(22, weight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      context.l10n.noUpcomingBody,
-                      textAlign: TextAlign.center,
-                      style: _text(14.5, color: _muted, height: 1.45),
-                    ),
-                    const SizedBox(height: 16),
-                    MoveraHitArea(
-                      label: context.l10n.learnHow,
-                      onTap: _showHowItWorks,
-                      child: ExcludeSemantics(
-                        child: Text(
-                          context.l10n.learnHow,
-                          style: _text(
-                            15,
-                            weight: FontWeight.w600,
-                            color: _accent,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          ButtonMinHeight(
-            width: double.infinity,
-            height: 56,
-            child: FilledButton(
-              onPressed: _openSchedule,
-              style: FilledButton.styleFrom(
-                backgroundColor: _cta,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(28),
-                ),
-              ),
-              child: Text(
-                context.l10n.scheduleARide,
-                style: _text(
-                  16.5,
-                  weight: FontWeight.w600,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _emptyUpcoming() =>
+      RidesUpcomingEmpty(onHow: _showHowItWorks, onSchedule: _openSchedule);
 
   Widget _completedList() =>
       _combinedHistory(_reservations.completed(), completed: true);
@@ -636,9 +468,9 @@ class _RideHistoryState extends State<RideHistory> {
       );
     }
     if (_onDemandFailed && reservations.isEmpty) {
-      return Center(
+      return PullEndRoom.middle(
         child: MoveraEmptyState(
-          icon: Icons.error_outline_rounded,
+          drawing: RiderPlainDrawing.warning.asset,
           title: context.l10n.historyLoadFailed,
           message: context.l10n.historyLoadFailedBody,
           actionLabel: context.l10n.retry,
@@ -648,16 +480,9 @@ class _RideHistoryState extends State<RideHistory> {
     }
     if (reservations.isEmpty && _nextCursor == null) {
       return _tabFitted(
-        MoveraEmptyState(
-          icon: completed ? Icons.route_outlined : Icons.event_busy_outlined,
-          title: completed
-              ? context.l10n.noCompletedRides
-              : context.l10n.noCancelledRides,
-          message: completed
-              ? context.l10n.noCompletedBody
-              : context.l10n.noCancelledBody,
-          actionLabel: context.l10n.bookARide,
-          onAction:
+        RidesPastEmpty(
+          completed: completed,
+          onBook:
               widget.onStartBooking ??
               () => Navigator.maybePop(context, RideHistory.startBookingResult),
         ),
@@ -666,7 +491,7 @@ class _RideHistoryState extends State<RideHistory> {
     // UI-19: cards are built lazily; the last row reads older pages.
     final more = _nextCursor != null;
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
       itemCount: reservations.length + (more ? 1 : 0),
       itemBuilder: (context, index) {
         if (index == reservations.length) return _moreRow();
@@ -731,150 +556,153 @@ class _RideHistoryState extends State<RideHistory> {
       // the route map on iOS, or the rows after the map vanish once it
       // opens. The web still needs it over the HTML map.
       interceptPointers: kIsWeb,
-      builder: (context) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 38,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: _line,
-                  borderRadius: BorderRadius.circular(8),
+      builder: (context) => RiderSheetSky(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: _line,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              ride.endedEarly
-                  ? context.l10n.endedEarly
-                  : ride.status.isCompleted
-                  ? context.l10n.completedRide
-                  : context.l10n.cancelledRide,
-              style: _text(21, weight: FontWeight.w700),
-            ),
-            const SizedBox(height: 14),
-            // BQ-V16: the route the car drove (GET /trips/{id}/path).
-            PastRideRouteMap(
-              tripId: ride.reservationId.substring('ondemand-'.length),
-              pickup: ride.pickup,
-              destination: ride.destination,
-              height: 132,
-              loader: widget.pathLoader,
-            ),
-            // v0.18.113 BQ-S13: Call driver until the server's callOpenUntil.
-            if (ride.status.isCompleted && !ride.endedEarly)
-              CallDriverAfterTrip(
-                rideId: ride.reservationId.substring('ondemand-'.length),
-              ),
-            const SizedBox(height: 14),
-            Text(
-              ride.chargedFare != null
-                  ? context.l10n.historyCharged(
-                      rideNameFor(ride.categoryName),
-                      ReservationFormat.price(ride),
-                    )
-                  : context.l10n.historyBooked(
-                      rideNameFor(ride.categoryName),
-                      ReservationFormat.price(ride),
-                    ),
-              key: const ValueKey('history-detail-price'),
-              style: _text(15, weight: FontWeight.w700),
-            ),
-            if (ride.endedEarly) ...[
-              const SizedBox(height: 5),
+              const SizedBox(height: 18),
               Text(
-                context.l10n.historyEndedEarly,
-                style: _text(13.5, color: _muted),
+                ride.endedEarly
+                    ? context.l10n.endedEarly
+                    : ride.status.isCompleted
+                    ? context.l10n.completedRide
+                    : context.l10n.cancelledRide,
+                style: _text(21, weight: FontWeight.w700),
               ),
-            ],
-            if (ride.noShowReversed) ...[
-              const SizedBox(height: 5),
+              const SizedBox(height: 14),
+              // BQ-V16: the route the car drove (GET /trips/{id}/path).
+              PastRideRouteMap(
+                tripId: ride.reservationId.substring('ondemand-'.length),
+                pickup: ride.pickup,
+                destination: ride.destination,
+                height: 132,
+                loader: widget.pathLoader,
+              ),
+              // v0.18.113 BQ-S13: Call driver until the server's callOpenUntil.
+              if (ride.status.isCompleted && !ride.endedEarly)
+                CallDriverAfterTrip(
+                  rideId: ride.reservationId.substring('ondemand-'.length),
+                ),
+              const SizedBox(height: 14),
               Text(
-                context.l10n.noShowReversedNoFee,
-                key: const ValueKey('history-no-show-reversed'),
-                style: _text(13.5, color: _muted),
+                ride.paid != null
+                    ? context.l10n.historyCharged(
+                        rideNameFor(ride.categoryName),
+                        ReservationFormat.price(ride),
+                      )
+                    : context.l10n.historyBooked(
+                        rideNameFor(ride.categoryName),
+                        ReservationFormat.price(ride),
+                      ),
+                key: const ValueKey('history-detail-price'),
+                style: _text(15, weight: FontWeight.w700),
               ),
-              if (ride.refundedToWallet case final refund?) ...[
+              if (ride.endedEarly) ...[
                 const SizedBox(height: 5),
                 Text(
-                  context.l10n.refundedToWallet(
-                    ReservationFormat.money(refund),
+                  context.l10n.historyEndedEarly,
+                  style: _text(13.5, color: _muted),
+                ),
+              ],
+              if (ride.noShowReversed) ...[
+                const SizedBox(height: 5),
+                Text(
+                  context.l10n.noShowReversedNoFee,
+                  key: const ValueKey('history-no-show-reversed'),
+                  style: _text(13.5, color: _muted),
+                ),
+                if (ride.refundedToWallet case final refund?) ...[
+                  const SizedBox(height: 5),
+                  Text(
+                    context.l10n.refundedToWallet(
+                      ReservationFormat.money(refund),
+                    ),
+                    style: _text(13.5, color: _muted),
+                  ),
+                ],
+              ],
+              if (ride.cancellationFee case final fee?
+                  when fee.isPositive && !ride.noShowReversed) ...[
+                const SizedBox(height: 5),
+                Text(
+                  context.l10n.cancelFee(ReservationFormat.money(fee)),
+                  style: _text(13.5, color: _muted),
+                ),
+              ],
+              const SizedBox(height: 5),
+              Text(
+                ReservationFormat.historyWhen(ride),
+                style: _text(13.5, color: _muted),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                context.l10n.paymentMethodLine(
+                  // rider-38: Wallet and Card in the app language too.
+                  L10n.isCashLabel(ride.paymentMethod)
+                      ? context.l10n.payCash
+                      : paymentLabelFor(ride.paymentMethod),
+                ),
+                style: _text(13.5, color: _muted),
+              ),
+              if (ride.cancellationReason?.trim().isNotEmpty == true) ...[
+                const SizedBox(height: 5),
+                Text(
+                  context.l10n.reasonLine(
+                    ReservationFormat.reasonLabel(ride.cancellationReason!),
                   ),
                   style: _text(13.5, color: _muted),
                 ),
               ],
-            ],
-            if (ride.cancellationFee case final fee?
-                when fee.isPositive && !ride.noShowReversed) ...[
-              const SizedBox(height: 5),
-              Text(
-                context.l10n.cancelFee(ReservationFormat.money(fee)),
-                style: _text(13.5, color: _muted),
-              ),
-            ],
-            const SizedBox(height: 5),
-            Text(
-              ReservationFormat.historyWhen(ride),
-              style: _text(13.5, color: _muted),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              context.l10n.paymentMethodLine(
-                // rider-38: Wallet and Card in the app language too.
-                L10n.isCashLabel(ride.paymentMethod)
-                    ? context.l10n.payCash
-                    : paymentLabelFor(ride.paymentMethod),
-              ),
-              style: _text(13.5, color: _muted),
-            ),
-            if (ride.cancellationReason?.trim().isNotEmpty == true) ...[
-              const SizedBox(height: 5),
-              Text(
-                context.l10n.reasonLine(
-                  ReservationFormat.reasonLabel(ride.cancellationReason!),
+              // Live sweep 2026-11-02 M-11: the server's receipt (total, tip,
+              // earlier fee, refund) for a paid trip.
+              if (ride.status.isCompleted || ride.endedEarly) ...[
+                const SizedBox(height: 12),
+                ServerReceiptLines(
+                  key: const ValueKey('history-receipt'),
+                  rideId: ride.reservationId.substring('ondemand-'.length),
+                  loader: widget.receiptLoader,
+                  showEndedEarly: false,
+                  showTotal: true,
                 ),
-                style: _text(13.5, color: _muted),
-              ),
-            ],
-            // Live sweep 2026-11-02 M-11: the server's receipt (total, tip,
-            // earlier fee, refund) for a paid trip.
-            if (ride.status.isCompleted || ride.endedEarly) ...[
-              const SizedBox(height: 12),
-              ServerReceiptLines(
-                key: const ValueKey('history-receipt'),
+              ],
+              // RC5: a Ride check on this trip, with its answers.
+              RideCheckTripEntry(
                 rideId: ride.reservationId.substring('ondemand-'.length),
-                loader: widget.receiptLoader,
-                showEndedEarly: false,
-                showTotal: true,
+                topSpacing: 14,
+              ),
+              const SizedBox(height: 6),
+              // UI-07: the completion screen is not the only way to report a
+              // problem with a ride.
+              TextButton.icon(
+                key: const ValueKey('history-get-help'),
+                onPressed: () {
+                  Navigator.pop(context);
+                  guardedPush(
+                    this.context,
+                    RightToLeftTransition(
+                      SelectIssue(ride: SupportController.rideFor(ride)),
+                      settings: supportStep,
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.help_outline_rounded),
+                label: Text(context.l10n.getHelpWithRide),
               ),
             ],
-            // RC5: a Ride check on this trip, with its answers.
-            RideCheckTripEntry(
-              rideId: ride.reservationId.substring('ondemand-'.length),
-              topSpacing: 14,
-            ),
-            const SizedBox(height: 6),
-            // UI-07: the completion screen is not the only way to report a
-            // problem with a ride.
-            TextButton.icon(
-              key: const ValueKey('history-get-help'),
-              onPressed: () {
-                Navigator.pop(context);
-                guardedPush(
-                  this.context,
-                  RightToLeftTransition(
-                    SelectIssue(ride: SupportController.rideFor(ride)),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.help_outline_rounded),
-              label: Text(context.l10n.getHelpWithRide),
-            ),
-          ],
+          ),
         ),
       ),
     );

@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -27,6 +28,15 @@ class MainActivity : FlutterFragmentActivity() {
         if (ContactNamePicker.onResult(this, requestCode, resultCode, data)) return
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    // Rider 177 (owner 2026-12-27, PRIORITY.md T8): the app has no dark look and stays light, also when the phone is
+    // in dark mode. Otherwise Stripe's card form (a native view) draws its lines, card pictures and arrow for a dark
+    // page: white on the app's white box. Only the night bit is changed: language, text size and the rest still follow
+    // the phone.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        applyOverrideConfiguration(Configuration().apply { uiMode = Configuration.UI_MODE_NIGHT_NO })
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

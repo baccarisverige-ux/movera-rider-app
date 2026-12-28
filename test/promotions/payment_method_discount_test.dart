@@ -6,6 +6,7 @@ import 'package:movera_rider/features/booking/domain/later_ride_methods.dart';
 import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
 import 'package:movera_rider/core/widgets/price_updated_dialog.dart';
 import 'package:movera_rider/features/scheduled_rides/application/stockholm_schedule.dart';
+import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -169,6 +170,10 @@ void main() {
       "card's before Confirm, and that price is booked with no question", (
     tester,
   ) async {
+    // Owner 2026-12-23 (decision 237): the payment opens from here only
+    // at an airport; elsewhere it is only to read.
+    SetPickupPage.spotLook = false;
+    addTearDown(() => SetPickupPage.spotLook = true);
     final server = PromoServer()..payInCarOnly = true;
     final app = await open(tester, server);
     await tester.tap(find.text(L10n.current.ctaSelect('Movera')));

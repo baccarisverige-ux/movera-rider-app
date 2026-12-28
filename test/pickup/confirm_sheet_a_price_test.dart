@@ -142,8 +142,10 @@ Future<void> _open(
                 ),
                 fare: _chosen,
                 payment: const SetPickupPayment(
-                  brand: 'cash',
-                  name: 'Cash',
+                  // The words with "pay" are for every other way to pay
+                  // (decision 248; pay_in_car_note_test).
+                  brand: 'apple',
+                  name: 'Apple Pay',
                   detail: '',
                 ),
                 brandMark: (_) => const Icon(Icons.credit_card_rounded),
@@ -480,6 +482,10 @@ void main() {
 
   testWidgets('Confirm tapped while the pin still moves waits for the pin '
       'and its price, then continues (owner 2026-12-14)', (tester) async {
+    // Owner 2026-12-23: an airport keeps this look; elsewhere the button is
+    // grey while the map moves (set_pickup_spot_look_test.dart).
+    SetPickupPage.spotLook = false;
+    addTearDown(() => SetPickupPage.spotLook = true);
     SetPickupResult? result;
     var returned = false;
     await _open(
@@ -587,6 +593,10 @@ void main() {
 
   testWidgets('bag buttons: 44 pt tap targets; the track and pill keep their '
       'size', (tester) async {
+    // Owner 2026-12-23 (decision 237): this row is only left at an
+    // airport; elsewhere set_pickup_spot_rows_test.dart.
+    SetPickupPage.spotLook = false;
+    addTearDown(() => SetPickupPage.spotLook = true);
     await _open(tester, onRequote: (_) async => null);
     await _openSheet(tester);
     for (var i = 0; i < 3; i++) {

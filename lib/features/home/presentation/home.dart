@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:movera_rider/features/saved_places/presentation/place_type_chip.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/app/router/home_history_observer.dart';
 import 'package:movera_rider/core/observability/crash_breadcrumbs.dart';
@@ -18,8 +20,10 @@ import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'package:movera_rider/features/airport/presentation/airport_terminal_page.dart';
+import 'package:movera_rider/features/home/domain/home_zone_city.dart';
 import 'package:movera_rider/features/home/application/home_presence.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/features/scheduled_rides/application/stockholm_schedule.dart';
@@ -27,7 +31,6 @@ import 'package:movera_rider/features/scheduled_rides/presentation/select_date_t
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
-import 'package:movera_rider/core/constants/appfontweight.dart';
 import 'package:movera_rider/core/maps/camera_mode.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/location/location_repository.dart';
@@ -37,8 +40,10 @@ import 'package:movera_rider/features/pickup/application/pickup_address.dart';
 import 'package:movera_rider/core/maps/map_owners.dart';
 import 'package:movera_rider/core/maps/map_camera_controller.dart'
     show recenterZoom;
-import 'package:movera_rider/core/maps/map_camera_motion.dart' show mapViewOf;
+import 'package:movera_rider/core/maps/map_camera_motion.dart'
+    show MapView, cameraGapPx, mapViewOf;
 import 'package:movera_rider/core/maps/map_lifecycle.dart';
+import 'package:movera_rider/core/maps/sheet_map_rule.dart';
 import 'package:movera_rider/core/performance/route_transition_metrics.dart';
 import 'package:movera_rider/core/debug/web_qa_hooks.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';
@@ -55,6 +60,7 @@ import 'package:movera_rider/features/ride_selection/presentation/select_ride.da
 import 'package:movera_rider/features/ride_booking/application/home_search_interrupted.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/features/reservations/presentation/home_reservation_chrono.dart';
 import 'package:movera_rider/features/reservations/presentation/ride_scheduled.dart';
@@ -72,6 +78,7 @@ import 'package:movera_rider/features/home/presentation/widgets/advance_booking_
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
 import 'package:movera_rider/features/home/presentation/widgets/lens_tab_bar.dart';
+import 'package:movera_rider/features/home/presentation/widgets/map_more_lift.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_top_actions.dart';
 import 'package:movera_rider/features/home/presentation/widgets/places_popup.dart';
 import 'package:movera_rider/features/saved_places/application/quick_save.dart';
@@ -90,7 +97,6 @@ import 'package:movera_rider/shared/widgets/rider_position_dot.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_sheet_physics.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
-import 'package:movera_rider/shared/widgets/custom_text_widget.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:movera_rider/shared/widgets/sizedbox_extention.dart';
@@ -106,6 +112,7 @@ part 'home_location_detect.dart';
 part 'home_map_controls.dart';
 part 'home_sheet_mechanics.dart';
 part 'home_route_flow.dart';
+part 'home_position_button.dart';
 part 'home_start_camera.dart';
 part 'home_tab_bar.dart';
 part 'home_routes.dart';
@@ -113,9 +120,14 @@ part 'home_recent_section.dart';
 
 typedef _SavedPlaceData = SavedPlaceData;
 
-/// Home's opening camera: the whole local area (about 10 km across a phone)
-/// around the rider, before and after the first location fix.
-const double homeOpeningZoom = 11.7;
+/// Home's opening camera, and where its position button brings the map back
+/// to: the streets around the rider (owner 2026-12-26, "Keep zoom like this by
+/// default"). Home only: the other maps keep [recenterZoom].
+const double homeOpeningZoom = 16.37;
+
+/// Without the rider's position (never found, or location refused) Home
+/// shows the zone's whole city: about 10 km across a phone.
+const double homeCityZoom = 11.7;
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -151,6 +163,10 @@ class Home extends StatefulWidget {
   /// (the lower edge of the visible map) at every stop, never mid-map. Off:
   /// the padding as before (Rule 21).
   static bool logoAboveSheet = true;
+
+  /// Point 18: the logo moves with the sheet in every frame. Off: it moves
+  /// after a settle, as before (Rule 21).
+  static bool logoFollowsSheet = true;
 
   /// Tests only: sees (and may replace) each down-stop content measure.
   @visibleForTesting
@@ -253,7 +269,18 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
 
   StreamSubscription<void>? _savedPlacesSubscription;
-  bool _showRecenterButton = true;
+
+  /// Only a finger on the map shows it (home_position_button.dart).
+  bool _showRecenterButton = false;
+
+  /// The position button's glide back is on its way.
+  bool _recentring = false;
+
+  /// The map shows an address chosen on Home, until Home is shown again.
+  bool _showsAddress = false;
+
+  /// What the map shows without the rider's finger.
+  CameraPosition? _restCamera;
 
   /// The rider's pin, one bitmap per camera tilt bucket
   /// ([MoveraRiderPuckMarker.tiltBucket]); 0 is the flat dot.
@@ -355,10 +382,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// Whether the accurate first fix has landed.
   bool get _hasFix => _currentLatLng != null && !_roughFix;
 
-  /// Where a quick position last put the camera; an accurate fix within
-  /// [HomeLocationController.quickFixRefineMeters] of it leaves it there.
-  LatLng? _quickCameraAt;
-
   /// Completes when the running detection has its accurate point (before
   /// the address), so the booking flow need not wait for the geocode.
   Completer<void>? _locatedSignal;
@@ -404,12 +427,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// time (never with a flight to the rider).
   static const CameraPosition _initialPosition = CameraPosition(
     target: LatLng(59.3293, 18.0686),
-    zoom: homeOpeningZoom,
+    zoom: homeCityZoom,
   );
 
-  static const Color _premiumInk = Color(0xFF1D252C);
+  static const Color _premiumInk = RiderLook.ink;
   static const Color _premiumMuted = Color(0xFF5C656C);
-  static const Color _premiumAccent = Color(0xFF2D5878);
 
   @override
   void initState() {
@@ -538,6 +560,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     AppScope.instance.mapLifecycle.resume();
     _locationCtl.resumeLiveUpdates();
     _mapParked.value = false;
+    _showsAddress = false;
     _startPresence();
     // The sheet may rest open over the map again without moving.
     final offset = _homeSheetController.hasClient
@@ -557,6 +580,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       return;
     }
     if (state != AppLifecycleState.resumed) return;
+    // Plan job 10: a promotion that started or ended meanwhile (also while
+    // another page lies over Home).
+    unawaited(AppScope.instance.promotion.refresh());
     // RIDE-14: a parked Home (a ride or another page above it) stays paused;
     // it resumes when the map is unparked.
     if (_mapParked.value) return;
@@ -583,6 +609,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           _updateLocationVisuals();
           _refreshPickupLabelIfMoved(latLng);
           _checkKeptMapOnFix(latLng);
+          _followRider(latLng);
         },
       );
     }
@@ -659,13 +686,15 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     AppScope.instance.maps.attach(controller, owner: MapOwners.home);
     // The dot's look follows the zoom: a new map is born at its opening
     // zoom, before any camera move reports one.
-    _lastMapZoom = homeOpeningZoom;
+    _lastMapZoom = _restCamera?.zoom ?? homeOpeningZoom;
+    // A new map stands at the rider's place: no button.
+    _showRecenterButton = false;
+    _showsAddress = false;
     final view = mapViewOf(controller);
     _locationCtl.mapBusy = () => view.touching || view.easing;
     AppScope.instance.mapLifecycle.created();
     final target = _currentLatLng ?? _cameraHint;
     if (target == null) return;
-    if (!_hasFix) _quickCameraAt = target;
     // Owner decision "Home map start": the map is born on its target, so
     // there is no flight; a target that moved meanwhile is placed at once.
     _placeNewMapOn(target, _mapBornAt ?? target);
@@ -693,7 +722,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// popUntil back to this Home, whose kept map still shows the camera from
   /// before booking; a new map used to be born on the rider (owner decision
   /// "Home map start"). Placed at once (no flight), at the opening zoom,
-  /// when [at] is farther than [homeKeptMapRecentreMeters] from the map's
+  /// when [at] is away from (a map the rider had moved: farther than
+  /// [homeKeptMapRecentreMeters]) the map's
   /// camera. Only on Home's own map (rider-44: never the screen on top).
   void _placeKeptMapOnRider(LatLng at) {
     final maps = AppScope.instance.maps;
@@ -710,14 +740,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       at.latitude,
       at.longitude,
     );
-    if (apart <= homeKeptMapRecentreMeters) return;
+    // Rider 175: a map that follows is always back in the middle.
+    if (apart <= (_followsRider ? 1 : homeKeptMapRecentreMeters)) return;
     _lastMapTarget = at;
-    unawaited(
-      maps.moveCamera(
-        GeoPoint(at.latitude, at.longitude),
-        zoom: homeOpeningZoom,
-      ),
-    );
+    unawaited(_placeMapOn(at));
   }
 
   /// A live fix: the first one after a kept map came back checks its camera.
@@ -730,87 +756,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     _keptMapAwaitsFix = false;
     _placeKeptMapOnRider(at);
   }
-
-  void _handleMapCameraMove(CameraPosition camera) {
-    _lastMapZoom = camera.zoom;
-    _lastMapTarget = camera.target;
-    _locationCtl.noteCameraMove(bearing: camera.bearing, tilt: camera.tilt);
-    if (_paintedPinBucket != null &&
-        (_paintedPinBucket != _pinBucket || _beamFollowsBearing)) {
-      _updateLocationVisuals();
-    }
-    final user = _currentLatLng;
-    if (user == null) return;
-    final shouldShow = AppScope.instance.camera.followOrFree(
-      zoom: camera.zoom,
-      cameraTarget: GeoPoint(camera.target.latitude, camera.target.longitude),
-      user: GeoPoint(user.latitude, user.longitude),
-    );
-    if (shouldShow != _showRecenterButton && mounted) {
-      setState(() => _showRecenterButton = shouldShow);
-    }
-  }
-
-  Future<void> _recenterOnUser() async {
-    unawaited(_startHeadingTracking(fromTap: true));
-    AppScope.instance.maps.mode = CameraMode.followUser;
-    final known = _currentLatLng;
-    // Like the driver app: the camera leaves at once, a smooth glide to
-    // street zoom leaning with the tilt of that zoom (tiltForZoom), to the
-    // position the live stream already has. It used to wait for a fresh
-    // high-accuracy fix first (up to latestFixTimeout, 9 s) before moving.
-    final flight = known == null ? null : _flyToUser(known, follow: false);
-    LatLng? fresh;
-    try {
-      fresh = await _locationCtl.latestFix();
-      if (fresh != null && mounted) {
-        _currentLatLng = fresh;
-        _locationHeading = _locationCtl.heading;
-        _updateLocationVisuals();
-      }
-    } catch (_) {
-      // No fresh fix: the glide to the known position stands.
-    }
-    if (!mounted) return;
-    if (fresh != null &&
-        (known == null ||
-            AppScope.instance.location.distanceBetween(
-                  known.latitude,
-                  known.longitude,
-                  fresh.latitude,
-                  fresh.longitude,
-                ) >
-                _recenterRefineMeters)) {
-      // The fresh fix is somewhere else: steer there. Before it the camera
-      // had nowhere to go; after the first glide it is only a correction,
-      // which leaves a map the rider has taken back by hand alone.
-      await _flyToUser(fresh, follow: known != null);
-    } else {
-      await flight;
-    }
-    if (!mounted) return;
-    // rider-47: the glide may have been cut short by a finger on the map,
-    // or refused because the rider holds it. Hide the button only when the
-    // camera is where a recentre puts it; else the rider has no way back.
-    final user = _currentLatLng;
-    final target = _locationCtl.lastMapTarget;
-    final offRider =
-        user != null &&
-        AppScope.instance.camera.showRecenter(
-          zoom: _locationCtl.lastMapZoom,
-          metersFromUser: AppScope.instance.location.distanceBetween(
-            target.latitude,
-            target.longitude,
-            user.latitude,
-            user.longitude,
-          ),
-        );
-    setState(() => _showRecenterButton = offRider);
-  }
-
-  /// A fresh fix closer than this to the known position does not steer a
-  /// running recenter.
-  static const double _recenterRefineMeters = 15;
 
   /// The rider's active promotion, shown as a ticket on top of the sheet.
   /// It is applied only while the sheet rests low, so a promotion arriving
@@ -1093,13 +1038,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               // Owner round 3: the map rises a little (a third of
                               // the way) as the sheet goes up, like the other ride
                               // apps, so the rider's spot stays above the sheet.
-                              child: AnimatedBuilder(
-                                animation: _homeSheetController,
-                                builder: (context, map) => Transform.translate(
-                                  offset: Offset(0, -_mapLift(mapHeight)),
-                                  child: map,
-                                ),
-                                child: RepaintBoundary(
+                              child: _risingMap(
+                                mapHeight,
+                                RepaintBoundary(
                                   child:
                                       _startCamera == null || _mapWaitsForReveal
                                       // The extra top part (see
@@ -1118,11 +1059,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                           key: const ValueKey('home-map-layer'),
                                           location: _locationCtl,
                                           parked: _mapParked,
-                                          padding: _homeMapPadding(mapHeight),
+                                          padding: _framePadding(mapHeight),
+                                          sheet: _logoMoves,
+                                          paddingNow: _livePadding(mapHeight),
                                           initialPosition: _startCamera!,
                                           birthCamera: () {
                                             final camera = _mapBirthCamera;
                                             _mapBornAt = camera.target;
+                                            _restCamera = camera;
                                             return camera;
                                           },
                                           mapStyle: homeMapStyle,
@@ -1135,40 +1079,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               ),
                             ),
                             if (_showRecenterButton && _currentLatLng != null)
-                              _followSheet(
-                                (bottom) => Positioned(
-                                  right: ResSize.w * 18,
-                                  bottom: bottom + ResSize.h * 14,
-                                  child: PointerInterceptor(
-                                    child: Tooltip(
-                                      message: context.l10n.homeRecenterMap,
-                                      child: Semantics(
-                                        button: true,
-                                        label: context.l10n.homeRecenterMap,
-                                        child: Material(
-                                          color: Colors.white,
-                                          shape: const CircleBorder(),
-                                          elevation: 8,
-                                          shadowColor: Colors.black26,
-                                          child: InkWell(
-                                            onTap: _recenterOnUser,
-                                            customBorder: const CircleBorder(),
-                                            child: const SizedBox(
-                                              width: 48,
-                                              height: 48,
-                                              child: Icon(
-                                                Icons.near_me_outlined,
-                                                color: _premiumInk,
-                                                size: 22,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
+                              _followSheet(_positionButton),
                             _locationNotice(),
                             if (PromoTab.enabled) _promoTabLayer(),
                             if (_destinationSheetOpen)
@@ -1227,7 +1138,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                         width: ResSize.w * 42,
                                         height: ResSize.h * 4,
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFCED4D8),
+                                          color: HomeSheetEdge.handle,
                                           borderRadius: BorderRadius.circular(
                                             11,
                                           ),
@@ -1292,8 +1203,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                 // 3 rests (owner 2026-12-07): low, the
                                 // 312 stop and full, one rest per gesture.
                                 snapGrid: _homeSnapGrid,
-                                scrollConfiguration:
-                                    const SheetScrollConfiguration(),
+                                scrollConfiguration: MoveraSheetMotion.scroll,
                                 child: Listener(
                                   behavior: HitTestBehavior.translucent,
                                   onPointerDown: (e) {
@@ -1412,10 +1322,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                     ],
                   ),
                 ),
-                // APPLEBAR 1.4 (owner 2026-12-08): solid white from the bar's
-                // visible top line down to the screen bottom, full width, in
-                // the sheet's own white, behind the bar (the 12 pt gap above
-                // it is the sheet's own white too). Only on Home while the
+                // APPLEBAR 1.4 (owner 2026-12-08), from the bar's visible top
+                // line down to the screen bottom, full width. Since the rider
+                // look it paints nothing: the sheet's own ground (blue to
+                // white) goes on behind the bar. Only on Home while the
                 // sheet is there: the tab pages cover it on Payment and
                 // Account, and it is not built there or during a route flow
                 // (a bare map). It takes every touch, so the hidden part of
@@ -1450,7 +1360,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               child: SizedBox(
                                 width: double.infinity,
                                 height: HomeSheetScroll.barTopFromBottom(inset),
-                                child: const ColoredBox(color: Colors.white),
                               ),
                             );
                           },

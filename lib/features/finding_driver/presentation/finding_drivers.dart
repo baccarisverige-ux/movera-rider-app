@@ -1,5 +1,4 @@
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
-import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/core/contracts/search_step.dart';
 
 import 'dart:async';
@@ -9,6 +8,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/config/searching_sheet_settings.dart';
+import 'package:movera_rider/features/finding_driver/presentation/pay_in_car_note.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/drive_games/movera_race.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
@@ -19,6 +19,7 @@ import 'package:movera_rider/features/finding_driver/presentation/pickup_edit_ca
 import 'package:movera_rider/features/pickup/application/pickup_address.dart';
 import 'package:movera_rider/features/saved_places/presentation/saved_places.dart';
 import 'package:movera_rider/core/location/location_repository.dart';
+import 'package:movera_rider/core/observability/trace_log.dart';
 import 'package:movera_rider/core/maps/point_under_pin.dart';
 import 'package:movera_rider/core/maps/geo_distance.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
@@ -34,9 +35,16 @@ import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
+import 'package:movera_rider/features/ride_booking/application/share_location_memory.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/features/finding_driver/presentation/ride_cancelled_sheet.dart';
+import 'package:movera_rider/features/finding_driver/presentation/late_cancel_question.dart';
+import 'package:movera_rider/features/active_ride/presentation/cancel_fee_texts.dart';
+import 'package:movera_rider/core/contracts/trip_terms.dart';
+import 'package:movera_rider/core/contracts/cancel_preview.dart';
+import 'package:movera_rider/features/finding_driver/domain/cancellation_reason.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/pay_card_words.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/search_payment_name.dart';
 import 'package:movera_rider/features/finding_driver/presentation/upgrade_offer.dart';
@@ -55,7 +63,6 @@ import 'package:movera_rider/core/maps/car_motion.dart';
 import 'package:movera_rider/core/maps/car_fleet.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/core/maps/map_camera_motion.dart';
-import 'package:movera_rider/core/maps/camera_tilt.dart';
 import 'package:movera_rider/core/maps/map_owners.dart';
 import 'package:movera_rider/core/maps/route_polyline.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';
@@ -63,7 +70,7 @@ import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/active_ride/presentation/route_change_flow.dart';
 import 'package:movera_rider/features/active_ride/presentation/route_change_sheet.dart'
     show isCashPayment;
-import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
+import 'package:movera_rider/features/active_ride/presentation/ride_page_road.dart';
 import 'package:movera_rider/features/active_ride/presentation/cancel_preview_note.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/active_ride/application/active_ride_controller.dart';
@@ -104,7 +111,9 @@ import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_sheet_physics.dart';
 import 'package:movera_rider/shared/design_system/movera_icon_button.dart';
 import 'package:movera_rider/shared/formatters/place_format.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:movera_rider/shared/widgets/movera_map_markers.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
@@ -148,6 +157,7 @@ class FindingDrivers extends StatefulWidget {
     this.searchStartedAt,
     this.createdAt,
     this.routePolyline,
+    this.story = const [],
     @visibleForTesting this.controller,
     @visibleForTesting this.booking,
     @visibleForTesting this.riderLocation,
@@ -177,6 +187,10 @@ class FindingDrivers extends StatefulWidget {
   /// first after a reopen. Null: the quote's kept line, then the road
   /// request.
   final String? routePolyline;
+
+  /// The short story over a search just booked (`PayInCarNote.storyFor`);
+  /// none on a restored or repeated search.
+  final List<PayInCarSlide> story;
 
   /// Test seam for "Try again" after no driver was found (RIDE-19).
   final BookingController? booking;
@@ -263,10 +277,18 @@ class _FindingDriversState extends State<FindingDrivers>
   /// attached again when this screen is back on top.
   GoogleMapController? _mapController;
 
+  /// Point 18: what stands over the map while the sheet is away (change
+  /// pickup, the upgrade popup), and the sheet itself on its way.
+  final MapCovers _covers = MapCovers();
+  bool _sheetAway = false;
+
   /// G25 step B: this screen's place in the one trip map (handed to
   /// Waiting at "driver found", taken back after a driver drop).
   final RideStageSeat _mapSeat = RideStageSeat();
   bool _leaving = false;
+
+  /// The story is over this screen.
+  late final _payNote = ValueNotifier<bool>(widget.story.isNotEmpty);
 
   /// W2 switch: the ride's current method (server projection; app brand).
   late final RidePaymentMethod _payment = RidePaymentMethod(
@@ -425,6 +447,13 @@ class _FindingDriversState extends State<FindingDrivers>
   /// depends on it).
   double _editZoom = 16;
 
+  /// The opening move is over: from now on [_editMinZoom] holds.
+  bool _editOpened = false;
+  Timer? _editOpenTimer;
+
+  /// The map moves under the pin.
+  bool _editMoving = false;
+
   /// The map moved and the address of where it rests is not there yet:
   /// Confirm waits, so point and address are always of the same place.
   bool _editSettling = false;
@@ -531,6 +560,7 @@ class _FindingDriversState extends State<FindingDrivers>
       onTick: (_) {
         if (!mounted) return;
         _syncRaise();
+        _syncPayNote();
         _nearbyOnTick();
         // job-rider-sheet-drag: the tick no longer rebuilds the whole screen
         // (one hitch per second while dragging); the panel body listens to
@@ -568,6 +598,7 @@ class _FindingDriversState extends State<FindingDrivers>
       },
       onMatched: () {
         if (!mounted || _leaving) return;
+        _payNote.value = false;
         _matchedPending = true;
         _driverMatched.value = true;
         _syncRaise();
@@ -575,12 +606,14 @@ class _FindingDriversState extends State<FindingDrivers>
       },
       onTerminal: (status) {
         if (!mounted || _leaving) return;
+        _payNote.value = false;
         _terminalPending = status;
         _syncRaise();
         _drainDeferredNavigation();
       },
       onCompleted: (status) {
         if (!mounted || _leaving) return;
+        _payNote.value = false;
         _completedPending = status;
         _syncRaise();
         _drainDeferredNavigation();
@@ -609,6 +642,7 @@ class _FindingDriversState extends State<FindingDrivers>
     // after the current push/pop has fully committed.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (!_routeIsCurrent) _payNote.value = false;
       _drainDeferredNavigation();
     });
   }
@@ -695,9 +729,19 @@ class _FindingDriversState extends State<FindingDrivers>
   Future<void> _handleTerminal(RideStatus status) async {
     if (!mounted || _leaving) return;
     unawaited(UpgradePopupMemory.clear());
-    if (status == RideStatus.cancelledByRider && _match.cancelled) {
-      // RC-03: the server confirmed a cancel that was waiting offline.
+    // The search is over: nothing to change any more.
+    _endPickupEdit(by: 'ended_by_search');
+    if (status == RideStatus.cancelledByRider) {
+      // The rider's own cancel (decision 245): one that waited offline
+      // (RC-03), one whose event came before its answer, or one from another
+      // phone. Always the rider's own end, never "Ride ended".
       await _finishCommittedCancel();
+      return;
+    }
+    if (status == RideStatus.closed) {
+      // As on the trip screen (rider-u52): paid and rated, a finished trip.
+      _leaving = true;
+      RideNavigator.home(context, status: status);
       return;
     }
     _leaving = true;
@@ -778,7 +822,7 @@ class _FindingDriversState extends State<FindingDrivers>
     if (!mounted || _leaving) return;
     unawaited(UpgradePopupMemory.clear());
     _leaving = true;
-    _editingPickup = false;
+    _endPickupEdit(by: 'ended_by_search', back: false);
     final rideId = _match.ownedRideId ?? AppScope.instance.ride.rideId;
     _match.dispose();
     setWebOverlayOpen(false);
@@ -819,7 +863,7 @@ class _FindingDriversState extends State<FindingDrivers>
   Future<void> _openWaiting() async {
     if (!mounted || _leaving) return;
     _leaving = true;
-    _editingPickup = false;
+    _endPickupEdit(by: 'ended_by_search', back: false);
 
     // Freeze and detach this map before the next map-heavy ride stage. Keeping
     // Finding alive but parked prevents SelectRide/Home from resuming their maps
@@ -839,20 +883,23 @@ class _FindingDriversState extends State<FindingDrivers>
     final researchDriver = await Navigator.push<bool>(
       context,
       RideStageTransition(
-        WaitingForDriver(
-          pickupAddress: _pickupAddress,
-          destinationAddress: _destinationAddress,
-          pickupPosition: _pickupPosition,
-          destinationPosition: _destinationPosition,
-          rideType: widget.rideType,
-          price: _match.currentPrice,
-          moveraDiscountMinor: _match.moveraDiscountMinor,
-          currency: _match.currency,
-          paymentMethod: _payment.label,
-          walletAmountMinor: widget.walletAmountMinor,
-          notes: widget.notes,
-          stops: _stops,
-          driver: _match.matchedDriver,
+        // T20 (3): the one road to the ride page, as a reopen takes it.
+        RidePageRoad.of(
+          RidePageRoad.accepted(
+            pickupAddress: _pickupAddress,
+            destinationAddress: _destinationAddress,
+            pickupPosition: _pickupPosition,
+            destinationPosition: _destinationPosition,
+            rideType: widget.rideType,
+            price: _match.currentPrice,
+            moveraDiscountMinor: _match.moveraDiscountMinor,
+            currency: _match.currency,
+            paymentMethod: _payment.label,
+            walletAmountMinor: widget.walletAmountMinor,
+            notes: widget.notes,
+            stops: _stops,
+            driver: _match.matchedDriver,
+          ),
           realtime: widget.realtime,
         ),
         settings: const RouteSettings(name: AppRoutes.waitingForDriver),
@@ -988,9 +1035,12 @@ class _FindingDriversState extends State<FindingDrivers>
     _payment.dispose();
     _searchFleet.dispose();
     _pulseTimer?.cancel();
+    _editOpenTimer?.cancel();
     _popupTimer?.cancel();
     _routeFitTimer?.cancel();
+    _covers.dispose();
     _tick.dispose();
+    _payNote.dispose();
     _panelRev.dispose();
     _mapBits.dispose();
     _sheetExpanded.dispose();
@@ -1018,27 +1068,13 @@ class _FindingDriversState extends State<FindingDrivers>
   final GlobalKey _sheetCardKey = GlobalKey(debugLabel: 'finding-sheet');
   String _shortPlace(String value) => shortenPlace(value);
 
-  Future<void> _answerStep({required bool wait}) async {
+  /// "Keep searching" to the server's "keep waiting?". The other answer is
+  /// the normal cancel, which asks first ([_confirmCancel], decision 239).
+  Future<void> _answerStep() async {
     setState(() {});
-    final ok = await _match.answerKeepWaiting(wait: wait);
+    final ok = await _match.answerKeepWaiting(wait: true);
     if (!mounted) return;
     setState(() {});
-    if (!ok && !wait && !_leaving) {
-      // Bug 2026-11-30 (owner "Yes, fix both"): "Cancel free" never ends on
-      // "did not reach Movera": a refused answer falls back to the normal
-      // free cancel (POST /rides/{id}/cancel), as X › Cancel trip does.
-      SearchCancelResult result;
-      try {
-        result = await _match.cancelSearch();
-      } catch (_) {
-        result = SearchCancelResult.unsent;
-      }
-      if (!mounted) return;
-      if (result == SearchCancelResult.confirmed) {
-        await _finishCommittedCancel();
-        return;
-      }
-    }
     if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.searchStepAnswerFailed)),
@@ -1053,123 +1089,129 @@ class _FindingDriversState extends State<FindingDrivers>
     return PopScope(
       canPop: _leaving && !_rebooking,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _confirmCancel();
+        if (!didPop && !_payNoteHolds()) _confirmCancel();
       },
       child: Scaffold(
         backgroundColor: const Color(0xFFF6F5F1),
-        body: Stack(
-          children: [
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              // Owner 2026-11-30: with the popup the sheet slides away and
-              // the map takes the whole screen.
-              // Owner 2026-12-04: map under the sheet; the fit pads it.
-              bottom: 0,
-              child: RepaintBoundary(
-                // G25 step A: on native the parked map stays mounted.
-                child: ParkableMap(
-                  parked: _mapParked,
-                  placeholder: const ColoredBox(color: Color(0xFFF6F5F1)),
-                  onResumed: _onKeptMapResumed,
-                  // G25 step B: the one trip map (Waiting takes it over).
-                  child: RideStageMapSlot(
-                    seat: _mapSeat,
+        body: SearchTextScope(
+          child: Stack(
+            // The screen's size, whatever stands on it: never nothing.
+            fit: StackFit.expand,
+            children: [
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                // Owner 2026-11-30: with the popup the sheet slides away and
+                // the map takes the whole screen.
+                // Owner 2026-12-04: map under the sheet; the fit pads it.
+                bottom: 0,
+                child: RepaintBoundary(
+                  // G25 step A: on native the parked map stays mounted.
+                  child: ParkableMap(
+                    parked: _mapParked,
                     placeholder: const ColoredBox(color: Color(0xFFF6F5F1)),
-                    onAdopted: (controller) {
-                      _mapReady = true;
-                      _mapController = controller;
-                      if (_mapParked) return;
-                      _onKeptMapResumed();
-                    },
-                    builder: (context, sharedKey) => ValueListenableBuilder<int>(
-                      valueListenable: _mapBits,
-                      builder: (context, _, _) => CustomGoogleMap(
-                        key: sharedKey ?? const ValueKey('finding-map'),
-                        // Owner, live test 2026-10-26 (N6): the booking and trip maps stay
-                        // flat; the route is read from above, never along a tilted horizon.
-                        tiltWithZoom: false,
-                        initialPosition: CameraPosition(
-                          target: _pickupPosition,
-                          zoom: 14.0,
+                    onResumed: _onKeptMapResumed,
+                    // G25 step B: the one trip map (Waiting takes it over).
+                    child: RideStageMapSlot(
+                      seat: _mapSeat,
+                      placeholder: const ColoredBox(color: Color(0xFFF6F5F1)),
+                      onAdopted: (controller) {
+                        _mapReady = true;
+                        _mapController = controller;
+                        if (_mapParked) return;
+                        _onKeptMapResumed();
+                      },
+                      builder: (context, sharedKey) => ValueListenableBuilder<int>(
+                        valueListenable: _mapBits,
+                        builder: (context, _, _) => LogoOverSheet(
+                          // Point 18: the Google logo stands on the sheet (or
+                          // on the card that is there instead).
+                          height: media.size.height,
+                          sheet: _sheetController,
+                          covered: () => _coveredBelow(media),
+                          covers: _covers,
+                          // The still pin reads the ground of a still box.
+                          fixedLift: _editingPickup ? _editMapLift : null,
+                          builder: (context, padding) => CustomGoogleMap(
+                            key: sharedKey ?? const ValueKey('finding-map'),
+                            livePadding: padding,
+                            // Owner, live test 2026-10-26 (N6): the booking and trip maps stay
+                            // flat; the route is read from above, never along a tilted horizon.
+                            tiltWithZoom: false,
+                            minZoom: _editMinZoom,
+                            initialPosition: CameraPosition(
+                              target: _pickupPosition,
+                              zoom: 14.0,
+                            ),
+                            markers: _markers,
+                            polylines: _polylines,
+                            circles: _editCircles,
+                            polygons: _editPolygons,
+                            onCameraMove: _onEditCameraMove,
+                            onCameraIdle: () => unawaited(_onEditCameraIdle()),
+                            myLocationEnabled: false,
+                            myLocationButtonEnabled: false,
+                            zoomControlsEnabled: false,
+                            mapToolbarEnabled: false,
+                            compassEnabled: false,
+                            buildingsEnabled: false,
+                            indoorViewEnabled: false,
+                            tiltGesturesEnabled: false,
+                            rotateGesturesEnabled: false,
+                            mapType: MapType.normal,
+                            onMapCreated: (controller) {
+                              _mapReady = true;
+                              _mapController = controller;
+                              _mapSeat.noteCreated(controller);
+                              AppScope.instance.maps.attach(
+                                controller,
+                                owner: MapOwners.finding,
+                              );
+                              unawaited(_refreshRoadRoute());
+                            },
+                          ),
                         ),
-                        markers: _markers,
-                        polylines: _polylines,
-                        circles: _editCircles,
-                        polygons: _editPolygons,
-                        onCameraMove: _onEditCameraMove,
-                        onCameraIdle: () => unawaited(_onEditCameraIdle()),
-                        myLocationEnabled: false,
-                        myLocationButtonEnabled: false,
-                        zoomControlsEnabled: false,
-                        mapToolbarEnabled: false,
-                        compassEnabled: false,
-                        buildingsEnabled: false,
-                        indoorViewEnabled: false,
-                        tiltGesturesEnabled: false,
-                        rotateGesturesEnabled: false,
-                        mapType: MapType.normal,
-                        onMapCreated: (controller) {
-                          _mapReady = true;
-                          _mapController = controller;
-                          _mapSeat.noteCreated(controller);
-                          AppScope.instance.maps.attach(
-                            controller,
-                            owner: MapOwners.finding,
-                          );
-                          unawaited(_refreshRoadRoute());
-                        },
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-            // Owner N2/A14: a leg without road (direct line): say so.
-            if (!_mapParked &&
-                !_editingPickup &&
-                _roadRoutePoints != null &&
-                _roadApproximate)
-              Positioned(
-                left: 12,
-                bottom: mapReserve + 24,
-                child: const ApproximateRouteBadge(),
-              ),
-            if (_editingPickup) ..._editLayers(media),
-            // M18: the banner stands 8 under the top row (the Safety Kit
-            // button grows with the text), never over the button.
-            // The banner follows the trip's live connection; once the
-            // search is over (a committed cancel on its way Home) the
-            // transport lets go of the trip, which is not a lost
-            // connection to tell the rider about.
-            if (!_editingPickup || !_leaving)
-              Positioned(
-                top: media.padding.top + 8,
-                left: 12,
-                right: 12,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (!_editingPickup)
-                      PointerInterceptor(
-                        child: Row(
-                          children: [
-                            // AUD-3: cancelling has its own labelled control; the
-                            // chevron only ever collapses the sheet.
-                            MoveraIconButton.round(
-                              icon: Icons.close_rounded,
-                              onPressed: _confirmCancel,
-                              label: context.l10n.cancelRequest,
-                            ),
-                            ValueListenableBuilder<bool>(
-                              valueListenable: _sheetExpanded,
-                              builder: (context, expanded, _) {
-                                if (!expanded) return const SizedBox.shrink();
-                                return Padding(
-                                  padding: const EdgeInsets.only(left: 8),
-                                  child: MoveraIconButton.round(
+              // Owner N2/A14: a leg without road (direct line): say so.
+              if (!_mapParked &&
+                  !_editingPickup &&
+                  _roadRoutePoints != null &&
+                  _roadApproximate)
+                _approximateBadge(media, mapReserve + 24),
+              if (_editingPickup) ..._editLayers(media),
+              // M18: the banner stands 8 under the top row (the Safety Kit
+              // button grows with the text), never over the button.
+              // The banner follows the trip's live connection; once the
+              // search is over (a committed cancel on its way Home) the
+              // transport lets go of the trip, which is not a lost
+              // connection to tell the rider about.
+              if (!_editingPickup || !_leaving)
+                Positioned(
+                  top: media.padding.top + 8,
+                  left: 12,
+                  right: 12,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (!_editingPickup)
+                        PointerInterceptor(
+                          child: Row(
+                            children: [
+                              // Owner 2026-12-23 (decision 293): no X here;
+                              // cancelling is behind the ride card's three
+                              // points. The chevron only collapses the sheet
+                              // (AUD-3).
+                              ValueListenableBuilder<bool>(
+                                valueListenable: _sheetExpanded,
+                                builder: (context, expanded, _) {
+                                  if (!expanded) return const SizedBox.shrink();
+                                  return MoveraIconButton.round(
                                     icon: Icons.keyboard_arrow_down_rounded,
                                     onPressed: () {
                                       if (!_sheetController.hasClient) return;
@@ -1182,167 +1224,172 @@ class _FindingDriversState extends State<FindingDrivers>
                                       );
                                     },
                                     label: context.l10n.collapse,
+                                  );
+                                },
+                              ),
+                              // UI-10: the Safety Kit button gets the rest of the row
+                              // (right-aligned) and never pushes past the screen edge.
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: SafetyKitMapButton(
+                                    rideId: _match.ride.rideId,
+                                    // G14: no driver yet, no trip: Call 112 only.
+                                    driverAssigned: false,
                                   ),
-                                );
-                              },
-                            ),
-                            // UI-10: the Safety Kit button gets the rest of the row
-                            // (right-aligned) and never pushes past the screen edge.
-                            Expanded(
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                child: SafetyKitMapButton(
-                                  rideId: _match.ride.rideId,
-                                  // G14: no driver yet, no trip: Call 112 only.
-                                  driverAssigned: false,
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
+                        )
+                      else
+                        const SizedBox(height: 48),
+                      if (!_leaving) ...[
+                        const SizedBox(height: 8),
+                        PointerInterceptor(
+                          child: RealtimeConnectionBanner(
+                            connection: AppScope.instance.realtime,
+                            // proof5: the cancel commits under the sheet,
+                            // before _leaving; the transport's release is no
+                            // lost link.
+                            hidden: () => _leaving || _match.cancelled,
+                          ),
                         ),
-                      )
-                    else
-                      const SizedBox(height: 48),
-                    if (!_leaving) ...[
-                      const SizedBox(height: 8),
-                      PointerInterceptor(
-                        child: RealtimeConnectionBanner(
-                          connection: AppScope.instance.realtime,
-                          // proof5: the cancel commits under the sheet,
-                          // before _leaving; the transport's release is no
-                          // lost link.
-                          hidden: () => _leaving || _match.cancelled,
-                        ),
-                      ),
+                      ],
                     ],
-                  ],
-                ),
-              ),
-            if (!_editingPickup)
-              Positioned(
-                right: 12,
-                bottom: mapReserve + 16,
-                child: PointerInterceptor(
-                  child: MoveraIconButton.round(
-                    icon: Icons.my_location_rounded,
-                    onPressed: () {
-                      AppScope.instance.camera.focusOnPickup(
-                        GeoPoint(
-                          _pickupPosition.latitude,
-                          _pickupPosition.longitude,
-                        ),
-                      );
-                    },
-                    label: context.l10n.recenterMap,
                   ),
                 ),
-              ),
-            if (!_editingPickup)
-              // Owner 2026-11-30: while the upgrade popup shows, the sheet
-              // slides down off the screen (map + popup only) and comes
-              // back to where it was when the popup closes.
-              IgnorePointer(
-                key: const ValueKey('finding-sheet-slide'),
-                ignoring: _popupOn,
-                child: AnimatedSlide(
-                  offset: _popupOn ? const Offset(0, 1) : Offset.zero,
-                  duration: MoveraDurations.large,
-                  curve: MoveraCurves.open,
-                  child: NotificationListener<SheetNotification>(
-                    onNotification: _onSheetNotification,
-                    child: SheetViewport(
-                      child: Sheet(
-                        controller: _sheetController,
-                        initialOffset: SheetOffset.absolute(_smallSheet(media)),
-                        // job-rider-sheet-drag (owner 2026-12-03): 3 stops
-                        // (small shows the top of the cards / half / full),
-                        // fling > 500 px/s goes to the next stop, a slow
-                        // release to the nearest; ~0.3 s critically damped
-                        // settle, soft 18 px rubber edge, haptic on landing.
-                        physics: _sheetPhysics,
-                        snapGrid: MoveraSnapGrid(snaps: _searchSnaps(media)),
-                        // N4: a drag on the sheet body moves the sheet (and scrolls
-                        // the body once the sheet is up). Disabled, the body's scroll
-                        // view swallowed every swipe and only the 22 px handle could
-                        // open the sheet, so the raise card's Confirm stayed off
-                        // screen.
-                        scrollConfiguration: const SheetScrollConfiguration(),
-                        child: PointerInterceptor(
-                          child: SizedBox(
-                            // + white room under the content for the rubber
-                            // edge (no band opens under the sheet).
-                            height:
-                                _maxSheet(media) +
-                                MoveraSnapSheetPhysics.contentPad,
-                            width: double.infinity,
-                            // Owner 2026-11-23: full width, 28 px top, a soft
-                            // upward shadow.
-                            child: DecoratedBox(
-                              key: const ValueKey('finding-sheet-card'),
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.vertical(
-                                  top: Radius.circular(12),
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Color(0x1F162C36),
-                                    blurRadius: 24,
-                                    offset: Offset(0, -6),
+              if (!_editingPickup)
+                Positioned(
+                  right: 12,
+                  bottom: mapReserve + 16,
+                  child: PointerInterceptor(
+                    child: MoveraIconButton.round(
+                      icon: Icons.my_location_rounded,
+                      onPressed: _showPickup,
+                      label: context.l10n.recenterMap,
+                    ),
+                  ),
+                ),
+              if (!_editingPickup)
+                // Owner 2026-11-30: while the upgrade popup shows, the sheet
+                // slides down off the screen (map + popup only) and comes
+                // back to where it was when the popup closes.
+                IgnorePointer(
+                  key: const ValueKey('finding-sheet-slide'),
+                  ignoring: _popupOn,
+                  child: AnimatedSlide(
+                    offset: _popupOn ? const Offset(0, 1) : Offset.zero,
+                    duration: MoveraDurations.large,
+                    curve: MoveraCurves.open,
+                    onEnd: _sheetIsBack,
+                    child: NotificationListener<SheetNotification>(
+                      onNotification: _onSheetNotification,
+                      child: SheetViewport(
+                        child: Sheet(
+                          controller: _sheetController,
+                          initialOffset: SheetOffset.absolute(
+                            _smallSheet(media),
+                          ),
+                          // job-rider-sheet-drag (owner 2026-12-03): 3 stops
+                          // (small shows the top of the cards / half / full),
+                          // fling > 500 px/s goes to the next stop, a slow
+                          // release to the nearest; ~0.3 s critically damped
+                          // settle, soft 18 px rubber edge, haptic on landing.
+                          physics: _sheetPhysics,
+                          snapGrid: MoveraSnapGrid(snaps: _searchSnaps(media)),
+                          // N4: a drag on the sheet body moves the sheet (and scrolls
+                          // the body once the sheet is up). Disabled, the body's scroll
+                          // view swallowed every swipe and only the 22 px handle could
+                          // open the sheet, so the raise card's Confirm stayed off
+                          // screen.
+                          scrollConfiguration: MoveraSheetMotion.scroll,
+                          child: PointerInterceptor(
+                            child: SizedBox(
+                              // + white room under the content for the rubber
+                              // edge (no band opens under the sheet).
+                              height:
+                                  _maxSheet(media) +
+                                  MoveraSnapSheetPhysics.contentPad,
+                              width: double.infinity,
+                              // Owner 2026-11-23: full width, 28 px top, a soft
+                              // upward shadow.
+                              child: MapCover(
+                                covers: _covers,
+                                active: _sheetAway,
+                                child: DecoratedBox(
+                                  key: const ValueKey('finding-sheet-card'),
+                                  decoration: riderSheetGround(
+                                    shadow: const [
+                                      BoxShadow(
+                                        color: Color(0x1F162C36),
+                                        blurRadius: 24,
+                                        offset: Offset(0, -6),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                              child: Material(
-                                type: MaterialType.transparency,
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(12),
-                                ),
-                                clipBehavior: Clip.antiAlias,
-                                child: Column(
-                                  children: [
-                                    const SizedBox(
-                                      width: double.infinity,
-                                      height: 22,
-                                      child: Center(
-                                        child: DecoratedBox(
-                                          decoration: BoxDecoration(
-                                            color: Color(0xFFE7EBEE),
-                                            borderRadius: BorderRadius.all(
-                                              Radius.circular(99),
+                                  child: Material(
+                                    type: MaterialType.transparency,
+                                    borderRadius: const BorderRadius.vertical(
+                                      top: Radius.circular(
+                                        RiderLook.sheetRadius,
+                                      ),
+                                    ),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: SearchTextScope(
+                                      child: Column(
+                                        children: [
+                                          const SizedBox(
+                                            width: double.infinity,
+                                            height: 22,
+                                            child: Center(
+                                              child: DecoratedBox(
+                                                decoration: BoxDecoration(
+                                                  color: RiderLook.handle,
+                                                  borderRadius:
+                                                      BorderRadius.all(
+                                                        Radius.circular(99),
+                                                      ),
+                                                ),
+                                                child: SizedBox(
+                                                  width: 36,
+                                                  height: 4,
+                                                ),
+                                              ),
                                             ),
                                           ),
-                                          child: SizedBox(width: 36, height: 4),
-                                        ),
+                                          // Owner 2026-11-30 (v0.18.192): no radar
+                                          // scan picture on any rider sheet.
+                                          // job-rider-sheet-drag: only the body
+                                          // follows the 1 s tick, in its own layer.
+                                          Expanded(
+                                            key: _sheetCardKey,
+                                            child: RepaintBoundary(
+                                              child: ListenableBuilder(
+                                                listenable: Listenable.merge([
+                                                  _panelRev,
+                                                  _payName,
+                                                ]),
+                                                builder: (context, _) {
+                                                  final copy = _match.copy;
+                                                  return _panelBody(
+                                                    (_match.elapsedSeconds / 90)
+                                                        .clamp(0.08, 0.86),
+                                                    copy.headline,
+                                                    copy.subtitle,
+                                                  );
+                                                },
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(
+                                            height: MoveraSnapSheetPhysics
+                                                .contentPad,
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                    // Owner 2026-11-30 (v0.18.192): no radar
-                                    // scan picture on any rider sheet.
-                                    // job-rider-sheet-drag: only the body
-                                    // follows the 1 s tick, in its own layer.
-                                    Expanded(
-                                      key: _sheetCardKey,
-                                      child: RepaintBoundary(
-                                        child: ListenableBuilder(
-                                          listenable: Listenable.merge([
-                                            _panelRev,
-                                            _payName,
-                                          ]),
-                                          builder: (context, _) {
-                                            final copy = _match.copy;
-                                            return _panelBody(
-                                              (_match.elapsedSeconds / 90)
-                                                  .clamp(0.08, 0.86),
-                                              copy.headline,
-                                              copy.subtitle,
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(
-                                      height: MoveraSnapSheetPhysics.contentPad,
-                                    ),
-                                  ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -1352,43 +1399,52 @@ class _FindingDriversState extends State<FindingDrivers>
                     ),
                   ),
                 ),
-              ),
-            // Bug 2026-11-30 (owner prod screenshot): the popup sat at
-            // mapReserve (300) while the resting sheet is 332 + the bottom
-            // inset, so the sheet drew over "Valid" and Switch. It is now the
-            // top layer (after the sheet), over the map, with the sheet slid
-            // away.
-            if (_popupOn)
-              Positioned(
-                left: 16,
-                right: 16,
-                bottom: media.padding.bottom + 24,
-                child: PointerInterceptor(
-                  child: UpgradePopupCard(
-                    quote: _upgrade!.paying(_match.moveraDiscountMinor),
-                    categoryName: upgradeCategoryName(_upgrade!.toCategoryId!),
-                    until: _popupUntil!,
-                    seconds: _popupSeconds,
-                    image: _zoneConfig?.searchingSheet.popupImage,
-                    onClose: _closeUpgradePopup,
-                    onSwitch: () {
-                      _closeUpgradePopup();
-                      unawaited(_switchUpgrade(context));
-                    },
+              // Bug 2026-11-30 (owner prod screenshot): the popup sat at
+              // mapReserve (300) while the resting sheet is 332 + the bottom
+              // inset, so the sheet drew over "Valid" and Switch. It is now the
+              // top layer (after the sheet), over the map, with the sheet slid
+              // away.
+              if (_popupOn)
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: media.padding.bottom + 24,
+                  child: PointerInterceptor(
+                    child: MapCover(
+                      covers: _covers,
+                      child: UpgradePopupCard(
+                        quote: _upgrade!.paying(_match.moveraDiscountMinor),
+                        categoryName: upgradeCategoryName(
+                          _upgrade!.toCategoryId!,
+                        ),
+                        until: _popupUntil!,
+                        seconds: _popupSeconds,
+                        image: _zoneConfig?.searchingSheet.popupImage,
+                        onClose: _closeUpgradePopup,
+                        onSwitch: () {
+                          _closeUpgradePopup();
+                          unawaited(_switchUpgrade(context));
+                        },
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            if (_rebooking)
-              const Positioned.fill(
-                child: ColoredBox(
-                  key: ValueKey('finding-rebooking'),
-                  color: Color(0x33FFFFFF),
-                  child: Center(
-                    child: CircularProgressIndicator(color: Color(0xFF2D5878)),
+              if (_rebooking)
+                const Positioned.fill(
+                  child: ColoredBox(
+                    key: ValueKey('finding-rebooking'),
+                    color: Color(0x33FFFFFF),
+                    child: Center(
+                      child: CircularProgressIndicator(color: RiderLook.blue),
+                    ),
                   ),
                 ),
-              ),
-          ],
+              if (widget.story.isNotEmpty)
+                Positioned.fill(
+                  child: PayInCarNote(open: _payNote, slides: widget.story),
+                ),
+            ],
+          ),
         ),
       ),
     );

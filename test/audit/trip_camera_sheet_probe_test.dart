@@ -8,6 +8,11 @@
 // Rider job 3 (trip zoom, Fable step 1): Choose your ride now starts its
 // one camera command at the release (or handle tap), within one frame,
 // with the sheet's snap duration, framing the stop the sheet goes to.
+// Plan job 11 (owner 2026-12-22, "when you move the sheet, the map move with
+// the sheet"): on phones Choose your ride's map goes with the sheet, with no
+// command of its own (ride_selection/job11_map_in_step_test.dart). Its tests
+// here keep the one-command way for the web, which still has it, and as the
+// phones' way back.
 // The probe writes its table to build/trip_camera_probe.txt.
 import 'dart:async';
 import 'dart:io';
@@ -33,7 +38,6 @@ import 'package:movera_rider/features/ride_selection/application/ride_selection_
 import 'package:movera_rider/features/ride_selection/domain/nearby_car.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
-import 'package:movera_rider/shared/design_system/motion/movera_curves.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_durations.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -212,8 +216,10 @@ void main() {
     RideSnapshotStore.epoch = 0;
     FindingDriverController.active = null;
     _frame = 0;
+    selectRideMapFollowsSheet = false;
   });
   tearDown(() {
+    selectRideMapFollowsSheet = true;
     AppScope.instance.maps.debugOnFitBounds = null;
     AppScope.instance.maps.debugOnCameraCommand = null;
   });
@@ -282,8 +288,10 @@ void main() {
   // Owner 2026-12-10 (sheet top D, Uber-like): the fixed header is 42 (16
   // handle row + 26 title block) and the list 10 under it (was 61 and 18).
   // Owner 2026-12-10 (handle-only top): 13 pt handle row, no title block.
-  const lowSheet = 13.0 + 10 + 89.3 - 8 + 142;
-  const midSheet = lowSheet + 227;
+  // Owner 2026-12-23 (decision 197): the frame stands on the payment line,
+  // 8 pt lower than before; the middle stop did not move.
+  const lowSheet = 13.0 + 10 + 89.3 - 8 - 8 + 142;
+  const midSheet = lowSheet + 8 + 227;
   const screenH = 844.0;
   const pickupLL = GeoPoint(59.3326, 18.0649);
   const destLL = GeoPoint(59.3429, 18.0496);
@@ -745,10 +753,12 @@ void main() {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    AppScope.instance.ride.restoreFromBackend(
-      RideStatus.driverAssigned,
-      id: 'probe',
-    );
+    // The versions of the ride before would make this one's news old.
+    AppScope.instance.ride
+      ..rideId = null
+      ..authoritativeVersion = null
+      ..authoritativeUpdatedAt = null
+      ..restoreFromBackend(RideStatus.driverAssigned, id: 'probe');
     final feed = _Feed();
     await t.pumpWidget(
       MaterialApp(
@@ -768,7 +778,14 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
-    if (s != RideStatus.driverAssigned) feed.status(s, d);
+    if (s != RideStatus.driverAssigned) {
+      feed.status(s, d);
+      // The map paints by the wall clock (400 ms): the fix is a later one.
+      await t.pump();
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 450)),
+      );
+    }
     feed.fix(s, d, 59.32, 18.08);
     for (var i = 0; i < 20; i++) {
       await t.pump(const Duration(milliseconds: 100));
@@ -777,6 +794,12 @@ void main() {
   }
 
   const sk = ValueKey<String>('waiting-sheet-card');
+  // T20 (owner 27 Dec): on the trip the same here sheet as before pickup.
+  // Its stops on this 390 x 844 screen, no insets: closed 367, open 515.
+  // The map keeps the closed sheet's room at every stop (the open sheet
+  // darkens it), as before pickup.
+  const tripMid = 515.0;
+  const tripLow = 367.0;
   double tripTop(WidgetTester t) => t.getRect(find.byKey(sk)).top;
 
   for (final s in [
@@ -841,11 +864,14 @@ void main() {
     [RideStatus.tripInProgress, RideStatus.approachingDropoff],
   ]) {
     testWidgets('TRIP ${pair[0].name} -> ${pair[1].name} at rest: the sheet '
-        'stays, the camera re-fits at most once', (t) async {
+        'rests on its stop, the camera re-fits at most once', (t) async {
       final feed = await openTrip(t, pair[0]);
       _hookCamera();
       double top() => tripTop(t);
       final before = top();
+      double here() =>
+          (t.state(find.byType(WaitingForDriver)) as dynamic).debugHereOpen
+              as double;
       feed.status(pair[1], d);
       feed.fix(pair[1], d, 59.335, 18.065);
       final w = await _watch(
@@ -856,35 +882,30 @@ void main() {
       );
       final moved = (top() - before).abs();
       // A new target (pickup -> destination) is one eased re-fit.
-      final ok = moved < 1 && w.camFrames.length <= 2;
+      // Owner 2026-12-25 (SPEC-DRIVER-HERE.md point 1): as the driver is
+      // here the sheet opens by itself. T20: as the trip starts the same
+      // here sheet rests open. Everywhere else it stays.
+      final goes = switch (pair[1]) {
+        RideStatus.driverWaiting => here(),
+        RideStatus.tripStarted => tripMid,
+        _ => screenH - before,
+      };
+      final left = (screenH - top() - goes).abs();
+      final ok = left < 1 && w.camFrames.length <= 2;
       _rows.add(
         '${pair[0].name} -> ${pair[1].name} (at rest) | sheet moved '
         '${moved.toStringAsFixed(1)} pt | camera ${w.camFrames.length} '
         '(frames ${w.camFrames}) | ${ok ? 'PASS' : 'FAIL'}',
       );
-      expect(moved, lessThan(1));
+      expect(left, lessThan(1), reason: 'at ${screenH - top()}, not $goes');
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 3));
     });
   }
 
-  // ---- Fable job 3 step 2d: the trip camera moves with the sheet. ----
-  // Stops on this 390 x 844 screen, no insets: low 118, middle
-  // max(494, 0.602 * 844).
-  const tripMid = 508.088;
-  const driverLL = GeoPoint(59.32, 18.08);
-  const pickupLL2 = GeoPoint(59.33, 18.07);
-
-  ({GeoPoint southwest, GeoPoint northeast, double padding}) tripFit(
-    double sheet,
-  ) => waitingSheetFit(
-    driver: driverLL,
-    target: pickupLL2,
-    viewport: const Size(390, screenH),
-    topInset: 0,
-    sheet: sheet,
-    middle: tripMid,
-  );
+  // ---- Fable job 3 step 2d: the trip sheet and the camera. ----
+  // T20: the here sheet's stops ([tripLow], [tripMid]); the map keeps the
+  // closed sheet's room, as before pickup (test/driver_here).
 
   /// A quick drag of the trip sheet by [dy] (flick), then lift.
   Future<int> tripFlick(WidgetTester t, double dy, String tag) async {
@@ -900,55 +921,27 @@ void main() {
     return _frame;
   }
 
-  List<String> tripReleaseProblems(int release, double restSheet) {
-    final bad = <String>[];
-    final fits = _cmds.where((c) => c.frame >= release).toList();
-    if (fits.length != 1) {
-      bad.add(
-        '${fits.length} commands (frames ${fits.map((c) => c.frame)}), '
-        'want exactly 1',
-      );
-    }
-    if (fits.isEmpty) return bad;
-    final f = fits.first;
-    if (f.frame - release > 1) {
-      bad.add('first command ${(f.frame - release) * 16} ms after release');
-    }
-    // The trip sheet keeps its 360 ms snap (only Choose your ride changed).
-    if (f.duration != const Duration(milliseconds: 360)) {
-      bad.add('duration ${f.duration}');
-    }
-    if (f.curve != MoveraCurves.snap) bad.add('curve ${f.curve}');
-    final want = tripFit(restSheet);
-    if (f.sw == null ||
-        (f.sw!.latitude - want.southwest.latitude).abs() > 1e-6 ||
-        (f.ne!.latitude - want.northeast.latitude).abs() > 1e-6 ||
-        (f.sw!.longitude - want.southwest.longitude).abs() > 1e-6) {
-      bad.add('frames ${f.sw?.latitude}, want stop $restSheet');
-    }
-    return bad;
-  }
-
-  testWidgets('TRIP 2d: drag middle -> low and release: one command in the '
-      'release frame, 360 ms snap curve, framing low; none after the '
-      'settle', (t) async {
-    await openTrip(t, RideStatus.driverAssigned);
+  // T20: the here sheet on the trip, as before pickup: open and closed keep
+  // the same map room, so a move between them sends no camera command.
+  testWidgets('TRIP 2d: drag open -> closed and release: lands closed, the '
+      'map keeps its room (no camera command)', (t) async {
+    await openTrip(t, RideStatus.tripInProgress);
     _hookCamera();
     double top() => tripTop(t);
     final release = await tripFlick(t, 160, 'trip-2d down');
     await _watch(t, top, 'trip-2d down release', frames: 90);
     final rest = screenH - top();
-    expect(rest, closeTo(118, 2), reason: 'landed at $rest');
-    final bad = tripReleaseProblems(release, rest);
-    _rows.add('TRIP 2d: middle -> low | ${bad.isEmpty ? 'PASS' : 'FAIL $bad'}');
-    expect(bad, isEmpty);
+    expect(rest, closeTo(tripLow, 2), reason: 'landed at $rest');
+    final after = _cmds.where((c) => c.frame >= release).length;
+    _rows.add('TRIP 2d: open -> closed | ${after == 0 ? 'PASS' : 'FAIL'}');
+    expect(after, 0);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('TRIP 2d: flick up from low lands on middle and the camera '
-      'frames middle (velocity sign)', (t) async {
-    await openTrip(t, RideStatus.driverAssigned);
+  testWidgets('TRIP 2d: flick up from closed lands open (velocity sign), no '
+      'camera command', (t) async {
+    await openTrip(t, RideStatus.tripInProgress);
     double top() => tripTop(t);
     await tripFlick(t, 160, 'trip-2d setup');
     await t.pump(const Duration(seconds: 2));
@@ -957,15 +950,15 @@ void main() {
     await _watch(t, top, 'trip-2d up release', frames: 90);
     final rest = screenH - top();
     expect(rest, closeTo(tripMid, 2), reason: 'landed at $rest');
-    final bad = tripReleaseProblems(release, rest);
-    _rows.add('TRIP 2d: low -> middle | ${bad.isEmpty ? 'PASS' : 'FAIL $bad'}');
-    expect(bad, isEmpty);
+    final after = _cmds.where((c) => c.frame >= release).length;
+    _rows.add('TRIP 2d: closed -> open | ${after == 0 ? 'PASS' : 'FAIL'}');
+    expect(after, 0);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 3));
   });
 
   testWidgets('TRIP 2d: middle -> full sends no camera command', (t) async {
-    await openTrip(t, RideStatus.driverAssigned);
+    await openTrip(t, RideStatus.tripInProgress);
     _hookCamera();
     double top() => tripTop(t);
     await tripFlick(t, -160, 'trip-2d full');
@@ -978,7 +971,7 @@ void main() {
 
   testWidgets('TRIP 2d: driver fixes during the glide do not move the '
       'camera; the first fix after rest does', (t) async {
-    final feed = await openTrip(t, RideStatus.driverAssigned);
+    final feed = await openTrip(t, RideStatus.tripInProgress);
     _hookCamera();
     double top() => tripTop(t);
     final release = await tripFlick(t, 160, 'trip-2d fix');
@@ -986,23 +979,26 @@ void main() {
     await t.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 450)),
     );
-    feed.fix(RideStatus.driverAssigned, d, 59.321, 18.08);
+    feed.fix(RideStatus.tripInProgress, d, 59.321, 18.08);
     // Still inside the 360 ms glide.
     await _watch(t, top, 'trip-2d fix glide', frames: 18);
     final duringGlide = _cmds.where((c) => c.frame >= release).length;
+    // T20: the here sheet's spring takes longer to land; wait for the rest.
+    await _watch(t, top, 'trip-2d fix landing', frames: 90);
     await t.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 450)),
     );
-    feed.fix(RideStatus.driverAssigned, d, 59.322, 18.08);
+    feed.fix(RideStatus.tripInProgress, d, 59.322, 18.08);
     await _watch(t, top, 'trip-2d fix rest', frames: 60);
     final total = _cmds.where((c) => c.frame >= release).length;
     _rows.add(
       'TRIP 2d: fixes during glide -> $duringGlide commands, after rest '
       '-> ${total - duringGlide} | '
-      '${duringGlide == 1 && total > 1 ? 'PASS' : 'FAIL'}',
+      '${duringGlide == 0 && total > 0 ? 'PASS' : 'FAIL'}',
     );
-    expect(duringGlide, 1, reason: 'only the release fit during the glide');
-    expect(total, greaterThan(1), reason: 'the fix after rest re-fits');
+    // T20: no release fit (same map room); the glide's fix waits.
+    expect(duringGlide, 0, reason: 'nothing during the glide');
+    expect(total, greaterThan(0), reason: 'the fix after rest re-fits');
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 3));
   });

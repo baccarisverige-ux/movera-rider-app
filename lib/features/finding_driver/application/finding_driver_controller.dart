@@ -1,3 +1,4 @@
+import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/contracts/cancel_preview.dart';
 import 'package:movera_rider/core/contracts/search_step.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
@@ -23,6 +24,7 @@ import 'package:movera_rider/core/contracts/raise_limit.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/core/contracts/trip_projection_wire.dart';
 import 'package:movera_rider/core/contracts/trip_status.dart';
+import 'package:movera_rider/core/contracts/trip_terms.dart';
 import 'package:movera_rider/core/contracts/trip_transitions.dart';
 import 'package:movera_rider/core/debug/web_qa_hooks.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
@@ -232,6 +234,9 @@ class FindingDriverController {
   /// searched (a booked cancel under 1 h before the pickup costs the
   /// booking fee); null for a live search, which cancels free.
   CancelPreview? cancelPreview;
+
+  /// What the server charged for the rider's cancel; null: it has not said.
+  RiderCancelOutcomeFee? cancelOutcome;
   bool keepWaitingInFlight = false;
 
   /// `POST /trips/{tripId}/keep-waiting { answer: wait | stop }`: wait
@@ -671,11 +676,15 @@ class FindingDriverController {
     installMatchingQaHooks(
       hold: () {
         final realtime = _realtime;
-        if (realtime is MockRideRealtime) realtime.holdAssignment();
+        if (AppEnv.demoBinary && realtime is MockRideRealtime) {
+          realtime.holdAssignment();
+        }
       },
       assign: () {
         final realtime = _realtime;
-        if (realtime is MockRideRealtime) realtime.assignNow();
+        if (AppEnv.demoBinary && realtime is MockRideRealtime) {
+          realtime.assignNow();
+        }
       },
       advance: debugAdvance,
     );
@@ -971,7 +980,8 @@ class FindingDriverController {
   ///   search keeps listening and resyncs, so a match that raced the cancel
   ///   moves the rider to the matched screen.
   ///
-  /// The optional reason is usually sent afterwards with [sendCancelReason].
+  /// [reasonId], picked before the cancel, goes in its body; one picked
+  /// afterwards is sent with [sendCancelReason].
   Future<SearchCancelResult> cancelSearch({String? reasonId}) async {
     if (_cancelled ||
         _cancelInFlight ||

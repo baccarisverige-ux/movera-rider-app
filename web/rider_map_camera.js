@@ -514,6 +514,7 @@
     const park = () => {
       if (parked) return;
       parked = true;
+      unseen.delete(state);
       stopWatching();
       if (states.get(state.id) === state) states.delete(state.id);
       state.callbacks.clear();
@@ -525,27 +526,38 @@
         tiltFollowsZoom: true});
       poolMap(state);
     };
-    const parkOnceRemoved = () => {
+    // Never in the page yet: Flutter puts the element there with its next
+    // frame, and on a slow page (or a hidden tab) that is long after this
+    // pause. Taken back by the clock, Home stood without a map after a
+    // cancelled ride. So such a map is left whole; only another screen that
+    // needs one gets it (a map mounted and gone within a frame, see watch).
+    let seen = false;
+    state.park = park;
+    const parkOnceRemoved = asked => {
       if (parked || state.div.isConnected) return;
       // Maps may still be finishing a frame for this element: a short
       // pause, then a last check that Flutter has not put it back.
       const div = state.div;
       setTimeout(() => {
-        if (!parked && state.div === div && !div.isConnected) park();
+        if (parked || state.div !== div || div.isConnected) return;
+        if (seen || asked) park(); else unseen.add(state);
       }, 250);
     };
     const watch = () => {
       stopWatching();
+      seen = div_isConnected(state.div);
       // Any DOM change while the element is out of the document counts: a
       // map mounted and parked again within a frame (Home between Plan
       // your ride and the categories screen) is never seen connected by a
       // callback.
       observer = new MutationObserver(() => {
-        if (!state.div.isConnected) parkOnceRemoved();
+        if (!state.div.isConnected) { parkOnceRemoved(false); return; }
+        seen = true;
+        unseen.delete(state);
       });
       observer.observe(document.body, {childList: true, subtree: true});
     };
-    state.release = parkOnceRemoved;
+    state.release = () => parkOnceRemoved(true);
     // A pooled map is given to the next plugin element: same Map, same
     // container and gesture listeners, a new element around it and a new id.
     state.reattach = (nextDiv, nextId) => {
@@ -569,6 +581,8 @@
   // the same Map with its container moved inside, as Google itself advises
   // (create a map once, reuse it). Beyond the pool a map is gutted instead.
   const pool = [];
+  // Maps given to an element that has not been in the page yet.
+  const unseen = new Set();
   // Diagnostic test switch (owner decision 2026-11-06, grey band): a page
   // opened with ?mappool=0 keeps no map for reuse, so every screen makes a
   // fresh Map (a removed map is still gutted below). It is kept in
@@ -675,8 +689,76 @@
     container.__moveraSizeWatch = observer;
   }
   const overlaysOf = map => (map.__moveraOverlays ||= new Set());
+  // Point 18: the two boxes Google itself makes in the map's corners: its
+  // logo (with the link) and its legal text. Null when they are not there
+  // or not where Google puts them today; then nothing is moved.
+  function legalBoxes(container) {
+    const gm = container?.querySelector?.('.gm-style');
+    if (!gm) return null;
+    const boxOf = inner => {
+      let box = inner;
+      while (box && box.parentElement?.parentElement !== gm) box = box.parentElement;
+      return box?.style?.position === 'absolute' && box.style.bottom ? box : null;
+    };
+    const logo = boxOf(gm.querySelector('a[href*="maps.google."] img'));
+    const text = boxOf(gm.querySelector('.gm-style-cc'));
+    return logo && text && logo !== text ? {gm, logo, text} : null;
+  }
+  // Only `translate` is ever set: size, colour, link and words stay Google's.
+  const ROOM = 10, LINE = 5;
+  function placeLegal(state) {
+    const {container, legal} = state;
+    if (!container) return true;
+    try {
+      const boxes = legalBoxes(container);
+      if (!boxes) return false;
+      const {gm, logo, text} = boxes;
+      // Google writes more words into its line later: the logo then may have
+      // to stand over it.
+      if (state.legalText !== text && typeof ResizeObserver === 'function') {
+        state.legalSize?.disconnect();
+        state.legalSize = new ResizeObserver(() => placeLegal(state));
+        state.legalSize.observe(text);
+        state.legalText = text;
+      }
+      if (!legal || !(legal.up > 0)) {
+        for (const box of [logo, text]) box.style.removeProperty('translate');
+        return true;
+      }
+      const at = logo.offsetLeft;
+      const right = Math.max(0, Math.max(legal.left, ROOM) - at);
+      // A narrow map: the logo stands over the line of text, never on it.
+      const meets = at + right + logo.offsetWidth + ROOM > text.offsetLeft;
+      const over = meets ? text.offsetHeight + LINE : 0;
+      // Never out of the map, whatever the sheet does.
+      const most = Math.max(0, gm.offsetHeight - logo.offsetHeight - over - ROOM);
+      const up = Math.min(legal.up, most);
+      logo.style.setProperty('translate', `${right}px ${-(up + over)}px`);
+      text.style.setProperty('translate', `0px ${-up}px`);
+      return true;
+    } catch (_) { return false; /* best effort: they stay where Google put them */ }
+  }
+  // Google makes the boxes some time after the map, and may make them anew:
+  // until they are there, each change of the map's page is looked at.
+  function setLegal(state, up, left) {
+    if (!state) return;
+    state.legal = {up: Number(up) || 0, left: Number(left) || 0};
+    const placed = placeLegal(state);
+    if (placed || state.legalWatch || !state.legal.up ||
+        typeof MutationObserver !== 'function' || !state.container) return;
+    const watch = new MutationObserver(() => {
+      if (placeLegal(state)) { watch.disconnect(); state.legalWatch = null; }
+    });
+    state.legalWatch = watch;
+    watch.observe(state.container, {childList: true, subtree: true});
+  }
   function clearMapForReuse(state) {
     const {map, container} = state;
+    state.legalWatch?.disconnect();
+    state.legalWatch = null;
+    setLegal(state, 0, 0);
+    state.legalSize?.disconnect();
+    state.legalSize = state.legalText = null;
     try { sdk.event.clearInstanceListeners(map); } catch (_) { /* best effort */ }
     for (const overlayItem of [...overlaysOf(map)]) {
       try { overlayItem.setMap(null); } catch (_) { /* best effort */ }
@@ -862,6 +944,13 @@
         const match = /^plugins\.flutter\.io\/google_maps_(\d+)$/.exec(div?.id || '');
         if (!match) return Reflect.construct(target, args);
         const id = Number(match[1]);
+        if (!pool.length && POOL_MAX) {
+          for (const state of unseen) {
+            if (div_isConnected(state.div)) continue;
+            state.park();
+            break;
+          }
+        }
         while (pool.length) {
           const state = pool.pop();
           try {
@@ -887,11 +976,19 @@
     typeof globalThis.google.maps.OverlayView === 'function';
   if (sdkLoaded()) installSdk();
   else {
-    const poll = setInterval(() => {
-      if (!sdkLoaded()) return;
+    let poll = 0;
+    const arrived = () => {
+      if (!poll || !sdkLoaded()) return;
       clearInterval(poll);
+      poll = 0;
       installSdk();
-    }, 25);
+    };
+    poll = setInterval(arrived, 25);
+    // Point 18: the app builds its map on this very signal (index.html fires
+    // it on the script's onload). Waiting for the next check, the first map
+    // could be made without this layer: no gestures, no pool, and the logo
+    // under the sheet. This listener is older than the app's, so it is first.
+    globalThis.addEventListener?.('movera-maps-ready', arrived);
   }
   const div_isConnected = div => { try { return !!div.isConnected; } catch (_) { return false; } };
   globalThis.riderMapCamera = {
@@ -930,6 +1027,11 @@
         if (center) map.setCenter(center);
       } catch (_) { /* best effort */ }
     },
+    // Point 18 (owner 2026-12-23): Google's own logo and legal text stand on
+    // the sheet over the map, `up` above the map's lower edge, the logo at
+    // least `left` from its side. Maps JavaScript has no map padding, so the
+    // page moves the boxes; 0: back where Google put them.
+    legalUp(id, up, left) { setLegal(states.get(id), up, left); },
     // Dart disposed this map's widget: release it once Flutter has taken
     // its <div> out of the DOM (the observer above does the same).
     release(id) {

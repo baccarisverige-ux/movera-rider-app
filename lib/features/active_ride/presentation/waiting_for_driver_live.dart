@@ -78,12 +78,8 @@ extension _WaitingLive on _WaitingForDriverState {
     final subtitle =
         eta?.subtitle(firstName: driver?.displayFirstName, status: status) ??
         '';
-    // rider-u48: in the trip the sheet's "Arrive by HH:MM" comes from the
-    // live ETA, not from the constant in-trip headline, so it is part of
-    // the signature too (else the sheet keeps the first arrival time).
-    final arriveBy = _tripHeadline(eta, status) ?? '';
     return '${status.name}|$headline|$subtitle|${driver?.id ?? ''}'
-        '|${_tracking.connectionDegraded}|$arriveBy'
+        '|${_tracking.connectionDegraded}'
         // The wait paused or went on: the clock's line is drawn again.
         '|${_tracking.waitingAwaySince}|${_tracking.waitingFreeUntil}'
         '|${_tracking.stopAway}'
@@ -125,6 +121,7 @@ extension _WaitingLive on _WaitingForDriverState {
     try {
       if (await ActiveRideController.arrivalAnnounced(rideId)) {
         _arrivalAnnounced = true;
+        _hereSelfOpened = true;
       }
     } catch (_) {
       // Unknown: the sheet may show once more, as before.
@@ -162,14 +159,16 @@ extension _WaitingLive on _WaitingForDriverState {
     }
     _arrivalAnnounced = true;
     unawaited(_saveArrivalAnnounced(true));
+    _openHereByItself();
     _arrivedSheetShowing = true;
     final token = ++_arrivedSheetToken;
     unawaited(
       showDriverArrivedSheet(
         context,
+        covers: _covers,
         driver: _tracking.driver ?? widget.driver,
         onWay: _realtime.supportsRiderSignals ? _sendOnTheWay : null,
-        pin: _tracking.showPin ? _tracking.pickupPin : null,
+        livePin: _arrivedPin..value = _shownPin,
         // The builder runs again while a closed sheet animates out.
         onRoute: (route) {
           if (token == _arrivedSheetToken) _arrivedSheetRoute = route;

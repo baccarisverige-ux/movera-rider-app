@@ -5,11 +5,15 @@ import 'package:movera_rider/core/notifications/push_payload.dart';
 import 'package:movera_rider/features/notifications/application/notifications_controller.dart';
 import 'package:movera_rider/features/notifications/data/notifications_repository.dart';
 import 'package:movera_rider/features/notifications/presentation/notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Contract v0.18.14 `deepFix1.notifications`: the bell list is read from
 /// `GET /notifications`, whose words follow the account's language; a
 /// refund notice is in it.
 void main() {
+  // The page reads the rides kept on the phone too, for their receipts.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('the server\'s words replace the push\'s; a refund notice is '
       'shown with its own mark', (tester) async {
     final store = NotificationsRepository(now: () => DateTime(2026, 11, 2, 12));

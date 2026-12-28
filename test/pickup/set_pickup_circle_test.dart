@@ -29,7 +29,6 @@ import 'package:movera_rider/features/pickup/application/pickup_spots_controller
 import 'package:movera_rider/features/pickup/domain/pickup_spot.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_circle.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
-import 'package:movera_rider/shared/design_system/movera_icon_button.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/features/airport/application/airport_repository.dart';
 
@@ -44,13 +43,18 @@ class _CountingGeocoder extends AppGeocoding {
   Completer<void>? wait;
   final List<LatLng> reversePoints = [];
 
+  /// The street of a point; null: 'Vasagatan 10' everywhere.
+  String Function(LatLng at)? streetAt;
+
   @override
   Future<String?> reverseGeocodeAddress(double latitude, double longitude) {
     reverseCalls += 1;
-    reversePoints.add(LatLng(latitude, longitude));
+    final at = LatLng(latitude, longitude);
+    reversePoints.add(at);
+    final street = streetAt?.call(at) ?? 'Vasagatan 10';
     final wait = this.wait;
-    if (wait != null) return wait.future.then((_) => 'Vasagatan 10');
-    return Future.value('Vasagatan 10');
+    if (wait != null) return wait.future.then((_) => street);
+    return Future.value(street);
   }
 
   @override
@@ -316,6 +320,14 @@ void main() {
     },
   );
 
+  /// The tests that use it open with the look below.
+  void lookWithPayment() {
+    // Owner 2026-12-23 (decision 237): the payment opens from here only
+    // at an airport; elsewhere it is only to read.
+    SetPickupPage.spotLook = false;
+    addTearDown(() => SetPickupPage.spotLook = true);
+  }
+
   Future<void> changeMethod(WidgetTester tester) async {
     await tester.drag(
       find.byKey(const ValueKey('set-pickup-confirm')),
@@ -335,6 +347,7 @@ void main() {
     'another method, the pin inside the circle: one new price, asked at the '
     'first pickup; the circle stays and Confirm books the new price',
     (tester) async {
+      lookWithPayment();
       await open(tester);
       await movePinNorth(tester, 100);
       await changeMethod(tester);
@@ -356,6 +369,7 @@ void main() {
     'another method, the pin outside the circle: priced at the pin; back '
     "inside the first price (the other method's) never comes back",
     (tester) async {
+      lookWithPayment();
       await open(tester);
       await movePinNorth(tester, 400);
       expect(quoteCalls, hasLength(1));
@@ -381,9 +395,9 @@ void main() {
     testWidgets('by a drag, together with the first price', (tester) async {
       await open(tester);
       await movePinNorth(tester, 600);
-      expect(find.text('Vasagatan 10'), findsWidgets);
+      expect(find.textContaining('Vasagatan 10'), findsWidgets);
       await movePinNorth(tester, 40);
-      expect(find.text('Vasagatan 10'), findsNothing);
+      expect(find.textContaining('Vasagatan 10'), findsNothing);
       await tapConfirm(tester);
       expect(result?.address, 'Drottninggatan 1');
       expect(result?.fareQuoteId, 'q-first');
@@ -399,11 +413,7 @@ void main() {
       addTearDown(() => GeolocatorPlatform.instance = before);
       await open(tester);
       await movePinNorth(tester, 600);
-      await tester.tap(
-        find.byWidgetPredicate(
-          (w) => w is MoveraIconButton && w.icon == Icons.my_location_rounded,
-        ),
-      );
+      await tester.tap(find.byKey(const ValueKey('set-pickup-my-location')));
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -451,10 +461,7 @@ void main() {
           await movePinNorth(tester, 40);
         } else {
           await tester.tap(
-            find.byWidgetPredicate(
-              (w) =>
-                  w is MoveraIconButton && w.icon == Icons.my_location_rounded,
-            ),
+            find.byKey(const ValueKey('set-pickup-my-location')),
           );
           for (var i = 0; i < 10; i++) {
             await tester.pump(const Duration(milliseconds: 100));
@@ -507,6 +514,51 @@ void main() {
       expect(
         geocoder.reversePoints.last.latitude,
         closeTo(result!.position.latitude, 1e-9),
+      );
+      await close(tester);
+    });
+
+    // Small find 2026-12-23 (supervisor on #915, set_pickup_lock.dart:50):
+    // opened without a known street, left before the lookup answers, then a
+    // spot inside the circle tapped from outside: it carried the street
+    // looked up outside. The street of the spot is asked instead.
+    testWidgets('opened without a known street, a spot inside chosen from '
+        'outside: named with its own street, not the one outside', (
+      tester,
+    ) async {
+      final late = Completer<void>();
+      final home = LatLng(
+        _start.latitude + 200 * _degPerMeter,
+        _start.longitude,
+      );
+      await open(tester, address: 'Current location', wait: late, home: home);
+      geocoder.streetAt = (at) => setPickupCircleMeters(at, _start) > 300
+          ? 'Vasagatan 10'
+          : 'Klockarvägen 37';
+      await movePinNorth(tester, 400);
+      late.complete();
+      await tester.pump(const Duration(milliseconds: 100));
+      geocoder.wait = null;
+      expect(find.textContaining('Vasagatan 10'), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('set-pickup-handle')));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final near = find.byKey(const ValueKey('set-pickup-spot-home'));
+      await tester.ensureVisible(near);
+      await tester.pump();
+      await tester.tap(near);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tapConfirm(tester);
+      expect(result?.address, isNot(contains('Vasagatan')));
+      expect(result?.address, 'Klockarvägen 37 – Near Home');
+      expect(result?.fareQuoteId, 'q-first');
+      expect(
+        setPickupCircleMeters(geocoder.reversePoints.last, home),
+        lessThan(1),
+        reason: 'the street is asked for the spot',
       );
       await close(tester);
     });

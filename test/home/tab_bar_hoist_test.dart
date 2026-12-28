@@ -32,12 +32,12 @@ void main() {
       ..suppressRestore = false;
   });
 
-  // The bar's rect recorded on 9eecad2 (bar inside the sheet), the same at
-  // every sheet position.
+  // The bar's rect, the same at every sheet position (owner 2026-12-26: 7 %
+  // bigger and lower than the rects recorded on 9eecad2).
   const phones = <(Size, double, double, Rect)>[
-    (Size(402, 874), 62, 34, Rect.fromLTRB(59.2, 775.3, 342.8, 831.4)),
-    (Size(390, 844), 0, 0, Rect.fromLTRB(57.4, 757.6, 332.6, 811.8)),
-    (Size(390, 844), 0, 34, Rect.fromLTRB(57.4, 747.6, 332.6, 801.7)),
+    (Size(402, 874), 62, 34, Rect.fromLTRB(49.25, 780.02, 352.75, 840)),
+    (Size(390, 844), 0, 0, Rect.fromLTRB(47.78, 766.86, 342.22, 824.78)),
+    (Size(390, 844), 0, 34, Rect.fromLTRB(47.78, 752.08, 342.22, 810)),
   ];
 
   final barFinder = find.byKey(const ValueKey('home-tab-bar-surface'));

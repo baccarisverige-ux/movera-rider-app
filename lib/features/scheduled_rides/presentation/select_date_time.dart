@@ -13,9 +13,12 @@ import 'package:movera_rider/core/web/web_overlay.dart';
 import 'package:movera_rider/features/scheduled_rides/application/scheduled_rides_controller.dart';
 import 'package:movera_rider/features/scheduled_rides/application/stockholm_schedule.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
+import 'package:movera_rider/shared/widgets/movera_calendar_sheet.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/accessibility/a11y.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
 class ScheduleDateTimeSelector extends StatefulWidget {
   /// The next step. Continue stays locked until it completes (rider-88).
@@ -132,11 +135,11 @@ class ScheduleDateTimeSelector extends StatefulWidget {
 }
 
 class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
-  static const Color _ink = Color(0xFF15191C);
+  static const Color _ink = RiderLook.ink;
   // UI-6: was 0xFF7B8287 (3.90:1 on white).
-  static const Color _muted = Color(0xFF6B7176);
-  static const Color _surface = Color(0xFFF5F5F3);
-  static const Color _line = Color(0xFFE7E7E4);
+  static const Color _muted = RiderPlain.words;
+  static const Color _surface = RiderLook.card;
+  static const Color _line = RiderLook.line;
 
   late final PickupSchedule _schedule = PickupSchedule(widget.timeZone);
   late DateTime _selectedDateTime;
@@ -312,106 +315,23 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
       draftDate = _schedule.clampPickup(draftDate, widget.now?.call());
     }
     if (draftDate.isAfter(last)) draftDate = last;
-    final result = await MoveraSheet.show<DateTime>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.28),
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            return SafeArea(
-              top: false,
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(28),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: _line,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    const SizedBox(height: 13),
-                    Row(
-                      children: [
-                        Text(
-                          context.l10n.selectDate,
-                          style: _style(16, weight: FontWeight.w600),
-                        ),
-                        const Spacer(),
-                        Text(
-                          L10n.formatDate(draftDate, 'd MMM yyyy'),
-                          style: _style(
-                            11,
-                            weight: FontWeight.w500,
-                            color: _muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    SizedBox(
-                      height: 305,
-                      child: Theme(
-                        data: Theme.of(context).copyWith(
-                          colorScheme: const ColorScheme.light(
-                            primary: _ink,
-                            onPrimary: Colors.white,
-                            surface: Colors.white,
-                            onSurface: _ink,
-                          ),
-                          datePickerTheme: const DatePickerThemeData(
-                            backgroundColor: Colors.white,
-                            headerBackgroundColor: Colors.white,
-                            headerForegroundColor: _ink,
-                            surfaceTintColor: Colors.transparent,
-                          ),
-                        ),
-                        child: CalendarDatePicker(
-                          initialDate: draftDate,
-                          firstDate: first,
-                          lastDate: last,
-                          onDateChanged: (date) {
-                            setSheetState(() => draftDate = date);
-                          },
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _sheetAction(
-                            label: context.l10n.cancel,
-                            filled: false,
-                            onTap: () => Navigator.pop(sheetContext),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _sheetAction(
-                            label: context.l10n.done,
-                            filled: true,
-                            onTap: () => Navigator.pop(sheetContext, draftDate),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+    final result = await MoveraCalendarSheet.show<DateTime>(
+      context,
+      (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => MoveraCalendarSheet(
+          words: L10n.formatDate(draftDate, 'd MMM yyyy'),
+          calendar: CalendarDatePicker(
+            initialDate: draftDate,
+            firstDate: first,
+            lastDate: last,
+            onDateChanged: (date) {
+              setSheetState(() => draftDate = date);
+            },
+          ),
+          onCancel: () => Navigator.pop(sheetContext),
+          onDone: () => Navigator.pop(sheetContext, draftDate),
+        ),
+      ),
     );
     if (result == null || !mounted) return;
     _applyPickedDateTime(
@@ -450,17 +370,16 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
             height: 300,
             margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
-            decoration: BoxDecoration(
-              color: Colors.white,
+            decoration: riderSheetGround().copyWith(
               borderRadius: BorderRadius.circular(28),
             ),
             child: Column(
               children: [
                 Container(
-                  width: 38,
+                  width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: _line,
+                    color: RiderLook.handle,
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
@@ -491,7 +410,7 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
                         height: 42,
                         decoration: BoxDecoration(
                           color: _surface,
-                          borderRadius: BorderRadius.circular(13),
+                          borderRadius: BorderRadius.circular(21),
                         ),
                       ),
                       Row(
@@ -544,7 +463,7 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
                 Row(
                   children: [
                     Expanded(
-                      child: _sheetAction(
+                      child: MoveraSheetAction(
                         label: context.l10n.cancel,
                         filled: false,
                         onTap: () => Navigator.pop(sheetContext),
@@ -552,7 +471,7 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: _sheetAction(
+                      child: MoveraSheetAction(
                         label: context.l10n.done,
                         filled: true,
                         onTap: () => Navigator.pop(
@@ -587,34 +506,6 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
     );
   }
 
-  Widget _sheetAction({
-    required String label,
-    required bool filled,
-    required VoidCallback onTap,
-  }) {
-    return SizedBox(
-      height: 44,
-      child: Material(
-        color: filled ? _ink : _surface,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Center(
-            child: Text(
-              label,
-              style: _style(
-                12,
-                weight: FontWeight.w600,
-                color: filled ? Colors.white : _ink,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final trip = widget.tripMinutes;
@@ -629,72 +520,73 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
         : _pickupAt;
 
     return PointerInterceptor(
-      child: Material(
-        color: Colors.white,
-        child: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  physics: const ClampingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _header(context),
-                      const SizedBox(height: 30),
-                      Text(
-                        context.l10n.whenPickUp,
-                        style: _style(
-                          29,
-                          weight: FontWeight.w700,
-                          height: 1.16,
+      child: RiderBlueTop(
+        child: Material(
+          color: Colors.transparent,
+          child: SafeArea(
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _header(context),
+                        const SizedBox(height: 30),
+                        Text(
+                          context.l10n.whenPickUp,
+                          style: _style(
+                            29,
+                            weight: FontWeight.w700,
+                            height: 1.16,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 9),
-                      Text(
-                        context.l10n.chooseDateTime,
-                        style: _style(
-                          12.5,
-                          weight: FontWeight.w400,
-                          color: _muted,
+                        const SizedBox(height: 9),
+                        Text(
+                          context.l10n.chooseDateTime,
+                          style: _style(
+                            12.5,
+                            weight: FontWeight.w400,
+                            color: _muted,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 28),
-                      _modeSelector(),
-                      const SizedBox(height: 18),
-                      _selectionCard(),
-                      if (estimatedTime != null) ...[
+                        const SizedBox(height: 28),
+                        _modeSelector(),
                         const SizedBox(height: 18),
-                        _estimateRow(estimatedTime),
+                        _selectionCard(),
+                        if (estimatedTime != null) ...[
+                          const SizedBox(height: 18),
+                          _estimateRow(estimatedTime),
+                        ],
+                        const SizedBox(height: 25),
+                        // LOW 12: the zone's free change / cancel rule.
+                        Text(
+                          ReservationFormat.freeRule(
+                            widget.freeChangeBeforeMin,
+                          ),
+                          key: const ValueKey<String>('schedule-free-rule'),
+                          style: _style(
+                            10.5,
+                            weight: FontWeight.w400,
+                            color: _muted,
+                            height: 1.55,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 118,
+                          child: const RiderTownPicture(),
+                        ),
                       ],
-                      const SizedBox(height: 25),
-                      // LOW 12: the zone's free change / cancel rule.
-                      Text(
-                        ReservationFormat.freeRule(widget.freeChangeBeforeMin),
-                        key: const ValueKey<String>('schedule-free-rule'),
-                        style: _style(
-                          10.5,
-                          weight: FontWeight.w400,
-                          color: _muted,
-                          height: 1.55,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 118,
-                        child: Image.asset(
-                          'assets/images/schedule_timeline_exact_v3.png',
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-              _continueButton(),
-            ],
+                _continueButton(),
+              ],
+            ),
           ),
         ),
       ),
@@ -705,7 +597,7 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
     return Row(
       children: [
         Material(
-          color: _surface,
+          color: RiderLook.softButton,
           shape: const CircleBorder(),
           child: InkWell(
             onTap: widget.onBack ?? () => Navigator.maybePop(context),
@@ -739,7 +631,7 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: _surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(24),
       ),
       child: Row(
         children: [
@@ -769,16 +661,18 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
     return Expanded(
       child: Material(
         color: selected ? Colors.white : Colors.transparent,
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(20),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(13),
+          borderRadius: BorderRadius.circular(20),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 220),
             curve: Curves.easeOutCubic,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(13),
+              // The pill itself is white, not its own shadow.
+              color: selected ? Colors.white : null,
+              borderRadius: BorderRadius.circular(20),
               boxShadow: selected
                   ? [
                       BoxShadow(
@@ -806,17 +700,10 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
   Widget _selectionCard() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: _line),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.035),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        color: _surface,
+        borderRadius: BorderRadius.circular(24),
       ),
+      padding: const EdgeInsets.all(1),
       child: Column(
         children: [
           _selectionRow(
@@ -825,9 +712,18 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
             value: L10n.formatDate(_selectedDateTime, 'EEE, d MMMM'),
             onTap: _chooseDate,
           ),
-          const Divider(height: 1, indent: 58, endIndent: 16, color: _line),
+          const Divider(
+            height: 1,
+            indent: 58,
+            endIndent: 16,
+            color: RiderLook.cardLine,
+          ),
           _selectionRow(
-            icon: const Icon(Icons.schedule_rounded, color: _ink, size: 20),
+            icon: RiderSmallDrawing(
+              RiderSticker.clock.asset,
+              size: 28,
+              room: 20,
+            ),
             label: context.l10n.time,
             value: DateFormat('HH:mm').format(_selectedDateTime),
             onTap: _chooseTime,
@@ -869,7 +765,7 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(Icons.chevron_right_rounded, color: _muted, size: 20),
+              const Icon(Icons.chevron_right_rounded, color: _ink, size: 20),
             ],
           ),
         ),
@@ -945,12 +841,10 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
                 style: ElevatedButton.styleFrom(
                   elevation: 0,
                   backgroundColor: _ink,
-                  disabledBackgroundColor: _ink.withValues(alpha: 0.38),
+                  disabledBackgroundColor: RiderPlain.off,
                   foregroundColor: Colors.white,
-                  disabledForegroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(17),
-                  ),
+                  disabledForegroundColor: RiderPlain.offWords,
+                  shape: const StadiumBorder(),
                 ),
                 child: Text(
                   _continuing
@@ -959,7 +853,7 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
                   style: _style(
                     14,
                     weight: FontWeight.w600,
-                    color: Colors.white,
+                    color: enabled ? Colors.white : RiderPlain.offWords,
                   ),
                 ),
               ),

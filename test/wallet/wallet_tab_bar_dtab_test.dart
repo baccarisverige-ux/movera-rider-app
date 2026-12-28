@@ -15,11 +15,14 @@ import 'package:movera_rider/app/theme/app_theme.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 import '../ride_selection/real_fonts.dart';
 
-const _ink = Color(0xFF111111);
-const _track = Color(0xFFF1F1F1);
+// Rider look 2026-12-24: new colours, round ends; sizes and places as before.
+// Owner 2026-12-27: lighter; the white pill is the track's own and glides.
+const _track = RiderLook.clearGround;
+const _radius = 21.0;
 
 Finder _tab(int index) => find.byKey(ValueKey('wallet-tab-$index'));
 
@@ -60,21 +63,18 @@ void _expectSelected(WidgetTester tester, int selected) {
     final side = style.side?.resolve(<WidgetState>{});
     final shape =
         style.shape?.resolve(<WidgetState>{}) as RoundedRectangleBorder?;
-    expect(shape?.borderRadius, BorderRadius.circular(12), reason: 'radius');
-    if (index == selected) {
-      expect(fill, Colors.white, reason: 'tab $index selected: white');
-      expect(side?.color, _ink, reason: 'tab $index selected: black outline');
-      expect(side?.width, 1.5);
-      expect(side?.style, BorderStyle.solid);
-    } else {
-      expect(fill, Colors.transparent, reason: 'tab $index: no fill');
-      expect(
-        side == null || side.style == BorderStyle.none || side.width == 0,
-        isTrue,
-        reason: 'tab $index: no outline',
-      );
-    }
-    // Both words black, medium, 15 pt (the pictures' weight).
+    expect(
+      shape?.borderRadius,
+      BorderRadius.circular(_radius),
+      reason: 'radius',
+    );
+    expect(fill, Colors.transparent, reason: 'tab $index: no fill');
+    expect(
+      side == null || side.style == BorderStyle.none || side.width == 0,
+      isTrue,
+      reason: 'tab $index: no outline',
+    );
+    // Both words medium, 15 pt; the chosen one black, the other grey.
     final text = tester.widget<Text>(
       find.descendant(of: _tab(index), matching: find.byType(Text)),
     );
@@ -83,7 +83,11 @@ void _expectSelected(WidgetTester tester, int selected) {
         find.descendant(of: _tab(index), matching: find.byType(Text)),
       ),
     ).style.merge(text.style);
-    expect(painted.color, _ink, reason: 'tab $index word black');
+    expect(
+      painted.color,
+      index == selected ? RiderLook.ink : RiderLook.heading,
+      reason: 'tab $index word',
+    );
     expect(painted.fontWeight, FontWeight.w500);
     expect(painted.fontSize, 15);
     // The selected tab says so to a screen reader.
@@ -95,11 +99,11 @@ void _expectSelected(WidgetTester tester, int selected) {
       reason: 'tab $index selected semantics',
     );
   }
-  // The grey track, 42 pt tall, radius 12; each tab fills its half.
+  // The grey track, 42 pt tall, radius 21; each tab fills its half.
   final track = find.byKey(const ValueKey('wallet-tab-track'));
   final box = tester.widget<DecoratedBox>(track).decoration as BoxDecoration;
   expect(box.color, _track);
-  expect(box.borderRadius, BorderRadius.circular(12));
+  expect(box.borderRadius, BorderRadius.circular(_radius));
   final trackRect = tester.getRect(track);
   expect(trackRect.height, 42);
   // The drawn tab (its Material) is 42 pt; the tap target around it stays
@@ -115,6 +119,13 @@ void _expectSelected(WidgetTester tester, int selected) {
   expect(tester.getSize(_tab(0)).height, greaterThanOrEqualTo(44));
   expect(tester.getSize(_tab(1)).height, greaterThanOrEqualTo(44));
   expect(a.left, trackRect.left);
+  // The white pill lies under the chosen tab, exactly its half.
+  final pill = find.byKey(const ValueKey('wallet-tab-pill'));
+  final pillLook = tester.widget<DecoratedBox>(pill).decoration;
+  expect((pillLook as BoxDecoration).color, Colors.white);
+  final under = tester.getRect(pill);
+  expect(under.left, closeTo(drawn(selected).left, .5));
+  expect(under.right, closeTo(drawn(selected).right, .5));
   expect(b.right, trackRect.right);
   expect(b.left, closeTo(a.right, 0.5), reason: 'the halves touch');
 }

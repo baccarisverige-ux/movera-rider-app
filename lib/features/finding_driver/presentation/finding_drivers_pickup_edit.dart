@@ -64,7 +64,10 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
       // Nobody sees it, or the finger is on the sheet: the map rests.
       final app = WidgetsBinding.instance.lifecycleState;
       final away = app != null && app != AppLifecycleState.resumed;
-      if (!mounted || away || _mapParked || _sheetMoving) return;
+      // Nor does it get new pictures while the pickup is changed.
+      if (!mounted || away || _mapParked || _sheetMoving || _editingPickup) {
+        return;
+      }
       _pulseStep++;
       // Only the rider's own marks change, never the whole map or screen.
       _markers = {
@@ -150,9 +153,18 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
   Future<void> _openShareLocation() async {
     if (_shareSheetOpen || _leaving || _editingPickup) return;
     _shareSheetOpen = true;
-    final share = await showShareLocationSheet(context);
+    // Where the zone shares places with drivers, and for an own ride, this is
+    // the once-only question (owner 2026-12-24): its button counts for every
+    // ride, and the ride page does not ask again.
+    final always =
+        (_zoneConfig?.liveLocation.share ?? false) &&
+        GuestNames.instance.ownRideKnown(AppScope.instance.ride.rideId);
+    final share = await askShareLocation(context, always: always);
+    if (always && share != null) {
+      await ShareLocationMemory.rememberAnswer(share);
+    }
     _shareSheetOpen = false;
-    if (share && mounted) {
+    if (share == true && mounted) {
       final fix = await _riderLocation.request();
       if (mounted && fix != null) _setRiderFix(fix);
     }
@@ -185,18 +197,75 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
 
   double get _editPinAboveCentre {
     final height = MediaQuery.sizeOf(context).height;
-    return height / 2 - _editPinY(height);
+    return height / 2 - _editMapLift - _editPinY(height);
+  }
+
+  /// Point 18: the map box stands up a little while the pickup is changed,
+  /// so that Google's logo can stand on the card with its price on a small
+  /// phone or with large text. Always the same, whatever the card shows: the
+  /// ground under the still pin never moves by it.
+  double get _editMapLift {
+    if (LogoOverSheet.web || !LogoOverSheet.enabled) return 0;
+    final text = MediaQuery.textScalerOf(context).scale(1);
+    final reach = MediaQuery.sizeOf(context).height / 2 - 24;
+    return (340 * text - reach).clamp(0.0, 120 * text);
   }
 
   /// The camera that puts [point] under the pin's tip.
   LatLng _editCameraFor(LatLng point, double zoom) =>
       setPickupCameraFor(point, zoom, _editPinAboveCentre);
 
+  /// Only while the pickup is changed, and only once the map has come: a
+  /// limit during the opening move would make the map jump.
+  double? get _editMinZoom => _editingPickup && _editOpened
+      ? pickupEditMinZoom(
+          radius: _maxPickupMeters.toDouble(),
+          width: MediaQuery.sizeOf(context).width,
+          latitude: _pickupPosition.latitude,
+        )
+      : null;
+
+  /// A move still running (the search's own fit) stops first: a late step
+  /// of it must never land after this one.
+  Future<void> _sendEditCamera(CameraUpdate update) async {
+    final controller = _mapController;
+    if (controller == null) return;
+    mapViewOf(controller).interrupt();
+    try {
+      await controller.animateCamera(update);
+    } catch (_) {
+      // The map is gone.
+    }
+  }
+
+  /// How long the opening move takes at the most, where the map says
+  /// nothing about its end.
+  static const Duration _editOpening = Duration(milliseconds: 350);
+
+  void _editIsOpen() {
+    _editOpenTimer?.cancel();
+    if (!mounted || !_editingPickup || _editOpened) return;
+    setState(() => _editOpened = true);
+  }
+
+  /// Never a place in it.
+  void _logEdit(String what) {
+    AppLog.info('pickup_edit.$what');
+    TraceLog.instance.action('pickup_edit.$what');
+  }
+
   void _startPickupEdit() {
     if (_leaving || _editingPickup || _match.matchCount > 0) return;
+    _logEdit('open');
     _editingPickup = true;
+    // A finger may still be on the sheet that goes away now.
+    _sheetMoving = false;
     _editTarget = _pickupPosition;
     _editZoom = 16;
+    _editOpened = false;
+    _editMoving = false;
+    _editOpenTimer?.cancel();
+    _editOpenTimer = Timer(_editOpening, _editIsOpen);
     _editAddress = _shortPlace(_pickupAddress);
     _editAddressAt = _pickupPosition;
     _editSettling = false;
@@ -206,7 +275,7 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     _loadMapBits();
     setState(() {});
     unawaited(
-      _mapController?.animateCamera(
+      _sendEditCamera(
         CameraUpdate.newLatLngZoom(_editCameraFor(_pickupPosition, 16), 16),
       ),
     );
@@ -224,8 +293,9 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     _editQuote = null;
     // An answer for the place before is not this place's.
     _editSeq++;
-    if (_editSettling) return;
+    if (_editSettling && _editMoving) return;
     _editSettling = true;
+    _editMoving = true;
     setState(() {});
   }
 
@@ -249,6 +319,10 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
 
   Future<void> _onEditCameraIdle() async {
     if (!_editingPickup) return;
+    if (_editMoving) {
+      setState(() => _editMoving = false);
+      _editIsOpen();
+    }
     final seq = ++_editSeq;
     final target = _editTarget;
     final point = GeoPoint(target.latitude, target.longitude);
@@ -299,14 +373,28 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     setState(() {});
   }
 
-  void _endPickupEdit() {
+  /// [back]: the map goes back to the search's own view.
+  void _endPickupEdit({String by = 'close', bool back = true}) {
+    if (!_editingPickup) return;
+    _logEdit(by);
+    _editOpenTimer?.cancel();
     _editingPickup = false;
     _editSettling = false;
     _editQuote = null;
     _editBusy = false;
+    _editMoving = false;
     _editSeq++;
     _loadMapBits();
     setState(() {});
+    if (!back) return;
+    // Once the map has its limits back.
+    unawaited(
+      WidgetsBinding.instance.endOfFrame.then((_) {
+        if (!mounted) return;
+        _fitRoute();
+        WidgetsBinding.instance.scheduleFrame();
+      }),
+    );
   }
 
   Future<void> _confirmPickupEdit() async {
@@ -329,7 +417,7 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
       return;
     }
     _applyRouteChange(updated);
-    _endPickupEdit();
+    _endPickupEdit(by: 'confirm');
     showRouteUpdated(
       context,
       driverAssigned: false,
@@ -348,7 +436,7 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     if (!mounted || picked == null) return;
     _editTarget = LatLng(picked.point.latitude, picked.point.longitude);
     _nameEditPlace(picked.address, _editTarget);
-    await _mapController?.animateCamera(
+    await _sendEditCamera(
       CameraUpdate.newLatLng(_editCameraFor(_editTarget, _editZoom)),
     );
     if (mounted) unawaited(_onEditCameraIdle());
@@ -359,9 +447,11 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     final target = fix != null
         ? LatLng(fix.latitude, fix.longitude)
         : _pickupPosition;
+    // Owner 2026-12-23: to the place and close to it; closer stays closer.
+    final zoom = math.max(16.0, _editZoom);
     unawaited(
-      _mapController?.animateCamera(
-        CameraUpdate.newLatLng(_editCameraFor(target, _editZoom)),
+      _sendEditCamera(
+        CameraUpdate.newLatLngZoom(_editCameraFor(target, zoom), zoom),
       ),
     );
   }
@@ -431,7 +521,7 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_editingPickup) return;
       unawaited(
-        _mapController?.animateCamera(
+        _sendEditCamera(
           CameraUpdate.newLatLng(_editCameraFor(place, _editZoom)),
         ),
       );
@@ -442,16 +532,13 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     _keepEditPlace(media.size.height);
     final quote = _editBeyond ? _editQuote : null;
     return [
-      Positioned(
-        top: _editPinY(media.size.height) - PickupEditPin.tipOffset,
-        left: 0,
-        right: 0,
-        child: Center(
-          child: PickupEditPin(
-            label: _editAddress,
-            beyond: _editBeyond,
-            extra: _editExtra,
-          ),
+      Positioned.fill(
+        child: PickupEditPin(
+          tipY: _editPinY(media.size.height),
+          place: _editSettling ? null : _editAddress,
+          // The opening move is the app's own: the pin stands.
+          moving: _editMoving && _editOpened,
+          extra: _editExtra,
         ),
       ),
       Positioned(
@@ -484,20 +571,23 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
                   label: context.l10n.recenterMap,
                 ),
               ),
-              PickupEditCard(
-                address: _editAddress,
-                busy: _editBusy || _editSettling,
-                oldPrice: quote?.oldPriceKr,
-                newPrice: quote?.newPriceKr,
-                currency: quote?.currency ?? _match.currency,
-                // Fable research M1: the extra card hold, never for cash.
-                cardHold: isCashPayment(_payment.value)
-                    ? null
-                    : quote?.cardHold,
-                onSearch: () => unawaited(_searchPickup()),
-                onConfirm: _editBeyond && quote == null
-                    ? null
-                    : () => unawaited(_confirmPickupEdit()),
+              MapCover(
+                covers: _covers,
+                child: PickupEditCard(
+                  address: _editAddress,
+                  busy: _editBusy || _editSettling,
+                  oldPrice: quote?.oldPriceKr,
+                  newPrice: quote?.newPriceKr,
+                  currency: quote?.currency ?? _match.currency,
+                  // Fable research M1: the extra card hold, never for cash.
+                  cardHold: isCashPayment(_payment.value)
+                      ? null
+                      : quote?.cardHold,
+                  onSearch: () => unawaited(_searchPickup()),
+                  onConfirm: _editBeyond && quote == null
+                      ? null
+                      : () => unawaited(_confirmPickupEdit()),
+                ),
               ),
             ],
           ),

@@ -36,4 +36,7 @@ abstract final class CrashFileNames {
   static const settings = 'movera_crash_settings.json';
   static const native = 'movera_native_crash.json';
   static const device = 'movera_device.json';
+
+  /// Only the app itself writes it: a freeze that ended as it went away.
+  static const freeze = 'movera_freeze.json';
 }

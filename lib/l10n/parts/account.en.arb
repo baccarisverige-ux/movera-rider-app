@@ -25,10 +25,19 @@
     }
   },
   "menuWallet": "Wallet",
+  "menuBannerTitle": "Plan your evening",
+  "@menuBannerTitle": {
+    "description": "Menu banner title (owner 2026-12-27; the picture's words, plan B)"
+  },
+  "menuBannerBody": "Book your ride in advance",
+  "@menuBannerBody": {
+    "description": "Menu banner line under the title (owner 2026-12-27, plan B)"
+  },
   "menuRideHistory": "Ride History",
   "menuNotifications": "Notifications",
   "menuSavedPlaces": "Saved Places",
   "menuSupport": "Support",
+  "menuStartChat": "Start chat",
   "menuPromoBodyNone": "Offers you can use are applied automatically to your ride.",
   "menuNoPromosNow": "You have no offers right now. New offers will show here.",
   "menuPromoBody": "{percent}% off your next {rides} rides · {left} left. We apply the offer that saves you the most.",

@@ -383,6 +383,7 @@ class Reservation {
     this.refundedToWallet,
     this.endedEarly = false,
     this.chargedFare,
+    this.receiptTotal,
     this.cardOffMinor = 0,
     this.cardRenewal,
     this.paymentFailed = false,
@@ -468,6 +469,22 @@ class Reservation {
   /// What the server said the rider pays, when known (an ended-early
   /// trip's final `fare`). Null: only [price], the booked price, is known.
   final Money? chargedFare;
+
+  /// What the ride's receipt says the rider paid, by the server's own numbers
+  /// (the total less Movera's part). Null: not paid, or not known.
+  final Money? receiptTotal;
+
+  /// What the rider paid for the ended ride, as its receipt says (owner
+  /// 2026-12-25): the fee of a cancelled ride that stands, else
+  /// [receiptTotal], else [chargedFare]. Null: only [price] is known.
+  Money? get paid => feePaid ?? receiptTotal ?? chargedFare;
+
+  /// The fee of a cancelled ride; null without one, or when it was paid back.
+  Money? get feePaid => switch (cancellationFee) {
+    final fee? when status.isCancelled && fee.isPositive && !noShowReversed =>
+      fee,
+    _ => null,
+  };
 
   /// rider-37: the trip was completed but its payment failed (contract
   /// `paymentStatus: failed`). History lists it as completed and says so.
@@ -559,6 +576,7 @@ class Reservation {
     Money? refundedToWallet,
     bool? endedEarly,
     Money? chargedFare,
+    Money? receiptTotal,
     bool? paymentFailed,
     int? cardOffMinor,
     CardRenewal? cardRenewal,
@@ -598,6 +616,7 @@ class Reservation {
       refundedToWallet: refundedToWallet ?? this.refundedToWallet,
       endedEarly: endedEarly ?? this.endedEarly,
       chargedFare: chargedFare ?? this.chargedFare,
+      receiptTotal: receiptTotal ?? this.receiptTotal,
       paymentFailed: paymentFailed ?? this.paymentFailed,
       // It belongs to one price: a new price needs a new check.
       cardOffMinor: cardOffMinor ?? (price == null ? this.cardOffMinor : 0),
@@ -649,6 +668,7 @@ class Reservation {
       'refundedToWallet': refundedToWallet!.toJson(),
     if (endedEarly) 'endedEarly': true,
     if (chargedFare != null) 'chargedFare': chargedFare!.toJson(),
+    if (receiptTotal != null) 'receiptTotal': receiptTotal!.toJson(),
     if (paymentFailed) 'paymentFailed': true,
     if (cardOffMinor > 0) 'cardOffMinor': cardOffMinor,
     if (cardRenewal != null) 'cardRenewal': cardRenewal!.toJson(),
@@ -737,6 +757,7 @@ class Reservation {
         refundedToWallet: Money.fromWire(map['refundedToWallet']),
         endedEarly: map['endedEarly'] == true,
         chargedFare: Money.fromWire(map['chargedFare']),
+        receiptTotal: Money.fromWire(map['receiptTotal']),
         paymentFailed: map['paymentFailed'] == true,
         cardOffMinor: switch (map['cardOffMinor']) {
           final int minor when minor > 0 => minor,

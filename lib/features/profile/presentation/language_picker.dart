@@ -5,6 +5,7 @@ import 'package:movera_rider/features/profile/application/app_language_controlle
 import 'package:movera_rider/features/profile/application/profile_controller.dart';
 import 'package:movera_rider/features/profile/presentation/account_widgets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// Lets the rider pick the app language (owner Q48): "EN · English",
 /// "FR · Français", "SV · Svenska". The choice is saved and wins over the
@@ -21,7 +22,9 @@ Future<void> pickAppLanguage(
     // rider-u153: only the languages the zone offers.
     options: controller.available,
     selected: controller.code,
-    labelOf: (code) => L10n.languageOf(code).label,
+    sticker: RiderSticker.globe,
+    markOf: (code) => code.toUpperCase(),
+    labelOf: (code) => L10n.languageOf(code).name,
   );
   if (next == null) return;
   await controller.choose(next);

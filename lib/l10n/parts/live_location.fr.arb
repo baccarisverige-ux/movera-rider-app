@@ -5,5 +5,8 @@
   "liveAdjustPickupDone": "Prise en charge déplacée à votre position",
   "liveShareSwitch": "Partager ma position",
   "liveRiderShareBody": "{driver} voit exactement où vous êtes. S'arrête à la prise en charge.",
-  "livePrivacyNote": "Votre position est envoyée uniquement à votre chauffeur jusqu'à la prise en charge et n'est pas enregistrée."
+  "livePrivacyNote": "Votre position est envoyée uniquement à votre chauffeur jusqu'à la prise en charge et n'est pas enregistrée.",
+  "liveShareAskBody": "À chaque course, votre chauffeur voit où vous êtes, de l'acceptation à la prise en charge, même quand votre téléphone est verrouillé. Vous pouvez le désactiver sur la page de la course.",
+  "liveShareNoticeTitle": "Votre chauffeur voit où vous êtes",
+  "liveShareNoticeBody": "S'arrête à la prise en charge."
 }

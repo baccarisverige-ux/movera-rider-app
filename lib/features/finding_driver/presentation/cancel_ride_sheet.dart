@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/finding_driver/domain/cancellation_reason.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_look.dart';
+import 'package:movera_rider/features/finding_driver/presentation/cancel_reason_icons.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_reason_sheet.dart';
 import 'package:movera_rider/features/ride_booking/application/sheet_coordinator.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
@@ -43,8 +43,11 @@ Future<CancelOutcome> showCancelRideSheet(
   SheetCoordinator.instance.open(RideSheet.cancel);
   final confirmed = await MoveraSheet.show<bool>(
     context: context,
-    swipeDismissible: false,
+    // Decision 304: its grab line pulls it down, as "Keep ride".
     barrierDismissible: false,
+    barrierColor: CancelSheetLook.shade,
+    radius: CancelSheetLook.roundRadius,
+    lightPull: true,
     builder: (_) => CancelRideSheet(
       takingLonger: takingLonger,
       phase: phase,
@@ -87,7 +90,7 @@ Future<CancelOutcome> showCancelRideSheet(
 /// driver, Close, or a driver match arriving before the rider confirmed
 /// ([driverMatched] turning true, RIDE-15) close the sheet with false, so the
 /// rider never cancels an accepted ride with "still searching" wording. The
-/// optional why-sheet is shown by the caller afterwards, as feedback only.
+/// optional reason is in [reasonOut] before [commit] runs.
 Future<bool> showCancelSearchSheet(
   BuildContext context, {
   required bool takingLonger,
@@ -98,12 +101,17 @@ Future<bool> showCancelSearchSheet(
   ValueNotifier<String?>? reasonOut,
   Iterable<String>? publishedReasons,
   VoidCallback? onAdjustPickup,
+  VoidCallback? onChangeDestination,
+  bool free = false,
 }) async {
   SheetCoordinator.instance.open(RideSheet.cancel);
   final committed = await MoveraSheet.show<bool>(
     context: context,
-    swipeDismissible: false,
+    // Decision 304: its grab line pulls it down, as "Keep ride".
     barrierDismissible: false,
+    barrierColor: CancelSheetLook.shade,
+    radius: CancelSheetLook.roundRadius,
+    lightPull: true,
     builder: (_) => CancelRideSheet(
       takingLonger: takingLonger,
       phase: CancelPhase.searching,
@@ -115,6 +123,8 @@ Future<bool> showCancelSearchSheet(
       reasonOut: reasonOut,
       publishedReasons: publishedReasons,
       onAdjustPickup: onAdjustPickup,
+      onChangeDestination: onChangeDestination,
+      free: free,
     ),
   );
   SheetCoordinator.instance.close(RideSheet.cancel);
@@ -133,6 +143,8 @@ class CancelRideSheet extends StatefulWidget {
     this.reasonOut,
     this.publishedReasons,
     this.onAdjustPickup,
+    this.onChangeDestination,
+    this.free = false,
   });
 
   /// Owner 2026-11-30 ("when clic pickup incorrect Ask same way to adjust
@@ -140,8 +152,14 @@ class CancelRideSheet extends StatefulWidget {
   /// instead?" closes the sheet (nothing cancelled) and runs this.
   final VoidCallback? onAdjustPickup;
 
-  /// v0.18.186 (contract.json#upgradeWhileSearching): the upgrade card the
-  /// "taking long" sheet shows (mockup d2); null = no offer.
+  /// Decision 302: the same for "Wrong address": the route change.
+  final VoidCallback? onChangeDestination;
+
+  /// Whether this cancel costs nothing for sure; only then "free" is said.
+  final bool free;
+
+  /// v0.18.186 (contract.json#upgradeWhileSearching): the upgrade offer over
+  /// the reasons; null = no offer.
   final Widget? upgradeCard;
 
   /// v0.18.186: where the optional reason picked here is written.
@@ -195,12 +213,14 @@ class _CancelRideSheetState extends State<CancelRideSheet> {
 
   void _close(bool result) {
     if (_closed || !mounted) return;
+    final route = ModalRoute.of(context);
+    // Pulled down or back: it is closing already.
+    if (route != null && !route.isActive) return;
     _closed = true;
     // L-RIDER-CANCEL-POP: close this sheet only. When another page already
     // stands on top of it (a driver found while "Plan your ride" opened),
     // Navigator.pop would close that page instead; then the sheet's own
     // route is taken out from under it, with the same result.
-    final route = ModalRoute.of(context);
     if (route == null || route.isCurrent) {
       Navigator.pop(context, result);
     } else {
@@ -225,163 +245,106 @@ class _CancelRideSheetState extends State<CancelRideSheet> {
   }
 
   /// v0.18.186 (contract.json#cancelScreens): the optional reason picked on
-  /// the searching sheet (sent after the cancel as feedback).
+  /// the searching sheet (sent with the cancel, A 6b).
   String? _reason;
-
-  /// v0.18.186: the "taking long" sheet with the upgrade card shows first;
-  /// its "Avboka" opens the reasons.
-  bool _showReasons = false;
 
   Future<void> _confirmWithReason() async {
     widget.reasonOut?.value = _reason;
     await _confirm();
   }
 
+  /// The box over the reasons (decision 302): the change that keeps the ride
+  /// for "Wrong pickup" and "Wrong address", else the upgrade offer.
+  Widget? _box(AppLocalizations l10n) {
+    Widget change(String title, String key, VoidCallback run) => CancelSheetBox(
+      key: ValueKey('$key-offer'),
+      icon: CancelReasonIcon(_reason!, inBox: true),
+      title: title,
+      line: l10n.cancelBoxKeep,
+      action: l10n.change,
+      actionKey: ValueKey(key),
+      onTap: _busy
+          ? null
+          : () {
+              _close(false);
+              run();
+            },
+    );
+    if (_reason == CancellationReason.pickupIncorrect.id) {
+      if (widget.onAdjustPickup case final run?) {
+        return change(l10n.adjustPickupInstead, 'cancel-adjust-pickup', run);
+      }
+    }
+    if (_reason == CancellationReason.destinationChange.id) {
+      if (widget.onChangeDestination case final run?) {
+        return change(
+          l10n.changeDestinationInstead,
+          'cancel-change-destination',
+          run,
+        );
+      }
+    }
+    final upgrade = widget.upgradeCard;
+    return upgrade == null
+        ? null
+        : IgnorePointer(ignoring: _busy, child: upgrade);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final takingLonger = widget.takingLonger;
     final phase = widget.phase;
-    final inset = MediaQuery.paddingOf(context).bottom;
-    final matched = phase == CancelPhase.matched;
     final inTrip = phase == CancelPhase.inTrip;
     final searching = phase == CancelPhase.searching;
-    final upgrade = widget.upgradeCard;
-    // Mockup d2: taking long with an upgrade offer comes first.
-    final upgradeFirst =
-        searching && takingLonger && upgrade != null && !_showReasons;
-    final String title;
-    final String body;
-    if (upgradeFirst) {
-      title = l10n.scTakingLongTitle;
-      body = l10n.scTakingLongSub;
-    } else if (inTrip) {
-      title = l10n.endTripHereQ;
-      body = l10n.cancelBodyInTrip;
-    } else if (matched) {
-      title = l10n.cancelRideQ;
-      body = l10n.cancelBodyMatched;
-    } else {
-      title = l10n.cancelRideQ;
-      body = widget.feeNote == null
-          ? l10n.scCancelSearchingSub
-          : l10n.cancelBodySearching;
-    }
-    // L-CANCEL-REASON-BLOCKED: while searching the reason goes after the
-    // cancel, and then the server refuses a blocked rider: not asked.
-    final asksReason = searching && !RiderModeration.noRideChanges;
-    final reasons = asksReason && !upgradeFirst
-        ? [
-            for (final r in CancellationReason.forPhase(
-              CancelPhase.searching,
-              published: widget.publishedReasons,
-            ))
-              (r.id, r.label),
-          ]
-        : const <(String, String)>[];
-    final keepLabel = (matched || inTrip)
-        ? l10n.keepRide
-        : upgradeFirst
-        ? l10n.keepSearching
-        : l10n.keepRide;
-    final cancelLabel = inTrip
-        ? l10n.endTripHere
-        : upgradeFirst
-        ? l10n.scSearchingCancel
-        : l10n.cancelTrip;
-    // Bug 2026-11-30 (owner TestFlight screenshot): the sheet never goes
-    // under the status bar / Dynamic Island: at most the screen minus the
-    // top safe area minus 20. Header and buttons stay fixed; the middle
-    // (upgrade card, reasons, notes) scrolls inside the sheet.
-    // The modal route removes the top padding from MediaQuery, so the
-    // device's own safe area is read from the view.
-    final view = MediaQueryData.fromView(View.of(context));
-    final top = view.padding.top > view.viewPadding.top
-        ? view.padding.top
-        : view.viewPadding.top;
-    final maxHeight = (view.size.height - top - 20).clamp(0.0, double.infinity);
-    return ConstrainedBox(
+    // Only a cancel that costs nothing is called free; else the server's own
+    // fee sentence, or no word about money while it has not said one.
+    final line = switch (phase) {
+      CancelPhase.inTrip => l10n.cancelBodyInTrip,
+      CancelPhase.matched => l10n.cancelBodyMatched,
+      _ when widget.feeNote != null => null,
+      _ when !widget.free => l10n.cancelBodySearching,
+      _ when searching => l10n.cancelFreeTellWhy,
+      _ => l10n.scCancelSearchingSub,
+    };
+    return CancelSheetFrame(
       key: const ValueKey('cancel-ride-sheet-body'),
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + inset),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CancelSheetHeader(
-              title: title,
-              subtitle: body,
-              onClose: _busy ? null : () => _close(false),
-            ),
-            Flexible(
-              child: SingleChildScrollView(
-                key: const ValueKey('cancel-ride-sheet-scroll'),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (upgradeFirst) ...[const SizedBox(height: 16), upgrade],
-                    // v0.18.191 (owner 2026-11-30 "Also can show at any Time when
-                    // try to cancel"): the offer is on the cancel sheet at any time.
-                    if (searching &&
-                        upgrade != null &&
-                        !upgradeFirst &&
-                        !_showReasons) ...[
-                      const SizedBox(height: 16),
-                      upgrade,
-                    ],
-                    if (reasons.isNotEmpty)
-                      CancelReasonList(
-                        reasons: reasons,
-                        selected: _reason,
-                        onSelect: (code) => setState(() => _reason = code),
-                      ),
-                    if (searching &&
-                        widget.onAdjustPickup != null &&
-                        !_busy &&
-                        _reason == CancellationReason.pickupIncorrect.id)
-                      CancelInsteadOffer(
-                        boxKey: const ValueKey('cancel-adjust-pickup-offer'),
-                        buttonKey: const ValueKey('cancel-adjust-pickup'),
-                        question: l10n.adjustPickupInstead,
-                        action: l10n.liveAdjustPickupButton,
-                        onTap: () {
-                          _close(false);
-                          widget.onAdjustPickup!();
-                        },
-                      ),
-                    if (widget.feeNote != null && !upgradeFirst) ...[
-                      const SizedBox(height: 12),
-                      CancelNote(
-                        text: widget.feeNote!,
-                        noteKey: const ValueKey('cancel-fee-note'),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            CancelMainButton(
-              key: const ValueKey('cancel-ride-keep'),
-              label: keepLabel,
-              onPressed: _busy ? null : () => _close(false),
-            ),
-            const SizedBox(height: 4),
-            CancelTextButton(
-              key: const ValueKey('cancel-ride-confirm'),
-              destructive: true,
-              label: cancelLabel,
-              busy: _busy,
-              busyLabel: inTrip ? l10n.endingTrip : l10n.cancelling,
-              onPressed: upgradeFirst
-                  ? () => setState(() => _showReasons = true)
-                  : _confirmWithReason,
-            ),
-          ],
-        ),
+      scrollKey: const ValueKey('cancel-ride-sheet-scroll'),
+      top: CancelSheetTop(
+        title: inTrip ? l10n.endTripHereQ : l10n.cancelRideQ,
+        line: line,
+        note: widget.feeNote,
+        noteKey: const ValueKey('cancel-fee-note'),
       ),
+      middle: [
+        CancelSheetMiddle(
+          box: searching ? _box(l10n) : null,
+          reasons: [
+            if (searching)
+              for (final r in CancellationReason.forPhase(
+                CancelPhase.searching,
+                published: widget.publishedReasons,
+              ))
+                (r.id, r.tile),
+          ],
+          selected: _reason,
+          onSelect: (code) => setState(() => _reason = code),
+        ),
+      ],
+      buttons: [
+        CancelSheetKeep(
+          key: const ValueKey('cancel-ride-keep'),
+          label: l10n.keepRide,
+          onPressed: _busy ? null : () => _close(false),
+        ),
+        const SizedBox(height: CancelSheetLook.cancelGap),
+        CancelSheetWords(
+          key: const ValueKey('cancel-ride-confirm'),
+          label: inTrip ? l10n.endTripHere : l10n.cancelSheetConfirm,
+          busy: _busy,
+          busyLabel: inTrip ? l10n.endingTrip : l10n.cancelling,
+          onPressed: _confirmWithReason,
+        ),
+      ],
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/features/profile/presentation/refer_and_earn.dart';
+import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
 
 void main() {
   testWidgets('referral surface shows a designed honest unavailable state', (
@@ -19,7 +20,11 @@ void main() {
       ),
     );
 
-    expect(find.byIcon(Icons.group_add_outlined), findsOneWidget);
+    // Rider look (2026-12-24): the gift stands where the people icon was.
+    expect(
+      tester.widget<RiderDrawingSpot>(find.byType(RiderDrawingSpot)).asset,
+      RiderTripDrawing.gift.asset,
+    );
     expect(find.text('Referrals aren’t available yet'), findsOneWidget);
     expect(
       find.textContaining('when the Movera referral programme launches'),

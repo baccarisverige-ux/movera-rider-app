@@ -210,6 +210,7 @@ class CrashCatcher with WidgetsBindingObserver {
       crumbs.clear();
       crumbs.onChange = _saveCrumbs;
     }
+    _reportKeptFreeze();
     _lastTick = _elapsed();
     _ticker?.cancel();
     _ticker = Timer.periodic(tick, (_) => checkFreeze());
@@ -328,8 +329,10 @@ class CrashCatcher with WidgetsBindingObserver {
     crumbs.add('lifecycle', state.name);
     // v0.18.193 (contract.json#diagnosticTrace, area app).
     TraceLog.instance.lifecycle(state.name);
+    if (_foreground && state != AppLifecycleState.resumed) _keepFreeze();
     switch (state) {
       case AppLifecycleState.resumed:
+        _reportKeptFreeze();
         _foreground = true;
         _lastTick = _elapsed();
         _writeMarker();
@@ -351,14 +354,50 @@ class CrashCatcher with WidgetsBindingObserver {
     if (last == null || !_foreground) return;
     final gap = now - last - tick;
     if (gap < freezeLimit) return;
-    final screen = CrashReport.currentScreen ?? crumbs.lastScreen;
-    final seconds = (gap.inMilliseconds / 1000).round();
+    _sendFreeze(
+      gap.inMilliseconds,
+      CrashReport.currentScreen ?? crumbs.lastScreen,
+    );
+  }
+
+  /// The app leaves the front: a freeze up to this moment was never seen by
+  /// a tick. It is kept in a file and told at the next resume or start.
+  void _keepFreeze() {
+    final last = _lastTick;
+    if (last == null) return;
+    final gap = _elapsed() - last - tick;
+    if (gap < freezeLimit) return;
+    _files.write(
+      CrashFileNames.freeze,
+      jsonEncode({
+        'ms': gap.inMilliseconds,
+        'screen': CrashReport.currentScreen ?? crumbs.lastScreen,
+      }),
+    );
+  }
+
+  void _reportKeptFreeze() {
+    final kept = _files.read(CrashFileNames.freeze);
+    if (kept == null) return;
+    _files.delete(CrashFileNames.freeze);
+    try {
+      final map = jsonDecode(kept);
+      if (map is Map && map['ms'] is int) {
+        _sendFreeze(map['ms'] as int, _cut(map['screen'], 200));
+      }
+    } catch (_) {
+      // Never shown and never fatal: a crash report must not crash the app.
+    }
+  }
+
+  void _sendFreeze(int ms, String? screen) {
+    final seconds = (ms / 1000).round();
     send(
       CrashEvent(
         kind: CrashReport.kindFreeze,
         message:
             'The screen froze for $seconds s (screen ${screen ?? 'unknown'})',
-        freezeMs: gap.inMilliseconds,
+        freezeMs: ms,
         screen: screen,
       ),
     );

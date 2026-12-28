@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -17,6 +18,7 @@ import 'package:movera_rider/features/reservations/presentation/upcoming_reserva
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -46,7 +48,7 @@ class HomeReservationChrono extends StatefulWidget {
   /// ride's map mounts; two maps at once crash the tab on Flutter web.
   final Future<T?> Function<T>(Future<T?> Function() open)? openRoute;
 
-  static const ink = Color(0xFF172127);
+  static const ink = RiderLook.ink;
   static const confirmed = Color(0xFF1F9D5B);
   static const searching = Color(0xFFE08A2A);
   static const noDriver = Color(0xFFD64545);
@@ -183,8 +185,12 @@ class _HomeReservationChronoState extends State<HomeReservationChrono>
     try {
       final choice = await MoveraSheet.show<_NoDriverChoice>(
         context: context,
-        builder: (sheetContext) => MoveraSheet(
-          child: _NoDriverFoundSheet(canRebook: widget.onRebook != null),
+        builder: (sheetContext) => RiderSheetGround(
+          radius: 0,
+          child: MoveraSheet(
+            color: Colors.transparent,
+            child: _NoDriverFoundSheet(canRebook: widget.onRebook != null),
+          ),
         ),
       );
       if (!mounted || choice == null) return;
@@ -473,7 +479,7 @@ class _HomeReservationChronoState extends State<HomeReservationChrono>
                                               style: moveraFont(
                                                 fontSize: 9,
                                                 fontWeight: FontWeight.w600,
-                                                color: const Color(0xFF6B757B),
+                                                color: RiderLook.muted,
                                                 height: 1.1,
                                               ),
                                             ),
@@ -551,7 +557,7 @@ class _NoDriverFoundSheet extends StatelessWidget {
                     : context.l10n.chronoNoDriverCancel,
                 style: moveraFont(
                   fontSize: 13,
-                  color: const Color(0xFF6B757B),
+                  color: RiderLook.muted,
                   height: 1.35,
                 ),
               ),

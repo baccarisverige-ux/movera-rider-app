@@ -500,7 +500,11 @@ void main() {
       );
       final last = tester.getRect(rowAny(9));
       expect(last.bottom, closeTo(area.bottom, 1.5), reason: 'row 10 shows');
-      expect(tester.getRect(sheet).top, top, reason: 'the page stays');
+      expect(
+        tester.getRect(sheet).top,
+        closeTo(top, 1e-6),
+        reason: 'the page stays',
+      );
       final after = tester.getRect(list);
       expect(after.top, closeTo(area.top, 1.5), reason: 'the card stays');
       expect(after.bottom, closeTo(area.bottom, 1.5), reason: 'the card stays');

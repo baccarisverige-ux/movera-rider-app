@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
+import 'package:movera_rider/core/storage/run_trust.dart';
 
 /// Keeps the ride-verification PIN digits out of the plaintext
 /// SharedPreferences safety cache.
@@ -78,7 +79,11 @@ class SecureRidePinStore {
   /// persist only a placeholder in that cache.
   bool get keepsPinOutOfPreferences => _nativeSecure || _webMemoryOnly;
 
-  Future<String?> read() async {
+  /// Null too while the phone's data is not trusted ([RunTrust.phoneData]):
+  /// the PIN is then read from the server.
+  Future<String?> read() async => RunTrust.phoneData ? await _saved() : null;
+
+  Future<String?> _saved() async {
     if (_webMemoryOnly) return _webMemory[_key];
     if (!_nativeSecure) return null;
     final fake = _fakeStorage;
@@ -106,7 +111,7 @@ class SecureRidePinStore {
       return true;
     }
     if (await _delete()) return true;
-    if (await read() == null) return true;
+    if (await _saved() == null) return true;
     return _delete();
   }
 

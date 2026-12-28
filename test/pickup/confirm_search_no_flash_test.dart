@@ -228,7 +228,8 @@ void main() {
     final setPickupOnScreen = on<SetPickupPage>();
     final findingOnScreen = on<FindingDrivers>();
     final spinner = find
-        .byKey(const ValueKey('set-pickup-confirm-waiting'))
+        // Owner 2026-12-23 (decision 248): the zoomed-out searching look.
+        .byKey(const ValueKey('held-searching'))
         .evaluate()
         .isNotEmpty;
     // ignore: avoid_print
@@ -248,7 +249,7 @@ void main() {
       reason: 'Choose your ride showed before the POST',
     );
     expect(setPickupOnScreen, isTrue, reason: 'Set pickup stays while booking');
-    expect(spinner, isTrue, reason: 'a spinner on Confirm and search');
+    expect(spinner, isTrue, reason: 'the searching look over Set pickup');
     transport.release.complete();
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 50));

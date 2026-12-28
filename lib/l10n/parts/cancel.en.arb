@@ -213,5 +213,70 @@
   "cancelFreeChained": "Cancel for free: your driver is finishing another trip first",
   "@cancelFreeChained": {
     "description": "Fix job 5 (v0.18.33, owner Q3 + Q5): waiting screen cancel line for a trip queued behind the driver's current trip, or a late chained trip."
+  },
+  "cancelFreeTellWhy": "Free now. Tell us why, if you like.",
+  "@cancelFreeTellWhy": {
+    "description": "Decision 301, the cancel sheet: only when the cancel costs nothing."
+  },
+  "cancelSheetConfirm": "Cancel ride",
+  "@cancelSheetConfirm": {
+    "description": "Decision 301, the cancel sheet: the red words."
+  },
+  "cancelBoxKeep": "You keep your ride",
+  "@cancelBoxKeep": {
+    "description": "Decision 301, the cancel sheet: decision 302, under the two changes."
+  },
+  "cancelBoxUpgrade": "Faster pickup with {category}",
+  "@cancelBoxUpgrade": {
+    "description": "Decision 301, the cancel sheet: decision 302, the upgrade offer.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelBoxUpgradePrice": "{difference} · new price {price}",
+  "@cancelBoxUpgradePrice": {
+    "description": "Decision 301, the cancel sheet: decision 302, the server's amounts.",
+    "placeholders": {
+      "difference": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelTilePickupIncorrect": "Wrong pickup",
+  "@cancelTilePickupIncorrect": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonPickupIncorrect."
+  },
+  "cancelTileWrongRideOption": "Wrong car",
+  "@cancelTileWrongRideOption": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonWrongRideOption."
+  },
+  "cancelTileByMistake": "By mistake",
+  "@cancelTileByMistake": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonByMistake."
+  },
+  "cancelTileWaitTooLong": "Long wait",
+  "@cancelTileWaitTooLong": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonWaitTooLong."
+  },
+  "cancelTileDestinationChange": "Wrong address",
+  "@cancelTileDestinationChange": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonDestinationChange."
+  },
+  "cancelTileDriverNotSuitable": "Driver or car",
+  "@cancelTileDriverNotSuitable": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonDriverNotSuitable."
+  },
+  "cancelTilePlansChanged": "Plans changed",
+  "@cancelTilePlansChanged": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonPlansChanged."
+  },
+  "cancelTileSomethingElse": "Something else",
+  "@cancelTileSomethingElse": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonSomethingElse."
   }
 }

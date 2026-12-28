@@ -44,11 +44,13 @@ extension _HomeTabBar on _HomeState {
     if (_tabBarCache != null && _tabBarCacheKey == key) return _tabBarCache!;
     _tabBarCacheKey = key;
     final entries = <LiquidGlassNavEntry>[
-      // TAB-BAR-ICONS (owner approved 2026-12-10, v8): thin black outlines;
-      // the selected tab filled #0A84FF with a blue label, on both bars.
+      // Owner 2026-12-26: Home and Payment are a thin black line, filled blue
+      // when chosen. Owner 2026-12-27: Activity (a clock with a small
+      // arrow) and Account are a thin black line too; chosen, both are filled blue. On
+      // both bars; the chosen ones in their own colours (UIKit gets them as .alwaysOriginal).
       LiquidGlassNavEntry(
-        iconAsset: AppAssets.navHomeOutline,
-        selectedIconAsset: AppAssets.navHomeFilled,
+        iconAsset: AppAssets.tabHomeOutline,
+        selectedIconAsset: AppAssets.tabHomeFilled,
         selectedIconInColor: true,
         label: context.l10n.navHome,
         onTap: () => _selectTab(HomeTabs.home),
@@ -63,15 +65,17 @@ extension _HomeTabBar on _HomeState {
       // ACTIVITY-TAB (owner 2026-12-08): was Schedule; scheduling stays on
       // Home (Later, Schedule card).
       LiquidGlassNavEntry(
-        iconAsset: AppAssets.navActivityClock,
-        selectedIconAsset: AppAssets.navActivityClockFilled,
+        iconAsset: AppAssets.tabClockArrowLine,
+        tintIcon: false,
+        selectedIconAsset: AppAssets.tabClockArrowFilled,
         selectedIconInColor: true,
         label: context.l10n.navActivityTab,
         onTap: () => _selectTab(HomeTabs.activity),
       ),
       LiquidGlassNavEntry(
-        iconAsset: AppAssets.navAccountOutline,
-        selectedIconAsset: AppAssets.navAccountFilled,
+        iconAsset: AppAssets.tabPersonLine,
+        tintIcon: false,
+        selectedIconAsset: AppAssets.tabPersonFilled,
         selectedIconInColor: true,
         label: context.l10n.navAccount,
         onTap: () => _selectTab(HomeTabs.account),
@@ -83,11 +87,11 @@ extension _HomeTabBar on _HomeState {
     // with a grey bubble at rest and a glass lens on touch.
     // Its own layer so the lens repaints without the sheet. The previous
     // bar (FrostedTabBarSurface + LiquidGlassNavRow) is kept unused, Rule 21.
-    // Drawn at 84% from its bottom edge in the 62-unit slot, the rect of
-    // the previous bar (the sheet's stops and the white below are measured
+    // Drawn at [HomeSheetScroll.barScale] from its bottom edge in the
+    // 62-unit slot (the sheet's stops and the white below are measured
     // against it).
     final Widget todayBar = Transform.scale(
-      scale: 0.84,
+      scale: HomeSheetScroll.barScale,
       alignment: Alignment.bottomCenter,
       child: SizedBox(
         height: ResSize.h * 62,
@@ -115,18 +119,20 @@ extension _HomeTabBar on _HomeState {
     final grow = NativeGlassTabBar.inUse
         ? math.max(0.0, NativeGlassTabBar.barFrameHeight - ResSize.h * 62)
         : 0.0;
+    // Apple's slot may stand a little lower than today's bar may: today's
+    // bar is lifted by the difference, so it never moves between the two.
+    final gap = NativeGlassTabBar.inUse
+        ? HomeSheetScroll.appleBarGap(inset)
+        : HomeSheetScroll.barGap(inset);
+    final lift = HomeSheetScroll.barGap(inset) - gap;
     final Widget slotTodayBar = Padding(
-      padding: EdgeInsets.only(top: grow),
+      padding: EdgeInsets.only(top: math.max(0, grow - lift), bottom: lift),
       child: todayBar,
     );
     return _tabBarCache = Positioned(
       left: ResSize.w * 30,
       right: ResSize.w * 30,
-      top:
-          viewportHeight -
-          HomeSheetScroll.barGap(inset) -
-          ResSize.h * 62 -
-          grow,
+      top: viewportHeight - gap - ResSize.h * 62 - grow,
       child: AnimatedOpacity(
         opacity: keyboard ? 0 : 1,
         duration: reduced ? Duration.zero : HomeTabLayer.fade,
@@ -151,19 +157,25 @@ extension _HomeTabBar on _HomeState {
                   // system Liquid Glass bar; older iOS keeps this bar.
                   native: (context) => SizedBox(
                     height: ResSize.h * 62 + grow,
-                    child: ValueListenableBuilder<int>(
-                      valueListenable: _tab,
-                      builder: (context, tab, _) => NativeGlassTabBar(
-                        key: const ValueKey('home-tab-bar-surface'),
-                        selectedIndex: tab,
-                        entries: entries,
-                        // Owner 2026-12-08: no C5 v2 pictures (the glass
-                        // paints them as one-colour blobs); today's SVG
-                        // icons as on 4be92469 (nativeIcons kept unused,
-                        // Rule 21).
-                        // APPLEBAR safety: today's bar while the system bar
-                        // is made, and for the session if it fails.
-                        fallback: slotTodayBar,
+                    child: GlassBarGround(
+                      origin: Offset(
+                        ResSize.w * 30,
+                        viewportHeight - gap - ResSize.h * 62 - grow,
+                      ),
+                      child: ValueListenableBuilder<int>(
+                        valueListenable: _tab,
+                        builder: (context, tab, _) => NativeGlassTabBar(
+                          key: const ValueKey('home-tab-bar-surface'),
+                          selectedIndex: tab,
+                          entries: entries,
+                          // Owner 2026-12-08: no C5 v2 pictures (the glass
+                          // paints them as one-colour blobs); today's SVG
+                          // icons as on 4be92469 (nativeIcons kept unused,
+                          // Rule 21).
+                          // APPLEBAR safety: today's bar while the system bar
+                          // is made, and for the session if it fails.
+                          fallback: slotTodayBar,
+                        ),
                       ),
                     ),
                   ),

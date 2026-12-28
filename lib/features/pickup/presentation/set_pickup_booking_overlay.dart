@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/widgets/price_shimmer.dart';
 import 'package:movera_rider/features/payments/presentation/declined/declined_sheet.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
@@ -59,6 +62,21 @@ class HeldDeclined extends HeldBookingStage {
   final Completer<DeclinedChoice> choice;
 }
 
+/// The zoom Set pickup opens with.
+abstract final class SetPickupZoom {
+  static const opened = 16.2;
+
+  /// The new look (owner's picture 2026-12-23): close enough to see the
+  /// streets and the houses. An airport keeps [opened].
+  static const near = 17.7;
+
+  /// A phone's map opens at [opened] and comes to [near] after this: at
+  /// 17.7 a new map had no streets yet (owner's iPhone, 2026-12-23), while
+  /// those of 16.2 are in the phone from the screen before.
+  static const closerAfter = Duration(milliseconds: 900);
+  static const closerIn = Duration(milliseconds: 700);
+}
+
 /// The timing of the approved video (D15 v2): the veil and spinner at
 /// once, the zoom-out and loading line after [toLine], the Confirming
 /// sheet after [toSheet].
@@ -69,9 +87,14 @@ abstract final class D15Timing {
   /// D15-b: the zoom-out while "Confirming your ride".
   static const confirmZoomBy = -1.5;
 
-  /// Owner 2026-12-21: the Searching zoom-out (about two levels wider,
-  /// still on the pickup) before any payment sheet.
-  static const searchZoomBy = -2.0;
+  /// Owner 2026-12-21: the Searching zoom-out (still on the pickup) before
+  /// any payment sheet. Owner 2026-12-23 ("Zoom out more before showing the
+  /// Apple Pay"): three levels, it was two.
+  static const searchZoomBy = -3.0;
+
+  /// Where it ends at the latest, also when the rider had come closer: one
+  /// level wider than it ended before from the zoom Set pickup opens with.
+  static const searchZoomEnd = SetPickupZoom.opened + searchZoomBy;
 
   /// The camera move's length; the sheet waits for it.
   static const searchZoom = Duration(milliseconds: 650);
@@ -89,11 +112,15 @@ class SetPickupBookingOverlay extends StatefulWidget {
     super.key,
     required this.stage,
     required this.pinY,
+    this.covers,
     required this.onZoomOut,
   });
 
   final ValueListenable<HeldBookingStage?> stage;
   final double pinY;
+
+  /// Point 18: the panels here stand over the map's lower edge.
+  final MapCovers? covers;
   final FutureOr<void> Function(double by) onZoomOut;
 
   @override
@@ -208,9 +235,9 @@ class _SetPickupBookingOverlayState extends State<SetPickupBookingOverlay> {
             child: const Center(child: _LoadingLine()),
           ),
         if (declined == null && _phase == _Phase.sheet)
-          const Align(
+          Align(
             alignment: Alignment.bottomCenter,
-            child: ConfirmingRideSheet(),
+            child: _cover(const ConfirmingRideSheet()),
           ),
         if (declined != null) _declinedSheet(declined),
       ],
@@ -219,13 +246,20 @@ class _SetPickupBookingOverlayState extends State<SetPickupBookingOverlay> {
 
   Widget _declinedSheet(HeldDeclined declined) => Align(
     alignment: Alignment.bottomCenter,
-    child: DeclinedSheet(
-      card: declined.card,
-      onChoice: (choice) {
-        if (!declined.choice.isCompleted) declined.choice.complete(choice);
-      },
+    child: _cover(
+      DeclinedSheet(
+        card: declined.card,
+        onChoice: (choice) {
+          if (!declined.choice.isCompleted) declined.choice.complete(choice);
+        },
+      ),
     ),
   );
+
+  Widget _cover(Widget panel) {
+    final covers = widget.covers;
+    return covers == null ? panel : MapCover(covers: covers, child: panel);
+  }
 
   /// The Searching look over the zoomed-out map; the declined sheet over it
   /// when the payment failed.
@@ -233,9 +267,9 @@ class _SetPickupBookingOverlayState extends State<SetPickupBookingOverlay> {
     key: const ValueKey('held-searching'),
     children: [
       const Positioned.fill(child: AbsorbPointer(child: SizedBox.expand())),
-      const Align(
+      Align(
         alignment: Alignment.bottomCenter,
-        child: HeldSearchingPanel(),
+        child: _cover(const HeldSearchingPanel()),
       ),
       if (declined != null) ...[
         const Positioned.fill(
@@ -271,47 +305,50 @@ class _HeldSearchingPanelState extends State<HeldSearchingPanel>
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    // The ground of the sheet that follows it (the search).
+    return DecoratedBox(
       key: const ValueKey('held-searching-panel'),
-      color: Colors.white,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 34,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE5E5EA),
-                    borderRadius: BorderRadius.circular(2),
+      decoration: riderSheetGround(),
+      child: Material(
+        type: MaterialType.transparency,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 34,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 14),
+                    decoration: BoxDecoration(
+                      color: RiderLook.handle,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text(
-                  context.l10n.findingDriver,
-                  style: moveraFont(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF111111),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    context.l10n.findingDriver,
+                    style: moveraFont(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: RiderLook.ink,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              AnimatedBuilder(
-                animation: _run,
-                builder: (context, _) =>
-                    SearchProgressLine(value: 0.08 + 0.78 * _run.value),
-              ),
-            ],
+                const SizedBox(height: 12),
+                AnimatedBuilder(
+                  animation: _run,
+                  builder: (context, _) =>
+                      SearchProgressLine(value: 0.08 + 0.78 * _run.value),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -379,73 +416,73 @@ class ConfirmingRideSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     // D15 video v2: the row shimmers (the app's PriceShimmer; still with
     // reduce motion on).
-    Widget bar(double width, double height) =>
-        PriceShimmer(width: width, height: height);
+    Widget bar(double width, double height) => PriceShimmer(
+      width: width,
+      height: height,
+      color: RiderPlain.bar,
+      light: RiderPlain.barLight,
+    );
     return Material(
       key: const ValueKey('confirming-ride-sheet'),
       color: Colors.white,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 40),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 34,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 18),
+      borderRadius: RiderPlain.top,
+      child: RiderSheetGround(
+        radius: 26,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 40),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const RiderSheetLine(below: 18),
+                Text(
+                  context.l10n.confirmingYourRide,
+                  style: paymentText(
+                    22,
+                    weight: FontWeight.w600,
+                    color: RiderLook.ink,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(17.2),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE5E5EA),
-                    borderRadius: BorderRadius.circular(2),
+                    color: RiderLook.card,
+                    borderRadius: BorderRadius.circular(20),
                   ),
-                ),
-              ),
-              Text(
-                context.l10n.confirmingYourRide,
-                style: paymentText(22, weight: FontWeight.w600),
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: const Color(0xFFEEEEEE),
-                    width: 1.2,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    PriceShimmer(
-                      width: 44,
-                      height: 44,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          FractionallySizedBox(
-                            widthFactor: 0.7,
-                            child: bar(double.infinity, 14),
-                          ),
-                          const SizedBox(height: 10),
-                          FractionallySizedBox(
-                            widthFactor: 0.45,
-                            child: bar(double.infinity, 12),
-                          ),
-                        ],
+                  child: Row(
+                    children: [
+                      PriceShimmer(
+                        width: 44,
+                        height: 44,
+                        borderRadius: BorderRadius.circular(13),
+                        color: RiderPlain.bar,
+                        light: RiderPlain.barLight,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            FractionallySizedBox(
+                              widthFactor: 0.7,
+                              child: bar(double.infinity, 14),
+                            ),
+                            const SizedBox(height: 10),
+                            FractionallySizedBox(
+                              widthFactor: 0.45,
+                              child: bar(double.infinity, 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

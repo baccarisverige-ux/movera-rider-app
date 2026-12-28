@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/ride_booking/application/rider_trip_watch.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -27,7 +28,7 @@ class BookedDriverBanner extends StatelessWidget {
               liveRegion: true,
               child: Material(
                 key: const ValueKey('booked-driver-banner'),
-                color: const Color(0xFF111111),
+                color: RiderLook.ink,
                 borderRadius: BorderRadius.circular(20),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(

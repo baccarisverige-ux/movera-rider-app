@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/core/api/idempotency.dart';
+import 'package:movera_rider/core/legal/terms_tick.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/auth/application/pending_rider_name.dart';
@@ -120,6 +122,13 @@ class AuthController {
       // kill in it must not lose the name step.
       if (pendingName != null) await UserDataWipe.noteNameOwed(riderId);
       await UserDataWipe.enterSessionAs(riderId);
+      // The terms box ticked on the sign-in page belongs to this account.
+      if (await UserDataWipe.recordedRider() case final account?) {
+        await TermsTickStore.claim(
+          account,
+          () => newIdempotencyKey('legal-accept'),
+        );
+      }
       final owed = await UserDataWipe.takeNameOwed(riderId);
       return pendingName ?? (owed ? '' : null);
     } on UserDataWipeIncomplete {
@@ -179,6 +188,8 @@ class AuthController {
     );
     if (result.state == BiometricUnlockState.ok) {
       lastChallenge = null;
+      // Face ID has no terms box: an unfinished try's tick is not its own.
+      await TermsTickStore.ticked(null);
       final owed = await _enterSession();
       if (result.session case OtpVerifyResult(limited: true)) {
         await _showLevel();

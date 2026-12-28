@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show kDoubleTapSlop, kDoubleTapTimeout;
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/maps/camera_tilt.dart';
@@ -14,8 +15,11 @@ import 'package:movera_rider/core/web/web_gpu.dart';
 import 'package:movera_rider/core/web/web_maps_available.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart'
+    show GoogleMapsFlutterPlatform, MapConfiguration;
 
 import '../styles/reference_map_style.dart';
+import 'logo_over_sheet.dart';
 
 export '../styles/reference_map_style.dart' show moveraReferenceMapStyle;
 
@@ -49,6 +53,11 @@ class CustomGoogleMap extends StatefulWidget {
   final void Function()? onCameraIdle;
   final void Function()? onCameraMoveStarted;
   final EdgeInsets padding;
+
+  /// Plan job 18: the padding the camera sums use for the map's size, when
+  /// [padding] itself moves with a sheet (the size must not change in a
+  /// slide). Null: [padding].
+  final EdgeInsets? framePadding;
   final String? customMapStyle;
 
   /// Cloud Map ID. When non-empty the cloud style wins, so no inline JSON
@@ -60,6 +69,15 @@ class CustomGoogleMap extends StatefulWidget {
   /// web. Screens that read the pickup from a screen-centred pin with
   /// flat-map maths pass false and stay flat.
   final bool tiltWithZoom;
+
+  /// A closer lowest zoom than [kMapMinZoom], for as long as it is given.
+  final double? minZoom;
+
+  /// Point 18: the padding of a map under a sheet ([LogoOverSheet]), sent to
+  /// the map the moment it changes, with no build of this widget. It wins
+  /// over [padding]; the camera sums then keep [padding] for the map's size
+  /// (the size must not change in a slide).
+  final ValueListenable<EdgeInsets>? livePadding;
 
   const CustomGoogleMap({
     super.key,
@@ -87,9 +105,12 @@ class CustomGoogleMap extends StatefulWidget {
     this.onCameraIdle,
     this.onCameraMoveStarted,
     this.padding = EdgeInsets.zero,
+    this.framePadding,
     this.customMapStyle,
     this.cloudMapId = moveraGoogleMapId,
     this.tiltWithZoom = true,
+    this.minZoom,
+    this.livePadding,
   });
 
   /// rider-r4-20: whether a map built before the Maps engine is available
@@ -163,6 +184,40 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
       return true;
     }());
     _webTouch = watchMapTouch(onDown: _fingerDown, onUp: _fingerUp);
+    widget.livePadding?.addListener(_sendPadding);
+  }
+
+  EdgeInsets get _paddingNow => widget.livePadding?.value ?? widget.padding;
+
+  /// The padding the map has: the one it was made with, then each one sent.
+  EdgeInsets? _told;
+
+  /// What the map widget says, always the padding the map was made with, so
+  /// it never sends a padding of its own.
+  EdgeInsets? _madeWith;
+
+  /// Phones: only the padding goes out, not the whole map widget (that sends
+  /// eight messages a frame). The web plugin has no padding: there Google's
+  /// logo and legal text are moved in the page.
+  void _sendPadding() {
+    final controller = _mapController;
+    final now = _paddingNow;
+    if (controller == null || now == _told) return;
+    _told = now;
+    if (kIsWeb) {
+      RiderMapBridge.legalUp(
+        controller.mapId,
+        LogoOverSheet.enabled ? now.bottom : 0,
+        now.left,
+      );
+      return;
+    }
+    unawaited(
+      GoogleMapsFlutterPlatform.instance.updateMapConfiguration(
+        MapConfiguration(padding: now),
+        mapId: controller.mapId,
+      ),
+    );
   }
 
   Timer? _mapsPoll;
@@ -258,6 +313,11 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
   @override
   void didUpdateWidget(covariant CustomGoogleMap oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.livePadding != widget.livePadding) {
+      oldWidget.livePadding?.removeListener(_sendPadding);
+      widget.livePadding?.addListener(_sendPadding);
+    }
+    _sendPadding();
     _syncView();
   }
 
@@ -280,7 +340,7 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
   void _movedByHand() {
     final view = _view;
     if (view == null) return;
-    view.movedByHandAt = MapView.now();
+    view.movedByHandAt = view.movedByFingerAt = MapView.now();
     // The rider's own move wins over any app ease still running (a wheel
     // zoom has no finger to stop it).
     if (view.easing) view.interrupt();
@@ -329,7 +389,7 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
     final controller = _mapController;
     final size = context.size;
     if (controller == null || size == null) return;
-    final stop = MapPoleLimit.clamp(camera, size, padding: widget.padding);
+    final stop = MapPoleLimit.clamp(camera, size, padding: _paddingNow);
     if (stop == null) {
       _poleStopSent = null;
       return;
@@ -372,9 +432,19 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
     unawaited(easeTiltTo(controller, tilt));
   }
 
+  (Duration, Offset)? _lastDown;
+
   void _pointerDown(PointerDownEvent event) {
     _pointerOrigins[event.pointer] = event.position;
     if (_pointerOrigins.length > 1) _movedByHand();
+    // A double tap zooms the map after the finger is gone.
+    final last = _lastDown;
+    _lastDown = (event.timeStamp, event.position);
+    if (last != null &&
+        event.timeStamp - last.$1 <= kDoubleTapTimeout * 2 &&
+        (event.position - last.$2).distance <= kDoubleTapSlop) {
+      _view?.movedByFingerAt = MapView.now();
+    }
     _fingerDown();
   }
 
@@ -454,7 +524,9 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
       // (green/red/yellow roads) never rides over the Movera map style; the
       // cloud Map ID is the only styling on every map.
       trafficEnabled: false,
-      minMaxZoomPreference: kMapZoomPreference,
+      minMaxZoomPreference: widget.minZoom == null
+          ? kMapZoomPreference
+          : MinMaxZoomPreference(widget.minZoom, null),
       buildingsEnabled: _buildings,
       indoorViewEnabled: widget.indoorViewEnabled,
       scrollGesturesEnabled: widget.scrollGesturesEnabled,
@@ -462,7 +534,7 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
       tiltGesturesEnabled: _tiltGestures,
       rotateGesturesEnabled: widget.rotateGesturesEnabled,
       mapType: widget.mapType,
-      padding: widget.padding,
+      padding: _madeWith ??= _paddingNow,
       cloudMapId: hasMapId ? mapId : null,
       style: hasMapId ? null : widget.customMapStyle ?? moveraReferenceMapStyle,
       onMapCreated: (GoogleMapController controller) {
@@ -478,6 +550,9 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
           );
           _logWebMapCreated(controller.mapId);
         }
+        // The sheet may have moved while the map was made.
+        _told = kIsWeb ? null : _madeWith;
+        _sendPadding();
         _syncView();
 
         if (kDebugMode) {
@@ -500,13 +575,14 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
     );
     return LayoutBuilder(
       builder: (context, constraints) {
+        final framePadding = widget.framePadding ?? widget.padding;
         if (constraints.hasBoundedWidth && constraints.hasBoundedHeight) {
           _viewport = Size(
-            (constraints.maxWidth - widget.padding.horizontal).clamp(
+            (constraints.maxWidth - framePadding.horizontal).clamp(
               0.0,
               double.infinity,
             ),
-            (constraints.maxHeight - widget.padding.vertical).clamp(
+            (constraints.maxHeight - framePadding.vertical).clamp(
               0.0,
               double.infinity,
             ),
@@ -555,6 +631,7 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
     // web controller again here races the platform view teardown and throws a
     // generic browser page error when a map screen is popped (for example when
     // confirming the exact pickup before SelectRide opens).
+    widget.livePadding?.removeListener(_sendPadding);
     _mapsPoll?.cancel();
     _mapsPoll = null;
     _webTouch?.cancel();

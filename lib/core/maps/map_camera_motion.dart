@@ -57,6 +57,20 @@ class MapView {
     if (value != null) _landedAt = null;
   }
 
+  /// When a finger last moved the map: as [movedByHandAt], and also the
+  /// second tap of a double tap (the map zooms after it). Only Home's
+  /// position button reads it; an app command ends it.
+  DateTime? movedByFingerAt;
+
+  /// How long the map may still run on after the finger let go.
+  static const Duration _fingerRunsOn = Duration(milliseconds: 1500);
+
+  /// Whether the camera's move now is a finger's, not the app's own.
+  bool get movedByFinger {
+    final at = movedByFingerAt;
+    return !easing && at != null && now().difference(at) <= _fingerRunsOn;
+  }
+
   /// How long a map the rider moved by hand stays theirs: follow updates
   /// (the driver's position on the trip map, a late location fix on Home)
   /// wait this long after the last gesture, like the driver app's trip
@@ -233,6 +247,10 @@ double _screenGap(CameraPosition a, CameraPosition b, double zoom) {
   final tilt = (b.tilt - a.tilt).abs() * math.pi / 180;
   return math.max(math.max(pan, zoomPx), math.max(turn, tilt) * _pxPerLevel);
 }
+
+/// How far apart on screen (pixels) two cameras are, at the closer zoom.
+double cameraGapPx(CameraPosition a, CameraPosition b) =>
+    _screenGap(a, b, math.max(a.zoom, b.zoom));
 
 /// Whether [a] and [b] look the same on screen (within [_settlePx]).
 bool _settled(CameraPosition a, CameraPosition b) =>

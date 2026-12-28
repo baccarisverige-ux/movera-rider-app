@@ -88,12 +88,10 @@ class SearchPaymentName extends ChangeNotifier
     return paymentLabelFor(_method.label);
   }
 
-  /// The address card's line: "Apple Pay · 3,00 kr", or the owner's own
-  /// words for Pay in the car.
-  String line(AppLocalizations l10n, String price) {
-    final method = name;
-    return method == null ? l10n.searchPayInCarLine(price) : '$method · $price';
-  }
+  /// The address card's line: "Payment: Apple Pay", "Payment: Pay in the
+  /// car"; no price (owner 2026-12-23, decision 295).
+  String line(AppLocalizations l10n) =>
+      l10n.searchPaymentLine(name ?? l10n.payInCarInfoTitle);
 
   @override
   void dispose() {

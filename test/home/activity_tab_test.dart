@@ -100,20 +100,20 @@ void main() {
       [for (final x in e) x.label],
       ['Home', 'Payment', 'Activity', 'Account'],
     );
-    // TAB-BAR-ICONS (owner approved 2026-12-10, v8): thin outlines, the
-    // selected tab filled blue (coloured pictures on both bars).
-    expect(e[0].iconAsset, AppAssets.navHomeOutline);
-    expect(e[0].selectedIconAsset, AppAssets.navHomeFilled);
-    expect(e[1].iconAsset, AppAssets.navCardOutline);
-    expect(e[1].selectedIconAsset, AppAssets.navCardFilled);
-    expect(e[2].iconAsset, AppAssets.navActivityClock);
-    expect(e[2].selectedIconAsset, AppAssets.navActivityClockFilled);
-    expect(e[2].selects, isTrue);
-    expect(e[3].iconAsset, AppAssets.navAccountOutline);
-    expect(e[3].selectedIconAsset, AppAssets.navAccountFilled);
+    // Owner 2026-12-26: Home and Payment a black line, filled blue when
+    // chosen. Activity and Account too (2026-12-27).
+    expect(
+      [for (final x in e) (x.iconAsset, x.selectedIconAsset, x.tintIcon)],
+      [
+        (AppAssets.tabHomeOutline, AppAssets.tabHomeFilled, true),
+        (AppAssets.navCardOutline, AppAssets.navCardFilled, true),
+        (AppAssets.tabClockArrowLine, AppAssets.tabClockArrowFilled, false),
+        (AppAssets.tabPersonLine, AppAssets.tabPersonFilled, false),
+      ],
+    );
     for (final x in e) {
-      expect(x.tintIcon, isTrue, reason: x.label);
       expect(x.selectedIconInColor, isTrue, reason: x.label);
+      expect(x.selects, isTrue, reason: x.label);
     }
     expect(inBar('Schedule'), findsNothing);
     await done(t);
@@ -184,8 +184,8 @@ void main() {
       final all = find.byWidgetPredicate(
         (w) =>
             w is AppIconAsset &&
-            (w.asset == AppAssets.navAccountOutline ||
-                w.asset == AppAssets.navAccountFilled),
+            (w.asset == AppAssets.tabPersonLine ||
+                w.asset == AppAssets.tabPersonFilled),
         skipOffstage: false,
       );
       final inside = find.descendant(

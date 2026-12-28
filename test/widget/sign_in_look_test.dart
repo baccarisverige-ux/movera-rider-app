@@ -56,14 +56,13 @@ void main() {
   }
 
   for (final phone in const [Size(390, 844), Size(375, 812)]) {
-    testWidgets(
-      '$phone: the picture is tall enough to show the whole skyline',
-      (tester) async {
-        await pumpSignIn(tester, phone);
-        final size = tester.getSize(find.byType(AuthScene));
-        expect(AuthScene.showsSkyline(size), isTrue, reason: 'scene $size');
-      },
-    );
+    testWidgets('$phone: the picture is tall enough to show the whole pin', (
+      tester,
+    ) async {
+      await pumpSignIn(tester, phone);
+      final size = tester.getSize(find.byType(AuthScene));
+      expect(AuthCity.first.showsPin(size), isTrue, reason: 'scene $size');
+    });
 
     testWidgets(
       '$phone: "Need help?" is fully on screen under Apple and Google',

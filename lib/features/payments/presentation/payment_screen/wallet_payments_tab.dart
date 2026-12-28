@@ -17,6 +17,7 @@ import 'package:movera_rider/features/wallet/domain/rider_refund.dart';
 import 'package:movera_rider/features/wallet/presentation/refund_choice_page.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet_tab_header.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 // D-3: Wallet & Payments opens Add Payment Method through this file.
 export 'package:movera_rider/features/payments/presentation/add_card/add_payment_flow.dart';
 // D-V: the hosts open the voucher sheet through this file.
@@ -167,7 +168,7 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
     final body = PaymentMethodsBody(
       key: const ValueKey('wallet-payments-tab'),
       controller: _controller,
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 30),
+      padding: const EdgeInsets.only(top: 16, bottom: 30),
       // Job 13 (owner 2026-12-22): a card refund is a row under Movera
       // credit, once Stripe has sent it.
       refunds: [
@@ -184,15 +185,22 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          header,
-          const SizedBox(height: 24),
-          RefundsWaitingCard(
-            repository: widget.refunds,
-            refreshToken: widget.refreshToken,
-            onChanged: _controller.load,
-            initial: _memory?.refunds,
-            onRead: _memory == null ? null : _refundsAnswered,
-            onCardRefunds: (refunds) => setState(() => _cardRefunds = refunds),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: header,
+          ),
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: RiderLook.side),
+            child: RefundsWaitingCard(
+              repository: widget.refunds,
+              refreshToken: widget.refreshToken,
+              onChanged: _controller.load,
+              initial: _memory?.refunds,
+              onRead: _memory == null ? null : _refundsAnswered,
+              onCardRefunds: (refunds) =>
+                  setState(() => _cardRefunds = refunds),
+            ),
           ),
         ],
       ),
@@ -215,13 +223,16 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
                 Visibility(visible: _open, maintainState: true, child: body),
                 if (!_open)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 30),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        header,
-                        const SizedBox(height: 24),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: header,
+                        ),
+                        const SizedBox(height: 14),
                         PaymentQuietLayout(
                           business: _controller.businessAllowed,
                         ),

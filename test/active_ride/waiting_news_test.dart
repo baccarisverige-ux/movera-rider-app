@@ -188,7 +188,7 @@ void main() {
       final passed = p.realSeconds;
       await p.close();
       final server = waitingAt('normal', 624)['chargedSecondsNow']! as int;
-      final m = RegExp(r'^Waiting \+(\d+):(\d\d) ').firstMatch(line)!;
+      final m = RegExp(r'^Waiting (\d+):(\d\d)$').firstMatch(line)!;
       final shown = int.parse(m[1]!) * 60 + int.parse(m[2]!);
       expect(shown - passed, inInclusiveRange(server - 1, server + 1));
     });

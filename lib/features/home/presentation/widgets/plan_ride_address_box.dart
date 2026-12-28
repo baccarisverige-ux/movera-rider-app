@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/config/zone_settings.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
@@ -40,7 +41,7 @@ class PlanRideAddressBox extends StatelessWidget {
   static const int defaultMaxStops = ZoneDefaults.maxStops;
   static const Key addStopKey = Key('plan-ride-add-stop');
 
-  static const Color _ink = Color(0xFF1D252C);
+  static const Color _ink = RiderLook.ink;
   static const Color _muted = Color(0xFF5C656C);
 
   /// Existing design-system red (`AppColor.red`, #E31E37).

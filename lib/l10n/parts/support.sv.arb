@@ -77,9 +77,11 @@
   "supportTicketsFailed": "Dina meddelanden kunde inte hämtas.",
   "supportMovera": "Movera Support",
   "supportAgentLine": "{name} · Movera Support",
+  "supportYouWrote": "Du: {text}",
+  "supportMoveraWrote": "Movera Support: {text}",
   "supportReplyHint": "Skriv ett meddelande",
   "supportReplySend": "Skicka",
-  "supportTicketClosedNote": "Den här konversationen är avslutad. Gå till Support om du vill skriva igen.",
+  "supportTicketClosedNote": "Den här konversationen är stängd. Gå till Support om du vill skriva igen.",
   "supportTopicClosed": "Det här ämnet är stängt. Välj ett annat. Ditt meddelande finns kvar här.",
   "supportTopicClosedNoChooser": "Det här ämnet är stängt. Ditt meddelande finns kvar. Öppna Support och välj ett annat ämne.",
   "supportReplyFailed": "Meddelandet skickades inte. Försök igen.",
@@ -111,5 +113,13 @@
   "rideHelpLinePayment": "Betalning: {value}",
   "rideHelpSend": "Skicka till Moveras support",
   "rideHelpSent": "Skickat till Moveras support. Du hittar det under Supportmeddelanden.",
-  "rideHelpOpenMessages": "Öppna supportmeddelanden"
+  "rideHelpOpenMessages": "Öppna supportmeddelanden",
+  "supportFilterAll": "Alla",
+  "supportFilterFinished": "Avslutade",
+  "supportFilterCancelled": "Avbokade",
+  "supportFilterEmpty": "Inga resor här. Välj en annan dag eller ett annat filter.",
+  "supportClearDate": "Ta bort datum",
+  "supportWithoutRide": "Skriv utan resa",
+  "rideHelpWelcome": "Hej, välkommen till Movera support.\nVad gäller det?",
+  "rideHelpTellUs": "Tack. Berätta vad som hände så hjälper vi dig."
 }

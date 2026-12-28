@@ -80,6 +80,29 @@ void main() {
         reason: file.path,
       );
     }
+
+    // Rider settings are read through PreferencesStore only (session guard).
+    // These hold no rider data: the page-start hint, the last zone, the
+    // push question, the game scores, the popup mark, the SOS notice flag
+    // and the "signed out" mark.
+    const allowed = {
+      'lib/app/app_start.dart',
+      'lib/core/auth/secure_token_store.dart',
+      'lib/core/location/location_repository.dart',
+      'lib/core/notifications/push_permission_gate.dart',
+      'lib/core/storage/preferences_store.dart',
+      'lib/features/finding_driver/application/game_scores.dart',
+      'lib/features/finding_driver/application/upgrade_popup_memory.dart',
+      'lib/features/safety/data/prefs_sos_not_sent_flag.dart',
+    };
+    final found = {
+      for (final file in Directory('lib').listSync(recursive: true))
+        if (file is File &&
+            file.path.endsWith('.dart') &&
+            file.readAsStringSync().contains('SharedPreferences.getInstance'))
+          file.path.replaceAll(r'\', '/'),
+    };
+    expect(found.difference(allowed), isEmpty);
   });
 
   test('screens do not invent their own route polyline', () {

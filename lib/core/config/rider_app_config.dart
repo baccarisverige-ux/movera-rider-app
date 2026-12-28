@@ -180,6 +180,7 @@ class RiderAppConfig {
     this.reservationsOn = true,
     this.pickupSpotsOn = true,
     this.crashReportsOn = true,
+    this.topRatedRowOn = true,
     this.vouchersEnabled = false,
     this.maxPickupMoveMeters = defaultMaxPickupMoveAfterAcceptMeters,
     this.country = 'SE',
@@ -273,6 +274,11 @@ class RiderAppConfig {
   /// all kind of crash"): the zone lets the rider app send crash reports.
   /// A document without it (an older server) reads as on.
   final bool crashReportsOn;
+
+  /// Contract v0.18.257 `topRatedRow.on` (owner decision 180): the row
+  /// "Top-rated drivers only" on Choose a ride, and with it its page. Not
+  /// sent (an older server) counts as on.
+  final bool topRatedRowOn;
 
   /// Contract v0.18.227 P2b D-V (`promotions.vouchers.riderConfig`, owner
   /// 2026-12-17): the zone's country takes voucher codes now (its promotions
@@ -621,6 +627,10 @@ class RiderAppConfig {
         _ => true,
       },
       crashReportsOn: switch (raw['crashReports']) {
+        {'on': final bool on} => on,
+        _ => true,
+      },
+      topRatedRowOn: switch (raw['topRatedRow']) {
         {'on': final bool on} => on,
         _ => true,
       },

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/features/payments/domain/saved_card.dart';
 import 'package:movera_rider/features/payments/presentation/add_card/add_card_widgets.dart';
 import 'package:movera_rider/features/payments/presentation/brand_marks/brand_mark.dart';
@@ -21,7 +23,9 @@ class CardDetailSheet extends StatelessWidget {
   }) async {
     final remove = await MoveraSheet.show<bool>(
       context: context,
-      builder: (_) => MoveraSheet(child: CardDetailSheet(card: card)),
+      radius: RiderLook.sheetRadius,
+      builder: (_) =>
+          RiderSheetSky(handle: true, child: CardDetailSheet(card: card)),
     );
     return remove ?? false;
   }
@@ -48,7 +52,11 @@ class CardDetailSheet extends StatelessWidget {
                     children: [
                       Text(
                         card.displayName,
-                        style: paymentText(19, weight: FontWeight.w600),
+                        style: paymentText(
+                          19,
+                          weight: FontWeight.w600,
+                          color: addInk,
+                        ),
                       ),
                       Text(
                         expired
@@ -128,7 +136,9 @@ class RemoveCardDialog extends StatelessWidget {
       key: const ValueKey('remove-card-dialog'),
       backgroundColor: Colors.white,
       insetPadding: const EdgeInsets.symmetric(horizontal: 48),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(RiderLook.sheetRadius),
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -140,7 +150,11 @@ class RemoveCardDialog extends StatelessWidget {
                 Text(
                   l10n.removeThisCardQ,
                   textAlign: TextAlign.center,
-                  style: paymentText(18, weight: FontWeight.w600),
+                  style: paymentText(
+                    18,
+                    weight: FontWeight.w600,
+                    color: addInk,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(

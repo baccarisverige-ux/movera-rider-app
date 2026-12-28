@@ -10,6 +10,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart'
     show GoogleMapsFlutterPlatform;
 import 'package:http/http.dart' as http;
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/app.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
@@ -19,7 +20,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/in_process_mock_client.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
-import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
+import 'package:movera_rider/features/active_ride/presentation/driver_here_parts.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
 import 'package:movera_rider/features/finding_driver/presentation/ride_details_sheet.dart';
@@ -256,7 +257,7 @@ void main() {
   );
 
   group('the add money box (owner 2026-12-22, add-money-box-en.png)', () {
-    testWidgets('under the address card from the start of the search; white, '
+    testWidgets('under the address card from the start of the search; grey, '
         'radius 20, its line; the price only in the card', (tester) async {
       await search(tester);
       expect(match.elapsedSeconds, lessThan(10), reason: 'setup');
@@ -266,15 +267,16 @@ void main() {
       );
       final look =
           tester.widget<AnimatedContainer>(box).decoration! as BoxDecoration;
+      // Rider look, clean (owner 2026-12-24): white, a light grey line.
       expect(look.color, Colors.white);
       expect(look.borderRadius, BorderRadius.circular(20));
-      expect((look.border! as Border).top.color, const Color(0xFFE7EBEE));
+      expect((look.border! as Border).top.color, RiderLook.cardFrame);
       final words = tester.widget<Text>(
         find.text('Add money for faster pickup'),
       );
       expect(words.style!.fontSize, 14);
       expect(words.style!.fontWeight, FontWeight.w600);
-      expect(words.style!.color, const Color(0xFF1F2A30));
+      expect(words.style!.color, RiderLook.ink);
       expect(
         find.descendant(
           of: box,
@@ -282,11 +284,12 @@ void main() {
         ),
         findsNothing,
       );
+      // Owner 2026-12-23 (decision 295): no price in the card either.
       expect(
         find.descendant(of: card, matching: find.textContaining('200,00')),
-        findsOneWidget,
+        findsNothing,
       );
-      // The pencil on white: nothing coloured between it and the box.
+      // The pencil on the box: nothing coloured between it and the box.
       expect(
         find.ancestor(
           of: find.byIcon(Icons.border_color_rounded),
@@ -361,7 +364,8 @@ void main() {
   });
 
   group('the closed box is whole on the first look (owner 2026-12-22)', () {
-    const long = 'Klockarvägen 39, 151 62 Södertälje';
+    // Two lines, also without its postcode (decision 296).
+    const long = 'Norra Klockarvägsbacken 139, 151 62 Södertälje';
     const waited = Duration(seconds: 200);
     final sheet = find.byKey(const ValueKey('finding-sheet-card'));
     double low(WidgetTester tester, Size size) =>
@@ -406,7 +410,7 @@ void main() {
           size: const Size(402, 874),
           bar: bar,
           ago: waited,
-          pickup: long,
+          pickup: 'Klockarvägen 39, 151 62 Södertälje',
         );
         await wait(tester, 20);
         expect(low(tester, const Size(402, 874)), closeTo(874 * 0.34, 0.1));
@@ -615,9 +619,7 @@ void main() {
     );
     await tester.pumpWidget(const MoveraApp());
     await wait(tester);
-    tester
-        .widget<WaitingRideDetailsCard>(find.byType(WaitingRideDetailsCard))
-        .onMore!();
+    tester.widget<HereTripCard>(find.byType(HereTripCard)).onMore();
     await wait(tester);
     expect(find.byType(RideDetailsSheet), findsOneWidget);
     expect(row, findsNothing);

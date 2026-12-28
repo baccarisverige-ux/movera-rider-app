@@ -74,6 +74,7 @@ class _Quotes implements QuoteRepository {
 class _CaptureBooking extends BookingController {
   double? price;
   String? quoteId;
+  String? rideType;
   int? quoteTotalMinor;
   int submits = 0;
 
@@ -106,6 +107,7 @@ class _CaptureBooking extends BookingController {
     submits++;
     this.price = price;
     this.quoteId = quoteId;
+    this.rideType = rideType;
     this.quoteTotalMinor = quoteTotalMinor;
     throw StateError('stop here');
   }
@@ -493,6 +495,47 @@ void main() {
     );
     await close(tester);
   });
+
+  for (final low in [false, true]) {
+    testWidgets('a car further down is tapped, the sheet closed '
+        '(${low ? 'low' : 'middle'} stop), Book: that car is booked, at its '
+        'own price', (tester) async {
+      final booking = _CaptureBooking();
+      await open(tester, booking: booking);
+      await frames(tester, 3000);
+      final handle = find.byKey(const ValueKey('select-ride-sheet-handle'));
+      await tester.tap(handle); // full
+      await frames(tester, 800);
+      await tester.tap(find.byKey(const ValueKey('select-ride-tile-xl')).first);
+      await frames(tester, 800);
+      expect(selection.selectedRideId, 'xl');
+      await tester.tap(handle); // middle: it was pushed on the way
+      await frames(tester, 800);
+      if (low) {
+        await tester.fling(handle, const Offset(0, 200), 2000);
+        await frames(tester, 1200);
+      }
+      expect(selection.selectedRideId, 'xl', reason: 'no slide chooses');
+      quotes.delay = const Duration(milliseconds: 50);
+      await tester.tap(find.byKey(const ValueKey('select-ride-book')));
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byType(SetPickupPage), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(booking.submits, 1);
+      expect(booking.rideType, 'xl');
+      expect(booking.price, 999);
+      expect(booking.quoteTotalMinor, 99900);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(seconds: 2));
+      }
+      await close(tester);
+    });
+  }
 
   testWidgets('a real tap on Book while the tile refreshes on a re-quote '
       'books the held quote, as on main', (tester) async {

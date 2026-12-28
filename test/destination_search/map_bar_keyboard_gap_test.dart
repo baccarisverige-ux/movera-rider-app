@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -95,7 +96,7 @@ void main() {
     );
     expect((c.decoration! as BoxDecoration).color, Colors.white);
     final pin = t.getRect(
-      find.descendant(of: bar, matching: find.byIcon(Icons.location_on)),
+      find.descendant(of: bar, matching: find.byType(RiderStickerIcon)),
     );
     // Pin and label above the safe area, centred in the 52 pt.
     expect(pin.bottom, lessThanOrEqualTo(844 - 34));

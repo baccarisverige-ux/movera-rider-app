@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_details_sheet.dart';
+import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
+import 'package:movera_rider/l10n/l10n.dart';
 
 void main() {
   // Local (no Z) so the "days left" maths does not depend on the test
@@ -68,11 +70,14 @@ void main() {
         'premium': (original: 369, discounted: 319),
       },
     );
-    expect(find.text('30% off · 4 of 5 rides left'), findsOneWidget);
-    expect(find.text('4 left'), findsOneWidget);
-    expect(find.text('Valid until 30 Nov 2026 · 48 days left'), findsOneWidget);
-    expect(find.text('Max 50,00 kr off per ride'), findsOneWidget);
-    expect(find.text('Your prices with this promotion'), findsOneWidget);
+    // Owner 2026-12-22 (job-10-approved-info-page.png).
+    expect(find.text('30% off your next 5 rides'), findsOneWidget);
+    expect(find.text('4 of 5 rides left'), findsOneWidget);
+    expect(find.text('Valid until 30 Nov 2026'), findsOneWidget);
+    expect(find.text('Up to 50,00 kr off per ride'), findsOneWidget);
+    expect(find.text('Prices with promotion'), findsOneWidget);
+    expect(find.byType(RidePicture), findsNWidgets(4));
+    expect(find.textContaining('Works with'), findsNothing);
     // Comfort: struck-through original, bold discounted price.
     final struck = tester.widget<Text>(find.text('339,00 kr'));
     expect(struck.style?.decoration, TextDecoration.lineThrough);
@@ -115,7 +120,7 @@ void main() {
     await pump(tester, promotion: promotion, now: DateTime(2026, 12, 2));
     expect(find.text('Expired 30 Nov 2026'), findsOneWidget);
     expect(find.text('Expired'), findsOneWidget);
-    expect(find.text('4 left'), findsNothing);
+    expect(find.text('All used'), findsNothing);
   });
 
   test('validity text counts whole days and handles a single day', () {
@@ -142,7 +147,7 @@ void main() {
       currency: 'EUR',
       cap: const Money(500, 'EUR'),
     );
-    expect(find.text('Max 5,00 € off per ride'), findsOneWidget);
+    expect(find.text('Up to 5,00 € off per ride'), findsOneWidget);
 
     await pump(
       tester,
@@ -150,7 +155,7 @@ void main() {
       currency: 'TND',
       cap: const Money(15000, 'TND'),
     );
-    expect(find.text('Max 15.000 DT off per ride'), findsOneWidget);
+    expect(find.text('Up to 15.000 DT off per ride'), findsOneWidget);
   });
 
   testWidgets(
@@ -169,4 +174,39 @@ void main() {
       expect(find.textContaining('off per ride'), findsNothing);
     },
   );
+
+  testWidgets('the limit is the promotion\'s own, as the server counts, when '
+      'its currency is sent', (tester) async {
+    final promotion = RiderPromotion.fromJson({
+      ...json,
+      'maxDiscountMinor': 100,
+      'currency': 'SEK',
+    })!;
+    await pump(tester, promotion: promotion, cap: const Money(5000, 'SEK'));
+    expect(find.text('Up to 1,00 kr off per ride'), findsOneWidget);
+    await pump(tester, promotion: promotion, currency: 'EUR');
+    expect(find.textContaining('off per ride'), findsNothing);
+  });
+
+  testWidgets('all used, no end date, and a title without the percent', (
+    tester,
+  ) async {
+    final promotion = RiderPromotion.fromJson({
+      ...json,
+      'title': 'Winter offer',
+      'ridesLeft': 0,
+      'endsAt': null,
+    })!;
+    await pump(tester, promotion: promotion);
+    expect(find.text('Winter offer'), findsOneWidget);
+    expect(find.text('30% off · 0 of 5 rides left'), findsOneWidget);
+    expect(find.text('No end date'), findsOneWidget);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+          .value,
+      1,
+    );
+    expect(find.text(L10n.current.allUsed), findsOneWidget);
+  });
 }

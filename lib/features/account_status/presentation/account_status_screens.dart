@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -6,15 +7,22 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/features/account_status/application/blocked_ride_watch.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/account_status/presentation/blocked_ride_check.dart';
 import 'package:movera_rider/features/auth/presentation/sign_out_flow.dart';
 import 'package:movera_rider/features/content/presentation/content_gate.dart';
+import 'package:movera_rider/features/reservations/domain/reservation.dart';
+import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
+import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
+import 'package:movera_rider/features/reservations/presentation/upcoming_reservation.dart';
 import 'package:movera_rider/features/safety/application/emergency_call_service.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/features/support/presentation/support_contact_lines.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
 /// v0.18.43 §64 (fix job 10, owner G16 Q16-1, `contract.json#blockedPairs.
 /// riderLevels`): the rider's level screens. Paused: title, reason, end
@@ -25,11 +33,19 @@ class AccountStatusScreen extends StatelessWidget {
     required this.moderation,
     required this.onContactSupport,
     required this.onSignOut,
+    this.bookedRides = const [],
+    this.onViewBooked,
   });
 
   final RiderModeration moderation;
   final VoidCallback onContactSupport;
   final VoidCallback onSignOut;
+
+  /// L-BOOKED-BLOCKED-RESTART (contract 0.18.246
+  /// limitedSession.bookedRide): the rider's own booked rides that have not
+  /// started, one line each with "View booked ride".
+  final List<Reservation> bookedRides;
+  final ValueChanged<Reservation>? onViewBooked;
 
   @override
   Widget build(BuildContext context) {
@@ -39,106 +55,156 @@ class AccountStatusScreen extends StatelessWidget {
     final locale = Localizations.localeOf(context).toLanguageTag();
     return Material(
       color: Colors.white,
-      child: SafeArea(
-        // Job 19, F2: scrolls only when it does not fit (small phone, large
-        // text), so the ways to reach Movera are never cut off.
-        child: LayoutBuilder(
-          builder: (context, box) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: box.maxHeight),
-              child: IntrinsicHeight(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Same button and place as on "Update the app".
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: SosButton(
-                          onTap:
-                              EmergencyCallService.shared.callEmergencyNumber,
-                        ),
-                      ),
-                      const Spacer(),
-                      Icon(
-                        paused ? Icons.pause_circle_outline : Icons.block,
-                        size: 56,
-                        color: const Color(0xFFB3261E),
-                      ),
-                      const SizedBox(height: 20),
-                      Text(
-                        paused
-                            ? l10n.accountPausedTitle
-                            : l10n.accountBlockedTitle,
-                        key: const ValueKey('account-status-title'),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF111111),
-                        ),
-                      ),
-                      if (moderation.reason case final reason?) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          reason,
-                          key: const ValueKey('account-status-reason'),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            color: Color(0xFF333333),
+      child: RiderBlueTop(
+        child: SafeArea(
+          // Job 19, F2: scrolls only when it does not fit (small phone, large
+          // text), so the ways to reach Movera are never cut off.
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: box.maxHeight),
+                child: IntrinsicHeight(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Same button and place as on "Update the app".
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: SosButton(
+                            onTap:
+                                EmergencyCallService.shared.callEmergencyNumber,
                           ),
                         ),
-                      ],
-                      if (paused && until != null) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          l10n.accountPausedUntil(
-                            DateFormat.yMMMd(
-                              locale,
-                            ).add_Hm().format(until.toLocal()),
+                        const Spacer(),
+                        // The drawing is 64 in the room of 56 the icon had.
+                        SizedBox(
+                          height: 56,
+                          child: OverflowBox(
+                            maxHeight: 64,
+                            child:
+                                (paused
+                                        ? RiderPlainDrawing.accountPaused
+                                        : RiderPlainDrawing.accountBlocked)
+                                    .picture(64),
                           ),
-                          key: const ValueKey('account-status-until'),
+                        ),
+                        const SizedBox(height: 20),
+                        Text(
+                          paused
+                              ? l10n.accountPausedTitle
+                              : l10n.accountBlockedTitle,
+                          key: const ValueKey('account-status-title'),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: moveraFont(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                            color: RiderLook.ink,
+                          ),
+                        ),
+                        if (moderation.reason case final reason?) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            reason,
+                            key: const ValueKey('account-status-reason'),
+                            textAlign: TextAlign.center,
+                            style: moveraFont(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              color: RiderPlain.strong,
+                            ),
+                          ),
+                        ],
+                        if (paused && until != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            l10n.accountPausedUntil(
+                              DateFormat.yMMMd(
+                                locale,
+                              ).add_Hm().format(until.toLocal()),
+                            ),
+                            key: const ValueKey('account-status-until'),
+                            textAlign: TextAlign.center,
+                            style: moveraFont(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: RiderLook.ink,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 16),
+                        Text(
+                          l10n.accountStatusBody,
+                          textAlign: TextAlign.center,
+                          style: moveraFont(
+                            fontSize: 14,
+                            color: RiderPlain.words,
+                          ),
+                        ),
+                        for (final ride in bookedRides) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            l10n.accountStatusBookedLine(
+                              ReservationFormat.weekdayDate(
+                                ride.pickupWallTime,
+                              ),
+                              ReservationFormat.time(ride.pickupWallTime),
+                            ),
+                            key: ValueKey(
+                              'account-status-booked-${ride.reservationId}',
+                            ),
+                            textAlign: TextAlign.center,
+                            style: moveraFont(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: RiderLook.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton(
+                            key: ValueKey(
+                              'account-status-view-${ride.reservationId}',
+                            ),
+                            style: riderGreyButtonStyle(fontSize: 15),
+                            onPressed: onViewBooked == null
+                                ? null
+                                : () => onViewBooked!(ride),
+                            child: Text(l10n.accountStatusViewBooked),
+                          ),
+                        ],
+                        // The booked rides never touch the button below.
+                        if (bookedRides.isNotEmpty) const SizedBox(height: 24),
+                        const Spacer(),
+                        FilledButton(
+                          key: const ValueKey('account-status-support'),
+                          style: riderRoundButtonStyle(
+                            height: 52,
                             fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF111111),
                           ),
+                          onPressed: onContactSupport,
+                          child: Text(l10n.accountStatusContactSupport),
+                        ),
+                        TextButtonTheme(
+                          data: TextButtonThemeData(
+                            style: TextButton.styleFrom(
+                              textStyle: moveraFont(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          child: const SupportContactLines(),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton(
+                          key: const ValueKey('account-status-sign-out'),
+                          style: riderGreyButtonStyle(fontSize: 15),
+                          onPressed: onSignOut,
+                          child: Text(l10n.accountStatusSignOut),
                         ),
                       ],
-                      const SizedBox(height: 16),
-                      Text(
-                        l10n.accountStatusBody,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF6B7280),
-                        ),
-                      ),
-                      const Spacer(),
-                      FilledButton(
-                        key: const ValueKey('account-status-support'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF111111),
-                          minimumSize: const Size.fromHeight(52),
-                        ),
-                        onPressed: onContactSupport,
-                        child: Text(l10n.accountStatusContactSupport),
-                      ),
-                      const SupportContactLines(),
-                      const SizedBox(height: 12),
-                      OutlinedButton(
-                        key: const ValueKey('account-status-sign-out'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF111111),
-                          minimumSize: const Size.fromHeight(52),
-                        ),
-                        onPressed: onSignOut,
-                        child: Text(l10n.accountStatusSignOut),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -170,7 +236,7 @@ class ModerationWarningBanner extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 10, 4, 10),
         child: Row(
           children: [
-            const Icon(Icons.warning_amber_rounded, color: Color(0xFFB45309)),
+            RiderIconSpot(RiderPlainDrawing.warning.asset, box: 24, size: 32),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -273,19 +339,59 @@ class ModerationGate extends StatefulWidget {
 }
 
 /// The paused / blocked screen with the level as it is now.
-class _LevelPage extends StatelessWidget {
+class _LevelPage extends StatefulWidget {
   const _LevelPage();
+
+  @override
+  State<_LevelPage> createState() => _LevelPageState();
+}
+
+class _LevelPageState extends State<_LevelPage> {
+  @override
+  void initState() {
+    super.initState();
+    // L-BOOKED-BLOCKED-RESTART: the own booked rides are read again when
+    // the screen shows (contract 0.18.246: GET /rider/trips?kind=scheduled
+    // stays open to a blocked rider).
+    unawaited(AppScope.instance.reservations.refresh(now: true));
+  }
 
   Future<void> _signOut() async {
     RiderModeration.current.value = RiderModeration.none;
     await signOutAndShowSignIn(navigator: moveraNavigatorKey.currentState);
   }
 
+  /// Booked and not started: booked, a driver searched for, or accepted.
+  /// A ride whose driver is on the way or there is going, not booked
+  /// (server limitedSession.ts RIDE_GOING; 3B's read of ecccafad4).
+  static const _notStarted = {
+    ReservationStatus.scheduled,
+    ReservationStatus.driverAssignmentPending,
+    ReservationStatus.driverAssigned,
+  };
+
+  static List<Reservation> _booked() => [
+    for (final ride in AppScope.instance.reservations.upcoming())
+      if (_notStarted.contains(ride.status)) ride,
+  ];
+
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<RiderModeration>(
-    valueListenable: RiderModeration.current,
-    builder: (context, moderation, _) => AccountStatusScreen(
-      moderation: moderation,
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([
+      RiderModeration.current,
+      AppScope.instance.reservations,
+    ]),
+    builder: (context, _) => AccountStatusScreen(
+      moderation: RiderModeration.current.value,
+      bookedRides: _booked(),
+      onViewBooked: (ride) => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          // Read and cancel only: the page hides every change for a
+          // blocked rider (L-BLOCKED-SHARE, resPausedCancel).
+          builder: (_) =>
+              UpcomingReservationPage(reservationId: ride.reservationId),
+        ),
+      ),
       onContactSupport: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
           // Job 19, F2 (owner "Yes, he can do that"): he may write too, on

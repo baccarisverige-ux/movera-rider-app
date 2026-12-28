@@ -11,7 +11,6 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/in_process_mock_client.dart';
 import 'package:movera_rider/core/api/safety_mock_api.dart';
 import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
-import 'package:movera_rider/features/active_ride/presentation/rider_in_trip_panel.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -146,7 +145,8 @@ void main() {
       }
     }
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byType(RiderInTripPanel), findsOneWidget);
+    // T20: on the trip the same here sheet.
+    expect(find.byKey(const ValueKey('here-head')), findsOneWidget);
     return realtime;
   }
 

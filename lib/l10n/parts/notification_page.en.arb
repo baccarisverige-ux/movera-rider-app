@@ -1,0 +1,67 @@
+{
+  "noticeAll": "All",
+  "@noticeAll": {
+    "description": "Notification page: the first chip, everything but the messages. (owner 2026-12-25)"
+  },
+  "noticeUnreadCount": "{count} unread",
+  "@noticeUnreadCount": {
+    "description": "Notification page, screen reader: the red number on the Messages chip. (owner 2026-12-25)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noticeAllEmptyBody": "Receipts and news about your money and account appear here.",
+  "@noticeAllEmptyBody": {
+    "description": "Notification page, All is empty; under allCaughtUp. (owner 2026-12-25)"
+  },
+  "noticeMessagesEmpty": "No messages yet",
+  "@noticeMessagesEmpty": {
+    "description": "Notification page, Messages is empty. (owner 2026-12-25)"
+  },
+  "noticeMessagesEmptyBody": "When Movera Support writes to you, you see it here.",
+  "@noticeMessagesEmptyBody": {
+    "description": "Under noticeMessagesEmpty. (owner 2026-12-25)"
+  },
+  "noticeReceiptsEmpty": "No receipts yet",
+  "@noticeReceiptsEmpty": {
+    "description": "Notification page, Receipts is empty. (owner 2026-12-25)"
+  },
+  "noticeReceiptsEmptyBody": "After each ride you find its receipt here.",
+  "@noticeReceiptsEmptyBody": {
+    "description": "Under noticeReceiptsEmpty. (owner 2026-12-25)"
+  },
+  "noticePromotionsEmpty": "No promotions right now",
+  "@noticePromotionsEmpty": {
+    "description": "Notification page, Promotions is empty. (owner 2026-12-25)"
+  },
+  "noticePromotionsEmptyBody": "When we have an offer for you, you see it here.",
+  "@noticePromotionsEmptyBody": {
+    "description": "Under noticePromotionsEmpty. (owner 2026-12-25)"
+  },
+  "noticeLoadFailed": "Couldn’t load notifications",
+  "@noticeLoadFailed": {
+    "description": "Notification page: the notices could not be read; Retry stands beside it. (owner 2026-12-25)"
+  },
+  "noticeReceiptsLoadFailed": "Couldn’t load receipts",
+  "@noticeReceiptsLoadFailed": {
+    "description": "Notification page: the receipts could not be read; Retry stands beside it. (owner 2026-12-25)"
+  },
+  "noticeReceiptTitle": "Your receipt",
+  "@noticeReceiptTitle": {
+    "description": "A receipt row: contract finish.receipt.texts.resendTitle. (owner 2026-12-25)"
+  },
+  "noticeReceiptBody": "The receipt for your trip on {date}: {amount}.",
+  "@noticeReceiptBody": {
+    "description": "A receipt row: contract finish.receipt.texts.resendBody. (owner 2026-12-25)",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
+}

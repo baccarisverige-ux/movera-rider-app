@@ -201,17 +201,14 @@ void main() {
           matching: find.byType(AnimatedContainer),
         ),
       );
-      expect(
-        (pill.decoration! as BoxDecoration).color,
-        const Color(0xFF3D72EE),
-      );
+      expect((pill.decoration! as BoxDecoration).color, Colors.white);
       final terminalText = tester.widget<Text>(
         find.descendant(
           of: find.byKey(const ValueKey('airport-tab-terminal')),
           matching: find.byType(Text),
         ),
       );
-      expect(terminalText.style!.color, Colors.white);
+      expect(terminalText.style!.color, const Color(0xFF1B1C20));
       final confirm = tester.widget<FilledButton>(
         find.descendant(
           of: find.byKey(const ValueKey('airport-confirm')),
@@ -220,7 +217,7 @@ void main() {
       );
       expect(
         confirm.style!.backgroundColor!.resolve({}),
-        const Color(0xFF11181D),
+        const Color(0xFF1B1C20),
       );
       // Owner order: EXACTLY the Set pickup pin (same widget, lift and
       // drop curves), only black.
@@ -469,7 +466,7 @@ void main() {
         AirportPlaceMemory.pointIdAt(t5.at.latitude, t5.at.longitude),
         'arn_t5',
       );
-      expect(airportInk, const Color(0xFF1D252C));
+      expect(airportInk, const Color(0xFF1B1C20));
     });
   });
 }

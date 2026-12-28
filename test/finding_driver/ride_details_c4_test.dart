@@ -96,16 +96,16 @@ void main() {
     final label = _style(t, 'Price');
     expect(label.fontSize, 13);
     expect(label.fontWeight, FontWeight.w400);
-    expect(label.color, const Color(0xFF8A8F94));
+    expect(label.color, const Color(0xFF5C656C));
     final value = _style(t, 'Pay in car');
     expect(value.fontSize, 15);
     expect(value.fontWeight, FontWeight.w500);
-    expect(value.color, const Color(0xFF111111));
+    expect(value.color, const Color(0xFF1B1C20));
     final edit = _style(t, 'Edit');
     expect(edit.fontSize, 13);
     expect(edit.fontWeight, FontWeight.w500);
     expect(find.text('+ Add stop'), findsOneWidget);
-    expect(_style(t, 'Faster pickup').color, const Color(0xFF8A8F94));
+    expect(_style(t, 'Faster pickup').color, const Color(0xFF5C656C));
     expect(find.text('Add money'), findsOneWidget);
 
     final cancel = find.byKey(const ValueKey('ride-details-cancel'));
@@ -113,10 +113,10 @@ void main() {
     final cancelFill = t.widget<Material>(
       find.descendant(of: cancel, matching: find.byType(Material)).first,
     );
-    expect(cancelFill.color, const Color(0xFFF1F1F1));
-    expect(cancelFill.borderRadius, BorderRadius.circular(12));
+    expect(cancelFill.color, const Color(0xFFF1F2F7));
+    expect(cancelFill.borderRadius, BorderRadius.circular(24));
     final cancelText = _style(t, 'Cancel trip');
-    expect(cancelText.color, const Color(0xFFC62828));
+    expect(cancelText.color, const Color(0xFFD93A2F));
     expect(cancelText.fontSize, 15);
     expect(cancelText.fontWeight, FontWeight.w600);
 
@@ -129,14 +129,14 @@ void main() {
     final closeFill = t.widget<Material>(
       find.descendant(of: close, matching: find.byType(Material)).first,
     );
-    expect(closeFill.color, const Color(0xFF111111));
+    expect(closeFill.color, const Color(0xFF1B1C20));
     final x = t.widget<Icon>(
       find.descendant(
         of: find.byKey(const ValueKey('ride-details-close')),
         matching: find.byType(Icon),
       ),
     );
-    expect(x.color, const Color(0xFF111111));
+    expect(x.color, const Color(0xFF1B1C20));
 
     for (final key in [
       'ride-details-price',

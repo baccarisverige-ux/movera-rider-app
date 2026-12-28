@@ -1,0 +1,6 @@
+{
+  "promoInfoRidesLeft": "{total, plural, =1{{left} sur 1 course restante} other{{left} sur {total} courses restantes}}",
+  "promoInfoValidUntil": "Valable jusqu’au {date}",
+  "promoInfoUpTo": "Jusqu’à {amount} de réduction par course",
+  "promoInfoPrices": "Prix avec la promotion"
+}

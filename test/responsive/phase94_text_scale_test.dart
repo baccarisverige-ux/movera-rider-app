@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/screen_scale.dart';
@@ -24,11 +25,11 @@ void main() {
                 size: size,
                 textScaler: const TextScaler.linear(2),
               ),
-              child: const Scaffold(
+              child: Scaffold(
                 body: SizedBox(
                   height: 170,
                   child: MoveraEmptyState(
-                    icon: Icons.notifications_none,
+                    drawing: RiderSticker.info.asset,
                     title: 'No notifications yet',
                     message:
                         'Ride and account updates will appear here when they arrive.',

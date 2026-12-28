@@ -32,11 +32,22 @@ extension _WaitingLocation on _WaitingForDriverState {
           _tracking.terms?.maxPickupMoveMeters ??
           _zoneConfig?.maxPickupMoveMeters,
       driverName: driver?.firstName,
-      settings: _zoneConfig?.liveLocation ?? const LiveLocationSettings(),
+      settings:
+          _liveLocation ??
+          _zoneConfig?.liveLocation ??
+          const LiveLocationSettings(),
       senders: liveLocationSenders(AppScope.instance.api),
       onAdjust: _adjustPickupTo,
       // Contract: no banner once the driver has arrived (pickup fixed).
       bannerAllowed: _pickupEditable,
+      watch: phoneRideFixWatch,
+      request: requestRideLocation,
+      preciseOff: () => const LocationRepository().isApproximateOnly(),
+      stillComing: () =>
+          mounted &&
+          _driverComing &&
+          !RiderModeration.current.value.blocksRiding &&
+          GuestNames.instance.of(_rideId) == null,
     );
   }
 

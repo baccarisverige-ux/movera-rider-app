@@ -269,7 +269,8 @@ void main() {
     expect(text.data, '5 min');
     // Exact-v2 mockup (owner after TestFlight 92): line 2 is 16 pt BLACK
     // (was 14 pt grey #6C6C70).
-    expect(text.style?.color, const Color(0xFF000000));
+    // Rider look (owner 2026-12-24): #3C404A.
+    expect(text.style?.color, const Color(0xFF3C404A));
     expect(text.style?.fontSize, 16);
     expect(text.style?.fontWeight, FontWeight.w400);
     expect(noTime, findsNothing);

@@ -1,6 +1,8 @@
 // v0.18.174 (contract.json#priceChangeAsk; owner 2026-11-28 "When price more
 // allways show", "No popup, book lower", FINAL design v8): the rise-only rule
 // and the shared v8 popup.
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -165,7 +167,7 @@ void main() {
     );
     expect(
       button.style!.backgroundColor!.resolve(<WidgetState>{}),
-      const Color(0xFF000000),
+      RiderLook.ink,
     );
     expect(
       tester
@@ -177,13 +179,13 @@ void main() {
       tester.widget<Dialog>(dialog).backgroundColor,
       const Color(0xFFFFFFFF),
     );
-    // Black and white only: no Material blue anywhere in the popup.
+    // Only the approved ink, grey words and white: no blue in the popup.
     for (final text in tester.widgetList<Text>(
       find.descendant(of: dialog, matching: find.byType(Text)),
     )) {
       final color = text.style?.color;
       expect(
-        color == null || color.b <= color.r + 0.01,
+        [null, RiderLook.ink, RiderPlain.words, Colors.white].contains(color),
         isTrue,
         reason: '${text.data} $color',
       );

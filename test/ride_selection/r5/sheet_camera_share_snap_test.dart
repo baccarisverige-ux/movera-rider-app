@@ -1,5 +1,6 @@
-// CHOOSE-RIDE-REDESIGN R-5 (1): one snap for the sheet and the camera:
-// 420 ms, an ease-out cubic that never overshoots.
+// CHOOSE-RIDE-REDESIGN R-5 (1): one snap for the sheet and the camera.
+// Plan job 11: 340 ms (was 420). This is the flight the web keeps, and the
+// phones' way back; in step is tested in job11_map_in_step_test.dart.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -21,8 +22,8 @@ void main() {
     CustomGoogleMap.debugWaitForMaps = false;
   });
 
-  test('420 ms, ease-out cubic, never past 1, never back', () {
-    expect(selectRideSnapDuration, const Duration(milliseconds: 420));
+  test('340 ms, ease-out cubic, never past 1, never back', () {
+    expect(selectRideSnapDuration, const Duration(milliseconds: 340));
     expect(selectRideSnapCurve, Curves.easeOutCubic);
     var last = 0.0;
     for (var t = 0.0; t <= 1.0; t += 0.01) {
@@ -38,6 +39,8 @@ void main() {
   testWidgets('the sheet and the camera both use selectRideSnapDuration', (
     tester,
   ) async {
+    selectRideMapFollowsSheet = false;
+    addTearDown(() => selectRideMapFollowsSheet = true);
     await pumpV38(tester);
     expect(v38Sheet(tester).snapAnimationDuration, selectRideSnapDuration);
     final maps = AppScope.instance.maps;

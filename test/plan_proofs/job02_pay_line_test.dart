@@ -6,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/core/api/api_client.dart';
@@ -170,7 +171,7 @@ void main() {
 
   testWidgets('a Google Pay ride says Google Pay', (tester) async {
     await open(tester, label: 'Google Pay', brand: 'google_pay');
-    expect(payLine(tester), startsWith('Google Pay · 3,00'));
+    expect(payLine(tester), 'Payment: Google Pay');
   });
 
   // The picture card "Pay in the car" under the address card is left as it
@@ -194,9 +195,9 @@ void main() {
     expect(texts, isEmpty);
   });
 
-  for (final (lang, cash) in [
-    ('sv', 'Betala i bilen · 3,00'),
-    ('fr', 'Payer à bord · 3,00'),
+  for (final (lang, word, cash) in [
+    ('sv', 'Betalning: ', 'Betala i bilen'),
+    ('fr', 'Paiement\u00a0: ', 'Payer à bord'),
   ]) {
     testWidgets('$lang: the real method, and the same words for cash', (
       tester,
@@ -204,10 +205,10 @@ void main() {
       L10n.use(lang);
       addTearDown(() => L10n.use('en'));
       await open(tester, label: 'Apple Pay', brand: 'apple');
-      expect(payLine(tester), startsWith('Apple Pay · 3,00'));
+      expect(payLine(tester), '${word}Apple Pay');
       await tester.pumpWidget(const SizedBox());
       await open(tester, label: 'Cash', brand: 'cash');
-      expect(payLine(tester), startsWith(cash));
+      expect(payLine(tester), '$word$cash');
     });
   }
 
@@ -260,10 +261,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('payment-switch-confirm')));
     await settle();
     await settle();
-    expect(payLine(tester), startsWith('Visa •••• 4242 · 3,00'));
+    expect(payLine(tester), 'Payment: Visa •••• 4242');
   });
 
-  testWidgets('the "+ Stop" button, design A: soft grey, no line, 26 high', (
+  testWidgets('the "+ Stop" button, design A: light grey, no line, 26 high', (
     tester,
   ) async {
     await open(tester, label: 'Apple Pay', brand: 'apple');
@@ -284,7 +285,8 @@ void main() {
       final d = (e.widget as DecoratedBox).decoration;
       if (d is ShapeDecoration) look = d;
     }
-    expect(look!.color, const Color(0xFFF1F2F4));
+    // Rider look, clean (owner 2026-12-24): light grey.
+    expect(look!.color, RiderLook.softButton);
     expect(look.shape, const StadiumBorder());
     expect(
       find.descendant(
@@ -301,7 +303,7 @@ void main() {
       skipOffstage: false,
     );
     expect(tester.getSize(plus), const Size.square(9));
-    const ink = Color(0xFF111111);
+    const ink = RiderLook.blueTextOnGrey;
     expect(
       tester.renderObject(plus),
       paints

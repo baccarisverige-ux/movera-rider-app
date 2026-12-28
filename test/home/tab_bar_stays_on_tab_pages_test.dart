@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/home/presentation/widgets/lens_tab_bar.dart';
 import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -50,7 +51,7 @@ void main() {
   });
 
   // Step 4 constant: the bar at 390x844, no insets.
-  const barRect = Rect.fromLTRB(57.4, 757.6, 332.6, 811.8);
+  const barRect = Rect.fromLTRB(47.78, 766.86, 342.22, 824.78);
   final barFinder = find.byKey(const ValueKey('home-tab-bar-surface'));
 
   late _Routes routes;
@@ -272,12 +273,12 @@ void main() {
         (
           'the wallet arrow',
           'Payment',
-          (t) => t.tap(find.byIcon(Icons.arrow_back_rounded).last),
+          (t) => t.tap(find.byType(RiderBackMark).last),
         ),
         (
           'the Account arrow',
           'Account',
-          (t) => t.tap(find.byIcon(Icons.arrow_back_ios_new_rounded).last),
+          (t) => t.tap(find.byType(RiderBackMark).last),
         ),
         ('Android back', 'Account', (t) => t.binding.handlePopRoute()),
       ]) {

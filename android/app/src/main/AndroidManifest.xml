@@ -5,6 +5,14 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Owner 2026-12-24: while the driver comes the rider's place goes on
+         with the phone locked, from geolocator's location foreground service
+         and its notice (as the driver app). Started only in front. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <!-- The service holds a partial wake lock (enableWakeLock); without this
+         it throws SecurityException and no place goes out. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- v0.18.38 §62 (fix job 8): in-app calls (WebRTC audio, speaker switch). -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />

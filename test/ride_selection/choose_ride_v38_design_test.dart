@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
@@ -34,8 +35,10 @@ void main() {
 
   // CHOOSE-RIDE-REDESIGN R-5 (deliberate): 420 ms (was 300), an ease-out
   // cubic with no overshoot (was cubic-bezier(.22,.61,.36,1)).
-  test('snap: 420 ms, ease-out cubic, never past 1', () {
-    expect(selectRideSnapDuration, const Duration(milliseconds: 420));
+  // Plan job 11 (owner 2026-12-22): 340 ms, a spring from the finger's
+  // speed (job11_sheet_spring_test.dart); the curve is the list's scroll.
+  test('snap: 340 ms, ease-out cubic for the list, never past 1', () {
+    expect(selectRideSnapDuration, const Duration(milliseconds: 340));
     expect(selectRideSnapCurve, Curves.easeOutCubic);
     for (var t = 0.0; t <= 1.0; t += 0.01) {
       expect(selectRideSnapCurve.transform(t), lessThanOrEqualTo(1.0));
@@ -65,11 +68,9 @@ void main() {
       // Owner after TestFlight 92 (sheet_close_pins_selected_on_pay_line):
       // the frame sits on the pay row, 8 under the footer's (now clear) top
       // (was 15 above it).
-      final payTop = tester
-          .getRect(find.byKey(const ValueKey('select-ride-payment')))
-          .top;
-      expect(fit.cardBottom, closeTo(payTop, 0.5));
-      expect(fit.cardBottom, closeTo(fit.footerTop + 8, 0.5));
+      // Owner 2026-12-23 (decision 197): on the payment line, 8 lower.
+      expect(fit.cardBottom, closeTo(v38FrameLine(tester), 0.5));
+      expect(fit.cardBottom, closeTo(fit.footerTop + 16, 0.5));
       await v38Close(tester);
     });
   }
@@ -88,7 +89,8 @@ void main() {
   // was 86) and MIDDLE is LOW + 2 x 101 + 25 = LOW + 227 (was + 205).
   // Owner 2026-12-10 (sheet top D): the fixed header is 42 (16 handle row
   // + 26 title block, no line) and the list 10 under it (was 61 and 18).
-  testWidgets('MIDDLE is LOW + 227 at 402x874 (42 pt fixed header; 89.3 pt '
+  // Owner 2026-12-23 (decision 197): LOW is 8 lower, MIDDLE stays.
+  testWidgets('MIDDLE is LOW + 235 at 402x874 (42 pt fixed header; 89.3 pt '
       'LOW card, no badge line)', (tester) async {
     await pumpV38(tester);
     await v38JumpTo(tester, 'low');
@@ -98,10 +100,10 @@ void main() {
     expect(lowCard, closeTo(86 + 3.3, 0.5), reason: 'no description, badge');
     // Owner 2026-12-10 (handle-only top): 13 pt handle row, no title
     // block, the list 10 under it.
-    expect(low, closeTo(13 + 0 + 10 + lowCard - 8 + 142 + 34, 0.5));
+    expect(low, closeTo(13 + 0 + 10 + lowCard - 16 + 142 + 34, 0.5));
     expect(
       v38Sheet(tester).snapSizes!.first * 874,
-      closeTo(low + 2 * 101 + 25, 0.5),
+      closeTo(low + 8 + 2 * 101 + 25, 0.5),
     );
     // Exact-v2: 561 (was 475). Owner after TestFlight 92: 564 (was 561).
     // Owner 2026-12-10 (no badge at LOW): 538 (was 564).
@@ -116,7 +118,7 @@ void main() {
   // 2 px #3b8f5f) and the seats moved from the meta line to line 1.
   // Exact-v2 mockup (owner after TestFlight 92): inset 17 (was 16), radius
   // 13 (was 12), frame 2.6 pt (was 3).
-  testWidgets('chosen card: inset 17, radius 13, 2.6 pt black, no shadow; '
+  testWidgets('chosen card: inset 17, radius 13, 2 pt black, no shadow; '
       'texts and seats on line 1', (tester) async {
     await pumpV38(tester);
     final card = find.byKey(const ValueKey('select-ride-card-economy')).first;
@@ -126,8 +128,9 @@ void main() {
     final box =
         tester.widget<AnimatedContainer>(card).decoration! as BoxDecoration;
     expect(box.borderRadius, BorderRadius.circular(13));
-    expect((box.border! as Border).top.color, const Color(0xFF000000));
-    expect((box.border! as Border).top.width, 2.6);
+    // Rider look, clean (owner 2026-12-24): black, 2 pt, no shadow.
+    expect((box.border! as Border).top.color, RiderLook.ink);
+    expect((box.border! as Border).top.width, 2);
     expect(box.boxShadow, isNull);
     final title = tester.widget<Text>(
       find.byKey(const ValueKey('select-ride-title-economy')).first,
@@ -144,7 +147,7 @@ void main() {
       find.byKey(const ValueKey('select-ride-note-economy')).first,
     );
     expect(note.style!.fontSize, 14);
-    expect(note.style!.color, const Color(0xFF6C6C70));
+    expect(note.style!.color, RiderLook.muted);
     // Line 1: name, blue person, seats, in this order.
     final meta = find.byKey(const ValueKey('select-ride-tile-comfort')).first;
     double x(String k) => tester
@@ -154,14 +157,14 @@ void main() {
       x('select-ride-meta-person-comfort'),
       lessThan(x('select-ride-meta-seats-comfort')),
     );
-    final person = tester.widget<Icon>(
+    final person = tester.widget<CustomPaint>(
       find.byKey(const ValueKey('select-ride-meta-person-comfort')),
     );
-    expect(person.color, const Color(0xFF1A4FD6));
+    expect(person.painter, isNotNull);
     // Exact-v2 mockup (owner after TestFlight 92): was 15.
     // Owner 2026-12-10: the icon's ink as tall as the 16 pt name's
     // x-height (Roboto 1082/2048; the person's ink is 342/512 of the size).
-    expect(person.size, closeTo(16 * (1082 / 2048) / (342 / 512), 0.01));
+    expect(person.size.width, closeTo(16 * (1082 / 2048) / (342 / 512), 0.01));
     final seatsText = tester.widget<Text>(
       find.descendant(
         of: meta,
@@ -211,9 +214,11 @@ void main() {
     await v38Close(tester);
   });
 
-  test('grey #6c6c70 on white is >= 4.5:1', () {
-    final ratio = (1.05) / (_lum(const Color(0xFF6C6C70)) + 0.05);
-    expect(ratio, greaterThanOrEqualTo(4.5));
+  test('the grey on white and on the grey card is >= 4.5:1', () {
+    for (final ground in [Colors.white, RiderLook.card]) {
+      final ratio = (_lum(ground) + 0.05) / (_lum(RiderLook.muted) + 0.05);
+      expect(ratio, greaterThanOrEqualTo(4.5));
+    }
   });
 
   test('pictures: by id, then image key, else the neutral car', () {

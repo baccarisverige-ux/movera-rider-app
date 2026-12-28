@@ -36,9 +36,11 @@ void main() {
   for (final code in ['sv', 'fr', 'en']) {
     final l10n = lookupAppLocalizations(Locale(code));
     for (final phase in [CancelPhase.matched, CancelPhase.searching]) {
-      testWidgets('$code: $phase -> "${l10n.cancelTrip}"', (tester) async {
+      testWidgets('$code: $phase -> "${l10n.cancelSheetConfirm}"', (
+        tester,
+      ) async {
         await pump(tester, Locale(code), phase);
-        expect(find.text(l10n.cancelTrip), findsOneWidget);
+        expect(find.text(l10n.cancelSheetConfirm), findsOneWidget);
         expect(find.text(l10n.cancelRequest), findsNothing);
       });
     }

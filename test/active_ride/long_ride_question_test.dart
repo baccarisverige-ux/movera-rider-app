@@ -303,7 +303,7 @@ void main() {
         'You accepted a price up to 420,00\u00A0kr. '
         'The final price shows at the end.',
       );
-      final price = find.byKey(const ValueKey('trip-summary-line'));
+      final price = find.byKey(const ValueKey('here-trip-payment'));
       expect(
         tester.getTopLeft(line).dy,
         greaterThanOrEqualTo(tester.getBottomLeft(price).dy),

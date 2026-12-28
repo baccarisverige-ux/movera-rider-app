@@ -59,6 +59,7 @@ import 'package:movera_rider/core/realtime/realtime_connection.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/core/sockets/socket_client.dart';
 import 'package:movera_rider/features/auth/application/auth_controller.dart';
+import 'package:movera_rider/features/auth/application/user_data_wipe.dart';
 import 'package:movera_rider/features/booking/application/booking_coordinator.dart';
 import 'package:movera_rider/features/destination/application/destination_controller.dart';
 import 'package:movera_rider/features/destination/application/destination_session.dart';
@@ -87,6 +88,7 @@ import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
 import 'package:movera_rider/features/payments/domain/payment_repository.dart';
 import 'package:movera_rider/features/pickup/application/pickup_session.dart';
 import 'package:movera_rider/features/pickup/application/pickup_spots_controller.dart';
+import 'package:movera_rider/features/pickup/domain/pickup_walk.dart';
 import 'package:movera_rider/features/profile/application/account_security_controller.dart';
 import 'package:movera_rider/features/profile/application/app_language_controller.dart';
 import 'package:movera_rider/features/profile/application/profile_controller.dart';
@@ -151,6 +153,7 @@ class AppScope {
     LocationRepository.mayAsk = () =>
         !RiderModeration.current.value.blocksRiding;
     ServerSavedPlaces.onTooMany = showPlaceLimitNotice;
+    ServerSavedPlaces.onRefused = showPlaceRefusedNotice;
     AccountRefusals.blocked = () => RiderModeration.current.value.blocksRiding;
     api = ApiClient(
       env: environment,
@@ -354,7 +357,8 @@ class AppScope {
     quotes = ApiQuoteRepository(api: api);
     // R-O2: the transports report the trip's projection version, which
     // the rider's commands send back as `expectedVersion`.
-    rideRealtime = environment.allowsMockTransport
+    // The constant first, or the demo's feed stays in a release build.
+    rideRealtime = AppEnv.demoBinary && environment.allowsMockTransport
         ? MockRideRealtime(
             api: api,
             connection: realtime,
@@ -532,6 +536,10 @@ class AppScope {
   late final PickupSpotsController pickupSpots = PickupSpotsController(
     entrancesOn: (at) => PickupSpotsController.entrancesOnFrom(riderConfig)(at),
   );
+
+  /// The way to walk on Set pickup (contract 0.18.257): null until the
+  /// server's call is there, then no line and no minutes are shown.
+  PickupWalk? pickupWalk;
   late final SupportController support = SupportController();
   late final OnboardingController onboarding = OnboardingController();
   late final DestinationController destinationMemory = DestinationController();
@@ -619,6 +627,7 @@ class AppScope {
     onTrip: RideSnapshotStore.rideLive,
     country: riderLegalCountry,
     zoneId: riderLegalZoneId,
+    account: () => UserDataWipe.sessionRider(tokens),
   );
 
   /// Saved cards (the demo: one fixed fake card, [DemoSavedCardsStore]).

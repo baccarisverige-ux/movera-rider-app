@@ -9,6 +9,7 @@ import 'package:movera_rider/features/payments/data/stripe_card_setup.dart';
 import 'package:movera_rider/features/payments/presentation/add_card/add_payment_method_page.dart';
 import 'package:movera_rider/features/payments/presentation/add_card/card_setup_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 import '../payment_screen_fakes.dart';
 import 'add_card_fakes.dart';
@@ -100,7 +101,7 @@ void main() {
                     )
                     .decoration!
                 as BoxDecoration;
-        expect(box.color, const Color(0xFFF5F5F6));
+        expect(box.color, RiderLook.card);
         expect(find.byIcon(Icons.check_rounded), findsNothing);
         expect(find.textContaining('PCI DSS Level 1'), findsOneWidget);
         // The official "Powered by Stripe" badge file (brand_marks).

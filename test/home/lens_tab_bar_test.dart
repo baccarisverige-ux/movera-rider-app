@@ -90,14 +90,14 @@ Future<_HostState> _pump(WidgetTester t, {bool reduced = false}) async {
 }
 
 void main() {
-  testWidgets('rest: grey bubble rgb(231,232,233) inside the bar, no lens', (
+  testWidgets('rest: see-through grey bubble (15 %) inside the bar, no lens', (
     t,
   ) async {
     await _pump(t);
     final bubble = t.widget<DecoratedBox>(
       find.byKey(const ValueKey('lens-tab-bubble')),
     );
-    expect((bubble.decoration as BoxDecoration).color, const Color(0xFFE7E8E9));
+    expect((bubble.decoration as BoxDecoration).color, const Color(0x263C465A));
     expect(find.byKey(const ValueKey('lens-tab-lens')), findsNothing);
     expect(find.byKey(const ValueKey('lens-tab-edge')), findsNothing);
     final bar = t.getRect(find.byKey(const ValueKey('surface')));

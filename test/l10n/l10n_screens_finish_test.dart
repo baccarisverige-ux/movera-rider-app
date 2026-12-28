@@ -136,7 +136,7 @@ void main() {
         ),
         'Support message': (
           () async => SupportChat(ride: ride),
-          (l) => l.supportWelcomeRide,
+          (l) => l.rideHelpWelcome,
         ),
         'Support cases': (
           () async => const SupportMessages(),

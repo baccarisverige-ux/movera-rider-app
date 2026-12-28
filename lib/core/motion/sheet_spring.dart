@@ -1,0 +1,33 @@
+import 'dart:math' as math;
+
+import 'package:flutter/animation.dart';
+
+/// Plan job 11: a sheet's way to its stop as a spring without a bounce that
+/// starts at the finger's speed. The spring is Home's (stiffness 827,
+/// damping 57.5, mass 1): 99.9 % there after about 0.32 s.
+class SheetSpringCurve extends Curve {
+  /// [distance] to the stop and [velocity] in points a second, both with
+  /// the same sign rule (up: positive).
+  SheetSpringCurve({required double distance, required double velocity})
+    : _start = distance == 0
+          ? 0
+          // Never faster than the spring can stop: it would shoot past. A
+          // finger that went the other way turns softly, not far.
+          : (velocity / distance).clamp(-_w, _w);
+
+  static final double _w = math.sqrt(827);
+
+  /// The whole way takes this long.
+  static const Duration duration = Duration(milliseconds: 340);
+
+  /// The speed at the start, as shares of the way a second.
+  final double _start;
+
+  double _raw(double s) => 1 - (1 + (_w - _start) * s) * math.exp(-_w * s);
+
+  @override
+  double transformInternal(double t) {
+    final whole = duration.inMicroseconds / Duration.microsecondsPerSecond;
+    return _raw(t * whole) / _raw(whole);
+  }
+}

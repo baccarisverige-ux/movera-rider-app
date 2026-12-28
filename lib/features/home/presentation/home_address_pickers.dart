@@ -131,7 +131,7 @@ extension _HomeAddressPickers on _HomeState {
                                       children: [
                                         for (final address in filteredRecent)
                                           SpStyle.row(
-                                            icon: Icons.history,
+                                            sticker: RiderSticker.clock,
                                             name: address,
                                             onTap: () => Navigator.pop(
                                               sheetContext,
@@ -194,25 +194,6 @@ extension _HomeAddressPickers on _HomeState {
         return context.l10n.placeRestaurant;
       default:
         return context.l10n.placeOther;
-    }
-  }
-
-  IconData _placeIcon(String type) {
-    switch (type) {
-      case 'gym':
-        return Icons.fitness_center_rounded;
-      case 'mall':
-        return Icons.local_mall_outlined;
-      case 'school':
-        return Icons.school_outlined;
-      case 'airport':
-        return Icons.flight_takeoff_rounded;
-      case 'family':
-        return Icons.family_restroom_rounded;
-      case 'restaurant':
-        return Icons.restaurant_rounded;
-      default:
-        return Icons.place_outlined;
     }
   }
 }

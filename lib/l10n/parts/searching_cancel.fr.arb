@@ -36,5 +36,8 @@
   "scCancelArrivedNoShowNote": "Le temps d’attente gratuit est écoulé. Si vous annulez maintenant, cela compte comme une absence du passager : {amount}.",
   "scCancelWithFee": "Annuler la course · {amount}",
   "scCancelScheduledTitle": "Annuler la course programmée ?",
-  "scCancelScheduledNote": "Annulation gratuite jusqu’à {window} avant la prise en charge. Ensuite, les frais sont de {amount}."
+  "scCancelScheduledNote": "Annulation gratuite jusqu’à {window} avant la prise en charge. Ensuite, les frais sont de {amount}.",
+  "lateCancelTitle": "Annuler votre course ?",
+  "lateCancelBody": "Nous cherchons toujours un chauffeur.\nL’annulation est gratuite maintenant.",
+  "lateCancelFaster": "{difference} · prise en charge plus rapide"
 }

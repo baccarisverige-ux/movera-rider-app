@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/core/legal/rider_legal.dart';
@@ -13,6 +14,8 @@ import 'package:movera_rider/features/support/application/support_contact.dart';
 import 'package:movera_rider/features/support/presentation/support_contact_lines.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../rider_look/find_drawing.dart';
 
 /// Plan job 19, F2 step 1 (N1): a blocked rider and a rider whose app could
 /// not start can reach Movera: the support e-mail and phone from the admin's
@@ -91,8 +94,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.mail_outline_rounded), findsNothing);
-    expect(find.byIcon(Icons.phone_outlined), findsNothing);
+    expect(findDrawing(RiderSticker.mail.asset), findsNothing);
+    expect(findDrawing(RiderSticker.phone.asset), findsNothing);
     expect(find.text('Contact support'), findsOneWidget);
   });
 
@@ -108,7 +111,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.phone_outlined), findsNothing);
+    expect(findDrawing(RiderSticker.phone.asset), findsNothing);
     await tester.tap(find.text(_mail));
     await tester.pumpAndSettle();
     expect(opened, ['mailto:$_mail']);

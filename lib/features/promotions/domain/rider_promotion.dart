@@ -12,10 +12,12 @@ class RiderPromotion {
     required this.ridesTotal,
     this.endsAt,
     this.maxDiscountMinor,
+    this.currency,
     this.rideTypes = const [],
     this.rules = const [],
     this.textColour = defaultTextColour,
     this.priceTagColour = defaultPriceTagColour,
+    this.tagColour,
     this.designs = const [],
     this.minFareMinor,
     this.oneOfferPerRide = true,
@@ -36,6 +38,9 @@ class RiderPromotion {
   final DateTime? endsAt;
   final int? maxDiscountMinor;
 
+  /// ISO-4217 code of [maxDiscountMinor]; null: an answer without it.
+  final String? currency;
+
   /// Ride category ids the promotion applies to. Empty means every category.
   final List<String> rideTypes;
   final List<String> rules;
@@ -44,6 +49,9 @@ class RiderPromotion {
   /// chose; [defaultTextColour] / [defaultPriceTagColour] when absent.
   final int textColour;
   final int priceTagColour;
+
+  /// The price tag colour the server sent (`look.tagColour`); null: none.
+  final int? tagColour;
 
   /// The Home card designs of this promotion (`designs`), each on or off.
   final List<PromotionDesign> designs;
@@ -93,15 +101,20 @@ class RiderPromotion {
       ridesTotal: total is num ? total.toInt() : left.toInt(),
       endsAt: ends is String ? DateTime.tryParse(ends) : null,
       maxDiscountMinor: max is num ? max.toInt() : null,
+      currency: json['currency'] is String ? json['currency'] as String : null,
       rideTypes: rideTypes is List
           ? rideTypes.whereType<String>().toList()
           : const [],
       rules: rules is List ? rules.whereType<String>().toList() : const [],
       textColour:
-          _colour(look is Map ? look['textColour'] : null) ?? defaultTextColour,
+          _look(look, 'bandColour') ??
+          _look(look, 'textColour') ??
+          defaultTextColour,
       priceTagColour:
-          _colour(look is Map ? look['priceTagColour'] : null) ??
+          _look(look, 'tagColour') ??
+          _look(look, 'priceTagColour') ??
           defaultPriceTagColour,
+      tagColour: _look(look, 'tagColour'),
       designs: designs is List
           ? designs
                 .map(PromotionDesign.fromJson)
@@ -113,6 +126,11 @@ class RiderPromotion {
       card: PromotionCard.fromJson(json['card']),
     );
   }
+
+  /// The server names them `bandColour` and `tagColour` (0.18.213); the
+  /// draft's names are still read.
+  static int? _look(Object? look, String name) =>
+      _colour(look is Map ? look[name] : null);
 
   /// `#RRGGBB` as opaque ARGB, or null.
   static int? _colour(Object? raw) {

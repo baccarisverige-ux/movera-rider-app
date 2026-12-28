@@ -467,8 +467,8 @@ void main() {
     );
     feed.ingest(
       PushPayload(
-        type: 'ride.driver_arrived',
-        title: 'Driver arrived',
+        type: 'refund',
+        title: 'Refund',
         sentAt: DateTime(day.year, day.month, day.day - 1, 23, 10),
       ),
       read: false,
@@ -481,8 +481,8 @@ void main() {
     final feed = NotificationsRepository(now: () => clock);
     feed.ingest(
       PushPayload(
-        type: 'ride.driver_arrived',
-        title: 'Driver arrived',
+        type: 'refund',
+        title: 'Refund',
         sentAt: DateTime(2026, 5, 4, 23, 50),
       ),
       read: false,
@@ -583,7 +583,7 @@ void main() {
       'the pin', (tester) async {
     final geocoder = _HandGeocoder();
     final map = await _openSetPickup(tester, geocoder);
-    await tester.tap(find.text('Klockarvägen 1'));
+    await tester.tap(find.byKey(const ValueKey('set-pickup-address-row')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Storgatan 1');
     await tester.testTextInput.receiveAction(TextInputAction.search);

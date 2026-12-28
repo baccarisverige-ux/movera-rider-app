@@ -1,5 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:movera_rider/core/constants/appassets.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// HOME-RECENT (owner 2026-12-12; mockup look 2, rows in one soft white
@@ -64,11 +67,10 @@ class HomeRecentPlaces extends StatelessWidget {
   /// itself does not scroll. Null: the rows at their natural height.
   final double? listMaxHeight;
 
-  /// The confirm sheet's calm palette (Option A).
-  static const Color ink = Color(0xFF111111);
-  static const Color grey = Color(0xFF6E6E73);
-  static const Color hairline = Color(0xFFECECEE);
-  static const Color wash = Color(0xFFF5F5F7);
+  /// The rider look (owner 2026-12-24).
+  static const Color ink = RiderLook.ink;
+  static const Color grey = RiderLook.muted;
+  static const Color hairline = RiderLook.cardLine;
 
   /// The app's default font, as the Plan ahead card above and the journey
   /// sections it replaces (the system font on iOS, Roboto on Android).
@@ -108,19 +110,16 @@ class HomeRecentPlaces extends StatelessWidget {
         ),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x12000000),
-                blurRadius: 14,
-                offset: Offset(0, 3),
-              ),
-            ],
+            color: RiderLook.clearCard,
+            borderRadius: BorderRadius.circular(RiderLook.cardRadius),
+          ),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(RiderLook.cardRadius),
+            border: RiderLook.clearLine,
           ),
           clipBehavior: Clip.antiAlias,
           child: Material(
-            color: Colors.white,
+            color: RiderLook.clearCard,
             child: _rowsArea(
               Column(
                 key: rowsKey,
@@ -171,19 +170,12 @@ class HomeRecentPlaces extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
           child: Row(
             children: [
-              Container(
+              // Without blue, on the box's own ground (owner 2026-12-27).
+              SvgPicture.asset(
+                AppAssets.clockLine,
                 width: 32,
                 height: 32,
-                decoration: const BoxDecoration(
-                  color: wash,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.schedule_rounded,
-                  size: 17,
-                  color: grey,
-                ),
+                excludeFromSemantics: true,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -208,10 +200,9 @@ class HomeRecentPlaces extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                size: 22,
-                color: Color(0xFFB0B0B5),
+              const SizedBox.square(
+                dimension: 22,
+                child: Center(child: RiderChevron()),
               ),
             ],
           ),
@@ -289,7 +280,7 @@ class _ScrollingRowsState extends State<_ScrollingRows> {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF)],
+                        colors: [Color(0x00F8F8FB), RiderLook.clearCard],
                       ),
                     ),
                   ),

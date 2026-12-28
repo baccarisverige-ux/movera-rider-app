@@ -13,3 +13,16 @@ void showPlaceLimitNotice() {
     duration: const Duration(seconds: 6),
   );
 }
+
+/// R11.1: the server refused a saved place's change for good, so its own
+/// value shows again. [removed] is the place's name when it was a removal.
+void showPlaceRefusedNotice({String? removed}) {
+  final context = moveraNavigatorKey.currentContext;
+  if (context == null) return;
+  final words = context.l10n;
+  MoveraToast.show(
+    context,
+    removed == null ? words.spSaveFailed : words.spRemoveFailed(removed),
+    duration: const Duration(seconds: 6),
+  );
+}

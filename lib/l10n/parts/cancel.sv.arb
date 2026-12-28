@@ -62,5 +62,18 @@
   "cancelledNoShowFee": "Avgift för utebliven kund {amount}",
   "cancelledNoFee": "Ingen avgift",
   "freeRuleHours": "{count, plural, =1{1 timme} other{{count} timmar}}",
-  "cancelFreeChained": "Avboka gratis: din förare avslutar en annan resa först"
+  "cancelFreeChained": "Avboka gratis: din förare avslutar en annan resa först",
+  "cancelFreeTellWhy": "Gratis nu. Berätta gärna varför.",
+  "cancelSheetConfirm": "Avboka resan",
+  "cancelBoxKeep": "Du behåller din resa",
+  "cancelBoxUpgrade": "Hämtas snabbare med {category}",
+  "cancelBoxUpgradePrice": "{difference} · nytt pris {price}",
+  "cancelTilePickupIncorrect": "Fel hämtplats",
+  "cancelTileWrongRideOption": "Fel bil",
+  "cancelTileByMistake": "Av misstag",
+  "cancelTileWaitTooLong": "Lång väntan",
+  "cancelTileDestinationChange": "Fel adress",
+  "cancelTileDriverNotSuitable": "Förare eller bil",
+  "cancelTilePlansChanged": "Ändrade planer",
+  "cancelTileSomethingElse": "Något annat"
 }

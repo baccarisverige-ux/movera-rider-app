@@ -23,7 +23,7 @@ import 'package:movera_rider/core/api/in_process_mock_client.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
-import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
+import 'package:movera_rider/features/active_ride/presentation/driver_here_parts.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
@@ -314,13 +314,20 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
 
-    testWidgets('with the trip\'s discount: "Pay in the car" shows fare - '
+    Future<void> rideDetails(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('search-more-menu')));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byKey(const ValueKey('ride-details-price')), findsOneWidget);
+    }
+
+    testWidgets('with the trip\'s discount: Ride details shows fare - '
         'discount; the fare the server counts from stays full', (tester) async {
       final controller = await searching(tester, discountMinor: promoOff);
-      expect(
-        find.text(L10n.current.searchPayInCarLine(kr(promoFull - promoOff))),
-        findsOneWidget,
-      );
+      // Owner 2026-12-23 (decision 295): the price is in Ride details.
+      await rideDetails(tester);
+      expect(find.text(kr(promoFull - promoOff)), findsOneWidget);
       expect(find.textContaining(kr(promoFull)), findsNothing);
       expect(controller.currentPrice, promoFull / 100);
       expect(controller.payPrice, (promoFull - promoOff) / 100);
@@ -331,10 +338,8 @@ void main() {
 
     testWidgets('without a discount: the fare, as before', (tester) async {
       final controller = await searching(tester, discountMinor: 0);
-      expect(
-        find.text(L10n.current.searchPayInCarLine(kr(promoFull))),
-        findsOneWidget,
-      );
+      await rideDetails(tester);
+      expect(find.text(kr(promoFull)), findsOneWidget);
       expect(find.textContaining(kr(promoFull - promoOff)), findsNothing);
       expect(controller.payPrice, controller.currentPrice);
       expect(controller.moveraDiscountMinor, 0);
@@ -574,9 +579,12 @@ void main() {
       return realtime;
     }
 
-    double cardPrice(WidgetTester tester) => tester
-        .widget<WaitingRideDetailsCard>(find.byType(WaitingRideDetailsCard))
-        .price;
+    // Owner 2026-12-25: the price stands in the trip card's payment line.
+    double cardPrice(WidgetTester tester) {
+      final line = tester.widget<HereTripCard>(find.byType(HereTripCard));
+      final amount = RegExp(r'(\d+),(\d\d)').allMatches(line.payment).single;
+      return double.parse('${amount[1]}.${amount[2]}');
+    }
 
     Future<void> run(WidgetTester tester, [int count = 30]) async {
       for (var i = 0; i < count; i++) {
@@ -641,7 +649,7 @@ void main() {
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 150));
       }
-      final card = find.byType(WaitingRideDetailsCard);
+      final card = find.byType(HereTripCard);
       if (card.evaluate().isNotEmpty) {
         expect(cardPrice(tester), promoFull / 100);
       }

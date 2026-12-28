@@ -127,11 +127,12 @@ class PushPayload {
 
   bool get isRideEvent => _isRideKind(type);
 
+  bool get isReceipt => type == _receiptKind;
+
   String? get routedRideId {
     final direct = _clean(rideId);
     if (isRideEvent && direct != null) return direct;
 
-    final isReceipt = type == _receiptKind;
     final link = _clean(deepLink);
     if (link == null) return null;
     final uri = Uri.tryParse(link);

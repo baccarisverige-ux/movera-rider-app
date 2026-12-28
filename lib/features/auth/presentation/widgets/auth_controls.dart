@@ -9,10 +9,11 @@ import 'package:movera_rider/features/auth/domain/phone_country.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/phone_country_picker.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_style.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/keyboard_anchor.dart';
 
-/// Black call to action. [onPressed] null shows the disabled state: the same
-/// black, very light (owner round 3).
+/// Black call to action, a full round pill. [onPressed] null shows the
+/// disabled state, light grey.
 class AuthPrimaryButton extends StatelessWidget {
   const AuthPrimaryButton({
     super.key,
@@ -49,29 +50,13 @@ class AuthPrimaryButton extends StatelessWidget {
         height: 56,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: active
-                ? const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFF1C1C1E), Color(0xFF050506)],
-                  )
-                : null,
-            color: active ? null : AuthColors.disabled,
-            boxShadow: active
-                ? const [
-                    BoxShadow(
-                      color: Color(0x33000000),
-                      blurRadius: 20,
-                      offset: Offset(0, 10),
-                    ),
-                  ]
-                : null,
+            borderRadius: BorderRadius.circular(28),
+            color: active ? RiderLook.ink : AuthColors.disabled,
           ),
           child: Material(
             type: MaterialType.transparency,
             child: InkWell(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(28),
               onTap: enabled ? onPressed : null,
               child: Center(
                 child: busy
@@ -115,7 +100,7 @@ class AuthPrimaryButton extends StatelessWidget {
   }
 }
 
-/// White outlined button used for Apple and Google.
+/// Grey round button used for Apple and Google.
 class AuthProviderButton extends StatelessWidget {
   const AuthProviderButton({
     super.key,
@@ -143,13 +128,10 @@ class AuthProviderButton extends StatelessWidget {
       child: SizedBox(
         height: 52,
         child: Material(
-          color: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: AuthColors.line),
-          ),
+          color: RiderLook.card,
+          shape: const StadiumBorder(),
           child: InkWell(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(26),
             onTap: busy ? null : onPressed,
             child: Center(
               child: busy
@@ -452,7 +434,7 @@ class AuthPhoneField extends StatelessWidget {
         border: InputBorder.none,
         hintText: phoneHintOf(current),
         hintStyle: AuthText.input().copyWith(
-          color: const Color(0xFF9AA79F),
+          color: AuthColors.hint,
           fontWeight: FontWeight.w400,
         ),
         semanticCounterText: '',
@@ -571,7 +553,7 @@ class AuthTextField extends StatelessWidget {
           border: InputBorder.none,
           hintText: hint,
           hintStyle: AuthText.input().copyWith(
-            color: const Color(0xFF9AA79F),
+            color: AuthColors.hint,
             fontWeight: FontWeight.w400,
           ),
         ),
@@ -580,11 +562,19 @@ class AuthTextField extends StatelessWidget {
   }
 }
 
-/// Quiet grey note with an icon, for reassurance copy.
+/// Quiet light blue note with an icon, for reassurance copy.
 class AuthNote extends StatelessWidget {
-  const AuthNote({super.key, required this.icon, required this.text});
+  const AuthNote({
+    super.key,
+    required this.icon,
+    required this.text,
+    this.sticker,
+  });
 
   final IconData icon;
+
+  /// Drawn in place of [icon], over the same spot.
+  final RiderSticker? sticker;
   final String text;
 
   @override
@@ -593,11 +583,21 @@ class AuthNote extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: AuthColors.noteGround,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: AuthColors.ink),
+          if (sticker case final sticker?)
+            SizedBox.square(
+              dimension: 18,
+              child: OverflowBox(
+                maxWidth: 32,
+                maxHeight: 32,
+                child: RiderStickerIcon(sticker, size: 32),
+              ),
+            )
+          else
+            Icon(icon, size: 18, color: AuthColors.ink),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -664,12 +664,12 @@ class AuthOrDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Expanded(child: Divider(color: Color(0xFFE4EAE5), height: 1)),
+        const Expanded(child: Divider(color: AuthColors.line, height: 1)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(context.l10n.authOr, style: AuthText.small()),
         ),
-        const Expanded(child: Divider(color: Color(0xFFE4EAE5), height: 1)),
+        const Expanded(child: Divider(color: AuthColors.line, height: 1)),
       ],
     );
   }

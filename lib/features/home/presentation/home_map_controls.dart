@@ -136,7 +136,7 @@ extension _HomeMapControls on _HomeState {
   Future<void> _flyToUser(LatLng target, {required bool follow}) {
     return AppScope.instance.maps.animateCamera(
       GeoPoint(target.latitude, target.longitude),
-      zoom: recenterZoom,
+      zoom: homeOpeningZoom,
       bearing: 0,
       follow: follow,
     );
@@ -276,6 +276,18 @@ extension _HomeMapControls on _HomeState {
   /// [_mapLift] with the sheet at [offset].
   double _mapLiftAt(double offset, double mapHeight) {
     final rise = offset - _sheetMinPixels;
+    if (_logoFollows && !LogoOverSheet.web) {
+      // Point 18: the same third of the way, and near full the sheet's
+      // own speed ([SheetMapRule]).
+      return math.max(
+        -_mapLowExtra,
+        SheetMapRule.lift(
+          rise,
+          room: mapHeight - _sheetMinPixels - 2 * LogoOverSheet.under,
+          share: 1 / 3,
+        ),
+      );
+    }
     if (Home.mapFollowsLow) {
       // Owner 2026-12-10: between LOW and MIDDLE the map follows the sheet
       // frame by frame too, the same third of the way (it sits lower at
@@ -350,20 +362,52 @@ extension _HomeLowStopMap on _HomeState {
     ),
   );
 
-  /// Owner 2026-12-11: the promotion tab, tucked into the left edge in the
-  /// middle of the map ([PromoTab]); under the sheet, which never moves.
+  /// Owner 2026-12-11: the promotion tab, tucked into the left edge of the
+  /// map ([PromoTab]), a little under the menu/places buttons (owner
+  /// 2026-12-25); under the sheet, which never moves.
   /// A tap with a promotion opens the "Where to?" search.
   Widget _promoTabLayer() => Positioned.fill(
-    child: ValueListenableBuilder<RiderPromotion?>(
-      valueListenable: AppScope.instance.promotion,
-      builder: (context, _, _) => PromoTab(
-        promotion: AppScope.instance.promotion.active,
-        onOpenSearch: _handleDestinationTap,
-        imageOrigin: AppScope.instance.environment.apiBaseUrl,
-        // Owner 2026-12-13: dragged up, the tab's top stops level with
-        // the menu/places buttons (same top as in home.dart).
-        topLimit: ResSize.h * PremiumTopActions.topDesign,
-      ),
+    child: ListenableBuilder(
+      // The promotion, and a ride that starts or ends while Home stays on
+      // top (review 2026-12-12: no route change rebuilds the layer then).
+      listenable: Listenable.merge([
+        AppScope.instance.promotion,
+        AppScope.instance.ride.statusListenable,
+      ]),
+      builder: (context, _) {
+        // TestFlight 116 (owner screenshot 2026-12-12): the OFFERS tab stood
+        // over the Finding your driver title. Every screen above Home is an
+        // opaque route, so Flutter does not paint Home there; on iOS the tab
+        // sits above Home's native map, which stays mounted while covered
+        // (G25), and its native overlay could stay on screen. Home builds no
+        // tab at all while another screen covers it (ModalRoute rebuilds
+        // this on every cover/uncover) or a ride is booked, searching,
+        // matched or on the trip.
+        final status = AppScope.instance.ride.status;
+        final rideOn =
+            status.index >= RideStatus.bookingRequested.index &&
+            status.index <= RideStatus.approachingDropoff.index;
+        // Under a popup (the places popup) Home still shows, and so does the
+        // tab: only a whole screen over Home stops its tickers.
+        final covered =
+            !(ModalRoute.of(context)?.isCurrent ?? true) &&
+            !TickerMode.valuesOf(context).enabled;
+        if (rideOn || covered) {
+          return const SizedBox.shrink(key: ValueKey('promo-tab-hidden'));
+        }
+        return PromoTab(
+          promotion: AppScope.instance.promotion.active,
+          onOpenSearch: _handleDestinationTap,
+          imageOrigin: AppScope.instance.environment.apiBaseUrl,
+          // Owner 2026-12-13: dragged up, the tab's top stops level with
+          // the menu/places buttons (same top as in home.dart).
+          topLimit: ResSize.h * PremiumTopActions.topDesign,
+          startMiddle:
+              ResSize.h * PremiumTopActions.topDesign +
+              PremiumTopActions.visibleHeight +
+              PromoTab.underButtons,
+        );
+      },
     ),
   );
 
@@ -383,23 +427,189 @@ extension _HomeLowStopMap on _HomeState {
   /// the map never moves, only the logo does (owner 2026-12-10). At LOW the
   /// bottom drops by twice [_mapLowExtra], so the map is that much taller at
   /// the top ([_mapTopRoom], a fixed size: the map view is never resized).
-  EdgeInsets _homeMapPadding(double mapHeight) {
+  ///
+  /// Point 18: the stop is the sheet's live place ([_logoFollows]), so
+  /// the logo and the sheet are one part.
+  EdgeInsets _homeMapPadding(double mapHeight) =>
+      _homeMapFrame(mapHeight).padding;
+
+  /// How much further than [_mapLift] the map goes up now. The padding alone
+  /// can take the logo only so high: with the tab at its start (owner
+  /// 2026-12-25) not over the open card, while a finger holds the sheet
+  /// between MIDDLE and FULL. The map takes it the rest of the way; 0 at
+  /// every stop and with the card tucked.
+  double _mapMoreLift(double mapHeight) => _homeMapFrame(mapHeight).more;
+
+  /// The map, up with the sheet by [_mapLift] and [_mapMoreLift].
+  Widget _risingMap(double mapHeight, Widget map) => AnimatedBuilder(
+    animation: _homeSheetController,
+    builder: (context, map) => Transform.translate(
+      offset: Offset(0, -_mapLift(mapHeight)),
+      child: map,
+    ),
+    child: MapMoreLift(
+      follows: _logoMoves,
+      more: () => _mapMoreLift(mapHeight),
+      child: map,
+    ),
+  );
+
+  ({EdgeInsets padding, double more}) _homeMapFrame(double mapHeight) {
     final top = _mapTopRoom;
     final bottom = _mapPadBottom;
-    final stop = _logoStop;
+    final live = _logoFollows && _homeSheetController.hasClient
+        ? _homeSheetController.metrics?.offset
+        : null;
+    final stop = live ?? _logoStop;
     if (!Home.logoAboveSheet || stop == null || !stop.isFinite) {
-      return EdgeInsets.only(top: top, bottom: bottom);
+      return (padding: EdgeInsets.only(top: top, bottom: bottom), more: 0);
     }
-    final wanted = stop - _mapLiftAt(stop, mapHeight);
+    final beside = _logoBeside(stop, mapHeight);
+    // Google's free space under its logo.
+    final wanted =
+        stop - _mapLiftAt(stop, mapHeight) + LogoOverSheet.under + beside.up;
     // Never a negative padding: both sides move by the same amount.
-    final shift = (wanted - bottom).clamp(-math.min(top, bottom), mapHeight);
-    return EdgeInsets.only(top: top + shift, bottom: bottom + shift);
+    if (_logoFollows && LogoOverSheet.web) {
+      // The page moves Google's logo itself, at any height.
+      return (
+        padding: EdgeInsets.fromLTRB(beside.left, top, beside.left, wanted),
+        more: 0,
+      );
+    }
+    var shift = (wanted - bottom).clamp(-math.min(top, bottom), mapHeight);
+    var more = 0.0;
+    if (_logoFollows) {
+      // Never an empty padded map, and whole screen pixels: no message to
+      // the map for a change nobody can see.
+      final most = (mapHeight - bottom - SheetMapRule.minRoom) / 2;
+      more = (shift - math.max(0.0, most)).clamp(0.0, beside.up);
+      final px = MediaQuery.devicePixelRatioOf(context);
+      shift = (math.min(shift, math.max(0.0, most)) * px).roundToDouble() / px;
+    }
+    return (
+      padding: EdgeInsets.fromLTRB(
+        beside.left,
+        top + shift,
+        beside.left,
+        bottom + shift,
+      ),
+      more: more,
+    );
   }
 
+  /// The logo's lower edge over the sheet's, as the map draws it here.
+  double get _logoGap => LogoOverSheet.under + LogoOverSheet.ownUnder;
+
+  /// How far before the tab the logo starts to give way.
+  static const double _logoEaseWay = 56;
+
+  /// How much of the tab may come out of the sheet until the logo is beside
+  /// it: less than reaches the logo's own height.
+  static const double _logoOutWay = 8;
+
+  /// Down, the sheet's lowest stop.
+  double get _sheetDownPixels => _sheetLowPixels ?? _sheetMinPixels;
+
+  /// The logo's upper edge over a sheet of [sheet].
+  double _logoTop(double sheet, double mapHeight) =>
+      mapHeight - sheet - _logoGap - LogoOverSheet.logoHeight;
+
+  /// Owner 2026-12-23: the logo stands at its own place at the left, the
+  /// card tucked, opening or open. Only where the sheet brings it as high as
+  /// the tab or card does it give way to the right, eased over the sheet's
+  /// own way before it, for nothing of the card may touch Google's logo. The
+  /// left room is given on the right too, so the map's centre stays. Phones:
+  /// that leaves no width beside the open card, so the logo also goes up and
+  /// stands over the card ([up]).
+  ({double left, double up}) _logoBeside(double stop, double mapHeight) {
+    if (!PromoTab.enabled || !_logoFollows) return (left: 0, up: 0);
+    const free = LogoOverSheet.around;
+    final card = PromoTab.place.value;
+    const tucked = PromoTab.reach + free;
+    final wanted = math.max(tucked, card.right + free);
+    // How far the logo stands under the card, or over it.
+    double below(double sheet) =>
+        _logoTop(sheet, mapHeight) - card.bottom - free;
+    double above(double sheet) =>
+        card.top - free - _logoTop(sheet, mapHeight) - LogoOverSheet.logoHeight;
+    double share(double part) => Curves.easeInOut.transform(part.clamp(0, 1));
+    // With the sheet down the logo is always at its own place: the way it
+    // gives way on begins above that.
+    final way = math.min(_logoEaseWay, below(_sheetDownPixels));
+    final apart = below(stop);
+    final under = apart <= 0
+        ? 1.0
+        : way <= 0
+        ? 0.0
+        : 1 - share(apart / way);
+    // Pulled up over the card the sheet hides it, and the logo is back at its
+    // place. The tab comes out of the sheet with its round corner first, too
+    // small there to reach the logo; the open card is as wide at once.
+    final out = mapHeight - stop - card.top - PromoTab.cornerDrop;
+    final seen = wanted <= tucked
+        ? share(out / _logoOutWay)
+        : (out > 0 ? 1.0 : 0.0);
+    final beside = math.min(under, seen);
+    if (beside == 0) return (left: 0, up: 0);
+    final most = LogoOverSheet.web
+        ? double.infinity
+        : math.max(
+            tucked,
+            (MediaQuery.sizeOf(context).width -
+                    LogoOverSheet.ownLeft -
+                    LogoOverSheet.logoWidth) /
+                2,
+          );
+    final left = math.min(wanted, most);
+    if (LogoOverSheet.web || wanted <= tucked || beside < 1) {
+      return (left: left * beside, up: 0);
+    }
+    // Up there before the card is where the logo can no longer give way. A
+    // sheet dragged up under an open card takes the logo over it in one
+    // step: there is no free way past the card.
+    final gone = most <= tucked ? 1.0 : (left - tucked) / (most - tucked);
+    return (
+      left: left,
+      up:
+          math.max(0, -above(stop)) *
+          Curves.easeInOut.transform(gone.clamp(0.0, 1.0)),
+    );
+  }
+
+  /// What moves the logo: the sheet, and the promotion card's own way.
+  Listenable get _logoMoves =>
+      Listenable.merge([_homeSheetController, PromoTab.place]);
+
+  /// Over the sheet, and in the browser over Google's legal text.
+  double _recenterBottom(double sheet) =>
+      sheet + ResSize.h * 14 + LogoOverSheet.legalRoom;
+
+  /// Point 18: the logo goes with the sheet in every frame.
+  bool get _logoFollows =>
+      LogoOverSheet.enabled &&
+      Home.logoFollowsSheet &&
+      Home.logoAboveSheet &&
+      Home.mapFollowsLow;
+
+  /// The padding of this very frame for the map layer; null: only the
+  /// padding of the last settle.
+  EdgeInsets Function()? _livePadding(double mapHeight) =>
+      _logoFollows ? () => _homeMapPadding(mapHeight) : null;
+
+  /// The camera sums keep MIDDLE's room in every frame of a slide.
+  EdgeInsets _framePadding(double mapHeight) => _logoFollows
+      ? EdgeInsets.only(top: _mapTopRoom, bottom: _mapPadBottom)
+      : _homeMapPadding(mapHeight);
+
   /// The map's extra height above the screen top: [_mapLowExtra] (it sits
-  /// that much lower at LOW), and as much again for the logo's padding.
-  double get _mapTopRoom =>
-      Home.logoAboveSheet ? 2 * _mapLowExtra : _mapLowExtra;
+  /// that much lower at LOW), and as much again for the logo's padding; a
+  /// little more for a sheet pulled under LOW ([_pullRoom]).
+  double get _mapTopRoom => Home.logoAboveSheet
+      ? 2 * _mapLowExtra + (_logoFollows && !LogoOverSheet.web ? _pullRoom : 0)
+      : _mapLowExtra;
+
+  /// The sheet gives way about this much when it is pulled under LOW.
+  static const double _pullRoom = 20;
 
   /// The camera padding: the stop the sheet last settled on (never during a
   /// drag; owner 2026-12-03, no map jump), at most MIDDLE.

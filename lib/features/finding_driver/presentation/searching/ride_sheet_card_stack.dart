@@ -23,7 +23,11 @@ class RideSheetCardStack extends StatefulWidget {
     this.driverAssigned = true,
     this.active = true,
     this.payInCar = true,
+    this.row = false,
   });
+
+  /// The cards side by side ([SearchingCardStack.row]).
+  final bool row;
 
   final String? rideId;
 
@@ -118,21 +122,37 @@ class _RideSheetCardStackState extends State<RideSheetCardStack> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => KeyedSubtree(
+    key: _stackKey,
+    child: widget.row
+        ? LayoutBuilder(
+            builder: (context, room) => _cardsOf(
+              SearchingCardStack.rowHeight(
+                context,
+                _cards,
+                Localizations.localeOf(context).languageCode,
+                room.maxWidth,
+              ),
+            ),
+          )
+        : _cardsOf(360),
+  );
+
+  Widget _cardsOf(double height) {
     final sheet = SearchingSheetSettings.current;
-    return KeyedSubtree(
-      key: _stackKey,
-      child: MoveraRaceInCard(
-        race: _race,
-        stackKey: _stackKey,
-        stack: SearchingCardStack(
-          key: const ValueKey('ride-sheet-card-stack'),
-          cards: _cards,
-          lang: Localizations.localeOf(context).languageCode,
-          autoAdvanceSeconds: sheet.autoAdvanceSeconds,
-          swipeBlocked: _race.capturing,
-          onAction: _action,
-        ),
+    return MoveraRaceInCard(
+      race: _race,
+      stackKey: _stackKey,
+      cardHeight: height,
+      stack: SearchingCardStack(
+        key: const ValueKey('ride-sheet-card-stack'),
+        cards: _cards,
+        lang: Localizations.localeOf(context).languageCode,
+        autoAdvanceSeconds: sheet.autoAdvanceSeconds,
+        cardHeight: height,
+        row: widget.row,
+        swipeBlocked: _race.capturing,
+        onAction: _action,
       ),
     );
   }

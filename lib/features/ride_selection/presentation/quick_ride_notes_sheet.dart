@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
@@ -17,7 +18,10 @@ Future<RideNotes?> showQuickRideNotesSheet(
   SheetCoordinator.instance.open(RideSheet.notes);
   return MoveraSheet.show<RideNotes>(
     context: context,
-    builder: (_) => QuickRideNotesSheet(initial: initial),
+    builder: (_) => RiderSheetGround(
+      radius: 0,
+      child: QuickRideNotesSheet(initial: initial),
+    ),
   ).whenComplete(() => SheetCoordinator.instance.close(RideSheet.notes));
 }
 

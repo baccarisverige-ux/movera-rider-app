@@ -13,16 +13,16 @@ part of 'set_pickup_page.dart';
 // Confirm and its price states stay as they were (owner: keep as today).
 
 /// Option A's one calm palette: ink, one grey, hairlines, one accent.
-const Color _aInk = Color(0xFF111111);
-const Color _aGrey = Color(0xFF6E6E73);
-const Color _aHair = Color(0xFFECECEE);
-const Color _aWash = Color(0xFFF5F5F7);
+const Color _aInk = RiderLook.ink;
+const Color _aGrey = RiderLook.muted;
+const Color _aHair = RiderLook.line;
+const Color _aWash = RiderLook.card;
 
 /// Confirm while the price is updating or could not be updated (review
 /// 2026-12-13): grey, with dark text that stays readable (about 7:1).
-const Color _aDisabled = Color(0xFFE5E5EA);
+const Color _aDisabled = RiderLook.cardLine;
 const Color _aDisabledInk = Color(0xFF48484A);
-const Color _aAccent = Color(0xFF1A4FD6);
+const Color _aAccent = RiderLook.blueText;
 const Color _aPickup = Color(0xFF079A60);
 const Color _aPickupRing = Color(0xFFDCEFE6);
 
@@ -288,9 +288,9 @@ extension _SetPickupSheetA on _SetPickupPageState {
     }) {
       const fg = _aInk;
       final shape = RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(RiderLook.chosenRadius),
         side: selected
-            ? const BorderSide(color: _aInk, width: 1.5)
+            ? const BorderSide(color: RiderLook.blue, width: 1.5)
             : BorderSide.none,
       );
       return Padding(
@@ -372,10 +372,14 @@ extension _SetPickupSheetA on _SetPickupPageState {
           children: [
             Row(
               children: [
-                const SizedBox(
+                SizedBox(
                   width: _aIconColumn,
                   child: Center(
-                    child: Icon(Icons.luggage_outlined, size: 21, color: _aInk),
+                    child: RiderIconSpot(
+                      RiderDrawing.bags.asset,
+                      box: 21,
+                      size: 30,
+                    ),
                   ),
                 ),
                 const SizedBox(width: _aIconGap),
@@ -431,7 +435,7 @@ extension _SetPickupSheetA on _SetPickupPageState {
                                   borderRadius: BorderRadius.circular(13),
                                   border: Border.all(
                                     color: _bags == i
-                                        ? _aInk
+                                        ? RiderLook.blue
                                         : Colors.transparent,
                                     width: 1.5,
                                   ),
@@ -467,7 +471,7 @@ extension _SetPickupSheetA on _SetPickupPageState {
     }
     return _rowA(
       key: const ValueKey('set-pickup-bags-row'),
-      leading: const Icon(Icons.luggage_outlined, size: 21, color: _aInk),
+      leading: RiderIconSpot(RiderDrawing.bags.asset, box: 21, size: 30),
       title: Text(context.l10n.notesBags, style: _a(15.5)),
       // Review 2026-12-12: each segment is a 44 pt tap target; the track
       // and the pill keep their size (32 / 26 pt).
@@ -526,7 +530,7 @@ extension _SetPickupSheetA on _SetPickupPageState {
                                 borderRadius: BorderRadius.circular(13),
                                 border: Border.all(
                                   color: _bags == i
-                                      ? _aInk
+                                      ? RiderLook.blue
                                       : Colors.transparent,
                                   width: 1.5,
                                 ),
@@ -721,15 +725,26 @@ extension _SetPickupSheetA on _SetPickupPageState {
 
   /// The price on Confirm (owner 2026-12-13): "231 kr" for a whole amount,
   /// "231,50 kr" otherwise ([formatMoneyOnConfirmButton], used only here).
-  String _buttonPriceA(SetPickupFare fare) => formatMoneyOnConfirmButton(
-    Money.fromLegacyMajor(fare.totalKr, fare.currency),
-  );
+  /// Paid in the car: "165,00 kr" (the owner's picture, decision 249).
+  String _buttonPriceA(SetPickupFare fare) => _paidInCar
+      ? fare.format(fare.totalKr)
+      : formatMoneyOnConfirmButton(
+          Money.fromLegacyMajor(fare.totalKr, fare.currency),
+        );
+
+  /// The rider pays all of it to the driver: the button never says pay.
+  bool get _paidInCar =>
+      paidInCar(_payment.brand, walletMinor: _fare.split.walletMinor);
 
   /// Confirm: black, "Confirm and pay" centred, no price while it is the
   /// price the rider chose (owner 2026-12-12); a new price goes on the
   /// button, "Confirm and pay · 231 kr" (owner 2026-12-13, design A).
   Widget _confirmButtonA() {
-    final label = widget.confirmLabel ?? context.l10n.confirmSheetPickup;
+    final label =
+        widget.confirmLabel ??
+        (_paidInCar
+            ? context.l10n.confirmSheetShort
+            : context.l10n.confirmSheetPickup);
     // Large text (job C2): above 1.0 the text inside Confirm is held at
     // 2.0 (never under), the words may take two lines and the button grows
     // from 56 to fit. At 1.0 it is the 56 pt one-line button as before.
@@ -754,23 +769,36 @@ extension _SetPickupSheetA on _SetPickupPageState {
   static const _confirmMaxTextScaleA = 2.0;
 
   Widget _confirmFilledA(String label, bool large) {
+    // The new look's button (owner 2026-12-23); grey while the map moves.
+    final spot = _spotLook;
+    final style = spot
+        ? moveraFont(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -.25,
+            color: Colors.white,
+            height: 1.25,
+          )
+        : _a(16.5, strong: true, color: Colors.white);
     return FilledButton(
       key: const ValueKey('set-pickup-confirm'),
       // Review 2026-12-12: not while the price is being updated or could
       // not be updated (the rider would book a price not shown).
       // Owner 2026-12-14: a tap continues while calculating and while the
       // price shows; only a failed update waits (Try again).
-      onPressed: _usable && !_requoteFailed
+      onPressed: _usable && !_requoteFailed && !(spot && _mapMoving)
           ? () => unawaited(_confirm())
           : null,
       style: FilledButton.styleFrom(
         backgroundColor: _aInk,
         // Review 2026-12-13: a readable disabled state (updating, failed).
-        disabledBackgroundColor: _aDisabled,
+        disabledBackgroundColor: spot && !_requoteFailed
+            ? _spotGrey
+            : _aDisabled,
         padding: large
             ? const EdgeInsets.symmetric(horizontal: 20, vertical: 10)
             : const EdgeInsets.symmetric(horizontal: 20),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: const StadiumBorder(),
       ),
       child: _confirmWaiting
           ? const SizedBox(
@@ -786,20 +814,22 @@ extension _SetPickupSheetA on _SetPickupPageState {
           ? SetPickupCalculating(
               key: const ValueKey('set-pickup-confirm-calculating'),
               label: context.l10n.confirmSheetCalculating,
-              style: _a(16.5, strong: true, color: Colors.white),
+              style: style,
             )
           : _flashPrice && !_requoteFailed
-          ? _labelWithPriceA(label, large)
+          ? _labelWithPriceA(label, large, style)
           : Text(
               label,
               key: const ValueKey('set-pickup-confirm-label'),
               maxLines: large ? 2 : 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: _a(
-                16.5,
-                strong: true,
-                color: _requoteFailed ? _aDisabledInk : Colors.white,
+              style: style.copyWith(
+                color: _requoteFailed
+                    ? _aDisabledInk
+                    : spot && (_mapMoving || !_usable)
+                    ? _spotGreyInk
+                    : null,
               ),
             ),
     );
@@ -810,8 +840,7 @@ extension _SetPickupSheetA on _SetPickupPageState {
   /// long price, large text, a narrow phone), the shorter word is used,
   /// "Confirm · 1 234,50 kr"; if even that does not fit, the line is
   /// scaled down to the button, never ellipsized.
-  Widget _labelWithPriceA(String label, bool large) {
-    final style = _a(16.5, strong: true, color: Colors.white);
+  Widget _labelWithPriceA(String label, bool large, TextStyle style) {
     final price = ' · ${_buttonPriceA(_fare)}';
     return LayoutBuilder(
       builder: (context, constraints) {

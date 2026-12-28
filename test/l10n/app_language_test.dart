@@ -170,21 +170,25 @@ void main() {
       await tester.pumpAndSettle();
       // A French phone: the Account screen is in French.
       expect(find.text('Compte'), findsOneWidget);
-      expect(find.text('FR · Français'), findsOneWidget);
+      // The rider look (approved 2026-12-24) draws "Français" and the
+      // letters apart; a screen reader still says both together.
+      expect(find.text('Français'), findsOneWidget);
+      expect(find.bySemanticsLabel('Langue\nFR · Français'), findsOneWidget);
 
       await tester.tap(find.text('Langue'));
       await tester.pumpAndSettle();
-      expect(find.text('EN · English'), findsOneWidget);
-      expect(find.text('SV · Svenska'), findsOneWidget);
-      expect(find.text('FR · Français'), findsWidgets);
+      expect(find.bySemanticsLabel('EN · English'), findsOneWidget);
+      expect(find.bySemanticsLabel('SV · Svenska'), findsOneWidget);
+      expect(find.bySemanticsLabel('FR · Français'), findsWidgets);
 
-      await tester.tap(find.text('SV · Svenska'));
+      await tester.tap(find.bySemanticsLabel('SV · Svenska'));
       await tester.pumpAndSettle();
       expect(language.code, 'sv');
       expect(store.value, 'sv');
       expect(profile.profile.language, 'sv');
       expect(find.text('Konto'), findsOneWidget);
-      expect(find.text('SV · Svenska'), findsOneWidget);
+      expect(find.text('Svenska'), findsOneWidget);
+      expect(find.bySemanticsLabel('Språk\nSV · Svenska'), findsOneWidget);
     });
   });
 

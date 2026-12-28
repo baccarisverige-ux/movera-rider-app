@@ -21,8 +21,10 @@ import '../ride_selection/choose_ride_v38_step0_goldens_test.dart'
     show precacheShownImages;
 import '../ride_selection/real_fonts.dart';
 import 'real_font_assets.dart';
+import '../support/picture_clock.dart';
 
 void main() {
+  pictureClock();
   late GoogleMapsFlutterPlatform previousPlatform;
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
@@ -91,7 +93,7 @@ void main() {
     debugDisableShadows = true;
   });
 
-  testWidgets('real-font 402x874 Get help pre-filled', (t) async {
+  testWidgets('real-font 402x874 Get help, chosen and written', (t) async {
     debugDisableShadows = false;
     t.view.physicalSize = const Size(402, 874);
     t.view.devicePixelRatio = 1;
@@ -123,6 +125,11 @@ void main() {
     );
     await t.pumpAndSettle();
     await t.tap(find.text('Price or payment'));
+    await t.pumpAndSettle();
+    await t.enterText(
+      find.byKey(const ValueKey('ride-help-message')),
+      'The price is wrong',
+    );
     await t.pumpAndSettle();
     await snap(t, 'get_help_prefilled');
     debugDisableShadows = true;

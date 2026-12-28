@@ -673,7 +673,7 @@ void main() {
 
   testWidgets('the pushed page has the back arrow', (t) async {
     await pumpPage(t, testRide(), completedSource());
-    expect(find.byType(BackButton), findsOneWidget);
+    expect(find.byTooltip(L10n.current.back), findsOneWidget);
   });
 
   testWidgets('an OLD server: the page opens with what it has, no invoice', (
@@ -767,7 +767,11 @@ void main() {
     );
     await t.pumpAndSettle();
     final send = find.byKey(const ValueKey('ride-help-send'));
-    await t.ensureVisible(send);
+    await t.enterText(
+      find.byKey(const ValueKey('ride-help-message')),
+      'My keys',
+    );
+    await t.pump();
     await t.tap(send);
     await t.pumpAndSettle();
     expect(sentCategory, 'lost_item');

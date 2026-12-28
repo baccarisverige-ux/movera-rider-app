@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
@@ -13,12 +14,29 @@ import 'package:movera_rider/features/active_ride/application/adjust_pickup.dart
 import 'package:movera_rider/features/active_ride/application/live_location_share.dart';
 import 'package:movera_rider/features/active_ride/presentation/ride_location_tools.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/features/ride_booking/application/share_location_memory.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Contract v0.18.144 (`contract.json#liveLocation`, owner 2026-11-20):
 /// the adjust-pickup banner and the rider's "Share my location" switch.
+/// LOC-6c: nothing goes out until the app has read the trip from the
+/// server; these tests start with their trips read (an own ride).
+void _tripsReadFromServer() {
+  GuestNames.instance.clearForTest();
+  for (final id in const ['trp_1', 'trp_2', 'trp_old']) {
+    GuestNames.instance.readTrip({'tripId': id});
+  }
+}
+
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    // T20 (4): on by default; these tests switch it on by hand, so the ride
+    // was switched off by hand before.
+    SharedPreferences.setMockInitialValues({
+      ShareLocationMemory.offKey: 'trp_1',
+    });
+    _tripsReadFromServer();
+  });
   const live = AppEnv(
     flavor: AppFlavor.staging,
     apiBaseUrl: 'https://x.invalid',
@@ -183,6 +201,8 @@ void main() {
           api: api,
           tripId: 'trp_1',
           position: () async => away,
+          // LOC-6c: only a place with a real width goes out.
+          accuracyMeters: () => 5,
           every: const Duration(hours: 1),
           onStopped: (why) => stopped = why,
         );
@@ -192,6 +212,7 @@ void main() {
           'sharing': true,
           'lat': away.latitude,
           'lng': away.longitude,
+          'accuracyM': 5,
         });
         await sender.stop();
         expect(bodies.last, {'sharing': false});
@@ -286,7 +307,7 @@ void main() {
     );
 
     testWidgets(
-      'zone ON while the driver comes: the share switch with the driver name and the privacy line',
+      'zone ON while the driver comes: the share switch with the driver name; "not saved" is said in the question',
       (tester) async {
         await pump(
           tester,
@@ -303,7 +324,8 @@ void main() {
           find.text(
             'Your live location is sent only to your driver until pickup and is not saved.',
           ),
-          findsOneWidget,
+          // Owner 2026-12-25: only in the question before he shares.
+          findsNothing,
         );
       },
     );
@@ -531,13 +553,15 @@ void main() {
           find.byType(RideLocationTools),
         );
         final key = find.byKey(const Key('share-location-switch'));
-        // Two taps while the first GPS read still waits.
+        // Two ons while the first GPS read still waits (T20 (4): the switch
+        // shows on at the first tap, so the second on comes from the code).
         await tester.tap(key);
         await tester.pump();
         final first = gate.last;
-        await tester.tap(key);
+        unawaited(state.debugSetSharing(true));
         await tester.pump();
         final second = gate.last;
+        expect(second, isNot(same(first)));
         first.complete();
         second.complete();
         await tester.pump();

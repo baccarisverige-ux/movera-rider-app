@@ -50,5 +50,6 @@
   "declinedBody": "{card} nekades. Inga pengar har dragits. Använd ett annat betalsätt för att fortsätta.",
   "declinedChange": "Byt betalsätt",
   "walletAgreementTitle": "Betalningsavtal",
-  "walletAgreementAgree": "Godkänn och fortsätt"
+  "walletAgreementAgree": "Godkänn och fortsätt",
+  "switchToProfile": "Byt till {profile}"
 }

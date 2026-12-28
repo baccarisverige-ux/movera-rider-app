@@ -5,6 +5,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart'
     show GoogleMapsFlutterPlatform, CameraMoveEvent, CameraIdleEvent;
+import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
+import 'package:movera_rider/features/ride_booking/application/share_location_memory.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/in_process_mock_client.dart';
@@ -22,6 +26,7 @@ import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../zone_config/zone_config_fakes.dart';
 import '../fixtures/fake_maps_platform.dart';
 
 class _Location extends SearchingRiderLocation {
@@ -181,8 +186,9 @@ void main() {
     final box = tester.widget<DecoratedBox>(sheet).decoration as BoxDecoration;
     expect(
       box.borderRadius,
-      // Owner 2026-12-04 (reference): straight top, small 12 pt curve.
-      const BorderRadius.vertical(top: Radius.circular(12)),
+      // Owner 2026-12-04 (reference): straight top.
+      // Rider look (owner 2026-12-24): a 21 pt curve, it was 12.
+      const BorderRadius.vertical(top: Radius.circular(RiderLook.sheetRadius)),
     );
     expect(box.boxShadow!.single.offset.dy, lessThan(0));
   });
@@ -240,6 +246,50 @@ void main() {
     expect(find.byType(ShareLocationSheet), findsNothing);
   });
 
+  // Owner 2026-12-24 ("Ask user only once"): the same question as on the ride
+  // page, so its button is the answer for every ride.
+  for (final (button, answer) in [('yes', true), ('no', false)]) {
+    testWidgets('the zone shares places: "$button" here is the once-only '
+        'answer', (tester) async {
+      final saved = AppScope.instance.riderConfig;
+      AppScope.instance.riderConfig = EditedZoneConfigs({
+        'Z001': {
+          'liveLocation': {'share': true},
+        },
+      });
+      addTearDown(() => AppScope.instance.riderConfig = saved);
+      await pumpFinding(tester, location: _Location(null));
+      GuestNames.instance.readTrip({'tripId': AppScope.instance.ride.rideId});
+      marker(tester, 'rider-unknown')!.onTap!();
+      await settle(tester, 6);
+      expect(find.textContaining('On every ride'), findsOneWidget);
+      await tester.tap(find.byKey(ValueKey('share-location-$button')));
+      await settle(tester, 10);
+      expect(await ShareLocationMemory.answer(), answer);
+    });
+  }
+
+  testWidgets('the zone does not share places: the old words, no answer kept', (
+    tester,
+  ) async {
+    // T20 (4): with no zone value the fallback is on, so this zone says off.
+    final saved = AppScope.instance.riderConfig;
+    AppScope.instance.riderConfig = EditedZoneConfigs({
+      'Z001': {
+        'liveLocation': {'share': false},
+      },
+    });
+    addTearDown(() => AppScope.instance.riderConfig = saved);
+    await pumpFinding(tester, location: _Location(null));
+    GuestNames.instance.readTrip({'tripId': AppScope.instance.ride.rideId});
+    marker(tester, 'rider-unknown')!.onTap!();
+    await settle(tester, 6);
+    expect(find.textContaining('On every ride'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('share-location-yes')));
+    await settle(tester, 10);
+    expect(await ShareLocationMemory.answer(), isNull);
+  });
+
   testWidgets('reduce motion: the share pin stands still', (tester) async {
     await pumpFinding(tester, location: _Location(null), reduceMotion: true);
     marker(tester, 'rider-unknown')!.onTap!();
@@ -293,6 +343,8 @@ void main() {
     expect(editor.applied.single.point.longitude, 17.6170);
     expect(find.byKey(const ValueKey('pickup-edit-card')), findsNothing);
     expect(marker(tester, 'pickup-adjust')!.position, under);
+    // The map flies back to the whole route: its last steps.
+    await settle(tester, 12);
   });
 
   testWidgets('Justera: beyond the free zone shows +N and the new price; '
@@ -322,6 +374,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('pickup-edit-confirm')));
     await settle(tester, 6);
     expect(editor.applied.single.quote, same(editor.priced));
+    // The map flies back to the whole route: its last steps.
+    await settle(tester, 12);
   });
 
   testWidgets('Justera: ✕ cancels and leaves the pickup', (tester) async {
@@ -337,6 +391,8 @@ void main() {
     expect(find.byKey(const ValueKey('pickup-edit-card')), findsNothing);
     // The Justera pill sits on the locked pickup pin.
     expect(marker(tester, 'pickup-adjust')!.position, _pickup);
+    // The map flies back to the whole route: its last steps.
+    await settle(tester, 12);
   });
 
   // Owner 2026-11-30 (v0.18.192): the round buttons row is gone; add stop is

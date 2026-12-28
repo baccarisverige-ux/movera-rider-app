@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:movera_rider/features/driver_profile/presentation/driver_on_way_card.dart';
+import 'package:movera_rider/features/active_ride/presentation/driver_here_contact.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/in_process_mock_client.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
-import 'package:movera_rider/features/active_ride/presentation/rider_in_trip_panel.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
@@ -154,13 +153,14 @@ void main() {
   testWidgets('waiting driver call is explicitly unavailable', (tester) async {
     final realtime = await pumpWaiting(tester, RideStatus.driverAssigned);
     // v0.18.155: the driver card (driverProfile.on, default) holds Call.
-    expect(find.byType(DriverOnWayCard), findsOneWidget);
+    expect(find.byType(HereContact), findsOneWidget);
     await expectCallUnavailable(tester, realtime);
   });
 
   testWidgets('in-trip driver call is explicitly unavailable', (tester) async {
     final realtime = await pumpWaiting(tester, RideStatus.tripInProgress);
-    expect(find.byType(RiderInTripPanel), findsOneWidget);
+    // T20: the same sheet on the trip, its driver card holding Call.
+    expect(find.byType(HereContact), findsOneWidget);
     await expectCallUnavailable(tester, realtime);
   });
 }

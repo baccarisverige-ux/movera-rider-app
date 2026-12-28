@@ -74,12 +74,12 @@ void main() {
     ('en', 'This conversation is closed. To write again, go to Support.'),
     (
       'sv',
-      'Den här konversationen är avslutad. Gå till Support om du vill skriva '
+      'Den här konversationen är stängd. Gå till Support om du vill skriva '
           'igen.',
     ),
     (
       'fr',
-      'Cette conversation est terminée. Pour écrire à nouveau, allez dans '
+      'Cette conversation est fermée. Pour écrire à nouveau, allez dans '
           'Support.',
     ),
   ]) {
@@ -116,7 +116,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(note), findsOneWidget);
+      // Each sentence on its own line (chat-2-6).
+      expect(find.text(note.replaceFirst('. ', '.\n')), findsOneWidget);
       expect(find.byKey(const ValueKey('support-ticket-new')), findsNothing);
     });
   }

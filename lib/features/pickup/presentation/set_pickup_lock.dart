@@ -44,14 +44,43 @@ extension _SetPickupLock on _SetPickupPageState {
   }
 
   /// A spot inside the circle, chosen while the pin stands outside: it is
-  /// named with the circle's street, not with the one outside.
-  void _spotBackInCircle(PickupSpot spot) {
+  /// named with the circle's street, not with the one outside. False: the
+  /// circle's street is not known yet (opened without one, left before its
+  /// lookup answered), so the spot's own street must be asked; the street
+  /// outside is never used (small find 2026-12-23, supervisor on #915).
+  bool _spotBackInCircle(PickupSpot spot) {
+    if (!_addressOutside || !_insideCircle(spot.position)) return true;
     final own = _circleAddress;
-    if (own == null || !_addressOutside || !_insideCircle(spot.position)) {
-      return;
+    _addressOutside = false;
+    if (own == null) {
+      _spotStreet = '';
+      _addressIsStale = true;
+      return false;
     }
     _spotStreet = pickupSpotStreet(own);
-    _addressOutside = false;
+    return true;
+  }
+
+  void _settleSheet(bool open) {
+    final target = open ? 1.0 : 0.0;
+    if (_sheet.value != target) HapticFeedback.selectionClick();
+    _sheet.animateTo(
+      target,
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  /// The street of the looked up address, for the spots' names.
+  void _nameSpot() {
+    final spot = _selectedSpot;
+    if (spot == null) {
+      _spotStreet = pickupSpotStreet(_address);
+    } else if (_spotStreet.isEmpty && !_addressIsStale) {
+      // A spot chosen before its street was known: named now.
+      _spotStreet = pickupSpotStreet(_address);
+      _address = pickupSpotLabel(_spotStreet, spot);
+    }
   }
 
   /// The pin left an airport (where there is no circle): the circle is
@@ -72,4 +101,18 @@ extension _SetPickupLock on _SetPickupPageState {
     _relockOnQuote = false;
     _lockPriceDue = false;
   }
+}
+
+/// Refuses every back gesture while Set pickup is held (see
+/// [SetPickupPage.onHeldConfirm]); the caller closes the page itself.
+class _HeldPopEntry extends PopEntry<Object?> {
+  final ValueNotifier<bool> _canPop = ValueNotifier<bool>(false);
+
+  @override
+  ValueListenable<bool> get canPopNotifier => _canPop;
+
+  @override
+  void onPopInvokedWithResult(bool didPop, Object? result) {}
+
+  void dispose() => _canPop.dispose();
 }

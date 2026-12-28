@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/saved_places/presentation/saved_places_style.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// The Set Home / Work / place address page (`_showAddressPicker`).
 ///
@@ -26,32 +27,35 @@ class AddressPickerPage extends StatelessWidget {
     return Scaffold(
       key: const Key('address-picker-page'),
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      key: const Key('address-picker-title'),
-                      style: SpStyle.text(size: 22, weight: FontWeight.w500),
+      body: RiderBlueTop(
+        coverStatusBar: false,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        key: const Key('address-picker-title'),
+                        style: SpStyle.text(size: 22, weight: FontWeight.w500),
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    onPressed: onClose,
-                    icon: const Icon(Icons.close),
-                    color: SpStyle.ink,
-                    tooltip: closeTooltip,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              ...children,
-            ],
+                    IconButton(
+                      onPressed: onClose,
+                      icon: const Icon(Icons.close),
+                      color: SpStyle.ink,
+                      tooltip: closeTooltip,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ...children,
+              ],
+            ),
           ),
         ),
       ),

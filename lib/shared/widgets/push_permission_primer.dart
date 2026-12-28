@@ -1,3 +1,5 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
@@ -11,9 +13,9 @@ import 'package:movera_rider/l10n/l10n.dart';
 /// Opens the app's page in system Settings (notifications live there).
 typedef AppSettingsOpener = Future<bool> Function();
 
-const Color _ink = Color(0xFF1D252C);
+const Color _ink = RiderLook.ink;
 const Color _muted = Color(0xFF5C656C);
-const Color _cta = Color(0xFF11181D);
+const Color _cta = RiderLook.ink;
 
 /// Shows the ride-updates explanation once, before the OS prompt (UI-17).
 /// Does nothing when [gate] has nothing to offer (mock push, or the rider
@@ -116,90 +118,93 @@ class _PushPrimerSheetState extends State<PushPrimerSheet> {
     // On the web the browser's site settings are the way back, so the main
     // action is Try again and there is no Open settings.
     final settings = _blocked && !widget.isWeb;
-    return MoveraSheet(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
-        child: Column(
-          key: const ValueKey('push-primer'),
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Icon(
-              Icons.notifications_active_outlined,
-              color: _ink,
-              size: 28,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: moveraFont(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: _ink,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              body,
-              style: moveraFont(fontSize: 13.5, height: 1.4, color: _muted),
-            ),
-            if (_failed) ...[
-              const SizedBox(height: 8),
+    return RiderSheetGround(
+      radius: 0,
+      child: MoveraSheet(
+        color: Colors.transparent,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
+          child: Column(
+            key: const ValueKey('push-primer'),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const RiderStickerIcon(RiderSticker.bell, size: 44),
+              const SizedBox(height: 12),
               Text(
-                context.l10n.pushFailed,
+                title,
                 style: moveraFont(
-                  fontSize: 12.5,
-                  color: const Color(0xFF9A3412),
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: _ink,
                 ),
               ),
-            ],
-            const SizedBox(height: 20),
-            ButtonMinHeight(
-              width: double.infinity,
-              height: 52,
-              child: FilledButton(
-                key: const ValueKey('push-primer-primary'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: _cta,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                onPressed: _busy ? null : (settings ? _openSettings : _turnOn),
-                child: Text(
-                  settings
-                      ? context.l10n.openSettings
-                      : _blocked
-                      ? context.l10n.tryAgain
-                      : context.l10n.pushTurnOn,
-                  style: moveraFont(fontSize: 15, fontWeight: FontWeight.w600),
-                ),
+              const SizedBox(height: 6),
+              Text(
+                body,
+                style: moveraFont(fontSize: 13.5, height: 1.4, color: _muted),
               ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                if (settings)
-                  Expanded(
-                    child: TextButton(
-                      key: const ValueKey('push-primer-retry'),
-                      onPressed: _busy ? null : _turnOn,
-                      style: TextButton.styleFrom(foregroundColor: _ink),
-                      child: Text(context.l10n.tryAgain),
-                    ),
-                  ),
-                Expanded(
-                  child: TextButton(
-                    key: const ValueKey('push-primer-not-now'),
-                    onPressed: _busy ? null : _notNow,
-                    style: TextButton.styleFrom(foregroundColor: _muted),
-                    child: Text(context.l10n.notNow),
+              if (_failed) ...[
+                const SizedBox(height: 8),
+                Text(
+                  context.l10n.pushFailed,
+                  style: moveraFont(
+                    fontSize: 12.5,
+                    color: const Color(0xFF9A3412),
                   ),
                 ),
               ],
-            ),
-          ],
+              const SizedBox(height: 20),
+              ButtonMinHeight(
+                width: double.infinity,
+                height: 52,
+                child: FilledButton(
+                  key: const ValueKey('push-primer-primary'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _cta,
+                    foregroundColor: Colors.white,
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: _busy
+                      ? null
+                      : (settings ? _openSettings : _turnOn),
+                  child: Text(
+                    settings
+                        ? context.l10n.openSettings
+                        : _blocked
+                        ? context.l10n.tryAgain
+                        : context.l10n.pushTurnOn,
+                    style: moveraFont(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  if (settings)
+                    Expanded(
+                      child: TextButton(
+                        key: const ValueKey('push-primer-retry'),
+                        onPressed: _busy ? null : _turnOn,
+                        style: TextButton.styleFrom(foregroundColor: _ink),
+                        child: Text(context.l10n.tryAgain),
+                      ),
+                    ),
+                  Expanded(
+                    child: TextButton(
+                      key: const ValueKey('push-primer-not-now'),
+                      onPressed: _busy ? null : _notNow,
+                      style: TextButton.styleFrom(foregroundColor: _muted),
+                      child: Text(context.l10n.notNow),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -261,13 +266,10 @@ class _PushStatusBannerState extends State<PushStatusBanner> {
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: Material(
             key: const ValueKey('push-status-banner'),
-            color: const Color(0xFFF6F7F7),
-            borderRadius: BorderRadius.circular(16),
+            color: RiderLook.card,
+            borderRadius: BorderRadius.circular(20),
             child: ListTile(
-              leading: const Icon(
-                Icons.notifications_off_outlined,
-                color: _ink,
-              ),
+              leading: const RiderStickerIcon(RiderSticker.bell, size: 34),
               title: Text(
                 context.l10n.pushRideUpdatesOff,
                 style: moveraFont(

@@ -33,7 +33,8 @@ class RideDisputeRepository {
     _ => 'ride_dispute',
   };
 
-  Future<void> submit({
+  /// The ticket Movera answers on; null where the server makes none.
+  Future<SupportTicketView?> submit({
     required String rideId,
     required String reason,
     String? detail,
@@ -55,13 +56,12 @@ class RideDisputeRepository {
       final text = (normalizedDetail == null || normalizedDetail.isEmpty)
           ? title
           : normalizedDetail;
-      await _tickets.open(
+      return _tickets.open(
         tripId: id,
         category: topicFor(normalizedReason),
         subject: SupportTicketRepository.subjectOf(text, fallback: title),
         text: text,
       );
-      return;
     }
 
     final intent = '$id|$normalizedReason|${normalizedDetail ?? ''}';
@@ -75,5 +75,6 @@ class RideDisputeRepository {
       idempotencyKey: _mutation.keyFor(intent),
     );
     _mutation.succeeded(intent);
+    return null;
   }
 }

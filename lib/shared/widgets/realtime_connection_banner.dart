@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look_colors.dart';
 import 'dart:async';
 
 import 'package:movera_rider/app/theme/app_font.dart';
@@ -99,7 +100,7 @@ class _RealtimeConnectionBannerState extends State<RealtimeConnectionBanner> {
               child: ExcludeSemantics(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: const Color(0xF71D252C),
+                    color: RiderLook.ink.withValues(alpha: .97),
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: const [
                       BoxShadow(
@@ -191,7 +192,12 @@ class _RealtimeConnectionBannerState extends State<RealtimeConnectionBanner> {
       for (final word in text.split(RegExp(r'\s+'))) {
         if (word.isEmpty) continue;
         final painter = TextPainter(
-          text: TextSpan(text: word, style: base.merge(style)),
+          // Measured with the app's usual letters, also where the screen
+          // draws them tighter: the short banner comes at the same sizes.
+          text: TextSpan(
+            text: word,
+            style: base.merge(style).copyWith(letterSpacing: .25),
+          ),
           textDirection: direction,
           textScaler: scaler,
           maxLines: 1,

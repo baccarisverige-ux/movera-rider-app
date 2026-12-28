@@ -72,7 +72,10 @@ class AppEnv {
 
   bool get isProduction => flavor == AppFlavor.production;
   bool get isReleaseLike =>
-      flavor == AppFlavor.staging || flavor == AppFlavor.production;
+      // The constant first: a release binary leaves the demo's repositories out.
+      _releaseBinary ||
+      flavor == AppFlavor.staging ||
+      flavor == AppFlavor.production;
 
   bool get hasFirebaseConfig =>
       firebaseApiKey.trim().isNotEmpty &&
@@ -93,4 +96,9 @@ class AppEnv {
   /// The binary was built with MOVERA_FLAVOR staging or production.
   static const _releaseBinary =
       _flavorName == 'staging' || _flavorName == 'production';
+
+  /// Whether this binary can hold the demo's mocks. Ask it before every
+  /// `is Mock…` that then calls the mock: the call alone brings the mock's
+  /// code into a release build that never makes one.
+  static const demoBinary = !_releaseBinary;
 }

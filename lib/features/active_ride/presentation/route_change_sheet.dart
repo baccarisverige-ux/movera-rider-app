@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,8 @@ import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/features/payments/presentation/card_hold_notice.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
 /// True for "Cash": the price is only shown, nothing is charged now.
 bool isCashPayment(String paymentMethod) {
@@ -77,9 +80,9 @@ class RouteChangeSheet extends StatefulWidget {
 }
 
 class _RouteChangeSheetState extends State<RouteChangeSheet> {
-  static const Color _ink = Color(0xFF1D252C);
-  static const Color _muted = Color(0xFF5C656C);
-  static const Color _accent = Color(0xFF2D5878);
+  static const Color _ink = RiderLook.ink;
+  static const Color _muted = RiderPlain.words;
+  static const Color _accent = RiderLook.blueText;
 
   bool _paymentStep = false;
 
@@ -136,11 +139,13 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
   @override
   Widget build(BuildContext context) {
     final inset = MediaQuery.paddingOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 12, 20, 16 + inset),
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 220),
-        child: _paymentStep ? _payment(context) : _route(context),
+    return RiderSheetGround(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 12, 20, 16 + inset),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          child: _paymentStep ? _payment(context) : _route(context),
+        ),
       ),
     );
   }
@@ -181,19 +186,14 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
           ),
         ),
         const SizedBox(height: 14),
-        _row(
-          Icons.radio_button_checked,
-          const Color(0xFF079A60),
-          quote.pickupAddress,
-        ),
+        _row(RiderRouteMark.pickup, quote.pickupAddress),
         for (var i = 0; i < quote.stops.length; i++)
           _row(
-            Icons.circle_outlined,
-            _ink,
+            RiderRouteMark.stop,
             quote.stops[i].address,
             label: context.l10n.stopNumber('${i + 1}'),
           ),
-        _row(Icons.square, const Color(0xFF1769E8), quote.destinationAddress),
+        _row(RiderRouteMark.dropoff, quote.destinationAddress),
       ],
       // The new price stays next to Confirm; only the route list scrolls.
       actions: [
@@ -201,8 +201,8 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
           key: const ValueKey('route-change-price'),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFFF3F6FB),
-            borderRadius: BorderRadius.circular(16),
+            color: RiderLook.card,
+            borderRadius: BorderRadius.circular(20),
           ),
           child: Row(
             children: [
@@ -313,8 +313,8 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
           key: const ValueKey('route-change-payment'),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFFF3F6FB),
-            borderRadius: BorderRadius.circular(16),
+            color: RiderLook.card,
+            borderRadius: BorderRadius.circular(20),
           ),
           child: Column(
             children: [
@@ -323,7 +323,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
               _kv(context.l10n.bookedPrice, _kr(quote.oldPriceKr)),
               const SizedBox(height: 8),
               _kv(context.l10n.newPrice, _kr(quote.newPriceKr)),
-              const Divider(height: 20),
+              const Divider(height: 20, color: RiderLook.cardLine),
               _kv(
                 more ? context.l10n.chargedNow : context.l10n.refundAmount,
                 '${more ? '+' : ''}${_kr(diff.abs())}',
@@ -340,7 +340,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
               key: const ValueKey('refund-to-wallet'),
               title: context.l10n.moveraWallet,
               subtitle: context.l10n.refundWalletBody,
-              icon: Icons.account_balance_wallet_outlined,
+              sticker: RiderSticker.wallet,
             ),
           ],
           const SizedBox(height: 8),
@@ -349,7 +349,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
             key: const ValueKey('refund-to-original'),
             title: paymentLabelFor(paymentMethod),
             subtitle: context.l10n.refundOriginalBody,
-            icon: Icons.credit_card_outlined,
+            sticker: RiderSticker.card,
           ),
         ],
       ],
@@ -406,7 +406,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
     required Key key,
     required String title,
     required String subtitle,
-    required IconData icon,
+    required RiderSticker sticker,
   }) {
     final selected = _refundTo == value;
     return Semantics(
@@ -414,22 +414,22 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
       selected: selected,
       child: InkWell(
         key: key,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
         onTap: () => setState(() => _refundTo = value),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: selected ? _ink : const Color(0xFFE2E6EA),
+              color: selected ? RiderLook.blue : RiderLook.cardFrame,
               width: selected ? 1.8 : 1,
             ),
           ),
           child: Row(
             children: [
-              Icon(icon, size: 22, color: _ink),
+              RiderIconSpot.sticker(sticker, box: 22, size: 34),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -455,7 +455,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
               Icon(
                 selected ? Icons.check_circle_rounded : Icons.circle_outlined,
                 size: 22,
-                color: selected ? _ink : const Color(0xFFC3C9CE),
+                color: selected ? RiderLook.blue : const Color(0xFFC3C9CE),
               ),
             ],
           ),
@@ -480,11 +480,9 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
         key: key,
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: const Color(0xFF11181D),
+          backgroundColor: _ink,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+          shape: const StadiumBorder(),
         ),
         child: Text(
           label,
@@ -548,12 +546,12 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
     );
   }
 
-  Widget _row(IconData icon, Color color, String address, {String? label}) {
+  Widget _row(RiderRouteMark mark, String address, {String? label}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         children: [
-          SizedBox(width: 22, child: Icon(icon, size: 16, color: color)),
+          SizedBox(width: 22, child: Center(child: mark.mark)),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

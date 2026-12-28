@@ -25,10 +25,19 @@
     }
   },
   "menuWallet": "Wallet",
+  "menuBannerTitle": "Plan your evening",
+  "@menuBannerTitle": {
+    "description": "Menu banner title (owner 2026-12-27; the picture's words, plan B)"
+  },
+  "menuBannerBody": "Book your ride in advance",
+  "@menuBannerBody": {
+    "description": "Menu banner line under the title (owner 2026-12-27, plan B)"
+  },
   "menuRideHistory": "Ride History",
   "menuNotifications": "Notifications",
   "menuSavedPlaces": "Saved Places",
   "menuSupport": "Support",
+  "menuStartChat": "Start chat",
   "menuPromoBodyNone": "Offers you can use are applied automatically to your ride.",
   "menuNoPromosNow": "You have no offers right now. New offers will show here.",
   "menuPromoBody": "{percent}% off your next {rides} rides · {left} left. We apply the offer that saves you the most.",
@@ -618,6 +627,22 @@
   "@accountStatusSignOut": {
     "description": "v0.18.43 §64: contract.json#riderModeration.riderText.signOut"
   },
+  "accountStatusBookedLine": "You have a booked ride on {date} at {time}.",
+  "@accountStatusBookedLine": {
+    "description": "v0.18.246 L-BOOKED-BLOCKED-RESTART: contract.json#riderModeration.limitedSession.bookedRide.texts.line (Fable 3 point 3)",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "accountStatusViewBooked": "View booked ride",
+  "@accountStatusViewBooked": {
+    "description": "v0.18.246 L-BOOKED-BLOCKED-RESTART: contract.json#riderModeration.limitedSession.bookedRide.texts.button"
+  },
   "receiptsTitle": "Receipts",
   "@receiptsTitle": {
     "description": "Payment screens D-5 (owner pictures 9a–9g): the title of the Receipts section at the bottom of the Payments tab and the Payment sheet (Business)."
@@ -1000,6 +1025,71 @@
   "@cancelFreeChained": {
     "description": "Fix job 5 (v0.18.33, owner Q3 + Q5): waiting screen cancel line for a trip queued behind the driver's current trip, or a late chained trip."
   },
+  "cancelFreeTellWhy": "Free now. Tell us why, if you like.",
+  "@cancelFreeTellWhy": {
+    "description": "Decision 301, the cancel sheet: only when the cancel costs nothing."
+  },
+  "cancelSheetConfirm": "Cancel ride",
+  "@cancelSheetConfirm": {
+    "description": "Decision 301, the cancel sheet: the red words."
+  },
+  "cancelBoxKeep": "You keep your ride",
+  "@cancelBoxKeep": {
+    "description": "Decision 301, the cancel sheet: decision 302, under the two changes."
+  },
+  "cancelBoxUpgrade": "Faster pickup with {category}",
+  "@cancelBoxUpgrade": {
+    "description": "Decision 301, the cancel sheet: decision 302, the upgrade offer.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelBoxUpgradePrice": "{difference} · new price {price}",
+  "@cancelBoxUpgradePrice": {
+    "description": "Decision 301, the cancel sheet: decision 302, the server's amounts.",
+    "placeholders": {
+      "difference": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelTilePickupIncorrect": "Wrong pickup",
+  "@cancelTilePickupIncorrect": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonPickupIncorrect."
+  },
+  "cancelTileWrongRideOption": "Wrong car",
+  "@cancelTileWrongRideOption": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonWrongRideOption."
+  },
+  "cancelTileByMistake": "By mistake",
+  "@cancelTileByMistake": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonByMistake."
+  },
+  "cancelTileWaitTooLong": "Long wait",
+  "@cancelTileWaitTooLong": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonWaitTooLong."
+  },
+  "cancelTileDestinationChange": "Wrong address",
+  "@cancelTileDestinationChange": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonDestinationChange."
+  },
+  "cancelTileDriverNotSuitable": "Driver or car",
+  "@cancelTileDriverNotSuitable": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonDriverNotSuitable."
+  },
+  "cancelTilePlansChanged": "Plans changed",
+  "@cancelTilePlansChanged": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonPlansChanged."
+  },
+  "cancelTileSomethingElse": "Something else",
+  "@cancelTileSomethingElse": {
+    "description": "Decision 301: the reason's short words on its tile; the history keeps cancelReasonSomethingElse."
+  },
   "cardDebtWalletRow": "Ride on {date}",
   "@cardDebtWalletRow": {
     "description": "P3 (contract 0.18.228 contract.json#debtWallet.texts.walletRow: one Wallet tab row per card debt under \"You owe X\")",
@@ -1154,6 +1244,27 @@
   },
   "@raceClose": {
     "description": "Close button of the game inside the card (back to the card)."
+  },
+  "hereWrite": "Write",
+  "@hereWrite": {
+    "description": "Last answer under a driver's message on the driver sheet: opens the chat. (owner 2026-12-25)"
+  },
+  "hereWaiting": "Waiting",
+  "@hereWaiting": {
+    "description": "Driver sheet: the paid waiting row; the time stands at its end. (owner 2026-12-25)"
+  },
+  "hereFreeWaiting": "Free waiting",
+  "@hereFreeWaiting": {
+    "description": "Driver sheet: the free waiting row, counting down. (owner 2026-12-25)"
+  },
+  "herePayment": "Payment: {line}",
+  "@herePayment": {
+    "description": "Driver sheet, trip card: the payment method and the price. (owner 2026-12-25)",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
   },
   "dpTripsSince": "{trips} trips · Since {year}",
   "@dpTripsSince": {
@@ -2078,6 +2189,14 @@
   },
   "historyHowBody": "Pick a time in advance. Your reservation, current reserved estimate, and driver-assignment status stay together under Upcoming.",
   "historyHow": "How history works",
+  "ridesInfoText": "View your scheduled and past rides here.",
+  "@ridesInfoText": {
+    "description": "The info sheet of Rides (owner 2026-12-27): its first line."
+  },
+  "ridesInfoHelp": "Need help with a ride?",
+  "@ridesInfoHelp": {
+    "description": "The info sheet of Rides: before the link Contact support (startContactSupport)."
+  },
   "upcoming": "Upcoming",
   "learnHow": "Learn how it works",
   "loadingRides": "Loading rides",
@@ -2433,9 +2552,6 @@
   "termEndedByDriverTitle": "Your driver ended the ride",
   "termEndedByDriverBody": "The driver ended this ride before the destination. It is no longer active.",
   "termEndedByDriverNote": "You pay only for the distance driven. Contact support from Help if something happened.",
-  "termGenericTitle": "This ride is no longer active",
-  "termGenericBody": "The current ride has reached a terminal state and cannot continue from this screen.",
-  "termGenericNote": "Return home before starting a new ride request.",
   "legalTermsBody": "How Movera rides and reservations work.",
   "legalPrivacyBody": "What we keep, and how you control it.",
   "legalTermsText": "Book now and scheduled rides are separate. A reservation keeps the same ID if you edit it. Cancel before pickup according to the waiting window on the reservation.",
@@ -2638,6 +2754,18 @@
   "@livePrivacyNote": {
     "description": "Consent / privacy line under the switch (v0.18.144, owner + legal OK pending)."
   },
+  "liveShareAskBody": "On every ride your driver sees where you are, from accept until pickup, also when your phone is locked. You can turn it off on the ride page.",
+  "@liveShareAskBody": {
+    "description": "Share your location sheet, asked once (owner 2026-12-24, words pending owner + legal OK)."
+  },
+  "liveShareNoticeTitle": "Your driver sees where you are",
+  "@liveShareNoticeTitle": {
+    "description": "Android notice while the driver comes and sharing is on (owner OK pending)."
+  },
+  "liveShareNoticeBody": "Stops at pickup.",
+  "@liveShareNoticeBody": {
+    "description": "Second line of that notice (owner OK pending)."
+  },
   "longRideTitle": "Your ride is taking longer than expected",
   "@longRideTitle": {
     "description": "Longer ride (plan job 21, pictures Da10 and Db5): contract.json#longRide.texts.title."
@@ -2776,6 +2904,71 @@
   "receiptNumberLabel": "Receipt number",
   "@receiptNumberLabel": {
     "description": "Contract v0.18.209 moveraCredit.receiptNumber (owner 2026-12-11): label of the running receipt number (CC-YYYY-NNNNNN) on the receipt. Verbatim contract moveraCredit.receiptNumber.texts.label."
+  },
+  "noticeAll": "All",
+  "@noticeAll": {
+    "description": "Notification page: the first chip, everything but the messages. (owner 2026-12-25)"
+  },
+  "noticeUnreadCount": "{count} unread",
+  "@noticeUnreadCount": {
+    "description": "Notification page, screen reader: the red number on the Messages chip. (owner 2026-12-25)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noticeAllEmptyBody": "Receipts and news about your money and account appear here.",
+  "@noticeAllEmptyBody": {
+    "description": "Notification page, All is empty; under allCaughtUp. (owner 2026-12-25)"
+  },
+  "noticeMessagesEmpty": "No messages yet",
+  "@noticeMessagesEmpty": {
+    "description": "Notification page, Messages is empty. (owner 2026-12-25)"
+  },
+  "noticeMessagesEmptyBody": "When Movera Support writes to you, you see it here.",
+  "@noticeMessagesEmptyBody": {
+    "description": "Under noticeMessagesEmpty. (owner 2026-12-25)"
+  },
+  "noticeReceiptsEmpty": "No receipts yet",
+  "@noticeReceiptsEmpty": {
+    "description": "Notification page, Receipts is empty. (owner 2026-12-25)"
+  },
+  "noticeReceiptsEmptyBody": "After each ride you find its receipt here.",
+  "@noticeReceiptsEmptyBody": {
+    "description": "Under noticeReceiptsEmpty. (owner 2026-12-25)"
+  },
+  "noticePromotionsEmpty": "No promotions right now",
+  "@noticePromotionsEmpty": {
+    "description": "Notification page, Promotions is empty. (owner 2026-12-25)"
+  },
+  "noticePromotionsEmptyBody": "When we have an offer for you, you see it here.",
+  "@noticePromotionsEmptyBody": {
+    "description": "Under noticePromotionsEmpty. (owner 2026-12-25)"
+  },
+  "noticeLoadFailed": "Couldn’t load notifications",
+  "@noticeLoadFailed": {
+    "description": "Notification page: the notices could not be read; Retry stands beside it. (owner 2026-12-25)"
+  },
+  "noticeReceiptsLoadFailed": "Couldn’t load receipts",
+  "@noticeReceiptsLoadFailed": {
+    "description": "Notification page: the receipts could not be read; Retry stands beside it. (owner 2026-12-25)"
+  },
+  "noticeReceiptTitle": "Your receipt",
+  "@noticeReceiptTitle": {
+    "description": "A receipt row: contract finish.receipt.texts.resendTitle. (owner 2026-12-25)"
+  },
+  "noticeReceiptBody": "The receipt for your trip on {date}: {amount}.",
+  "@noticeReceiptBody": {
+    "description": "A receipt row: contract finish.receipt.texts.resendBody. (owner 2026-12-25)",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
   },
   "payingAs": "Paying as",
   "@payingAs": {
@@ -3009,6 +3202,15 @@
   "walletAgreementAgree": "Agree and continue",
   "@walletAgreementAgree": {
     "description": "Payment screens D-4b (contract.json#cardPayments.walletAgreement.sheet.button, wording pending owner OK): the one button of the payment agreement sheet."
+  },
+  "switchToProfile": "Switch to {profile}",
+  "@switchToProfile": {
+    "description": "Owner 2026-12-25: what a screen reader says for the button that switches between Personal and Business (Payment page and Choose a ride); {profile} is the other profile.",
+    "placeholders": {
+      "profile": {
+        "type": "String"
+      }
+    }
   },
   "priceUpdated": "Price updated",
   "priceUpdatedBody": "The price for this pickup is now {now} (was {was}).",
@@ -3587,9 +3789,91 @@
   "@cardPaymentsDown": {
     "description": "A raise or a dearer route change refused with 503 payments_unavailable (contract cardPayments.errorTexts, word for word)."
   },
+  "pickupLabelAt": "Pickup at {place}",
+  "@pickupLabelAt": {
+    "description": "Set pickup: the black label over the pin once it has dropped (owner 2026-12-23).",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "pickupChooseOnTheMap": "Choose on the map",
+  "@pickupChooseOnTheMap": {
+    "description": "Set pickup, a place used before: the row that lets the rider move the pin (owner 2026-12-23)."
+  },
+  "pickupDragMapToMovePin": "Drag map to move pin",
+  "@pickupDragMapToMovePin": {
+    "description": "Set pickup, a new place: the line under 'Confirm pickup spot'."
+  },
+  "pickupNearPlace": "Near {place}",
+  "@pickupNearPlace": {
+    "description": "Set pickup, a new place: the card with the address by the pin.",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "pickupWalkMinutes": "{minutes} min",
+  "@pickupWalkMinutes": {
+    "description": "Set pickup: how long the walk to the pickup takes, beside a walking figure.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "pickupWalkSpoken": "{minutes} min walk to the pickup",
+  "@pickupWalkSpoken": {
+    "description": "Spoken by a screen reader for pickupWalkMinutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "pickupTripKind": "Trip",
+  "@pickupTripKind": {
+    "description": "Set pickup, the word before Personal or Business: what kind of trip it is."
+  },
   "walletSheetLabel": "Movera ride (estimate)",
   "@walletSheetLabel": {
     "description": "W2: the line label on the Apple Pay / Google Pay sheet (contract.json#walletSheet.label.en)."
+  },
+  "promoInfoRidesLeft": "{total, plural, =1{{left} of 1 ride left} other{{left} of {total} rides left}}",
+  "@promoInfoRidesLeft": {
+    "description": "Plan job 10 (owner 2026-12-22, job-10-approved-info-page.png), promotion details: over the green bar.",
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "promoInfoValidUntil": "Valid until {date}",
+  "@promoInfoValidUntil": {
+    "description": "Plan job 10 (owner 2026-12-22, job-10-approved-info-page.png), promotion details: the last day.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "promoInfoUpTo": "Up to {amount} off per ride",
+  "@promoInfoUpTo": {
+    "description": "Plan job 10 (owner 2026-12-22, job-10-approved-info-page.png), promotion details: the most one ride gets, from the server.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "promoInfoPrices": "Prices with promotion",
+  "@promoInfoPrices": {
+    "description": "Plan job 10 (owner 2026-12-22, job-10-approved-info-page.png), promotion details: heading over the ride types."
   },
   "ridePriceNowWas": "Now {price}, was {oldPrice}",
   "@ridePriceNowWas": {"description": "PROMOTIONS wire (contract 0.18.213 Quote.appliedDiscount): what a screen reader says for the price on a Choose your ride row with a promotion discount: the price the rider pays, then the crossed-out full price. Both come formatted with their currency.", "placeholders": {"price": {"type": "String"}, "oldPrice": {"type": "String"}}},
@@ -4118,9 +4402,9 @@
   "driverAlreadyAccepted": "A driver already accepted your ride, so it wasn’t cancelled.",
   "driverAccepted": "A driver accepted your ride.",
   "rideDetails": "Ride details",
-  "changeDestinationInstead": "Change destination instead?",
+  "changeDestinationInstead": "Change the address instead?",
   "changeDestination": "Change destination",
-  "adjustPickupInstead": "Adjust pickup instead?",
+  "adjustPickupInstead": "Change the pickup instead?",
   "bumpTitle": "Want to improve your chances?",
   "bumpBody": "Raise your offer. Nearby drivers see the new price first.",
   "bumpCurrent": "Current {amount}",
@@ -5605,6 +5889,23 @@
       }
     }
   },
+  "lateCancelTitle": "Cancel your ride?",
+  "@lateCancelTitle": {
+    "description": "Decision 243 (owner 2026-12-23): the small question behind Cancel of a long search."
+  },
+  "lateCancelBody": "We are still looking for a driver.\nCancelling is free now.",
+  "@lateCancelBody": {
+    "description": "Decision 243: under the question; a fee sentence stands here instead when a fee applies."
+  },
+  "lateCancelFaster": "{difference} · faster pickup",
+  "@lateCancelFaster": {
+    "description": "Decision 246: the upgrade line of the small cancel question; difference with its plus, e.g. +45,00 kr.",
+    "placeholders": {
+      "difference": {
+        "type": "String"
+      }
+    }
+  },
   "fdAdjustPill": "Adjust location",
   "@fdAdjustPill": {
     "description": "Small pill next to the locked pickup pin on the searching map; opens the pickup edit mode (owner 2026-11-23; words 2026-12-22, job 16)."
@@ -5662,11 +5963,11 @@
   "@searchAddStopChip": {
     "description": "Small + chip next to the category on the address card (opens add stop)."
   },
-  "searchPayInCarLine": "Pay in the car · {price}",
-  "@searchPayInCarLine": {
-    "description": "Address card line while searching; price = the current fare.",
+  "searchPaymentLine": "Payment: {method}",
+  "@searchPaymentLine": {
+    "description": "The blue line of the ride card while searching: how the ride is paid, no price.",
     "placeholders": {
-      "price": {
+      "method": {
         "type": "String"
       }
     }
@@ -5682,6 +5983,30 @@
   "payInCarInfoBody": "You pay the driver directly when the ride is over: card, phone or cash. The price you see in the app is the price you pay.",
   "@payInCarInfoBody": {
     "description": "Pay in the car info sheet text."
+  },
+  "payInCarNoteBody": "Pay the driver after the ride, with card, phone or cash.",
+  "@payInCarNoteBody": {
+    "description": "The Pay in the car story over the searching screen: slide 1, its text."
+  },
+  "payInAppTitle": "You're all set",
+  "@payInAppTitle": {
+    "description": "The story over a search just booked and paid in the app (card, wallets): slide 1, its title."
+  },
+  "payInAppBody": "Everything is done in the app.\nJust step out when you arrive.",
+  "@payInAppBody": {
+    "description": "The same slide, its text in two lines. No word about paying in the car."
+  },
+  "payInCarPlateTitle": "Check the plate",
+  "@payInCarPlateTitle": {
+    "description": "The same story, slide 2 about safety: its title."
+  },
+  "payInCarPlateBody": "Make sure the number plate is the same as in the app.",
+  "@payInCarPlateBody": {
+    "description": "The same story, slide 2: its text."
+  },
+  "payInCarNoteOk": "I understand",
+  "@payInCarNoteOk": {
+    "description": "The button of the same story: takes it away."
   },
   "payInCarInfoOk": "OK",
   "@payInCarInfoOk": {
@@ -5940,6 +6265,10 @@
   "supportMovera": "Movera Support",
   "supportAgentLine": "{name} · Movera Support",
   "@supportAgentLine": {"placeholders": {"name": {"type": "String"}}},
+  "supportYouWrote": "You: {text}",
+  "@supportYouWrote": {"placeholders": {"text": {"type": "String"}}},
+  "supportMoveraWrote": "Movera Support: {text}",
+  "@supportMoveraWrote": {"placeholders": {"text": {"type": "String"}}},
   "supportReplyHint": "Write a message",
   "supportReplySend": "Send",
   "supportTicketClosedNote": "This conversation is closed. To write again, go to Support.",
@@ -5989,6 +6318,70 @@
   "@rideHelpSent": {"description": "RIDES-EXPAND (owner 2026-12-10): Get help with a ride from an expanded ride card."},
   "rideHelpOpenMessages": "Open support messages",
   "@rideHelpOpenMessages": {"description": "RIDES-EXPAND (owner 2026-12-10): Get help with a ride from an expanded ride card."},
+  "supportFilterAll": "All",
+  "@supportFilterAll": {"description": "Owner 2026-12-25. Select a ride: every ride."},
+  "supportFilterFinished": "Finished",
+  "@supportFilterFinished": {"description": "Owner 2026-12-25. Select a ride: only finished rides."},
+  "supportFilterCancelled": "Cancelled",
+  "@supportFilterCancelled": {"description": "Owner 2026-12-25. Select a ride: only cancelled rides."},
+  "supportFilterEmpty": "No rides here. Choose another day or filter.",
+  "@supportFilterEmpty": {"description": "Owner 2026-12-25. Select a ride: no ride fits the chosen day and filter."},
+  "supportClearDate": "Clear date",
+  "@supportClearDate": {"description": "Owner 2026-12-25. Select a ride: said for the cross on the date."},
+  "supportWithoutRide": "Write without a ride",
+  "@supportWithoutRide": {"description": "Owner 2026-12-25. Select a ride: writes to support without choosing a ride."},
+  "rideHelpWelcome": "Hi, welcome to Movera support.\nWhat is it about?",
+  "@rideHelpWelcome": {"description": "Owner 2026-12-25 (get-help-ride-3.mp4). Get help with this ride: Movera's first bubble, over the choices."},
+  "rideHelpTellUs": "Thank you. Tell us what happened and we will help you.",
+  "@rideHelpTellUs": {"description": "Owner 2026-12-25 (get-help-ride-3.mp4). Get help with this ride: Movera's bubble after the choice."},
+  "topRatedTitle": "Only top-rated drivers",
+  "@topRatedTitle": {
+    "description": "Top-rated drivers page (job 22). Title"
+  },
+  "topRatedIntro": "Every Movera driver is checked, rated and held to a high standard.",
+  "@topRatedIntro": {
+    "description": "Top-rated drivers page (job 22). Line under the title"
+  },
+  "topRatedVerifiedTitle": "Verified before the first ride",
+  "@topRatedVerifiedTitle": {
+    "description": "Top-rated drivers page (job 22). Row 1, title"
+  },
+  "topRatedVerifiedBody": "Every driver is verified.",
+  "@topRatedVerifiedBody": {
+    "description": "Top-rated drivers page (job 22). Row 1, text"
+  },
+  "topRatedRatedTitle": "Rated after every trip",
+  "@topRatedRatedTitle": {
+    "description": "Top-rated drivers page (job 22). Row 2, title"
+  },
+  "topRatedStarsBody": "Your 1-5 stars decide who drives with Movera.",
+  "@topRatedStarsBody": {
+    "description": "Top-rated drivers page (job 22). Row 2, text"
+  },
+  "topRatedBestStayTitle": "Only the best stay",
+  "@topRatedBestStayTitle": {
+    "description": "Top-rated drivers page (job 22). Row 3, title"
+  },
+  "topRatedBestStayBody": "Drivers below our standard are removed.",
+  "@topRatedBestStayBody": {
+    "description": "Top-rated drivers page (job 22). Row 3, text"
+  },
+  "topRatedSupportTitle": "We're here for you",
+  "@topRatedSupportTitle": {
+    "description": "Top-rated drivers page (job 22). Row 4, title"
+  },
+  "topRatedSupportBody": "Not happy? Tell us in the app; we follow up.",
+  "@topRatedSupportBody": {
+    "description": "Top-rated drivers page (job 22). Row 4, text."
+  },
+  "topRatedRowTitle": "Top-rated drivers only",
+  "@topRatedRowTitle": {
+    "description": "Choose a ride, white row under the last car (job 22): opens the top-rated drivers page. Title"
+  },
+  "topRatedRowBody": "Checked, rated and trusted",
+  "@topRatedRowBody": {
+    "description": "Choose a ride, white row under the last car (job 22). Text under the title"
+  },
   "tripDetailsBadge": "Details",
   "@tripDetailsBadge": {
     "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the badge on an Activity ride card map that opens the trip details page"

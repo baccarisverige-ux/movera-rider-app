@@ -44,7 +44,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final list = find.byType(ListView);
+    final list = find.byType(SingleChildScrollView);
     await tester.drag(list, const Offset(0, -3000));
     await tester.pumpAndSettle();
     expect(find.text('Message 12'), findsOneWidget);

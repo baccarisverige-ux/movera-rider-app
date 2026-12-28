@@ -1,21 +1,25 @@
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
-import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
+import 'package:movera_rider/features/history/presentation/expandable_ride_card.dart';
+import 'package:movera_rider/features/history/presentation/ride_card_look.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/features/reservations/presentation/booked_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
-const Color kReservationInk = Color(0xFF172127);
+const Color kReservationInk = RiderLook.ink;
 // UI-6: was 0xFF7B858B (3.77:1 on white); now ≥ 4.5:1 on kReservationSoft.
-const Color kReservationMuted = Color(0xFF6A7278);
-const Color kReservationLine = Color(0xFFE4E7E8);
-const Color kReservationCta = Color(0xFF11181D);
-const Color kReservationAccent = Color(0xFF356879);
-const Color kReservationSoft = Color(0xFFF5F6F6);
+const Color kReservationMuted = RiderLook.sheetSubtitle;
+const Color kReservationLine = RiderLook.line;
+const Color kReservationCta = RiderLook.ink;
+const Color kReservationAccent = RiderLook.ink;
+const Color kReservationSoft = RiderLook.card;
 
 TextStyle reservationText(
   double size, {
@@ -223,14 +227,13 @@ class ReservationStatusBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = positive ? const Color(0xFFEAF2F8) : const Color(0xFFF4F5F6);
-    final dot = positive ? kReservationAccent : kReservationMuted;
+    final dot = positive ? const Color(0xFF2FA45C) : kBookedMuted;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
       decoration: BoxDecoration(
-        color: tone,
-        borderRadius: BorderRadius.circular(16),
+        color: RiderLook.card,
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -246,18 +249,11 @@ class ReservationStatusBanner extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: reservationText(14.5, weight: FontWeight.w700),
-                ),
+                Text(title, style: bookedText(14.5, weight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(
                   body,
-                  style: reservationText(
-                    13,
-                    color: kReservationMuted,
-                    height: 1.4,
-                  ),
+                  style: bookedText(13, color: kBookedMuted, height: 1.4),
                 ),
               ],
             ),
@@ -269,9 +265,16 @@ class ReservationStatusBanner extends StatelessWidget {
 }
 
 class ReservationDriverBadge extends StatelessWidget {
-  const ReservationDriverBadge({super.key, required this.ride});
+  const ReservationDriverBadge({
+    super.key,
+    required this.ride,
+    this.blue = false,
+  });
 
   final Reservation ride;
+
+  /// On the booked-ride page, in the new look.
+  final bool blue;
 
   @override
   Widget build(BuildContext context) {
@@ -279,7 +282,11 @@ class ReservationDriverBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: assigned ? const Color(0xFFEAF2F8) : const Color(0xFFEEF1F3),
+        color: blue
+            ? RiderLook.card
+            : assigned
+            ? const Color(0xFFEAF2F8)
+            : const Color(0xFFEEF1F3),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
@@ -287,7 +294,11 @@ class ReservationDriverBadge extends StatelessWidget {
         style: reservationText(
           11.5,
           weight: FontWeight.w600,
-          color: assigned ? kReservationAccent : kReservationMuted,
+          color: blue
+              ? RiderLook.ink
+              : assigned
+              ? kReservationAccent
+              : kReservationMuted,
         ),
       ),
     );
@@ -337,68 +348,41 @@ class ReservationHistoryCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        color: RiderLook.clearCard,
+        shape: rideCardShape,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: kReservationLine),
-            ),
+          borderRadius: BorderRadius.circular(RiderLook.cardRadius),
+          child: Padding(
+            // 14, and the 1 the line around it took.
+            padding: const EdgeInsets.all(15),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    SizedBox(
-                      width: 54,
-                      height: 36,
-                      child: Image.asset(
-                        ride.categoryImage,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => const Icon(
-                          Icons.directions_car_filled_rounded,
-                          color: kReservationMuted,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        rideNameFor(ride.categoryName),
-                        style: reservationText(15, weight: FontWeight.w700),
-                      ),
-                    ),
-                    Text(
-                      ReservationFormat.price(ride),
-                      style: reservationText(14, weight: FontWeight.w600),
-                    ),
-                  ],
+                RideCardHead(
+                  // The same car as on the cards of the Activity tab.
+                  car: RideCardCar(asset: ExpandableRideCard.carAsset(ride)),
+                  name: rideNameFor(ride.categoryName),
+                  price: ReservationFormat.price(ride),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   ReservationFormat.historyWhen(ride),
-                  style: reservationText(13, color: kReservationMuted),
+                  style: rideCardText(13, color: RiderLook.muted),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '${ride.pickup.label} → ${ride.destination.label}',
-                  maxLines: 2,
+                  maxLines: rideCardLarge(context) ? 6 : 2,
                   overflow: TextOverflow.ellipsis,
-                  style: reservationText(
+                  style: rideCardText(
                     13.5,
                     weight: FontWeight.w500,
                     height: 1.35,
                   ),
                 ),
                 const SizedBox(height: 10),
-                if (ReservationFormat.historyStatus(ride) case final status?)
-                  ReservationHistoryStatusChip(label: status)
-                else
-                  ReservationDriverBadge(ride: ride),
+                RideStatusPill(ride: ride),
               ],
             ),
           ),
@@ -454,21 +438,15 @@ class ReservationEditButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: onTap,
         style: ElevatedButton.styleFrom(
-          backgroundColor: kReservationInk,
+          backgroundColor: RiderLook.ink,
           foregroundColor: Colors.white,
           elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
+          shape: const StadiumBorder(),
         ),
         child: Text(
           context.l10n.resEdit,
           textAlign: TextAlign.center,
-          style: reservationText(
-            14.5,
-            weight: FontWeight.w600,
-            color: Colors.white,
-          ),
+          style: bookedText(14.5, weight: FontWeight.w600, color: Colors.white),
         ),
       ),
     );
@@ -495,11 +473,11 @@ class ReservationFillButton extends StatelessWidget {
           minHeight: 54,
         ),
         child: Material(
-          color: kReservationCta,
-          borderRadius: BorderRadius.circular(18),
+          color: RiderLook.ink,
+          borderRadius: BorderRadius.circular(27),
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(27),
             child: Center(
               heightFactor: 1,
               child: Padding(
@@ -510,7 +488,7 @@ class ReservationFillButton extends StatelessWidget {
                 child: Text(
                   label,
                   textAlign: TextAlign.center,
-                  style: reservationText(
+                  style: bookedText(
                     15,
                     weight: FontWeight.w600,
                     color: Colors.white,
@@ -530,10 +508,14 @@ class ReservationGhostButton extends StatelessWidget {
     super.key,
     required this.label,
     required this.onTap,
+    this.blue = false,
   });
 
   final String label;
   final VoidCallback onTap;
+
+  /// On the booked-ride page, in the new look.
+  final bool blue;
 
   @override
   Widget build(BuildContext context) {
@@ -545,11 +527,11 @@ class ReservationGhostButton extends StatelessWidget {
           minHeight: 54,
         ),
         child: Material(
-          color: kReservationSoft,
-          borderRadius: BorderRadius.circular(18),
+          color: blue ? RiderLook.softButton : kReservationSoft,
+          borderRadius: BorderRadius.circular(blue ? 27 : 18),
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(blue ? 27 : 18),
             child: Center(
               heightFactor: 1,
               child: Padding(
@@ -560,7 +542,11 @@ class ReservationGhostButton extends StatelessWidget {
                 child: Text(
                   label,
                   textAlign: TextAlign.center,
-                  style: reservationText(15, weight: FontWeight.w600),
+                  style: reservationText(
+                    15,
+                    weight: FontWeight.w600,
+                    color: blue ? RiderLook.ink : kReservationInk,
+                  ),
                 ),
               ),
             ),
@@ -572,39 +558,31 @@ class ReservationGhostButton extends StatelessWidget {
 }
 
 class ReservationHeroArt extends StatelessWidget {
-  const ReservationHeroArt({super.key, required this.asset, this.height = 148});
+  const ReservationHeroArt({super.key, this.height = 148});
 
-  final String asset;
+  /// The height the photo of the car had; the drawing stands in its middle.
   final double height;
 
   @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Image.asset(
-        asset,
-        height: height,
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.high,
-        errorBuilder: (_, __, ___) => Image.asset(
-          AppAssets.scheduleRideCar,
-          height: height,
-          fit: BoxFit.contain,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SizedBox(
+    height: height,
+    child: Center(
+      child: RiderStickerIcon(RiderSticker.car, size: height * 0.92),
+    ),
+  );
 }
 
 class ReservationFact extends StatelessWidget {
   const ReservationFact({
     super.key,
-    required this.asset,
+    required this.drawing,
     required this.label,
     required this.value,
     this.trailing,
   });
 
-  final String asset;
+  /// The drawing in the grey round.
+  final String drawing;
   final String label;
   final String value;
   final Widget? trailing;
@@ -616,63 +594,37 @@ class ReservationFact extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          MoveraGlyph(asset: asset),
+          Container(
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: RiderLook.card,
+            ),
+            child: RiderIconSpot(
+              drawing,
+              box: 30,
+              // The app's own calendar has no air around it.
+              size: drawing == AppAssets.calendarOwner ? 23 : null,
+            ),
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  label,
-                  style: reservationText(12, color: kReservationMuted),
-                ),
+                Text(label, style: bookedText(12, color: kBookedMuted)),
                 const SizedBox(height: 2),
                 Text(
                   value,
-                  style: reservationText(
-                    15.5,
-                    weight: FontWeight.w600,
-                    height: 1.3,
-                  ),
+                  style: bookedText(15.5, weight: FontWeight.w600, height: 1.3),
                 ),
               ],
             ),
           ),
           if (trailing != null) trailing!,
         ],
-      ),
-    );
-  }
-}
-
-class MoveraGlyph extends StatelessWidget {
-  const MoveraGlyph({
-    super.key,
-    required this.asset,
-    this.size = 32,
-    this.glyph = 22,
-  });
-
-  final String asset;
-  final double size;
-  final double glyph;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        color: AppColor.liteBlue,
-      ),
-      child: Image.asset(
-        asset,
-        height: glyph,
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.high,
-        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
       ),
     );
   }
@@ -719,20 +671,12 @@ class ReservationPaymentMark extends StatelessWidget {
     // Owner rules (G8): no other company's logo; Apple Pay and cards get a
     // plain card icon and their name as text.
     if (byCard) {
-      logo = const Icon(
-        Icons.credit_card_rounded,
-        color: Color(0xFF11181D),
-        size: 20,
-      );
+      logo = RiderIconSpot(RiderDrawing.cardFront.asset, box: 22, size: 32);
     } else if (inCar) {
-      background = const Color(0xFFEEF6F0);
-      logo = const Icon(
-        Icons.payments_outlined,
-        color: Color(0xFF1F7A4D),
-        size: 20,
-      );
+      background = const Color(0xFFE6F6EB);
+      logo = RiderIconSpot.sticker(RiderSticker.cash, box: 22, size: 32);
     } else {
-      logo = Image.asset(AppAssets.wallet, fit: BoxFit.contain);
+      logo = RiderIconSpot.sticker(RiderSticker.wallet, box: 22, size: 32);
     }
     return Container(
       width: 42,

@@ -25,6 +25,8 @@ import 'package:movera_rider/shared/widgets/early_input_capture.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
+import '../rider_look/menu_banner_contrast.dart';
+
 /// UI-4 / UI-5 / UI-6: every tap target on the main screens is at least
 /// 44 x 44 (iOS HIG), every tappable node has a label, and text passes
 /// Flutter's contrast check, at a common phone size and at 320 x 568.
@@ -200,6 +202,9 @@ void main() {
               everyElement(isIn(_knownCo2Labels)),
               reason: result.reason,
             );
+          } else if (entry.key == 'Menu') {
+            // The banner button is proved on its own pixels (see there).
+            await expectLater(tester, meetsGuideline(menuContrastGuideline));
           } else {
             await expectLater(tester, meetsGuideline(_contrastSkippingMapStub));
           }
@@ -347,12 +352,20 @@ void main() {
 
   // 793-PRICE (review 2026-12-12): the confirm sheet (Option A), sheet up,
   // with the new price line (bags, Try again, Pay in car, Confirm).
-  for (final failed in [false, true]) {
+  // Owner 2026-12-23: on the look an airport keeps and on the new one.
+  for (final (failed, look) in [
+    (false, false),
+    (true, false),
+    (false, true),
+    (true, true),
+  ]) {
     for (final size in const [Size(390, 844), Size(320, 568)]) {
       final name =
-          'Set pickup (Option A, ${failed ? 'price failed' : 'new price'}) '
+          'Set pickup (Option A${look ? ', new look' : ''}, ${failed ? 'price failed' : 'new price'}) '
           '@ ${size.width.toInt()}x${size.height.toInt()}';
       testWidgets('$name: targets ≥ 44, labelled', (tester) async {
+        SetPickupPage.spotLook = look;
+        addTearDown(() => SetPickupPage.spotLook = true);
         debugDefaultTargetPlatformOverride = TargetPlatform.linux;
         CustomGoogleMap.debugStandIn = (_) => const ColoredBox(
           color: Color(0xFFECEEEF),
@@ -433,11 +446,16 @@ void main() {
           final handle = tester.getSize(
             find.byKey(const ValueKey('set-pickup-handle')),
           );
-          expect(handle, const Size(88, 16));
+          if (look) {
+            expect(handle.height, greaterThanOrEqualTo(44));
+          } else {
+            expect(handle, const Size(88, 16));
+          }
           final pay = tester.getSize(
             find.byKey(const ValueKey('set-pickup-pay-row')),
           );
-          expect(pay.height, greaterThanOrEqualTo(44));
+          // The new look's row is only to read (decision 237).
+          expect(pay.height, greaterThanOrEqualTo(look ? 38 : 44));
           for (final guideline in [
             iOSTapTargetGuideline,
             labeledTapTargetGuideline,

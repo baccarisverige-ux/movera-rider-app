@@ -45,13 +45,13 @@ void main() {
     expect(store.all().single.at, sent);
   });
 
-  testWidgets('an ended ride notification opens Ride History', (tester) async {
+  testWidgets('a notice of an ended ride opens Ride History', (tester) async {
     final controller = NotificationsController(store: repo());
     controller.ingest(
       const PushPayload(
-        type: 'ride.completed',
-        title: 'Ride finished',
-        body: 'Thanks for riding.',
+        type: 'card_confirm_needed',
+        title: 'Confirm your card',
+        body: 'For your booked ride.',
         messageId: 'flow18',
         rideId: 'ride-ended',
       ),
@@ -75,7 +75,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.tap(find.text('Ride finished'));
+    await tester.tap(find.text('Confirm your card'));
     await tester.pump();
     await tester.pump();
     expect(historyOpened, 1);

@@ -26,6 +26,8 @@ class RideSession {
     statusListenable.value = value;
   }
 
+  /// Review 2026-12-12 (#798): Home's OFFERS tab follows a ride that starts or ends
+  /// while Home stays on top (no route change to rebuild it).
   /// Matrix 2026-12-15: Plan your ride, kept under the categories for Back,
   /// leaves once a ride is booked from them (Home's route flow follows the
   /// status while they are open).

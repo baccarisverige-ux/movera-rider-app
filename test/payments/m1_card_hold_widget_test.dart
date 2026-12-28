@@ -17,10 +17,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Fable research M1 (contract.json#cardPayments.holdShown): the line "We
 /// reserve {amount} on your card. You pay only the final price." stands
-/// directly above the confirm button on Set pickup (booking), on the route
-/// change confirm (an added stop) and on the pickup move while searching,
+/// directly above the confirm button on the route change confirm (an added stop) and on the pickup move while searching,
 /// when the rider pays by card / Apple Pay / Google Pay and the server sent
-/// a cardHold. Never for cash, never without a cardHold.
+/// a cardHold. Never for cash, never without a cardHold. Owner 2026-12-23
+/// (decisions 131 and 182): never on Set pickup.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -79,15 +79,17 @@ void main() {
     }
 
     for (final brand in ['card:demo-visa-4242', 'apple', 'google_pay']) {
-      testWidgets('$brand: the hold, directly above Confirm', (tester) async {
-        await pump(tester, brand: brand, cardHold: hold);
-        expect(line, findsOneWidget);
-        expect(find.text(text(hold)), findsOneWidget);
-        directlyAbove(
-          tester,
-          line,
-          find.byKey(const ValueKey('set-pickup-confirm')),
-        );
+      testWidgets('$brand: no hold line (owner 2026-12-23), old look and '
+          'new', (tester) async {
+        for (final look in [true, false]) {
+          SetPickupPage.spotLook = look;
+          addTearDown(() => SetPickupPage.spotLook = true);
+          await pump(tester, brand: brand, cardHold: hold);
+          expect(find.byKey(const ValueKey('set-pickup-confirm')), findsOne);
+          expect(line, findsNothing);
+          expect(find.text(text(hold)), findsNothing);
+          await tester.pumpWidget(const SizedBox());
+        }
       });
     }
 
@@ -101,15 +103,6 @@ void main() {
     ) async {
       await pump(tester, brand: 'card:demo-visa-4242');
       expect(line, findsNothing);
-    });
-
-    testWidgets('in Swedish and French, the contract\'s words', (tester) async {
-      for (final lang in ['sv', 'fr']) {
-        L10n.use(lang);
-        await pump(tester, brand: 'card:demo-visa-4242', cardHold: hold);
-        expect(find.text(text(hold)), findsOneWidget, reason: lang);
-        await tester.pumpWidget(const SizedBox());
-      }
     });
   });
 

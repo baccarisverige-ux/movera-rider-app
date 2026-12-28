@@ -56,6 +56,19 @@ abstract interface class TokenReadability {
   bool get unreadable;
 }
 
+/// L-RIDER-SESSION-GUARD-OPEN: a store that answers "no token" also when the
+/// read broke says so here.
+abstract interface class TokenReadFailure {
+  /// True after a read that broke, for whatever reason, until one that works.
+  bool get readFailed;
+}
+
+/// Whether [tokens]' last read broke (see [TokenReadFailure]).
+bool tokenReadFailed(TokenStore? tokens) {
+  final store = tokens;
+  return store is TokenReadFailure && (store as TokenReadFailure).readFailed;
+}
+
 /// Whether [tokens] last failed to read (see [TokenReadability]).
 bool tokensUnreadable(TokenStore? tokens) {
   final store = tokens;

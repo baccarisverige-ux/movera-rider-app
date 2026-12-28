@@ -130,7 +130,8 @@ void main() {
     expect(ride.cancelled, isFalse);
     expect(ride.priceLabel, '80,00 kr · Ended early');
     await _pump(tester, SelectSupportRide(loadRides: () async => [ride]));
-    expect(find.text('80,00 kr'), findsOneWidget);
+    // Owner 2026-12-25: the row says it as "0,00 kr · Cancelled" does.
+    expect(find.text('80,00 kr · Ended early'), findsOneWidget);
     expect(find.text('249,00 kr'), findsNothing);
   });
 

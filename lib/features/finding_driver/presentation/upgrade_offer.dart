@@ -1,3 +1,6 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:async';
 
@@ -8,6 +11,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_look.dart';
+import 'package:movera_rider/features/finding_driver/presentation/cancel_reason_icons.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_top_actions.dart';
@@ -357,7 +361,7 @@ class _UpgradeCountdownCardState extends State<UpgradeCountdownCard> {
               child: LinearProgressIndicator(
                 value: share,
                 minHeight: 3,
-                backgroundColor: const Color(0xFFEEF0F1),
+                backgroundColor: RiderLook.card,
                 color: upgradeBlue,
               ),
             ),
@@ -367,62 +371,21 @@ class _UpgradeCountdownCardState extends State<UpgradeCountdownCard> {
     );
   }
 
-  /// Bug 2026-11-30 (owner v3 look, upgrade-popup-v3-en.png): the cancel
-  /// sheet's card is compact: a plain blue bolt (no filled tile), the
-  /// offer line, then the new price with Switch on the same row; no timer.
+  /// Decision 302 (cancel-ride/d1.png): the cancel sheet's box: a plain blue
+  /// bolt, the offer, the new price and Switch; no timer (owner 2026-11-30).
   Widget _compact(BuildContext context, UpgradeQuote q, String price) {
     final l10n = context.l10n;
-    return Container(
+    return CancelSheetBox(
       key: const ValueKey('upgrade-countdown-card'),
-      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: upgradeBlue, width: 1.5),
+      icon: const _CalmPulse(
+        key: ValueKey('upgrade-bolt'),
+        child: CancelBolt(key: ValueKey('upgrade-bolt-plain')),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          const _CalmPulse(
-            key: ValueKey('upgrade-bolt'),
-            child: Icon(
-              Icons.bolt_rounded,
-              key: ValueKey('upgrade-bolt-plain'),
-              size: 24,
-              color: upgradeBlue,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  l10n.scTakingLongUpgrade(
-                    widget.categoryName,
-                    _plus(q.difference!),
-                  ),
-                  style: moveraFont(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    height: 1.3,
-                    color: CancelLook.ink,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  q.etaMinutes == null
-                      ? l10n.scTakingLongNewPriceNoEta(price)
-                      : l10n.scTakingLongNewPrice(price, '${q.etaMinutes}'),
-                  style: moveraFont(fontSize: 12.5, color: CancelLook.grey),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          _SwitchPill(onTap: widget.onSwitch),
-        ],
-      ),
+      title: l10n.cancelBoxUpgrade(widget.categoryName),
+      line: l10n.cancelBoxUpgradePrice(_plus(q.difference!), price),
+      action: l10n.scUpgradeSwitch,
+      actionKey: const ValueKey('upgrade-switch'),
+      onTap: widget.onSwitch,
     );
   }
 }
@@ -556,13 +519,16 @@ Future<bool> showUpgradeConfirmSheet(
 }) async {
   final ok = await MoveraSheet.show<bool>(
     context: context,
-    builder: (_) => UpgradeConfirmSheet(
-      quote: quote,
-      fromName: fromName,
-      toName: toName,
-      currentFare: currentFare,
-      paymentName: paymentName,
-      paymentNames: paymentNames,
+    builder: (_) => RiderSheetGround(
+      radius: 0,
+      child: UpgradeConfirmSheet(
+        quote: quote,
+        fromName: fromName,
+        toName: toName,
+        currentFare: currentFare,
+        paymentName: paymentName,
+        paymentNames: paymentNames,
+      ),
     ),
   );
   return ok == true;
@@ -615,7 +581,7 @@ class UpgradeConfirmSheet extends StatelessWidget {
       decoration: BoxDecoration(
         border: last
             ? null
-            : const Border(bottom: BorderSide(color: Color(0xFFF0F1F2))),
+            : const Border(bottom: BorderSide(color: RiderLook.line)),
       ),
       child: Row(
         children: [
@@ -634,7 +600,7 @@ class UpgradeConfirmSheet extends StatelessWidget {
             style: moveraFont(
               fontSize: strong ? 15 : 14,
               fontWeight: strong || last ? FontWeight.w600 : FontWeight.w400,
-              color: strike ? const Color(0xFF9AA0A5) : CancelLook.ink,
+              color: strike ? RiderLook.muted : CancelLook.ink,
               decoration: strike ? TextDecoration.lineThrough : null,
             ),
           ),
@@ -673,7 +639,7 @@ class UpgradeConfirmSheet extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(Icons.schedule_rounded, size: 18),
+              RiderIconSpot.sticker(RiderSticker.clock, box: 18, size: 26),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -688,7 +654,7 @@ class UpgradeConfirmSheet extends StatelessWidget {
                   },
                   style: moveraFont(
                     fontSize: 13,
-                    color: const Color(0xFF3C4146),
+                    color: RiderLook.sheetSubtitle,
                   ),
                 ),
               ),
@@ -874,7 +840,7 @@ class _UpgradePopupCardState extends State<UpgradePopupCard> {
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
                                 height: 1.35,
-                                color: const Color(0xFF111111),
+                                color: RiderLook.ink,
                               ),
                             ),
                             const SizedBox(height: 3),
@@ -887,7 +853,7 @@ class _UpgradePopupCardState extends State<UpgradePopupCard> {
                                     ),
                               style: moveraFont(
                                 fontSize: 12.5,
-                                color: const Color(0xFF444444),
+                                color: RiderLook.sheetSubtitle,
                               ),
                             ),
                           ],
@@ -912,7 +878,7 @@ class _UpgradePopupCardState extends State<UpgradePopupCard> {
                           child: const Icon(
                             Icons.close_rounded,
                             size: 17,
-                            color: Color(0xFF111111),
+                            color: RiderLook.ink,
                           ),
                         ),
                       ),
@@ -946,7 +912,7 @@ class _UpgradePopupCardState extends State<UpgradePopupCard> {
                             style: moveraFont(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: const Color(0xFF111111),
+                              color: RiderLook.ink,
                             ),
                           ),
                         ],

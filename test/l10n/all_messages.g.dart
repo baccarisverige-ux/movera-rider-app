@@ -11,10 +11,13 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'menuHiName': l.menuHiName('<name>'),
   'menuWalletWithAmount': l.menuWalletWithAmount('<amount>'),
   'menuWallet': l.menuWallet,
+  'menuBannerTitle': l.menuBannerTitle,
+  'menuBannerBody': l.menuBannerBody,
   'menuRideHistory': l.menuRideHistory,
   'menuNotifications': l.menuNotifications,
   'menuSavedPlaces': l.menuSavedPlaces,
   'menuSupport': l.menuSupport,
+  'menuStartChat': l.menuStartChat,
   'menuPromoBodyNone': l.menuPromoBodyNone,
   'menuNoPromosNow': l.menuNoPromosNow,
   'menuPromoBody': l.menuPromoBody('<percent>', '<rides>', '<left>'),
@@ -219,6 +222,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'accountStatusBody': l.accountStatusBody,
   'accountStatusContactSupport': l.accountStatusContactSupport,
   'accountStatusSignOut': l.accountStatusSignOut,
+  'accountStatusBookedLine': l.accountStatusBookedLine('<date>', '<time>'),
+  'accountStatusViewBooked': l.accountStatusViewBooked,
   'receiptsTitle': l.receiptsTitle,
   'workEmailTitle': l.workEmailTitle,
   'workEmailAddHint': l.workEmailAddHint,
@@ -321,6 +326,19 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cancelledNoFee': l.cancelledNoFee,
   'freeRuleHours': l.freeRuleHours(37),
   'cancelFreeChained': l.cancelFreeChained,
+  'cancelFreeTellWhy': l.cancelFreeTellWhy,
+  'cancelSheetConfirm': l.cancelSheetConfirm,
+  'cancelBoxKeep': l.cancelBoxKeep,
+  'cancelBoxUpgrade': l.cancelBoxUpgrade('<category>'),
+  'cancelBoxUpgradePrice': l.cancelBoxUpgradePrice('<difference>', '<price>'),
+  'cancelTilePickupIncorrect': l.cancelTilePickupIncorrect,
+  'cancelTileWrongRideOption': l.cancelTileWrongRideOption,
+  'cancelTileByMistake': l.cancelTileByMistake,
+  'cancelTileWaitTooLong': l.cancelTileWaitTooLong,
+  'cancelTileDestinationChange': l.cancelTileDestinationChange,
+  'cancelTileDriverNotSuitable': l.cancelTileDriverNotSuitable,
+  'cancelTilePlansChanged': l.cancelTilePlansChanged,
+  'cancelTileSomethingElse': l.cancelTileSomethingElse,
   'cardDebtWalletRow': l.cardDebtWalletRow('<date>'),
   'cardDebtPayNow': l.cardDebtPayNow,
   'cardDebtQuoteLine': l.cardDebtQuoteLine('<amount>'),
@@ -346,6 +364,10 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'driveGameCoins': l.driveGameCoins('<coins>'),
   'raceName': l.raceName,
   'raceClose': l.raceClose,
+  'hereWrite': l.hereWrite,
+  'hereWaiting': l.hereWaiting,
+  'hereFreeWaiting': l.hereFreeWaiting,
+  'herePayment': l.herePayment('<line>'),
   'dpTripsSince': l.dpTripsSince('<trips>', '<year>'),
   'dpSince': l.dpSince('<month>'),
   'dpTrips': l.dpTrips,
@@ -673,6 +695,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'dropoffAround': l.dropoffAround('<time>'),
   'historyHowBody': l.historyHowBody,
   'historyHow': l.historyHow,
+  'ridesInfoText': l.ridesInfoText,
+  'ridesInfoHelp': l.ridesInfoHelp,
   'upcoming': l.upcoming,
   'learnHow': l.learnHow,
   'loadingRides': l.loadingRides,
@@ -841,9 +865,6 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'termEndedByDriverTitle': l.termEndedByDriverTitle,
   'termEndedByDriverBody': l.termEndedByDriverBody,
   'termEndedByDriverNote': l.termEndedByDriverNote,
-  'termGenericTitle': l.termGenericTitle,
-  'termGenericBody': l.termGenericBody,
-  'termGenericNote': l.termGenericNote,
   'legalTermsBody': l.legalTermsBody,
   'legalPrivacyBody': l.legalPrivacyBody,
   'legalTermsText': l.legalTermsText,
@@ -963,6 +984,9 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'liveShareSwitch': l.liveShareSwitch,
   'liveRiderShareBody': l.liveRiderShareBody('<driver>'),
   'livePrivacyNote': l.livePrivacyNote,
+  'liveShareAskBody': l.liveShareAskBody,
+  'liveShareNoticeTitle': l.liveShareNoticeTitle,
+  'liveShareNoticeBody': l.liveShareNoticeBody,
   'longRideTitle': l.longRideTitle,
   'longRideSubtitle': l.longRideSubtitle,
   'longRideTitleKm': l.longRideTitleKm,
@@ -989,6 +1013,19 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'receiptPaidToDriver': l.receiptPaidToDriver,
   'receiptMoveraPromotionNote': l.receiptMoveraPromotionNote('<trip>'),
   'receiptNumberLabel': l.receiptNumberLabel,
+  'noticeAll': l.noticeAll,
+  'noticeUnreadCount': l.noticeUnreadCount(37),
+  'noticeAllEmptyBody': l.noticeAllEmptyBody,
+  'noticeMessagesEmpty': l.noticeMessagesEmpty,
+  'noticeMessagesEmptyBody': l.noticeMessagesEmptyBody,
+  'noticeReceiptsEmpty': l.noticeReceiptsEmpty,
+  'noticeReceiptsEmptyBody': l.noticeReceiptsEmptyBody,
+  'noticePromotionsEmpty': l.noticePromotionsEmpty,
+  'noticePromotionsEmptyBody': l.noticePromotionsEmptyBody,
+  'noticeLoadFailed': l.noticeLoadFailed,
+  'noticeReceiptsLoadFailed': l.noticeReceiptsLoadFailed,
+  'noticeReceiptTitle': l.noticeReceiptTitle,
+  'noticeReceiptBody': l.noticeReceiptBody('<date>', '<amount>'),
   'payingAs': l.payingAs,
   'moveraBalance': l.moveraBalance,
   'moveraCreditAmount': l.moveraCreditAmount('<amount>'),
@@ -1041,6 +1078,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'declinedChange': l.declinedChange,
   'walletAgreementTitle': l.walletAgreementTitle,
   'walletAgreementAgree': l.walletAgreementAgree,
+  'switchToProfile': l.switchToProfile('<profile>'),
   'priceUpdated': l.priceUpdated,
   'priceUpdatedBody': l.priceUpdatedBody('<now>', '<was>'),
   'priceUnavailableRefreshing': l.priceUnavailableRefreshing,
@@ -1196,7 +1234,18 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'paymentNotForBusiness': l.paymentNotForBusiness,
   'paymentMethodRequiredFirst': l.paymentMethodRequiredFirst,
   'cardPaymentsDown': l.cardPaymentsDown,
+  'pickupLabelAt': l.pickupLabelAt('<place>'),
+  'pickupChooseOnTheMap': l.pickupChooseOnTheMap,
+  'pickupDragMapToMovePin': l.pickupDragMapToMovePin,
+  'pickupNearPlace': l.pickupNearPlace('<place>'),
+  'pickupWalkMinutes': l.pickupWalkMinutes(37),
+  'pickupWalkSpoken': l.pickupWalkSpoken(37),
+  'pickupTripKind': l.pickupTripKind,
   'walletSheetLabel': l.walletSheetLabel,
+  'promoInfoRidesLeft': l.promoInfoRidesLeft('<left>', 37),
+  'promoInfoValidUntil': l.promoInfoValidUntil('<date>'),
+  'promoInfoUpTo': l.promoInfoUpTo('<amount>'),
+  'promoInfoPrices': l.promoInfoPrices,
   'ridePriceNowWas': l.ridePriceNowWas('<price>', '<oldPrice>'),
   'promotionOfferEnded': l.promotionOfferEnded,
   'promotionOfferMethod': l.promotionOfferMethod,
@@ -2062,6 +2111,9 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'scCancelWithFee': l.scCancelWithFee('<amount>'),
   'scCancelScheduledTitle': l.scCancelScheduledTitle,
   'scCancelScheduledNote': l.scCancelScheduledNote('<window>', '<amount>'),
+  'lateCancelTitle': l.lateCancelTitle,
+  'lateCancelBody': l.lateCancelBody,
+  'lateCancelFaster': l.lateCancelFaster('<difference>'),
   'fdAdjustPill': l.fdAdjustPill,
   'fdAdjustSubtitle': l.fdAdjustSubtitle,
   'fdSearchAddress': l.fdSearchAddress,
@@ -2075,10 +2127,16 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'searchRaiseBid': l.searchRaiseBid,
   'searchRaiseButton': l.searchRaiseButton,
   'searchAddStopChip': l.searchAddStopChip,
-  'searchPayInCarLine': l.searchPayInCarLine('<price>'),
+  'searchPaymentLine': l.searchPaymentLine('<method>'),
   'searchMoreMenu': l.searchMoreMenu,
   'payInCarInfoTitle': l.payInCarInfoTitle,
   'payInCarInfoBody': l.payInCarInfoBody,
+  'payInCarNoteBody': l.payInCarNoteBody,
+  'payInAppTitle': l.payInAppTitle,
+  'payInAppBody': l.payInAppBody,
+  'payInCarPlateTitle': l.payInCarPlateTitle,
+  'payInCarPlateBody': l.payInCarPlateBody,
+  'payInCarNoteOk': l.payInCarNoteOk,
   'payInCarInfoOk': l.payInCarInfoOk,
   'waitRowFree': l.waitRowFree('<time>'),
   'waitRowPaid': l.waitRowPaid('<time>', '<price>'),
@@ -2207,6 +2265,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'supportTicketsFailed': l.supportTicketsFailed,
   'supportMovera': l.supportMovera,
   'supportAgentLine': l.supportAgentLine('<name>'),
+  'supportYouWrote': l.supportYouWrote('<text>'),
+  'supportMoveraWrote': l.supportMoveraWrote('<text>'),
   'supportReplyHint': l.supportReplyHint,
   'supportReplySend': l.supportReplySend,
   'supportTicketClosedNote': l.supportTicketClosedNote,
@@ -2242,6 +2302,26 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rideHelpSend': l.rideHelpSend,
   'rideHelpSent': l.rideHelpSent,
   'rideHelpOpenMessages': l.rideHelpOpenMessages,
+  'supportFilterAll': l.supportFilterAll,
+  'supportFilterFinished': l.supportFilterFinished,
+  'supportFilterCancelled': l.supportFilterCancelled,
+  'supportFilterEmpty': l.supportFilterEmpty,
+  'supportClearDate': l.supportClearDate,
+  'supportWithoutRide': l.supportWithoutRide,
+  'rideHelpWelcome': l.rideHelpWelcome,
+  'rideHelpTellUs': l.rideHelpTellUs,
+  'topRatedTitle': l.topRatedTitle,
+  'topRatedIntro': l.topRatedIntro,
+  'topRatedVerifiedTitle': l.topRatedVerifiedTitle,
+  'topRatedVerifiedBody': l.topRatedVerifiedBody,
+  'topRatedRatedTitle': l.topRatedRatedTitle,
+  'topRatedStarsBody': l.topRatedStarsBody,
+  'topRatedBestStayTitle': l.topRatedBestStayTitle,
+  'topRatedBestStayBody': l.topRatedBestStayBody,
+  'topRatedSupportTitle': l.topRatedSupportTitle,
+  'topRatedSupportBody': l.topRatedSupportBody,
+  'topRatedRowTitle': l.topRatedRowTitle,
+  'topRatedRowBody': l.topRatedRowBody,
   'tripDetailsBadge': l.tripDetailsBadge,
   'tripRideWith': l.tripRideWith('<name>'),
   'tripRateYourRide': l.tripRateYourRide,
@@ -2290,6 +2370,10 @@ Map<String, String> allMessagesWithOne(AppLocalizations l) => {
   'retrySeconds': l.retrySeconds(1),
   'retryMinutes': l.retryMinutes(1),
   'promoTabRidesLeft': l.promoTabRidesLeft(1),
+  'noticeUnreadCount': l.noticeUnreadCount(1),
+  'pickupWalkMinutes': l.pickupWalkMinutes(1),
+  'pickupWalkSpoken': l.pickupWalkSpoken(1),
+  'promoInfoRidesLeft': l.promoInfoRidesLeft('<left>', 1),
   'resSeatsPayment': l.resSeatsPayment(1, '<payment>'),
   'resErrTooSoon': l.resErrTooSoon(1),
   'resErrTooFar': l.resErrTooFar(1),
@@ -2346,6 +2430,7 @@ const messagePlaceholders = <String, List<String>>{
   'bioScanUnavailable': ['method'],
   'bioScanFailed': ['method'],
   'accountPausedUntil': ['date'],
+  'accountStatusBookedLine': ['date', 'time'],
   'workEmailResendIn': ['time'],
   'workEmailCodeSentTo': ['email'],
   'workEmailWaitIn': ['time'],
@@ -2364,6 +2449,8 @@ const messagePlaceholders = <String, List<String>>{
   'cancelledFeeCharged': ['amount'],
   'cancelledNoShowFee': ['amount'],
   'freeRuleHours': [],
+  'cancelBoxUpgrade': ['category'],
+  'cancelBoxUpgradePrice': ['difference', 'price'],
   'cardDebtWalletRow': ['date'],
   'cardDebtQuoteLine': ['amount'],
   'cardDebtEntryPaid': ['date'],
@@ -2373,6 +2460,7 @@ const messagePlaceholders = <String, List<String>>{
   'cardDebtTryStopped': ['amount', 'date', 'last4'],
   'driveGameBest': ['score'],
   'driveGameCoins': ['coins'],
+  'herePayment': ['line'],
   'dpTripsSince': ['trips', 'year'],
   'dpSince': ['month'],
   'dpFromDriver': ['name'],
@@ -2449,11 +2537,14 @@ const messagePlaceholders = <String, List<String>>{
   'longRideClosed': ['agreed'],
   'longRideAccepted': ['max'],
   'receiptMoveraPromotionNote': ['trip'],
+  'noticeUnreadCount': [],
+  'noticeReceiptBody': ['date', 'amount'],
   'moveraCreditAmount': ['amount'],
   'usedFirstRestPaidWith': ['method'],
   'cardWillBeRemoved': ['card'],
   'voucherAdded': ['amount'],
   'declinedBody': ['card'],
+  'switchToProfile': ['profile'],
   'priceUpdatedBody': ['now', 'was'],
   'cardExpires': ['date'],
   'walletWrongCurrency': ['wallet', 'ride'],
@@ -2483,6 +2574,13 @@ const messagePlaceholders = <String, List<String>>{
   'cardRenewalRefusedBody': ['time'],
   'cardRenewalConfirmLine': ['time'],
   'cardRefundRowTitleMethod': ['amount', 'method'],
+  'pickupLabelAt': ['place'],
+  'pickupNearPlace': ['place'],
+  'pickupWalkMinutes': [],
+  'pickupWalkSpoken': [],
+  'promoInfoRidesLeft': ['left'],
+  'promoInfoValidUntil': ['date'],
+  'promoInfoUpTo': ['amount'],
   'ridePriceNowWas': ['price', 'oldPrice'],
   'bookForPrice': ['price'],
   'resCancelledFee': ['amount'],
@@ -2605,8 +2703,9 @@ const messagePlaceholders = <String, List<String>>{
   'scCancelArrivedNoShowNote': ['amount'],
   'scCancelWithFee': ['amount'],
   'scCancelScheduledNote': ['window', 'amount'],
+  'lateCancelFaster': ['difference'],
   'bumpSliderHint': ['amount'],
-  'searchPayInCarLine': ['price'],
+  'searchPaymentLine': ['method'],
   'waitRowFree': ['time'],
   'waitRowPaid': ['time', 'price'],
   'arrivedSubtitle': ['name'],
@@ -2615,6 +2714,8 @@ const messagePlaceholders = <String, List<String>>{
   'supportPriceCancelled': ['price'],
   'supportPriceCancelledExtra': ['price', 'extra'],
   'supportAgentLine': ['name'],
+  'supportYouWrote': ['text'],
+  'supportMoveraWrote': ['text'],
   'rideHelpLineType': ['value'],
   'rideHelpLineWhen': ['value'],
   'rideHelpLineFrom': ['value'],
@@ -2633,6 +2734,10 @@ const messageCounts = <String, List<String>>{
   'retrySeconds': ['count'],
   'retryMinutes': ['count'],
   'promoTabRidesLeft': ['count'],
+  'noticeUnreadCount': ['count'],
+  'pickupWalkMinutes': ['minutes'],
+  'pickupWalkSpoken': ['minutes'],
+  'promoInfoRidesLeft': ['total'],
   'resSeatsPayment': ['count'],
   'resErrTooSoon': ['minutes'],
   'resErrTooFar': ['days'],
@@ -2671,6 +2776,10 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get menuWallet => '';
   @override
+  String get menuBannerTitle => '';
+  @override
+  String get menuBannerBody => '';
+  @override
   String get menuRideHistory => '';
   @override
   String get menuNotifications => '';
@@ -2678,6 +2787,8 @@ class _Exhaustive implements AppLocalizations {
   String get menuSavedPlaces => '';
   @override
   String get menuSupport => '';
+  @override
+  String get menuStartChat => '';
   @override
   String get menuPromoBodyNone => '';
   @override
@@ -3087,6 +3198,10 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get accountStatusSignOut => '';
   @override
+  String accountStatusBookedLine(String date, String time) => '';
+  @override
+  String get accountStatusViewBooked => '';
+  @override
   String get receiptsTitle => '';
   @override
   String get workEmailTitle => '';
@@ -3291,6 +3406,32 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get cancelFreeChained => '';
   @override
+  String get cancelFreeTellWhy => '';
+  @override
+  String get cancelSheetConfirm => '';
+  @override
+  String get cancelBoxKeep => '';
+  @override
+  String cancelBoxUpgrade(String category) => '';
+  @override
+  String cancelBoxUpgradePrice(String difference, String price) => '';
+  @override
+  String get cancelTilePickupIncorrect => '';
+  @override
+  String get cancelTileWrongRideOption => '';
+  @override
+  String get cancelTileByMistake => '';
+  @override
+  String get cancelTileWaitTooLong => '';
+  @override
+  String get cancelTileDestinationChange => '';
+  @override
+  String get cancelTileDriverNotSuitable => '';
+  @override
+  String get cancelTilePlansChanged => '';
+  @override
+  String get cancelTileSomethingElse => '';
+  @override
   String cardDebtWalletRow(String date) => '';
   @override
   String get cardDebtPayNow => '';
@@ -3340,6 +3481,14 @@ class _Exhaustive implements AppLocalizations {
   String get raceName => '';
   @override
   String get raceClose => '';
+  @override
+  String get hereWrite => '';
+  @override
+  String get hereWaiting => '';
+  @override
+  String get hereFreeWaiting => '';
+  @override
+  String herePayment(String line) => '';
   @override
   String dpTripsSince(String trips, String year) => '';
   @override
@@ -3995,6 +4144,10 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get historyHow => '';
   @override
+  String get ridesInfoText => '';
+  @override
+  String get ridesInfoHelp => '';
+  @override
   String get upcoming => '';
   @override
   String get learnHow => '';
@@ -4331,12 +4484,6 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get termEndedByDriverNote => '';
   @override
-  String get termGenericTitle => '';
-  @override
-  String get termGenericBody => '';
-  @override
-  String get termGenericNote => '';
-  @override
   String get legalTermsBody => '';
   @override
   String get legalPrivacyBody => '';
@@ -4575,6 +4722,12 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get livePrivacyNote => '';
   @override
+  String get liveShareAskBody => '';
+  @override
+  String get liveShareNoticeTitle => '';
+  @override
+  String get liveShareNoticeBody => '';
+  @override
   String get longRideTitle => '';
   @override
   String get longRideSubtitle => '';
@@ -4626,6 +4779,32 @@ class _Exhaustive implements AppLocalizations {
   String receiptMoveraPromotionNote(String trip) => '';
   @override
   String get receiptNumberLabel => '';
+  @override
+  String get noticeAll => '';
+  @override
+  String noticeUnreadCount(int count) => '';
+  @override
+  String get noticeAllEmptyBody => '';
+  @override
+  String get noticeMessagesEmpty => '';
+  @override
+  String get noticeMessagesEmptyBody => '';
+  @override
+  String get noticeReceiptsEmpty => '';
+  @override
+  String get noticeReceiptsEmptyBody => '';
+  @override
+  String get noticePromotionsEmpty => '';
+  @override
+  String get noticePromotionsEmptyBody => '';
+  @override
+  String get noticeLoadFailed => '';
+  @override
+  String get noticeReceiptsLoadFailed => '';
+  @override
+  String get noticeReceiptTitle => '';
+  @override
+  String noticeReceiptBody(String date, String amount) => '';
   @override
   String get payingAs => '';
   @override
@@ -4730,6 +4909,8 @@ class _Exhaustive implements AppLocalizations {
   String get walletAgreementTitle => '';
   @override
   String get walletAgreementAgree => '';
+  @override
+  String switchToProfile(String profile) => '';
   @override
   String get priceUpdated => '';
   @override
@@ -5041,7 +5222,29 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get cardPaymentsDown => '';
   @override
+  String pickupLabelAt(String place) => '';
+  @override
+  String get pickupChooseOnTheMap => '';
+  @override
+  String get pickupDragMapToMovePin => '';
+  @override
+  String pickupNearPlace(String place) => '';
+  @override
+  String pickupWalkMinutes(int minutes) => '';
+  @override
+  String pickupWalkSpoken(int minutes) => '';
+  @override
+  String get pickupTripKind => '';
+  @override
   String get walletSheetLabel => '';
+  @override
+  String promoInfoRidesLeft(String left, int total) => '';
+  @override
+  String promoInfoValidUntil(String date) => '';
+  @override
+  String promoInfoUpTo(String amount) => '';
+  @override
+  String get promoInfoPrices => '';
   @override
   String ridePriceNowWas(String price, String oldPrice) => '';
   @override
@@ -6773,6 +6976,12 @@ class _Exhaustive implements AppLocalizations {
   @override
   String scCancelScheduledNote(String window, String amount) => '';
   @override
+  String get lateCancelTitle => '';
+  @override
+  String get lateCancelBody => '';
+  @override
+  String lateCancelFaster(String difference) => '';
+  @override
   String get fdAdjustPill => '';
   @override
   String get fdAdjustSubtitle => '';
@@ -6799,13 +7008,25 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get searchAddStopChip => '';
   @override
-  String searchPayInCarLine(String price) => '';
+  String searchPaymentLine(String method) => '';
   @override
   String get searchMoreMenu => '';
   @override
   String get payInCarInfoTitle => '';
   @override
   String get payInCarInfoBody => '';
+  @override
+  String get payInCarNoteBody => '';
+  @override
+  String get payInAppTitle => '';
+  @override
+  String get payInAppBody => '';
+  @override
+  String get payInCarPlateTitle => '';
+  @override
+  String get payInCarPlateBody => '';
+  @override
+  String get payInCarNoteOk => '';
   @override
   String get payInCarInfoOk => '';
   @override
@@ -7063,6 +7284,10 @@ class _Exhaustive implements AppLocalizations {
   @override
   String supportAgentLine(String name) => '';
   @override
+  String supportYouWrote(String text) => '';
+  @override
+  String supportMoveraWrote(String text) => '';
+  @override
   String get supportReplyHint => '';
   @override
   String get supportReplySend => '';
@@ -7132,6 +7357,46 @@ class _Exhaustive implements AppLocalizations {
   String get rideHelpSent => '';
   @override
   String get rideHelpOpenMessages => '';
+  @override
+  String get supportFilterAll => '';
+  @override
+  String get supportFilterFinished => '';
+  @override
+  String get supportFilterCancelled => '';
+  @override
+  String get supportFilterEmpty => '';
+  @override
+  String get supportClearDate => '';
+  @override
+  String get supportWithoutRide => '';
+  @override
+  String get rideHelpWelcome => '';
+  @override
+  String get rideHelpTellUs => '';
+  @override
+  String get topRatedTitle => '';
+  @override
+  String get topRatedIntro => '';
+  @override
+  String get topRatedVerifiedTitle => '';
+  @override
+  String get topRatedVerifiedBody => '';
+  @override
+  String get topRatedRatedTitle => '';
+  @override
+  String get topRatedStarsBody => '';
+  @override
+  String get topRatedBestStayTitle => '';
+  @override
+  String get topRatedBestStayBody => '';
+  @override
+  String get topRatedSupportTitle => '';
+  @override
+  String get topRatedSupportBody => '';
+  @override
+  String get topRatedRowTitle => '';
+  @override
+  String get topRatedRowBody => '';
   @override
   String get tripDetailsBadge => '';
   @override

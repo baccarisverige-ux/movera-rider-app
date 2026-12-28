@@ -17,6 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart';
 import 'package:movera_rider/core/location/app_geocoding.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
@@ -197,8 +198,11 @@ void main() {
   });
 
   testWidgets('sheet down: the chosen car, name and grey seats only (no '
-      'times, no price), the pickup row, and "Confirm and pay" centred with '
+      'times, no price), the pickup row, and "Confirm" centred with '
       'no price (owner 2026-12-12)', (tester) async {
+    // Owner 2026-12-23: the car row is only left at an airport.
+    SetPickupPage.spotLook = false;
+    addTearDown(() => SetPickupPage.spotLook = true);
     await _pumpSheet(tester, id: 'xl', name: 'XL', seats: 6, total: 312);
     final picture = tester.widget<RidePicture>(
       find.byKey(const ValueKey('set-pickup-ride-picture')),
@@ -213,7 +217,7 @@ void main() {
       find.byKey(const ValueKey('set-pickup-seats')),
     );
     expect(seats.data, '6 seats');
-    expect(seats.style!.color, const Color(0xFF6E6E73));
+    expect(seats.style!.color, RiderLook.muted);
     expect(find.byKey(const ValueKey('set-pickup-price')), findsNothing);
     expect(find.textContaining('312'), findsNothing, reason: 'no price');
     expect(find.textContaining('Driver arrives'), findsNothing);
@@ -222,7 +226,7 @@ void main() {
     final label = tester.widget<Text>(
       find.byKey(const ValueKey('set-pickup-confirm-label')),
     );
-    expect(label.data, 'Confirm and pay');
+    expect(label.data, 'Confirm');
     expect(label.textAlign, TextAlign.center);
     expect(
       find.byKey(const ValueKey('set-pickup-confirm-price')),
@@ -246,6 +250,10 @@ void main() {
 
   testWidgets('sheet up: bags No / 1–2 / 3+ (a tap chooses), Pay in car '
       'with the green cash note and "⌄" (D-6, picture Bs)', (tester) async {
+    // Owner 2026-12-23 (decision 237): this row is only left at an
+    // airport; elsewhere set_pickup_spot_rows_test.dart.
+    SetPickupPage.spotLook = false;
+    addTearDown(() => SetPickupPage.spotLook = true);
     await _pumpSheet(tester, open: true);
     expect(
       _shown(tester, find.byKey(const ValueKey('set-pickup-bags-row'))),
@@ -265,7 +273,7 @@ void main() {
     final pill = chosen.decoration! as BoxDecoration;
     expect(pill.color, Colors.white);
     // D-6 (picture Bs): the chosen pill has an ink outline.
-    expect((pill.border! as Border).top.color, const Color(0xFF111111));
+    expect((pill.border! as Border).top.color, RiderLook.blue);
     // D-6 (picture Bs): the green cash note, "⌄", no chevron.
     final icon = tester.widget<PayInCarIcon>(
       find.byKey(const ValueKey('set-pickup-pay-in-car')),
@@ -296,6 +304,10 @@ void main() {
   });
 
   testWidgets('a card shows its own mark and its detail line', (tester) async {
+    // Owner 2026-12-23 (decision 237): this row is only left at an
+    // airport; elsewhere set_pickup_spot_rows_test.dart.
+    SetPickupPage.spotLook = false;
+    addTearDown(() => SetPickupPage.spotLook = true);
     await _pumpSheet(tester, brand: 'cards', open: true);
     expect(find.byKey(const ValueKey('set-pickup-pay-in-car')), findsNothing);
     expect(find.byIcon(Icons.credit_card_rounded), findsOneWidget);
@@ -308,9 +320,7 @@ void main() {
       L10n.use(language);
       await _pumpSheet(tester);
       expect(
-        find.text(
-          language == 'sv' ? 'Bekräfta och betala' : 'Confirmer et payer',
-        ),
+        find.text(language == 'sv' ? 'Bekräfta' : 'Confirmer'),
         findsOneWidget,
       );
       await _close(tester);

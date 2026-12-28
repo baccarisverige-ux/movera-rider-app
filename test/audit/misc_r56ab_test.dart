@@ -250,11 +250,12 @@ void main() {
       accuracyMeters: 5,
     );
     engine.ingest(fix(59.3300, t0), now: t0);
-    // The next fix arrives a second later (1 Hz GPS).
+    // The next fix arrives a second later (1 Hz GPS): the glide takes that
+    // second (owner 2026-12-26, rider 175; it was 0.42 s).
     final t1 = t0.add(const Duration(seconds: 1));
     final start = engine.ingest(fix(59.3310, t1), now: t1)!;
-    final half = engine.poseAt(t1.add(MotionEngine.window ~/ 2))!;
-    final end = engine.poseAt(t1.add(MotionEngine.window))!;
+    final half = engine.poseAt(t1.add(MotionEngine.longestWindow ~/ 2))!;
+    final end = engine.poseAt(t1.add(MotionEngine.longestWindow))!;
     expect(start.position.latitude, closeTo(59.3300, 1e-9));
     expect(half.position.latitude, closeTo(59.3305, 1e-9));
     expect(end.position.latitude, closeTo(59.3310, 1e-9));

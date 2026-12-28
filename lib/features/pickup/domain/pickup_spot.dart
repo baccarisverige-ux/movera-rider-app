@@ -11,10 +11,17 @@ class PickupSpot {
     required this.subtitle,
     required this.kind,
     required this.position,
-  });
+    String? shortTitle,
+  }) : shortTitle = shortTitle ?? title;
 
   final String id;
+
+  /// The full words: the booked pickup's label and the screen reader.
   final String title;
+
+  /// What the pulled-up Set pickup sheet shows: [title] without
+  /// "(approximate)" (owner 2026-12-23, decision 237).
+  final String shortTitle;
   final String subtitle;
   final PickupSpotKind kind;
   final LatLng position;

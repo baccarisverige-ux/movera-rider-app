@@ -4,8 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart'
+    show GoogleMapsFlutterPlatform;
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+
+import '../fixtures/fake_maps_platform.dart';
 
 /// Moving the pin on Set location prices the ride again from that point.
 void main() {
@@ -186,6 +190,9 @@ void main() {
   testWidgets('Set pickup stays flat: a pinch never tilts the pin map', (
     tester,
   ) async {
+    final maps = GoogleMapsFlutterPlatform.instance;
+    GoogleMapsFlutterPlatform.instance = FakeMapsPlatform();
+    addTearDown(() => GoogleMapsFlutterPlatform.instance = maps);
     final pins = <LatLng>[];
     await open(
       tester,
@@ -209,8 +216,18 @@ void main() {
     await tester.pump();
     expect(camera.updates, isEmpty);
     expect(pins, hasLength(1));
-    expect(pins.single.latitude, greaterThan(moved.latitude));
-    expect(pins.single.latitude - moved.latitude, lessThan(0.002));
+    // The flat ground under the pin's tip, a third down the screen, from the
+    // middle of the map's own box (point 18: on phones it starts above the
+    // screen).
+    final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+    final above =
+        tester.getRect(pickupMap).center.dy -
+        screen.height * SetPickupPage.pinFraction;
+    expect(
+      pins.single.latitude,
+      closeTo(setPickupPointAbove(moved, 17.5, above).latitude, 1e-9),
+    );
+    expect((pins.single.latitude - moved.latitude).abs(), lessThan(0.002));
     expect(pins.single.longitude, closeTo(moved.longitude, 1e-9));
     await settle(tester);
   });
@@ -218,6 +235,9 @@ void main() {
 
 class _CameraLog extends Fake implements GoogleMapController {
   final List<Object> updates = [];
+
+  @override
+  int get mapId => 0;
 
   @override
   Future<void> animateCamera(CameraUpdate cameraUpdate, {Duration? duration}) {

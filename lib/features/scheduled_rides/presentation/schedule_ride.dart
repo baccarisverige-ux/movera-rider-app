@@ -1,3 +1,7 @@
+import 'package:movera_rider/core/config/rider_zones.dart';
+import 'package:movera_rider/core/location/location_repository.dart';
+import 'package:movera_rider/core/location/start_warmup.dart';
+import 'package:movera_rider/features/home/domain/home_zone_city.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:dotted_line/dotted_line.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
@@ -27,6 +31,8 @@ import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:movera_rider/shared/widgets/sizedbox_extention.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
 class ScheduleRide extends StatefulWidget {
   const ScheduleRide({super.key, this.editing});
@@ -43,12 +49,9 @@ class ScheduleRide extends StatefulWidget {
 }
 
 class _ScheduleRideState extends State<ScheduleRide> {
-  static const Color _scheduleInk = Color(0xFF172127);
-  // UI-6: was 0xFF7B858B (3.77:1 on white).
-  static const Color _scheduleMuted = Color(0xFF6A7278);
-  static const Color _scheduleSurface = Color(0xFFF5F6F6);
-  static const Color _scheduleLine = Color(0xFFE4E7E8);
-  static const Color _scheduleAccent = Color(0xFF356879);
+  static const Color _scheduleInk = RiderLook.ink;
+  static const Color _scheduleMuted = RiderPlain.words;
+  static const Color _scheduleLine = RiderLook.line;
 
   /// Same switch as Home's `_stopsSupported`: stops typed here go through
   /// `ScheduledRideSession.stops` → `SelectRide(stops:)`, which quotes them
@@ -114,6 +117,10 @@ class _ScheduleRideState extends State<ScheduleRide> {
   bool _nextInFlight = false;
   bool _mapParked = false;
 
+  /// The changed ride came without a zone and none was known for its pickup
+  /// yet: its booked moment, not a clock time, is taken to the next page.
+  bool _zoneUnknown = false;
+
   /// The pickup zone's time zone from its config, once read (Q9).
   String? _pickupTimeZone;
 
@@ -127,7 +134,10 @@ class _ScheduleRideState extends State<ScheduleRide> {
       // rider-63: the booked time in its own pickup zone (owner decision
       // 9: a ride with no zone is read on the home zone's clock it is
       // edited in, not as the phone's wall time).
-      final zone = editing.timeZone ?? ZoneClock.stockholm;
+      // None kept: the pickup place's zone, as the next page reads it.
+      final place = RiderZones.find(editing.pickup.lat, editing.pickup.lng);
+      _zoneUnknown = editing.timeZone == null && place == null;
+      final zone = editing.timeZone ?? (place ?? RiderZones.home).timeZone;
       _session.captureSchedule(
         ZoneClock.wallTime(zone, editing.scheduledPickupAt),
         timezone: zone,
@@ -237,13 +247,26 @@ class _ScheduleRideState extends State<ScheduleRide> {
     }
   }
 
+  /// Where the pin page opens when the pickup was not found: the last place
+  /// the app knows, else the city of the rider's zone (as Home's map).
+  Future<LatLng> _defaultStart() async {
+    final known =
+        StartWarmup.startPoint() ??
+        await AppScope.instance.location.readLastGoodFix();
+    if (known != null) return LatLng(known.latitude, known.longitude);
+    return homeZoneCity(
+      await LocationRepository.readLastZone() ?? RiderZones.home,
+    );
+  }
+
   Future<void> _confirmPickupThenCalendar() async {
     // Only the camera start for the pin screen: the rider confirms the real
-    // spot there (CODE-5), so a missing fix just opens the default view.
-    final start =
-        _pickedPoint(_pickupController) ??
-        await resolveScheduledPoint(_pickupLabel) ??
-        _initialPosition.target;
+    // spot there (CODE-5). Without a found point it opens on a default one,
+    // which Confirm does not take until the pin moved or a fix arrived.
+    final label = _pickupLabel;
+    final found =
+        _pickedPoint(_pickupController) ?? await resolveScheduledPoint(label);
+    final start = found ?? await _defaultStart();
     if (!mounted) return;
     final spot = await ConfirmPickupSpot.open(
       context,
@@ -252,6 +275,9 @@ class _ScheduleRideState extends State<ScheduleRide> {
           ? 'Current location'
           : _pickupLabel.trim(),
       confirmLabel: context.l10n.confirmPickupSpot,
+      positionIsFallback: found == null,
+      // The position may only have been slow; never for a typed address.
+      refreshCurrentLocation: found == null && label == 'Current location',
     );
     if (spot == null || !mounted) return;
     // The drop-off must be a real place before choosing a time; its distance
@@ -287,6 +313,13 @@ class _ScheduleRideState extends State<ScheduleRide> {
       spot.position.longitude,
     );
     if (!mounted) return;
+    if (widget.editing case final editing? when _zoneUnknown) {
+      _zoneUnknown = false;
+      _session.captureSchedule(
+        ZoneClock.wallTime(timeZone, editing.scheduledPickupAt),
+        timezone: timeZone,
+      );
+    }
     setState(() {
       _pickupTimeZone = timeZone;
       currentStep = 1;
@@ -361,224 +394,224 @@ class _ScheduleRideState extends State<ScheduleRide> {
 
   Widget _buildAddressStep() {
     final canContinue = _dropoffController.text.trim().isNotEmpty;
-    return Material(
-      color: Colors.white,
-      child: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                physics: const ClampingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Material(
-                          color: _scheduleSurface,
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            onTap: goToPreviousStep,
-                            customBorder: const CircleBorder(),
-                            // rider-u167: the button has a name.
-                            child: Semantics(
-                              button: true,
-                              label: context.l10n.back,
-                              child: const SizedBox(
-                                width: 44,
-                                height: 44,
-                                child: Icon(
-                                  Icons.arrow_back_rounded,
-                                  size: 23,
-                                  color: _scheduleInk,
+    return RiderBlueTop(
+      child: Material(
+        color: Colors.transparent,
+        child: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Material(
+                            color: RiderLook.softButton,
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              onTap: goToPreviousStep,
+                              customBorder: const CircleBorder(),
+                              // rider-u167: the button has a name.
+                              child: Semantics(
+                                button: true,
+                                label: context.l10n.back,
+                                child: const SizedBox(
+                                  width: 44,
+                                  height: 44,
+                                  child: Icon(
+                                    Icons.arrow_back_rounded,
+                                    size: 23,
+                                    color: _scheduleInk,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          // rider-90: in the app language.
-                          context.l10n.scheduleHeaderCaps,
-                          style: moveraFont(
-                            color: _scheduleMuted,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 1.4,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 26),
-                    Text(
-                      context.l10n.planYourRide,
-                      style: moveraFont(
-                        color: _scheduleInk,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      context.l10n.schedWherePickup,
-                      style: moveraFont(
-                        color: _scheduleMuted,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                    const SizedBox(height: 25),
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: _scheduleLine),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.045),
-                            blurRadius: 22,
-                            offset: const Offset(0, 9),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        children: [
-                          _scheduleAddressField(
-                            controller: _pickupController,
-                            label: context.l10n.pickup,
-                            hint: context.l10n.schedEnterPickup,
-                            icon: Icons.my_location_rounded,
-                          ),
-                          const Divider(height: 1, indent: 42),
-                          if (_stopsSupported)
-                            for (
-                              var index = 0;
-                              index < _stopControllers.length;
-                              index++
-                            ) ...[
-                              _scheduleAddressField(
-                                controller: _stopControllers[index],
-                                label: context.l10n.stopNumber('${index + 1}'),
-                                hint: context.l10n.schedEnterStop,
-                                icon: Icons.more_horiz_rounded,
-                                onRemove: () => _removeStop(index),
-                              ),
-                              const Divider(height: 1, indent: 42),
-                            ],
-                          _scheduleAddressField(
-                            controller: _dropoffController,
-                            label: context.l10n.schedDropoff,
-                            hint: context.l10n.whereTo,
-                            icon: Icons.location_on_outlined,
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (_typing != null)
-                      AddressSuggestionList(
-                        suggester: _suggester,
-                        onPick: _pickSuggestion,
-                      ),
-                    const SizedBox(height: 13),
-                    if (_stopsSupported && _stopControllers.length < 3)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          onPressed: _addStop,
-                          style: TextButton.styleFrom(
-                            foregroundColor: _scheduleInk,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 8,
-                            ),
-                          ),
-                          icon: const Icon(Icons.add_rounded, size: 19),
-                          label: Text(
-                            context.l10n.addAStop,
+                          const Spacer(),
+                          Text(
+                            // rider-90: in the app language.
+                            context.l10n.scheduleHeaderCaps,
                             style: moveraFont(
-                              fontSize: 12,
+                              color: _scheduleMuted,
+                              fontSize: 10,
                               fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    const SizedBox(height: 25),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: _scheduleSurface,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.schedule_rounded,
-                            color: _scheduleAccent,
-                            size: 21,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              context.l10n.schedDateNext,
-                              style: moveraFont(
-                                color: _scheduleMuted,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w400,
-                                height: 1.45,
-                              ),
+                              letterSpacing: 1.4,
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 26),
+                      Text(
+                        context.l10n.planYourRide,
+                        style: moveraFont(
+                          color: _scheduleInk,
+                          fontSize: 28,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        context.l10n.schedWherePickup,
+                        style: moveraFont(
+                          color: _scheduleMuted,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                      const SizedBox(height: 25),
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(15, 9, 15, 9),
+                        decoration: BoxDecoration(
+                          color: RiderLook.card,
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: Column(
+                          children: [
+                            _scheduleAddressField(
+                              controller: _pickupController,
+                              label: context.l10n.pickup,
+                              hint: context.l10n.schedEnterPickup,
+                              mark: RiderRouteMark.pickup,
+                            ),
+                            const Divider(
+                              height: 1,
+                              indent: 42,
+                              color: RiderLook.cardLine,
+                            ),
+                            if (_stopsSupported)
+                              for (
+                                var index = 0;
+                                index < _stopControllers.length;
+                                index++
+                              ) ...[
+                                _scheduleAddressField(
+                                  controller: _stopControllers[index],
+                                  label: context.l10n.stopNumber(
+                                    '${index + 1}',
+                                  ),
+                                  hint: context.l10n.schedEnterStop,
+                                  mark: RiderRouteMark.stop,
+                                  onRemove: () => _removeStop(index),
+                                ),
+                                const Divider(
+                                  height: 1,
+                                  indent: 42,
+                                  color: RiderLook.cardLine,
+                                ),
+                              ],
+                            _scheduleAddressField(
+                              controller: _dropoffController,
+                              label: context.l10n.schedDropoff,
+                              hint: context.l10n.whereTo,
+                              mark: RiderRouteMark.dropoff,
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (_typing != null)
+                        AddressSuggestionList(
+                          suggester: _suggester,
+                          onPick: _pickSuggestion,
+                        ),
+                      const SizedBox(height: 13),
+                      if (_stopsSupported && _stopControllers.length < 3)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: _addStop,
+                            style: TextButton.styleFrom(
+                              foregroundColor: _scheduleInk,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
+                            ),
+                            icon: const Icon(Icons.add_rounded, size: 19),
+                            label: Text(
+                              context.l10n.addAStop,
+                              style: moveraFont(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 25),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: RiderLook.card,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          children: [
+                            RiderSmallDrawing(
+                              RiderSticker.clock.asset,
+                              size: 28,
+                              room: 21,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                context.l10n.schedDateNext,
+                                style: moveraFont(
+                                  color: RiderPlain.strong,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w400,
+                                  height: 1.45,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            Container(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                border: Border(top: BorderSide(color: _scheduleLine)),
-              ),
-              child: SafeArea(
-                top: false,
-                child: PointerInterceptor(
-                  child: ButtonMinHeight(
-                    width: double.infinity,
-                    height: 54,
-                    child: ElevatedButton(
-                      onPressed: canContinue && !_nextInFlight
-                          ? goToNextStep
-                          : null,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _scheduleInk,
-                        disabledBackgroundColor: _scheduleInk.withValues(
-                          alpha: 0.18,
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(top: BorderSide(color: _scheduleLine)),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: PointerInterceptor(
+                    child: ButtonMinHeight(
+                      width: double.infinity,
+                      height: 54,
+                      child: ElevatedButton(
+                        onPressed: canContinue && !_nextInFlight
+                            ? goToNextStep
+                            : null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _scheduleInk,
+                          disabledBackgroundColor: RiderPlain.off,
+                          foregroundColor: Colors.white,
+                          disabledForegroundColor: RiderPlain.offWords,
+                          elevation: 0,
+                          shape: const StadiumBorder(),
                         ),
-                        foregroundColor: Colors.white,
-                        disabledForegroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                      ),
-                      child: Text(
-                        context.l10n.next,
-                        style: moveraFont(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
+                        child: Text(
+                          context.l10n.next,
+                          style: moveraFont(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -588,15 +621,12 @@ class _ScheduleRideState extends State<ScheduleRide> {
     required TextEditingController controller,
     required String label,
     required String hint,
-    required IconData icon,
+    required RiderRouteMark mark,
     VoidCallback? onRemove,
   }) {
     return Row(
       children: [
-        SizedBox(
-          width: 38,
-          child: Icon(icon, color: _scheduleAccent, size: 20),
-        ),
+        SizedBox(width: 38, child: Center(child: mark.mark)),
         Expanded(
           child: TextField(
             autofocus: identical(controller, _autofocusStop),

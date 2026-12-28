@@ -42,6 +42,21 @@ void _applyHomeLockCss(bool lock) {
   }
 }
 
+// The script below (its notes are here, not in the script, so the web
+// build does not ship them):
+// This Back guard is browser-tab-only. Dart checks the shared installed-app
+// detector before this script is installed, so there is no second,
+// potentially inconsistent standalone detector here.
+// Flutter's web engine (SingleEntryBrowserHistory) owns exactly two
+// entries: the origin entry ({origin: true}) and its flutter entry
+// ({flutter: true}) on top. Back from the flutter entry lands on the origin
+// entry, the engine re-pushes its flutter entry and sends popRoute, which at
+// Home-at-root exits the site. This lock never adds, replaces or tags
+// entries (an extra or retagged entry makes the engine go(-1) on every
+// popstate and loop against a re-push, and grows history per Home visit).
+// Instead, while Home is locked, a capture listener (it runs before the
+// engine's listener on window) swallows that origin popstate and restores
+// the flutter entry exactly as the engine would, minus the popRoute.
 void _installHomeLock() {
   if (_homeLockInstalled) return;
   _homeLockInstalled = true;
@@ -50,20 +65,7 @@ void _installHomeLock() {
     ..id = 'movera-home-lock-js'
     ..text = r'''
 (function() {
-  // This Back guard is browser-tab-only. Dart checks the shared installed-app
-  // detector before this script is installed, so there is no second,
-  // potentially inconsistent standalone detector here.
   if (history.scrollRestoration) history.scrollRestoration = 'manual';
-  // Flutter's web engine (SingleEntryBrowserHistory) owns exactly two
-  // entries: the origin entry ({origin: true}) and its flutter entry
-  // ({flutter: true}) on top. Back from the flutter entry lands on the origin
-  // entry, the engine re-pushes its flutter entry and sends popRoute, which at
-  // Home-at-root exits the site. This lock never adds, replaces or tags
-  // entries (an extra or retagged entry makes the engine go(-1) on every
-  // popstate and loop against a re-push, and grows history per Home visit).
-  // Instead, while Home is locked, a capture listener (it runs before the
-  // engine's listener on window) swallows that origin popstate and restores
-  // the flutter entry exactly as the engine would, minus the popRoute.
   window._moveraHomeLock = false;
   window._moveraHomeUrl = null;
   window.moveraSetHomeLock = function(lock) {

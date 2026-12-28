@@ -1,13 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show max;
 
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/core/config/searching_sheet_settings.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// The searching cards (contract v0.18.192 `contract.json#searchingSheet`):
 /// ONE card in place, the next one slightly behind (14 px lower, 94 %,
@@ -33,7 +36,61 @@ class SearchingCardStack extends StatefulWidget {
     this.autoAdvanceSeconds = 10,
     this.cardHeight = 360,
     this.swipeBlocked,
+    this.row = false,
   });
+
+  /// The driver sheet (owner 2026-12-25): the cards stand side by side and
+  /// slide with the finger, instead of one behind the other.
+  final bool row;
+
+  static const _rowGap = 10.0;
+
+  /// The height of the cards in a [row] of [width]: the picture whole, and
+  /// room for the longest words under it.
+  static double rowHeight(
+    BuildContext context,
+    List<SearchingCardSettings> cards,
+    String lang,
+    double width,
+  ) {
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.1);
+    // As the texts themselves are laid out.
+    final around = DefaultTextStyle.of(context).style;
+    double high(String text, TextStyle style, int lines) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: around.merge(style)),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+        maxLines: lines,
+      )..layout(maxWidth: width - 40);
+      final height = painter.height;
+      painter.dispose();
+      return height;
+    }
+
+    var words = 0.0;
+    for (final card in cards) {
+      words = max(
+        words,
+        high(card.titleIn(lang), _titleStyle, 1) +
+            high(card.textIn(lang), _textStyle, 2),
+      );
+    }
+    return (width * 406 / 846 + 14 + words + 4 + 6 + 48 + 3).ceilToDouble();
+  }
+
+  static final _titleStyle = moveraFont(
+    fontSize: 21.5,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -.5,
+    color: RiderLook.ink,
+  );
+  static final _textStyle = moveraFont(
+    fontSize: 14.5,
+    letterSpacing: -.15,
+    height: 1.4,
+    color: RiderLook.sheetSubtitle,
+  );
 
   /// True while something else (the Filbyte game round) captures horizontal
   /// drags: the cards then do not swipe and do not join the gesture arena.
@@ -48,19 +105,11 @@ class SearchingCardStack extends StatefulWidget {
   final int autoAdvanceSeconds;
   final double cardHeight;
 
-  /// The band colour of each card (the approved mockup).
-  static const bandColors = <String, Color>{
-    'safety': Color(0xFF10264F),
-    'payment': Color(0xFF3A2406),
-    'places': Color(0xFF2A1758),
-    'game': Color(0xFF0F2A22),
-  };
-
-  static const builtInImages = <String, String>{
-    'safety': 'assets/images/searching/card_safety.jpg',
-    'payment': 'assets/images/searching/card_payment.jpg',
-    'places': 'assets/images/searching/card_places.jpg',
-    'game': 'assets/images/searching/card_game_race.jpg',
+  static final builtInImages = <String, String>{
+    'safety': 'assets/images/searching/card_safety.svg',
+    'payment': 'assets/images/searching/card_payment.svg',
+    'places': 'assets/images/searching/card_places.svg',
+    'game': 'assets/images/searching/card_game.svg',
   };
 
   @override
@@ -182,7 +231,11 @@ class SearchingCardStackState extends State<SearchingCardStack>
   }
 
   /// The distance (px) the finger moves for a full change.
-  double get _travel => 0.35 * (_width > 0 ? _width : widget.cardHeight);
+  double get _travel {
+    final width = _width > 0 ? _width : widget.cardHeight;
+    return widget.row ? width + SearchingCardStack._rowGap : 0.35 * width;
+  }
+
   double _width = 0;
 
   void _onDragStart(DragStartDetails _) {
@@ -282,7 +335,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
-              height: h + 16,
+              height: widget.row ? h + 6 : h + 16,
               child: LayoutBuilder(
                 builder: (context, c) {
                   _width = c.maxWidth;
@@ -304,6 +357,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
   Widget _layers(double h) {
     final n = widget.cards.length;
     final t = _t.value;
+    if (widget.row) return _row(h, t);
     final current = widget.cards[_index];
     final incoming = widget.cards[_wrap(_index + _dir)];
     final tc = t.clamp(0.0, 1.08);
@@ -316,7 +370,9 @@ class SearchingCardStackState extends State<SearchingCardStack>
         dy: 14 * (1 - tc),
         scale: 0.94 + 0.06 * tc,
         opacity: n < 2 ? 0 : 1,
-        dim: 0.2 * (1 - tc),
+        // Light: a dark edge under the white card looked dirty (clean look,
+        // owner 2026-12-24).
+        dim: 0.06 * (1 - tc),
         shadow: tc.clamp(0.0, 1.0),
       ),
     ];
@@ -345,6 +401,34 @@ class SearchingCardStackState extends State<SearchingCardStack>
     return ClipRect(
       clipper: const _TopClip(),
       child: Stack(clipBehavior: Clip.none, children: children),
+    );
+  }
+
+  /// One card beside the other. Only the one in place is touched and read.
+  Widget _row(double h, double t) {
+    final step = _travel;
+    final many = widget.cards.length > 1;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        for (final at in many ? const [-1, 1, 0] : const [0])
+          Positioned(
+            key: ValueKey('row-place-$at'),
+            top: 0,
+            left: 0,
+            right: 0,
+            child: Transform.translate(
+              offset: Offset((at - _dir * t) * step, 0),
+              child: IgnorePointer(
+                ignoring: at != 0,
+                child: ExcludeSemantics(
+                  excluding: at != 0,
+                  child: _card(widget.cards[_wrap(_index + at)], h, shadow: 1),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -393,12 +477,10 @@ class SearchingCardStackState extends State<SearchingCardStack>
             key: ValueKey('stack-dot-$i'),
             duration: const Duration(milliseconds: 300),
             margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
-            width: i == active ? 16 : 6,
+            width: i == active ? (widget.row ? 18 : 16) : 6,
             height: 6,
             decoration: BoxDecoration(
-              color: i == active
-                  ? const Color(0xFF111111)
-                  : const Color(0xFFCFD5DB),
+              color: i == active ? RiderLook.ink : const Color(0xFFC9CDD5),
               borderRadius: BorderRadius.circular(3),
             ),
           ),
@@ -407,32 +489,46 @@ class SearchingCardStackState extends State<SearchingCardStack>
   }
 
   Widget _card(SearchingCardSettings card, double h, {required double shadow}) {
-    final band =
-        SearchingCardStack.bandColors[card.id] ?? const Color(0xFF10264F);
-    final imageH = h * 178 / 360;
+    final imageH = widget.row && _width > 0
+        ? _width * 406 / 846
+        : h * 178 / 360;
+    final corner = BorderRadius.circular(widget.row ? 20 : 26);
     // A fixed-size card (Smart Stack): large text is capped so the band
     // never overflows; the texts are short (title 1 line, text 2 lines).
     // The card body repaints alone (the moving layers only re-composite it).
-    final body = RepaintBoundary(child: _body(card, h, band, imageH));
+    final body = RepaintBoundary(child: _body(card, imageH));
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.1,
       child: Container(
         key: ValueKey('searching-card-${card.id}'),
         height: h,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
-          color: band,
-          boxShadow: shadow > 0
+          borderRadius: corner,
+          color: Colors.white,
+          boxShadow: widget.row
+              ? const [
+                  BoxShadow(
+                    color: Color(0x12263454),
+                    blurRadius: 20,
+                    offset: Offset(0, 6),
+                  ),
+                ]
+              : shadow > 0
               ? [
                   BoxShadow(
                     color: const Color(
-                      0x38000000,
-                    ).withValues(alpha: 0x38 / 255 * shadow),
+                      0xFF282C38,
+                    ).withValues(alpha: .10 * shadow),
                     blurRadius: 36,
                     offset: const Offset(0, 18),
                   ),
                 ]
               : null,
+        ),
+        // Painted over the picture; it takes no room.
+        foregroundDecoration: BoxDecoration(
+          borderRadius: corner,
+          border: Border.all(color: RiderLook.cardFrame),
         ),
         clipBehavior: Clip.antiAlias,
         child: body,
@@ -440,12 +536,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
     );
   }
 
-  Widget _body(
-    SearchingCardSettings card,
-    double h,
-    Color band,
-    double imageH,
-  ) {
+  Widget _body(SearchingCardSettings card, double imageH) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -465,12 +556,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
                   child: Text(
                     card.titleIn(widget.lang),
                     maxLines: 1,
-                    style: moveraFont(
-                      fontSize: 21,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.3,
-                      color: Colors.white,
-                    ),
+                    style: SearchingCardStack._titleStyle,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -478,11 +564,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
                   card.textIn(widget.lang),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: moveraFont(
-                    fontSize: 14,
-                    height: 1.4,
-                    color: Colors.white.withValues(alpha: 0.88),
-                  ),
+                  style: SearchingCardStack._textStyle,
                 ),
                 const Spacer(),
                 // A 48 px tap area (a11y) around the visual pill.
@@ -500,7 +582,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
                       widthFactor: 1,
                       child: DecoratedBox(
                         decoration: const ShapeDecoration(
-                          color: Colors.white,
+                          color: RiderLook.ink,
                           shape: StadiumBorder(),
                         ),
                         child: Padding(
@@ -511,9 +593,10 @@ class SearchingCardStackState extends State<SearchingCardStack>
                           child: Text(
                             card.buttonIn(widget.lang),
                             style: moveraFont(
-                              fontSize: 14,
+                              fontSize: 14.5,
                               fontWeight: FontWeight.w600,
-                              color: band,
+                              letterSpacing: -.2,
+                              color: Colors.white,
                             ),
                           ),
                         ),
@@ -538,11 +621,11 @@ class SearchingCardStackState extends State<SearchingCardStack>
         child: Image.asset(own, fit: BoxFit.contain),
       );
     }
-    final builtIn = Image.asset(
+    final builtIn = SvgPicture.asset(
       SearchingCardStack.builtInImages[card.id] ??
           SearchingCardStack.builtInImages['safety']!,
       fit: BoxFit.cover,
-      gaplessPlayback: true,
+      excludeFromSemantics: true,
     );
     return searchingImage(card.image, builtIn);
   }

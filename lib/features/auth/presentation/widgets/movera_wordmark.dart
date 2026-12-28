@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_style.dart';
 
-/// The one Movera wordmark: "Mov" in ink, the map pin as the "o" (ink
-/// running into green from head to tip, a small green dot in its hole),
-/// "era" in green. Every sign-in screen draws this same widget, only at another
+/// The one Movera wordmark: "Mov" in ink, the map pin as the "o" (ink, a
+/// small blue dot in its hole), "era" in blue. Every sign-in screen draws this same widget, only at another
 /// [size], so the mark is identical everywhere (owner round 3).
 ///
 /// Proportions follow the approved mock-up and are relative to the font
@@ -17,7 +16,7 @@ class MoveraWordmark extends StatelessWidget {
 
   final double size;
 
-  /// The small green dot inside the pin's hole (owner round 4). The brand
+  /// The small blue dot inside the pin's hole (owner round 4). The brand
   /// intro hides it until the balloon has landed there and become it.
   final bool showDot;
 
@@ -117,7 +116,7 @@ class MoveraWordmark extends StatelessWidget {
                   children: [
                     TextSpan(
                       text: 'era',
-                      style: style.copyWith(color: AuthColors.green),
+                      style: style.copyWith(color: AuthColors.logoBlue),
                     ),
                   ],
                 ),
@@ -161,10 +160,10 @@ abstract final class MoveraPin {
   static const headRadius = 15.0;
   static const holeRadius = 7.5;
 
-  /// The small green dot inside the hole (owner round 4, option A), on
+  /// The small blue dot inside the hole (owner round 4, option A), on
   /// [designSize]; the intro's balloon shrinks into it.
   static const dotRadius = 4.6;
-  static const dotColor = AuthColors.green;
+  static const dotColor = AuthColors.logoBlue;
 
   /// Urbanist ExtraBold, measured: the x-height as a share of the font size.
   static const xHeight = 0.511;
@@ -200,22 +199,6 @@ abstract final class MoveraPin {
     return path;
   }
 
-  /// The pin's colours: ink at the top running into green at the tip, one
-  /// continuous gradient (owner round 3).
-  static const topColor = AuthColors.ink;
-  static const bottomColor = AuthColors.green;
-
-  /// The fill of the pin on [designSize]: [top] at the head running into
-  /// [bottom] at the tip, blended across the middle.
-  static Paint fill({Color top = topColor, Color bottom = bottomColor}) =>
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [top, bottom],
-          stops: const [0.3, 0.8],
-        ).createShader(Offset.zero & designSize);
-
   /// Draws the finished pin scaled into [size].
   static void paint(Canvas canvas, Size size) {
     canvas.save();
@@ -223,7 +206,7 @@ abstract final class MoveraPin {
       size.width / designSize.width,
       size.height / designSize.height,
     );
-    canvas.drawPath(withHole(), fill());
+    canvas.drawPath(withHole(), Paint()..color = AuthColors.ink);
     canvas.restore();
   }
 }

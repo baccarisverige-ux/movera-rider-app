@@ -1,15 +1,19 @@
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
+import 'package:movera_rider/features/saved_places/presentation/place_type_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/saved_places/application/current_address.dart';
 import 'package:movera_rider/features/saved_places/application/saved_places_controller.dart';
 import 'package:movera_rider/features/saved_places/domain/saved_place.dart';
 import 'package:movera_rider/features/home/application/home_places_controller.dart';
-import 'package:movera_rider/features/home/presentation/widgets/saved_places_row.dart';
+import 'package:movera_rider/features/home/presentation/widgets/saved_places_row.dart'
+    show placeLabelFor;
 import 'package:movera_rider/features/saved_places/presentation/pickup_location.dart';
-import 'package:movera_rider/features/saved_places/presentation/place_save_sheet.dart';
 import 'package:movera_rider/features/saved_places/presentation/saved_places_style.dart';
 import 'package:movera_rider/shared/design_system/movera_confirm_sheet.dart';
+import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/shared/widgets/sizedbox_extention.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -201,15 +205,7 @@ class _AddPlaceState extends State<AddPlace> {
 
   /// Saved places v4 (owner 2026-11-27): Home's 7 place types
   /// (home_route_flow.dart `_openAddPlacePicker`), in the same order.
-  static const placeTypes = <String>[
-    'gym',
-    'mall',
-    'school',
-    'airport',
-    'family',
-    'restaurant',
-    'other',
-  ];
+  static const placeTypes = PlaceTypeChip.types;
 
   void _pickType(String type) {
     final name = _nameController.text.trim();
@@ -232,115 +228,135 @@ class _AddPlaceState extends State<AddPlace> {
       // rider-u221: a small phone with the keyboard up scrolls the form
       // (the error line included) instead of overflowing it; the Save
       // button still sits at the bottom when there is room.
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: IntrinsicHeight(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // UI-11: a 44 px named tap area.
-                    SpStyle.back(
-                      context,
-                      context.l10n.back,
-                      () => Navigator.pop(context),
-                    ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: SpStyle.side,
+      body: RiderBlueTop(
+        // The form ends under the status bar, so nothing scrolls up there.
+        coverStatusBar: false,
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // UI-11: a 44 px named tap area.
+                      Padding(
+                        padding: const EdgeInsets.only(left: 12, top: 4),
+                        child: MoveraHitArea(
+                          label: context.l10n.back,
+                          onTap: () => Navigator.pop(context),
+                          child: const SizedBox.square(
+                            dimension: 28,
+                            child: Center(child: RiderBackMark(size: 20)),
+                          ),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            8.height,
-                            SpStyle.title(
-                              widget.initial == null
-                                  ? (slot == null
-                                        ? context.l10n.placeNew
-                                        : _nameController.text)
-                                  : context.l10n.spEditSavedPlace,
-                            ),
-                            if (slot == null) ...[
-                              20.height,
-                              SpStyle.label(context.l10n.homeWhatPlaceToSave),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [
-                                  for (final type in placeTypes) _chip(type),
-                                ],
+                      ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: SpStyle.side,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              8.height,
+                              _title(
+                                widget.initial == null
+                                    ? (slot == null
+                                          ? context.l10n.placeNew
+                                          : _nameController.text)
+                                    : context.l10n.spEditSavedPlace,
                               ),
-                            ],
-                            20.height,
-                            SpStyle.label(context.l10n.spName),
-                            TextField(
-                              keyboardAppearance: MoveraKeyboard.appearance,
-                              autocorrect: MoveraKeyboard.autocorrect,
-                              enableSuggestions:
-                                  MoveraKeyboard.enableSuggestions,
-                              textInputAction: MoveraKeyboard.action,
-                              controller: _nameController,
-                              enabled: slot == null,
-                              style: SpStyle.text(),
-                              cursorColor: SpStyle.ink,
-                              decoration: SpStyle.underline(),
-                            ),
-                            20.height,
-                            SpStyle.label(context.l10n.spAddLocation),
-                            InkWell(
-                              key: const ValueKey('add-place-address'),
-                              onTap: _pickLocation,
-                              child: IgnorePointer(
-                                child: TextField(
-                                  keyboardAppearance: MoveraKeyboard.appearance,
-                                  autocorrect: MoveraKeyboard.autocorrect,
-                                  enableSuggestions:
-                                      MoveraKeyboard.enableSuggestions,
-                                  textInputAction: MoveraKeyboard.action,
-                                  controller: _locationController,
-                                  style: SpStyle.text(),
-                                  decoration: SpStyle.underline(
-                                    hint: context.l10n.spSearchAddress,
-                                    prefix: const Icon(
-                                      Icons.search,
-                                      color: SpStyle.muted,
-                                      size: 20,
+                              if (slot == null) ...[
+                                20.height,
+                                _label(context.l10n.homeWhatPlaceToSave),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    for (final type in placeTypes) _chip(type),
+                                  ],
+                                ),
+                              ],
+                              20.height,
+                              _label(context.l10n.spName),
+                              TextField(
+                                keyboardAppearance: MoveraKeyboard.appearance,
+                                autocorrect: MoveraKeyboard.autocorrect,
+                                enableSuggestions:
+                                    MoveraKeyboard.enableSuggestions,
+                                textInputAction: MoveraKeyboard.action,
+                                controller: _nameController,
+                                enabled: slot == null,
+                                style: SpStyle.text(color: RiderLook.ink),
+                                cursorColor: RiderLook.ink,
+                                decoration: _field(
+                                  SpStyle.underline(),
+                                  RiderLook.fieldFrame,
+                                ),
+                              ),
+                              20.height,
+                              _label(context.l10n.spAddLocation),
+                              InkWell(
+                                key: const ValueKey('add-place-address'),
+                                onTap: _pickLocation,
+                                child: IgnorePointer(
+                                  child: TextField(
+                                    keyboardAppearance:
+                                        MoveraKeyboard.appearance,
+                                    autocorrect: MoveraKeyboard.autocorrect,
+                                    enableSuggestions:
+                                        MoveraKeyboard.enableSuggestions,
+                                    textInputAction: MoveraKeyboard.action,
+                                    controller: _locationController,
+                                    style: SpStyle.text(color: RiderLook.ink),
+                                    decoration: _field(
+                                      SpStyle.underline(
+                                        hint: context.l10n.spSearchAddress,
+                                        prefix: const SizedBox.square(
+                                          dimension: 20,
+                                          child: Center(
+                                            child: RiderSearchMark(
+                                              size: 18,
+                                              color: Color(0xFF8A909B),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      RiderLook.fieldFrame,
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                            if (_error != null) ...[
-                              12.height,
-                              Text(
-                                _error!,
-                                style: SpStyle.text(
-                                  size: 12,
-                                  weight: FontWeight.w500,
-                                  color: Colors.red.shade700,
+                              if (_error != null) ...[
+                                12.height,
+                                Text(
+                                  _error!,
+                                  style: SpStyle.text(
+                                    size: 12,
+                                    weight: FontWeight.w500,
+                                    color: Colors.red.shade700,
+                                  ),
+                                ),
+                              ],
+                              const Spacer(),
+                              16.height,
+                              KeyboardAnchor(
+                                child: _pill(
+                                  label: _saving
+                                      ? context.l10n.saving
+                                      : context.l10n.spSavePlace,
+                                  onPressed: _saving ? null : _save,
                                 ),
                               ),
+                              16.height,
                             ],
-                            const Spacer(),
-                            16.height,
-                            KeyboardAnchor(
-                              child: SpStyle.pill(
-                                key: const ValueKey('add-place-save'),
-                                label: _saving
-                                    ? context.l10n.saving
-                                    : context.l10n.spSavePlace,
-                                onPressed: _saving ? null : _save,
-                              ),
-                            ),
-                            16.height,
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -350,42 +366,67 @@ class _AddPlaceState extends State<AddPlace> {
     );
   }
 
-  Widget _chip(String type) {
-    final on = _type == type;
-    final fg = on ? Colors.white : SpStyle.ink;
-    return Semantics(
-      selected: on,
-      button: true,
-      child: Material(
-        color: on ? SpStyle.ink : Colors.white,
-        shape: StadiumBorder(
-          side: BorderSide(color: on ? SpStyle.ink : SpStyle.chipBorder),
-        ),
-        child: InkWell(
-          key: ValueKey('place-type-$type'),
-          customBorder: const StadiumBorder(),
-          onTap: () => _pickType(type),
-          child: Container(
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(placeTypeIcon(type), size: 20, color: fg),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    placeLabelFor(type),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: SpStyle.text(size: 14, color: fg),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+  // The look the owner approved on 2026-12-24, at the sizes of [SpStyle].
+  static Widget _title(String value) => Text(
+    value,
+    style: SpStyle.text(
+      size: 28,
+      weight: FontWeight.w600,
+      spacing: -0.5,
+      color: RiderLook.ink,
+    ),
+  );
+
+  static Widget _label(String value) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      value,
+      style: SpStyle.text(
+        size: 12,
+        weight: FontWeight.w500,
+        color: const Color(0xFF5C656C),
       ),
+    ),
+  );
+
+  /// The field on the page's own ground, with a [line] under it.
+  static InputDecoration _field(InputDecoration field, Color line) {
+    UnderlineInputBorder border(double width) => UnderlineInputBorder(
+      borderSide: BorderSide(color: line, width: width),
+    );
+    return field.copyWith(
+      fillColor: Colors.transparent,
+      enabledBorder: border(1.5),
+      focusedBorder: border(2),
+      border: border(1.5),
     );
   }
+
+  static Widget _pill({
+    required String label,
+    required VoidCallback? onPressed,
+  }) => ButtonMinHeight(
+    width: double.infinity,
+    height: 56,
+    child: ElevatedButton(
+      key: const ValueKey('add-place-save'),
+      onPressed: onPressed,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: RiderLook.ink,
+        foregroundColor: Colors.white,
+        disabledBackgroundColor: RiderLook.ink.withValues(alpha: 0.4),
+        disabledForegroundColor: Colors.white,
+        elevation: 0,
+        shape: const StadiumBorder(),
+        textStyle: SpStyle.text(weight: FontWeight.w600, color: Colors.white),
+      ),
+      child: Text(label),
+    ),
+  );
+
+  Widget _chip(String type) => PlaceTypeChip(
+    type: type,
+    chosen: _type == type,
+    onTap: () => _pickType(type),
+  );
 }

@@ -140,7 +140,9 @@ jobs:
             --dart-define=MOVERA_GOOGLE_MAP_ID="$RIDER_MAP_ID"
           printf '%s\n' '{"flavor":"staging","production":false}' > build/web/movera-environment.json
           # D12 (R10 #14): the same size budget as ci.yml's production build.
-          python3 tool/check_web_budget.py build/web --main-raw 7244800 --main-gzip 2079744
+          # Gzip 2,079,744 -> 2,079,936 on 2026-12-27: owner-approved banner words en/fr/sv, 27 Dec.
+          # Gzip 2,079,936 -> 2,080,000 on 2026-12-27: join of T14 + T11 banner words, 27 Dec.
+          python3 tool/check_web_budget.py build/web --main-raw 7244800 --main-gzip 2080000
           python3 - <<'PY'
           import os
           from pathlib import Path
@@ -203,7 +205,7 @@ jobs:
             --dart-define=APPLE_REDIRECT_URI="${APPLE_REDIRECT_URI:-}" \
             --dart-define=MOVERA_GOOGLE_MAP_ID="$RIDER_MAP_ID"
           printf '%s\n' '{"flavor":"staging","production":false,"server":"real"}' > build/web/movera-environment.json
-          python3 tool/check_web_budget.py build/web --main-raw 7244800 --main-gzip 2079744
+          python3 tool/check_web_budget.py build/web --main-raw 7244800 --main-gzip 2080000
           python3 - <<'PY'
           import os
           from pathlib import Path

@@ -67,9 +67,9 @@ void main() {
     final title = find.text('Cancel ride?');
     expect(title, findsOneWidget);
     expect(tester.getTopLeft(title).dy, greaterThanOrEqualTo(59));
-    final close = find.byKey(const ValueKey('cancel-sheet-close'));
-    expect(close, findsOneWidget);
-    expect(tester.getTopLeft(close).dy, greaterThanOrEqualTo(59));
+    // Decision 301: a grab line instead of the round x.
+    final grab = find.byKey(const ValueKey('cancel-sheet-grab'));
+    expect(tester.getTopLeft(grab).dy, greaterThanOrEqualTo(59));
     final sheet = find.byKey(const ValueKey('cancel-ride-sheet-body'));
     expect(tester.getTopLeft(sheet).dy, greaterThanOrEqualTo(59 + 16));
     for (final key in ['cancel-ride-keep', 'cancel-ride-confirm']) {

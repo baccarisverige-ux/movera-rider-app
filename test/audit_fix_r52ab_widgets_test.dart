@@ -13,6 +13,7 @@ import 'package:movera_rider/features/active_ride/presentation/driver_arrived_sh
 import 'package:movera_rider/features/active_ride/presentation/ride_terminal_state_sheet.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/features/home/application/home_places_controller.dart';
 import 'package:movera_rider/features/saved_places/presentation/pickup_location.dart';
@@ -22,7 +23,6 @@ import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_live_ride.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
-import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
 import 'package:movera_rider/features/active_ride/application/route_change_controller.dart';
 import 'package:movera_rider/features/active_ride/presentation/route_change_flow.dart';
 import 'package:movera_rider/features/active_ride/presentation/route_change_sheet.dart';
@@ -213,12 +213,12 @@ void main() {
     expect(find.text('Set Work'), findsNothing);
   });
 
-  testWidgets('rider-u48: in the trip "Arrive by" follows the live ETA', (
-    tester,
-  ) async {
+  // rider-u48 kept the arrival time in the head current. T20 (boss Q1,
+  // 27 Dec, approved picture): the head says "Ride in progress" on board,
+  // whatever the live ETA; an old time never stays.
+  testWidgets('rider-u48 / T20: in the trip the head says the stage, never '
+      'an old arrival time', (tester) async {
     final realtime = await openWaiting(tester);
-    String arriveBy(int seconds) =>
-        'Arrive by ${clockTime(DateTime.now().add(Duration(seconds: seconds)))}';
 
     realtime.emit(
       RideStatus.tripInProgress,
@@ -228,7 +228,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('Arrive by'), findsWidgets);
+    expect(find.text('Ride in progress'), findsOneWidget);
 
     realtime.emit(
       RideStatus.tripInProgress,
@@ -238,11 +238,11 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('Arrive by'), findsWidgets);
+    expect(find.text('Ride in progress'), findsOneWidget);
     expect(
-      find.text(arriveBy(600)),
+      find.textContaining('Arrive by'),
       findsNothing,
-      reason: 'the sheet must not keep the old arrival time',
+      reason: 'the sheet must not show an arrival time',
     );
   });
 
@@ -430,7 +430,20 @@ void main() {
     await tester.enterText(field, 'Drottninggatan 5');
     // As audit_fix_route_picker_test: the in-process backend answers on a
     // real clock, so wait for its suggestions (bounded).
-    final suggestion = find.byIcon(Icons.location_on_outlined);
+    final suggestion = find.descendant(
+      // Of a row in the list, not of the "Where to?" field.
+      of: find.byWidgetPredicate(
+        (w) => switch (w.key) {
+          ValueKey(value: final String k) => RegExp(
+            r'^route-picker-row-\d+$',
+          ).hasMatch(k),
+          _ => false,
+        },
+      ),
+      matching: find.byWidgetPredicate(
+        (w) => w is RiderStickerIcon && w.sticker == RiderSticker.pin,
+      ),
+    );
     for (var i = 0; i < 100 && suggestion.evaluate().isEmpty; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),

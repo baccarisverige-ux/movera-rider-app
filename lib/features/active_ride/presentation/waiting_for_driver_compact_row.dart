@@ -3,6 +3,10 @@ part of 'waiting_for_driver.dart';
 extension _WaitingCompactRow on _WaitingForDriverState {
   /// The low stop: one clean row with the ETA, the driver and the plate.
   /// Tapping it brings the sheet back to the middle.
+  ///
+  /// T20 (owner 27 Dec): the old trip panel no longer shows, so this row is
+  /// unused; kept as it was (Rule 21, nothing deleted).
+  // ignore: unused_element
   Widget _compactRow(
     MediaQueryData media,
     MatchedDriver? driver,
@@ -81,7 +85,7 @@ extension _WaitingCompactRow on _WaitingForDriverState {
                               overflow: TextOverflow.ellipsis,
                               style: waitingText(
                                 13,
-                                color: const Color(0xFF5C656C),
+                                color: RiderLook.sheetSubtitle,
                               ),
                             ),
                         ],
@@ -104,7 +108,7 @@ extension _WaitingCompactRow on _WaitingForDriverState {
                           overflow: TextOverflow.ellipsis,
                           style: waitingText(
                             13,
-                            color: const Color(0xFF3F4850),
+                            color: RiderLook.sheetSubtitle,
                           ),
                         ),
                       ),

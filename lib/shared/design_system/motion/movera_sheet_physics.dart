@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 import 'package:smooth_sheets/smooth_sheets.dart';
 
 /// Owner 2026-11-24 (iPhone): a sheet never moves past its top or bottom
@@ -19,6 +20,12 @@ import 'package:smooth_sheets/smooth_sheets.dart';
 /// Here the second ask is measured from where the first one left the sheet.
 class MoveraSheetPhysics extends SheetPhysics with SheetPhysicsMixin {
   MoveraSheetPhysics();
+
+  /// What a fully open sheet does not use of a drag up goes to its list
+  /// ([PullEnd]); down, nothing is left over, as before.
+  @override
+  double computeOverflow(double delta, SheetMetrics metrics) =>
+      delta > 0 ? super.computeOverflow(delta, metrics) : 0;
 
   int? _metricsId;
   double _baseOffset = 0;
@@ -140,8 +147,14 @@ class MoveraSnapSheetPhysics extends SheetPhysics with SheetPhysicsMixin {
   /// rates (each 16 ms step back was discarded).
   /// Reduce motion too: the clamped sheet never goes past a stop, and a
   /// non-zero answer would only make the ballistic drop its steps.
+  ///
+  /// But for a finger on the list, at the top stop: what the sheet does not
+  /// use goes to the list's own pull ([PullEnd]).
   @override
-  double computeOverflow(double delta, SheetMetrics metrics) => 0;
+  double computeOverflow(double delta, SheetMetrics metrics) =>
+      PullEnd.contentDrag && delta > 0
+      ? super.computeOverflow(delta, metrics)
+      : 0;
 
   /// The furthest the sheet goes past its top or bottom stop.
   static const double rubberExtent = 18;
@@ -192,8 +205,9 @@ class MoveraSnapSheetPhysics extends SheetPhysics with SheetPhysicsMixin {
     final min = metrics.minOffset;
     final target = current + delta;
     double next;
-    if (_reduced) {
-      // Reduce motion: the plain wall, no rubber edge.
+    if (_reduced || (PullEnd.contentDrag && delta > 0 && current >= min)) {
+      // Reduce motion: the plain wall, no rubber edge. At the top stop the
+      // list under the finger answers instead ([PullEnd]).
       if (delta > 0) {
         next = current >= max ? current : math.min(target, max);
       } else if (delta < 0) {

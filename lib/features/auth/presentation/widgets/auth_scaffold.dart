@@ -1,5 +1,6 @@
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/features/auth/presentation/auth_navigation.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_language_button.dart';
@@ -9,7 +10,7 @@ import 'package:movera_rider/features/auth/presentation/widgets/movera_wordmark.
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// Shared layout of every sign-in step: progress, wordmark, a headline whose
-/// last words are green, the illustration, and a white card holding the form.
+/// last words are blue, the illustration, and a white card holding the form.
 ///
 /// The whole page scrolls when space runs short (small phones, landscape, or
 /// the keyboard up), so the card's controls stay reachable.
@@ -28,10 +29,9 @@ class AuthScaffold extends StatelessWidget {
     this.headlineSize = 40,
     this.lede,
     this.hero,
-    this.sceneProgress,
+    required this.city,
     this.sceneKey,
     this.overlay,
-    this.showCar = true,
     required this.card,
   });
 
@@ -41,47 +41,54 @@ class AuthScaffold extends StatelessWidget {
   /// Null hides the back button (the first screen of the flow).
   final VoidCallback? onBack;
 
-  /// Headline text in ink, followed by [headlineAccent] in green.
+  /// Headline text in ink, followed by [headlineAccent] in blue.
   final String headline;
   final String headlineAccent;
   final double headlineSize;
   final Widget? lede;
   final Widget? hero;
-  final Animation<double>? sceneProgress;
+
+  /// The view of the city behind the top of this page.
+  final AuthCity city;
 
   /// Put on the scene, so an [overlay] can find it (the balloon flight).
   final Key? sceneKey;
 
   /// Painted over the whole page, above the card; never takes touches.
   final Widget? overlay;
-  final bool showCar;
   final Widget card;
 
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    return Scaffold(
-      backgroundColor: AuthColors.ground,
-      body: SafeArea(
-        bottom: false,
-        child: CustomScrollView(
-          // Owner 2026-11-22 (iPhone): no bounce. On iOS the default physics
-          // pull the page past its edges, baring the ground under the white
-          // card. Clamping still scrolls when the form is taller than the
-          // screen (keyboard up, small phones), and stops at the edges.
-          physics: const ClampingScrollPhysics(),
-          slivers: [
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Stack(
-                children: [
-                  _page(context, bottomInset),
-                  if (overlay != null)
-                    Positioned.fill(child: IgnorePointer(child: overlay)),
-                ],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // Dark clock and icons on the city's white sky.
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        backgroundColor: AuthColors.ground,
+        body: SafeArea(
+          bottom: false,
+          child: CustomScrollView(
+            // Owner 2026-11-22 (iPhone): no bounce. On iOS the default physics
+            // pull the page past its edges, baring the ground under the white
+            // card. Clamping still scrolls when the form is taller than the
+            // screen (keyboard up, small phones), and stops at the edges.
+            physics: const ClampingScrollPhysics(),
+            slivers: [
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Stack(
+                  children: [
+                    _page(context, bottomInset),
+                    if (overlay != null)
+                      Positioned.fill(child: IgnorePointer(child: overlay)),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -90,6 +97,38 @@ class AuthScaffold extends StatelessWidget {
   Widget _page(BuildContext context, double bottomInset) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: _top(context)),
+        _card(context, bottomInset),
+      ],
+    );
+  }
+
+  Widget _top(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      // From the bottom up, so the city is painted first and everything
+      // above it stands on it.
+      verticalDirection: VerticalDirection.up,
+      children: [
+        // Takes whatever height the card leaves, never less than
+        // 96: on short screens (landscape, keyboard up) the page
+        // scrolls instead of squeezing the form.
+        Expanded(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 96),
+            child: AuthScene(key: sceneKey, city: city),
+          ),
+        ),
+        _words(context),
+      ],
+    );
+  }
+
+  Widget _words(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 12, 0),
@@ -118,7 +157,7 @@ class AuthScaffold extends StatelessWidget {
                   children: [
                     TextSpan(
                       text: headlineAccent,
-                      style: const TextStyle(color: AuthColors.green),
+                      style: const TextStyle(color: AuthColors.blueText),
                     ),
                   ],
                 ),
@@ -132,85 +171,36 @@ class AuthScaffold extends StatelessWidget {
               child: DefaultTextStyle(style: AuthText.lede(), child: lede!),
             ),
         ],
-        // Takes whatever height the card leaves, never less than
-        // 96: on short screens (landscape, keyboard up) the page
-        // scrolls instead of squeezing the form.
-        Expanded(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 96),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                AuthScene(
-                  key: sceneKey,
-                  showCar: showCar,
-                  storyProgress: sceneProgress,
-                ),
-                // Owner round 3: the scene darkens a little just
-                // above the card, part of the raised edge.
-                const Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  height: 64,
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0x00000000), Color(0x1A000000)],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        // Owner round 3: a white, square card edge to edge, raised
-        // over the scene by a shadow cast upward.
-        Container(
-          key: const ValueKey('auth-card'),
-          padding: EdgeInsets.fromLTRB(
-            cardSidePadding,
-            22,
-            cardSidePadding,
-            18 + bottomInset,
-          ),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            boxShadow: [
-              BoxShadow(
-                color: Color(0x26000000),
-                blurRadius: 36,
-                offset: Offset(0, -14),
-              ),
-              BoxShadow(
-                color: Color(0x12000000),
-                blurRadius: 6,
-                offset: Offset(0, -2),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              card,
-              if (AppEnv.current.authPreview) ...[
-                const SizedBox(height: 12),
-                TextButton(
-                  style: TextButton.styleFrom(foregroundColor: AuthColors.ink),
-                  onPressed: () => enterMoveraApp(context),
-                  child: Text(context.l10n.skipDemo),
-                ),
-              ],
-            ],
-          ),
-        ),
       ],
+    );
+  }
+
+  Widget _card(BuildContext context, double bottomInset) {
+    // A white, square card edge to edge; the city fades into it.
+    return Container(
+      key: const ValueKey('auth-card'),
+      padding: EdgeInsets.fromLTRB(
+        cardSidePadding,
+        22,
+        cardSidePadding,
+        18 + bottomInset,
+      ),
+      color: Colors.white,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          card,
+          if (AppEnv.current.authPreview) ...[
+            const SizedBox(height: 12),
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: AuthColors.ink),
+              onPressed: () => enterMoveraApp(context),
+              child: Text(context.l10n.skipDemo),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -237,20 +227,32 @@ class _TopBar extends StatelessWidget {
             width: 48,
             child: onBack == null
                 ? null
-                : Material(
-                    color: Colors.white,
-                    shape: const CircleBorder(),
-                    elevation: 0,
-                    shadowColor: Colors.transparent,
-                    child: IconButton(
-                      tooltip: context.l10n.back,
-                      padding: EdgeInsets.zero,
-                      icon: const Icon(
-                        Icons.chevron_left_rounded,
-                        color: AuthColors.ink,
-                        size: 26,
+                : DecoratedBox(
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Color(0x1A283C5A),
+                          blurRadius: 8,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Material(
+                      color: Colors.white,
+                      shape: const CircleBorder(),
+                      elevation: 0,
+                      shadowColor: Colors.transparent,
+                      child: IconButton(
+                        tooltip: context.l10n.back,
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(
+                          Icons.chevron_left_rounded,
+                          color: AuthColors.ink,
+                          size: 26,
+                        ),
+                        onPressed: onBack,
                       ),
-                      onPressed: onBack,
                     ),
                   ),
           ),
@@ -289,8 +291,7 @@ class _TopBar extends StatelessWidget {
               style: moveraFont(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
-                // UI-6: was 0xFF738078 (4.13:1 on white).
-                color: const Color(0xFF647069),
+                color: AuthColors.muted,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),

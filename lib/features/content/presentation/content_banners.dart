@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/content/rider_content.dart';
@@ -56,8 +57,8 @@ class ContentBanner extends StatelessWidget {
       width: wide ? width - 40 : width * 0.78,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: const Color(0xFFEAF2F8),
-        borderRadius: BorderRadius.circular(14),
+        color: RiderLook.card,
+        borderRadius: BorderRadius.circular(RiderLook.cardRadius),
       ),
       child: Row(
         children: [
@@ -75,7 +76,7 @@ class ContentBanner extends StatelessWidget {
                     style: moveraFont(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF1D252C),
+                      color: RiderLook.ink,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -86,7 +87,7 @@ class ContentBanner extends StatelessWidget {
                     style: moveraFont(
                       fontSize: 12,
                       height: 1.3,
-                      color: const Color(0xFF2D5878),
+                      color: RiderLook.sheetSubtitle,
                     ),
                   ),
                 ],

@@ -10,6 +10,9 @@ import 'package:http/testing.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/booking/domain/later_ride_methods.dart';
+// ignore: unused_import (its loadLibrary is used)
+import 'package:movera_rider/features/finding_driver/presentation/pay_card_film.dart'
+    deferred as film;
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/features/booking/domain/trip_payment_fields.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
@@ -436,9 +439,13 @@ Future<String> bookOnServer() async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(() {
+  setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
     L10n.use('en');
+    // The library's one load belongs to the file, not to the first test's
+    // clock (a later test would wait for it for ever): Book now reads the pay
+    // card's drawings.
+    await film.loadLibrary();
   });
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});

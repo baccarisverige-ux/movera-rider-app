@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look_colors.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:math';
 
@@ -5,7 +6,6 @@ import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
-import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
@@ -309,7 +309,7 @@ class _PriceBumpCardState extends State<PriceBumpCard> {
                 ),
               ),
               Material(
-                color: const Color(0xFFF1F5F7),
+                color: RiderLook.card,
                 shape: const CircleBorder(),
                 child: IconButton(
                   onPressed: widget.busy ? null : widget.onKeepWaiting,
@@ -383,7 +383,7 @@ class _PriceBumpCardState extends State<PriceBumpCard> {
                         style: moveraFont(
                           fontSize: 13,
                           fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
-                          color: bold ? AppColor.navy : MoveraTokens.muted,
+                          color: bold ? RiderLook.ink : MoveraTokens.muted,
                         ),
                       ),
                     ),
@@ -418,7 +418,7 @@ class _PriceBumpCardState extends State<PriceBumpCard> {
                       child: SliderTheme(
                         data: SliderTheme.of(context).copyWith(
                           trackHeight: 8,
-                          activeTrackColor: AppColor.navy,
+                          activeTrackColor: RiderLook.ink,
                           inactiveTrackColor: const Color(0xFFE8F0F6),
                           thumbShape: const _ThumbShape(),
                           overlayShape: SliderComponentShape.noOverlay,
@@ -503,7 +503,7 @@ class _PriceBumpCardState extends State<PriceBumpCard> {
               key: const ValueKey('price-bump-confirm'),
               onPressed: !widget.busy && _canConfirm ? _confirm : null,
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF111614),
+                backgroundColor: RiderLook.ink,
                 disabledBackgroundColor: MoveraTokens.line,
                 shape: const StadiumBorder(),
               ),
@@ -587,14 +587,14 @@ class _Bubble extends StatelessWidget {
             bottom: 0,
             child: Transform.rotate(
               angle: 0.785398,
-              child: Container(width: 12, height: 12, color: AppColor.navy),
+              child: Container(width: 12, height: 12, color: RiderLook.ink),
             ),
           ),
           Container(
             height: 44,
             padding: const EdgeInsets.fromLTRB(14, 0, 6, 0),
             decoration: BoxDecoration(
-              color: AppColor.navy,
+              color: RiderLook.ink,
               borderRadius: BorderRadius.circular(22),
             ),
             child: Row(
@@ -694,9 +694,9 @@ class _ThumbShape extends SliderComponentShape {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3
-          ..color = AppColor.navy,
+          ..color = RiderLook.ink,
       )
-      ..drawCircle(center, 5, Paint()..color = AppColor.navy);
+      ..drawCircle(center, 5, Paint()..color = RiderLook.ink);
   }
 }
 

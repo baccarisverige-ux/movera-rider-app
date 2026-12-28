@@ -5,19 +5,21 @@
 // whole row speaks once: "name, address, km".
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/destination_search/data/place_road_ratio_store.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
-import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Owner 2026-12-06 (mockup-text-colors-v2): recent rows: name + clock
 // black, address + km dark grey.
-const _black = Color(0xFF000000);
+const _black = RiderLook.ink;
 const _darkGrey = Color(0xFF3F3F3F);
 const _here = GeoPoint(59.3326, 18.0649); // Sergels torg
 const _odenplan = 'Odenplan 1, 113 22 Stockholm';
@@ -129,12 +131,23 @@ void main() {
     expect(km.style!.color, _darkGrey);
   });
 
-  testWidgets('recent: the clock is black like the name', (tester) async {
+  // Owner 2026-12-27 (APPROVED-plan-your-ride): the thin clock of the Home
+  // sheet replaces the drawn sticker.
+  testWidgets('recent: the clock is the thin clock of the Home sheet', (
+    tester,
+  ) async {
     await pump(tester);
-    final clock = tester.widget<AppIconAsset>(
-      inRow('route-picker-recent-0', find.byType(AppIconAsset)),
+    final clock = tester.widget<SvgPicture>(
+      inRow('route-picker-recent-0', find.byType(SvgPicture)),
     );
-    expect(clock.color, _black);
+    expect(
+      (clock.bytesLoader as SvgAssetLoader).assetName,
+      AppAssets.clockLine,
+    );
+    expect(
+      inRow('route-picker-recent-0', find.byType(RiderStickerIcon)),
+      findsNothing,
+    );
   });
 
   testWidgets('no km: clock only, same height', (tester) async {
@@ -209,7 +222,12 @@ void main() {
     expect(km, findsOneWidget);
     kmUnderIcon(tester, 'route-picker-row-0', tester.widget<Text>(km).data!);
     expect(
-      inRow('route-picker-row-0', find.byIcon(Icons.location_on_outlined)),
+      inRow(
+        'route-picker-row-0',
+        find.byWidgetPredicate(
+          (w) => w is RiderStickerIcon && w.sticker == RiderSticker.pin,
+        ),
+      ),
       findsOneWidget,
     );
   });

@@ -205,6 +205,39 @@ extension _FindingDriversMapPanel on _FindingDriversState {
       !_editingPickup &&
       !_mapParked;
 
+  /// Point 18: how much of the map's lower edge the sheet covers now (the
+  /// cards that stand there while it is away: [_covers]).
+  double _coveredBelow(MediaQueryData media) {
+    if ((_editingPickup || _sheetAway) && _covers.any) return 0;
+    final sheet = _sheetController.hasClient
+        ? _sheetController.metrics?.offset
+        : null;
+    return sheet ?? _smallSheet(media);
+  }
+
+  /// The note stands over Google's logo and its free space, never on it.
+  Widget _approximateBadge(MediaQueryData media, double rest) =>
+      ListenableBuilder(
+        listenable: Listenable.merge([_sheetController, _covers]),
+        builder: (_, child) => Positioned(
+          left: 12,
+          bottom: math.max(
+            rest,
+            math.max(_coveredBelow(media), _covers.covered) +
+                LogoOverSheet.under +
+                LogoOverSheet.logoHeight +
+                LogoOverSheet.around,
+          ),
+          child: child!,
+        ),
+        child: const ApproximateRouteBadge(),
+      );
+
+  /// The upgrade popup is gone and the sheet stands in its place again.
+  void _sheetIsBack() {
+    if (mounted && !_popupOn && _sheetAway) setState(() => _sheetAway = false);
+  }
+
   /// Owner 2026-11-30 ("Keep map zoom like that by default"): the whole
   /// route above the sheet and below the top buttons; again after the map
   /// size changed (popup shown or closed).
@@ -223,51 +256,68 @@ extension _FindingDriversMapPanel on _FindingDriversState {
             _destinationPosition,
           ];
       if (points.isEmpty) return;
-      final mapHeight = media.size.height;
-      // The popup card (about 190), else the sheet where it rests now
-      // (owner reference 2026-12-04: map padding = sheet height).
-      final sheetNow = _sheetController.hasClient
-          ? _sheetController.metrics?.offset
-          : null;
-      final bottom = _popupOn
-          ? media.padding.bottom + 24 + 200
-          : math.min(sheetNow ?? _smallSheet(media), media.size.height * 0.75);
+      final band = _freeBand(media);
       debugRouteFits++;
-      debugLastFitBottom = bottom;
-      final fit = findingRouteFit(
-        points: points,
-        viewportHeight: mapHeight,
-        topObstruction: media.padding.top + 64,
-        bottomObstruction: bottom,
-      );
+      debugLastFitBottom = band.sheet;
       // Owner build 52 ("the zoom in/out is not perfect"): one eased move of
       // a fixed 400 ms (reference: ~350-400 ms ease) instead of the
       // platform's own animateCamera timing.
-      final size = mapViewOf(controller).size;
-      final pose = size == null
-          ? null
-          : tiltedFitCamera(
-              southwest: fit.bounds.southwest,
-              northeast: fit.bounds.northeast,
-              width: size.width,
-              height: size.height,
-              padding: fit.padding,
-              maxZoom: routeFitMaxZoom,
-              tilted: false,
-            );
-      unawaited(
-        (pose != null
-                ? easeCameraTo(
-                    controller,
-                    pose,
-                    duration: const Duration(milliseconds: 400),
-                  )
-                : controller.animateCamera(
-                    CameraUpdate.newLatLngBounds(fit.bounds, fit.padding),
-                  ))
-            .catchError((Object _) {}),
+      // Not measured yet: the map box is the whole screen.
+      final pose = findingRoutePose(
+        points: points,
+        size: mapViewOf(controller).size ?? media.size,
+        topObstruction: band.top,
+        bottomObstruction: band.bottom,
       );
+      if (pose == null) return;
+      _easeSearchTo(controller, pose);
     });
+  }
+
+  void _easeSearchTo(GoogleMapController controller, CameraPosition pose) =>
+      unawaited(
+        easeCameraTo(
+          controller,
+          pose,
+          duration: const Duration(milliseconds: 400),
+        ).catchError((Object _) {}),
+      );
+
+  /// What covers the map box above and below, and the sheet's own height.
+  ({double top, double bottom, double sheet}) _freeBand(MediaQueryData media) {
+    // The popup card (about 190), else the sheet where it rests now
+    // (owner reference 2026-12-04: map padding = sheet height).
+    final sheetNow = _sheetController.hasClient
+        ? _sheetController.metrics?.offset
+        : null;
+    final sheet = _popupOn
+        ? media.padding.bottom + 24 + 200
+        : math.min(sheetNow ?? _smallSheet(media), media.size.height * 0.75);
+    // Over a high sheet the map box stands up by [lift]: the same place on
+    // the screen.
+    final lift = LogoOverSheet.lift(sheet, media.size.height);
+    return (
+      top: media.padding.top + 64 + lift,
+      bottom: sheet - lift,
+      sheet: sheet,
+    );
+  }
+
+  /// The My location button of the search: the pickup, no closer than the
+  /// search stands ([searchMaxZoom]).
+  void _showPickup() {
+    final controller = _mapController;
+    if (controller == null || _mapParked) return;
+    final media = MediaQuery.of(context);
+    final band = _freeBand(media);
+    _easeSearchTo(
+      controller,
+      searchPoseAt(
+        _pickupPosition,
+        topObstruction: band.top,
+        bottomObstruction: band.bottom,
+      ),
+    );
   }
 
   /// Deep-fix 2026-11-02: the admin's search step (Dispatch › search
@@ -286,7 +336,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE7EBEE)),
+        border: Border.all(color: RiderLook.cardFrame),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -294,10 +344,10 @@ extension _FindingDriversMapPanel on _FindingDriversState {
           Text(
             message,
             key: const ValueKey('search-step-message'),
-            style: moveraFont(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: const Color(0xFF1F2A30),
+            style: searchText(
+              size: 14,
+              weight: FontWeight.w600,
+              color: RiderLook.ink,
             ),
           ),
           if (step.asksKeepWaiting) ...[
@@ -309,18 +359,22 @@ extension _FindingDriversMapPanel on _FindingDriversState {
                     key: const ValueKey('search-step-stop'),
                     onPressed: _match.keepWaitingInFlight
                         ? null
-                        : () => _answerStep(wait: false),
-                    child: Text(l10n.searchStepStop),
+                        : _confirmCancel,
+                    child: Text(
+                      l10n.searchStepStop,
+                      style: searchText(size: 14, weight: FontWeight.w500),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: FilledButton(
                     key: const ValueKey('search-step-wait'),
-                    onPressed: _match.keepWaitingInFlight
-                        ? null
-                        : () => _answerStep(wait: true),
-                    child: Text(l10n.keepWaiting),
+                    onPressed: _match.keepWaitingInFlight ? null : _answerStep,
+                    child: Text(
+                      l10n.keepWaiting,
+                      style: searchText(size: 14, weight: FontWeight.w500),
+                    ),
                   ),
                 ),
               ],
@@ -331,12 +385,11 @@ extension _FindingDriversMapPanel on _FindingDriversState {
     );
   }
 
-  /// Decision 96: the step's answer from the late words, as "Cancel free"
-  /// and "Keep waiting" answered it. The sheet redraws at once (the words
-  /// wait while the answer is on its way, and go when it is in), not on
-  /// its next tick.
-  void _answerLate({required bool wait}) {
-    final answer = _answerStep(wait: wait);
+  /// Decision 96: "Keep searching" of the late words answers the step. The
+  /// sheet redraws at once (the words wait while the answer is on its way,
+  /// and go when it is in), not on its next tick.
+  void _keepLate() {
+    final answer = _answerStep();
     _panelRev.value++;
     unawaited(
       answer.whenComplete(() {
@@ -360,11 +413,6 @@ extension _FindingDriversMapPanel on _FindingDriversState {
     final l10n = context.l10n;
     final sheet = _zoneConfig?.searchingSheet ?? const SearchingSheetSettings();
     final lang = Localizations.localeOf(context).languageCode;
-    // PROMOTIONS price (0.18.213): what the rider pays, the trip's fare
-    // less its Movera discount; the fare itself without one (as before).
-    final price = formatMoney(
-      Money.fromLegacyMajor(_match.payPrice, _match.currency),
-    );
     final raiseSteps = _raiseSteps(_match.currency);
     final maxIncrease = _match.maxOfferPrice - _match.currentPrice;
     _syncGameActive();
@@ -398,18 +446,16 @@ extension _FindingDriversMapPanel on _FindingDriversState {
                   // short sentence.
                   _ => l10n.lateSearchShort,
                 },
-                onCancel: switch (step) {
-                  _LateSearch(step: _?) =>
-                    _match.keepWaitingInFlight
-                        ? null
-                        : () => _answerLate(wait: false),
-                  _ => _confirmCancel,
-                },
+                // Decisions 239 and 243 (owner 2026-12-23): Cancel asks first
+                // in its own small question; only its yes cancels. The
+                // server's step needs no answer then: "stop" is the same
+                // normal rider cancel there.
+                onCancel: _match.keepWaitingInFlight
+                    ? null
+                    : () => _confirmCancel(late: true),
                 onKeep: switch (step) {
                   _LateSearch(step: _?) =>
-                    _match.keepWaitingInFlight
-                        ? null
-                        : () => _answerLate(wait: true),
+                    _match.keepWaitingInFlight ? null : _keepLate,
                   _ => () {
                     _match.keepSearching();
                     _panelRev.value++;
@@ -428,10 +474,11 @@ extension _FindingDriversMapPanel on _FindingDriversState {
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(
                   headline,
-                  style: moveraFont(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF111111),
+                  style: searchText(
+                    size: 21.5,
+                    weight: FontWeight.w700,
+                    spacing: -.65,
+                    color: RiderLook.ink,
                   ),
                 ),
               ),
@@ -441,9 +488,10 @@ extension _FindingDriversMapPanel on _FindingDriversState {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
                 subtitle,
-                style: moveraFont(
-                  fontSize: 13.5,
-                  color: const Color(0xFF666666),
+                style: searchText(
+                  size: 14,
+                  spacing: -.12,
+                  color: RiderLook.sheetSubtitle,
                 ),
               ),
             ),
@@ -452,10 +500,10 @@ extension _FindingDriversMapPanel on _FindingDriversState {
             const SizedBox(height: 10),
             Text(
               _match.offerConfirmation!,
-              style: moveraFont(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF2D5878),
+              style: searchText(
+                size: 13,
+                weight: FontWeight.w600,
+                color: RiderLook.blueText,
               ),
             ),
           ],
@@ -470,8 +518,8 @@ extension _FindingDriversMapPanel on _FindingDriversState {
           const SizedBox(height: 14),
           SearchAddressCard(
             category: rideNameFor(widget.rideType),
-            meetAt: l10n.meetAt(_shortPlace(_pickupAddress)),
-            payLine: _payName.line(l10n, price),
+            meetAt: l10n.meetAt(placeWithoutPostcode(_pickupAddress)),
+            payLine: _payName.line(l10n),
             onAddStop: RiderModeration.noRideChanges
                 ? null
                 : () => unawaited(_changeRoute(null, RouteChangeEntry.newStop)),

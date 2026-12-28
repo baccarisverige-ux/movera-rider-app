@@ -40,12 +40,27 @@ extension _WaitingSetup on _WaitingForDriverState {
         pickupLng: _pickupPosition.longitude,
         fresh: true,
       );
-      if (!mounted || config == null) return;
+      if (!mounted) return;
+      if (config == null) {
+        // No network: read again until the zone is known, so that sharing
+        // does not stay away for the whole ride.
+        if (_liveLocation == null) {
+          _zoneAgain?.cancel();
+          _zoneAgain = Timer(
+            const Duration(seconds: 10),
+            () => unawaited(_loadRouteChangeRules()),
+          );
+        }
+        return;
+      }
       final rideId = _rideId?.trim();
       if (rideId != null && rideId.isNotEmpty) {
         RideCheckController.shared.setZoneRideCheck(rideId, config.rideCheck);
       }
-      setState(() => _changeBeforePickup = config.routeChangeBeforePickup);
+      setState(() {
+        _changeBeforePickup = config.routeChangeBeforePickup;
+        _liveLocation = config.liveLocation;
+      });
     } catch (_) {
       // The server refuses (route_change_before_pickup_off) if it must.
     }

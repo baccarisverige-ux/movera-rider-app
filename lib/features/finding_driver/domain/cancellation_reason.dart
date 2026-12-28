@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:movera_rider/core/contracts/cancel_reasons.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 enum CancelPhase { searching, matched, inTrip, reservation }
@@ -21,6 +23,19 @@ class CancellationReason {
     'driver_not_suitable' => L10n.current.cancelReasonDriverNotSuitable,
     'plans_changed' => L10n.current.cancelReasonPlansChanged,
     'something_else' => L10n.current.cancelReasonSomethingElse,
+    _ => _label,
+  };
+
+  /// The short words on its tile of the cancel sheet (decision 301).
+  String get tile => switch (id) {
+    'pickup_incorrect' => L10n.current.cancelTilePickupIncorrect,
+    'wrong_ride_option' => L10n.current.cancelTileWrongRideOption,
+    'requested_by_mistake' => L10n.current.cancelTileByMistake,
+    'wait_too_long' => L10n.current.cancelTileWaitTooLong,
+    'destination_change' => L10n.current.cancelTileDestinationChange,
+    'driver_not_suitable' => L10n.current.cancelTileDriverNotSuitable,
+    'plans_changed' => L10n.current.cancelTilePlansChanged,
+    'something_else' => L10n.current.cancelTileSomethingElse,
     _ => _label,
   };
 
@@ -72,17 +87,26 @@ class CancellationReason {
       for (final code in published.toSet())
         if (byId[code] != null) byId[code]!,
     ];
-    return offered.isEmpty ? shipped : offered;
+    if (offered.isEmpty) return shipped;
+    // The registry's own order means that nobody chose one: his picture's.
+    final registry = [
+      for (final code in CancelReasonCodes.rider)
+        if (byId.containsKey(code)) code,
+    ];
+    return listEquals([for (final r in offered) r.id], registry)
+        ? shipped
+        : offered;
   }
 
   static List<CancellationReason> _shipped(CancelPhase phase) {
     switch (phase) {
       case CancelPhase.searching:
         return const [
+          // The owner's picture (decision 301), row by row.
           pickupIncorrect,
+          waitTooLong,
           wrongRideOption,
           requestedByMistake,
-          waitTooLong,
           destinationChange,
           plansChanged,
           somethingElse,

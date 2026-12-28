@@ -1,4 +1,12 @@
+import 'package:movera_rider/shared/rider_look/rider_person_filled.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/features/finding_driver/presentation/pay_in_car_note.dart';
+import 'package:movera_rider/features/payments/domain/paid_in_car.dart';
+import 'package:movera_rider/features/payments/domain/payment_default.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/features/payments/application/profile_default_payment_store.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
@@ -9,7 +17,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart' show HapticFeedback;
-import 'package:flutter/foundation.dart' show mapEquals;
+import 'package:flutter/foundation.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
@@ -18,6 +26,7 @@ import 'package:movera_rider/features/ride_selection/presentation/ride_price_rol
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
+import 'package:movera_rider/features/payments/presentation/ride_profile_chip.dart';
 import 'package:movera_rider/features/wallet/application/ride_profile_choice.dart';
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
@@ -51,6 +60,11 @@ import 'package:movera_rider/features/active_ride/presentation/route_change_flow
 import 'package:movera_rider/core/maps/map_camera_motion.dart';
 import 'package:movera_rider/core/maps/map_owners.dart';
 import 'package:movera_rider/core/maps/route_polyline.dart';
+import 'package:movera_rider/core/maps/sheet_camera_link.dart';
+import 'package:movera_rider/core/maps/sheet_map_rule.dart';
+import 'package:movera_rider/core/motion/sheet_spring.dart';
+import 'package:movera_rider/features/ride_selection/presentation/push_chain.dart';
+import 'package:movera_rider/features/top_rated/presentation/top_rated_row.dart';
 import 'package:movera_rider/features/ride_booking/application/trip_route_line.dart';
 import 'package:movera_rider/core/performance/route_transition_metrics.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';
@@ -59,6 +73,7 @@ import 'package:movera_rider/features/ride_selection/application/ride_selection_
 import 'package:movera_rider/features/ride_selection/application/airport_terminal_gone.dart';
 import 'package:movera_rider/features/ride_selection/application/payment_refusal.dart';
 import 'package:movera_rider/features/ride_selection/application/platform_pay_check.dart';
+import 'package:movera_rider/features/ride_selection/application/ride_profile_switcher.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
 import 'package:movera_rider/features/booking/application/booking_payment.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
@@ -105,6 +120,7 @@ import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/shared/formatters/place_format.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:movera_rider/features/ride_selection/presentation/categories_split_parts.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/shared/widgets/parkable_map.dart';
@@ -133,12 +149,15 @@ part 'select_ride_footer.dart';
 part 'select_ride_header.dart';
 part 'select_ride_list.dart';
 part 'select_ride_loaders.dart';
+part 'select_ride_map_follow.dart';
 part 'select_ride_map_layer.dart';
 part 'select_ride_options.dart';
 part 'select_ride_pickers.dart';
 part 'select_ride_preferred.dart';
+part 'select_ride_push.dart';
 part 'select_ride_quotes.dart';
 part 'select_ride_reveal.dart';
+part 'select_ride_row_look.dart';
 part 'select_ride_sheet_control.dart';
 part 'select_ride_sheet_layer.dart';
 part 'select_ride_stops.dart';
@@ -295,17 +314,17 @@ class SelectRide extends StatefulWidget {
 
 class _SelectRideState extends State<SelectRide>
     with TickerProviderStateMixin, WidgetsBindingObserver {
-  static const Color _ink = Color(0xFF1D252C);
-  static const Color _muted = Color(0xFF5C656C);
-  static const Color _line = Color(0xFFE7EBEE);
+  static const Color _ink = RiderLook.ink;
+  static const Color _muted = RiderLook.muted;
+  static const Color _line = RiderLook.line;
 
   /// Job 7 idea 2: the top bar's address field and "+" (mockup grey).
   static const Color _fieldGrey = Color(0xFFF1F1EF);
-  static const Color _accent = Color(0xFF2D5878);
-  static const Color _accentSoft = Color(0xFFEAF2F8);
+  static const Color _accent = RiderLook.blueText;
+  static const Color _accentSoft = RiderLook.blueFill;
 
   // CHOOSE-RIDE-REDESIGN 6: the Select button, pure black.
-  static const Color _cta = Color(0xFF000000);
+  static const Color _cta = RiderLook.ink;
 
   /// Owner round 2: the chosen ride's strong outline.
   // Kept (Rule 21): v38 draws the chosen outline in _v38Green.
@@ -499,6 +518,7 @@ class _SelectRideState extends State<SelectRide>
     // Any touch keeps the live ETA asking (a global route: same tree).
     GestureBinding.instance.pointerRouter.addGlobalRoute(_onAnyPointer);
     unawaited(_loadCarIcons());
+    if (RideProfileChip.enabled()) unawaited(_profile.read());
     if (widget.initialRideId != null) {
       final ride = _selection.rideByIdOrNull(widget.initialRideId!);
       if (ride != null) {
@@ -680,6 +700,7 @@ class _SelectRideState extends State<SelectRide>
     _liveEta.dispose();
     _livePulse.dispose();
     _carTick.dispose();
+    _profile.dispose();
     _expiryRequote?.cancel();
     _busyRequote?.cancel();
     _fits.dispose();
@@ -690,6 +711,8 @@ class _SelectRideState extends State<SelectRide>
     _sheetController.removeListener(_syncSheetSlide);
     _sheetController.dispose();
     _sheetSlide.dispose();
+    // The rows' elements hold the whole screen: a booked ride keeps none.
+    _r5.push.slots.clear();
     _mapController = null;
     setWebOverlayOpen(false);
     AppScope.instance.maps.detach(owner: MapOwners.selectRide);
@@ -718,6 +741,21 @@ class _SelectRideState extends State<SelectRide>
     ..addListener(() {
       if (mounted) setState(() {});
     });
+
+  /// The Personal / Business button of the payment line.
+  late final RideProfileSwitcher _profile =
+      RideProfileSwitcher(
+        loadBusiness: RideProfileChip.loadBusiness,
+        saveBusiness: RideProfileChip.saveBusiness,
+        methodOf: (business) async =>
+            (await AppScope.instance.profilePaymentDefaults.defaultFor(
+              business ? RideProfileKind.business : RideProfileKind.personal,
+            )).brand,
+        useMethod: _useProfileMethod,
+        maySwitch: () => mounted && !_bookingInFlight,
+      )..addListener(() {
+        if (mounted) setState(() {});
+      });
   final ValueNotifier<int> _carTick = ValueNotifier<int>(0);
 
   void _syncSheetOverlay() {
@@ -742,6 +780,7 @@ class _SelectRideState extends State<SelectRide>
       }
     }
     if (selected == null) return;
+    _keepMiddle();
     setState(() {
       _selection.selectRide(
         selected!.id,
@@ -788,6 +827,14 @@ class _SelectRideState extends State<SelectRide>
   /// Fable D: how much of the promo band shows above the sheet.
   static const double _promoBandShown = 28;
 
+  /// Owner 2026-12-22 (approved picture, plan job 10): the promotion row on
+  /// top of the white sheet, how much lower the full stop is with it (the
+  /// row sits just under the clock), and the row above the first card with
+  /// no grab line ([_handleHeight] less 8).
+  static const double _promoRowHeight = 40;
+  static const double _promoFullDrop = 34;
+  static const double _promoHandleHeight = 5;
+
   /// Mirrors the sheet's position onto [_sheetSlide] (0 = low stop, 1 = full),
   /// which the list, the filters, the map framing and the web overlay follow.
   void _syncSheetSlide() {
@@ -804,10 +851,13 @@ class _SelectRideState extends State<SelectRide>
     final minSheet = _minSheet(media);
     final range = _maxSheet(media) - minSheet;
     if (range <= 0) return;
-    final slide = ((_sheetController.pixels - minSheet) / range).clamp(
-      0.0,
-      1.0,
-    );
+    // The push first: it says how far the sheet is held back at a touch, and
+    // everything that follows the sheet follows the DRAWN sheet.
+    _r5GlideSelected();
+    final hold = _pushHold();
+    _r5.hold.value = hold;
+    final drawn = _sheetController.pixels + hold;
+    final slide = ((drawn - minSheet) / range).clamp(0.0, 1.0);
     // At a stop exactly 0 or 1 (rounding left 2e-16 at LOW: the footer's
     // strip was not fully clear).
     _sheetSlide.value = slide < 1e-9
@@ -815,10 +865,19 @@ class _SelectRideState extends State<SelectRide>
         : slide > 1 - 1e-9
         ? 1
         : slide;
+    if (_r5.middle != null &&
+        (_sheetSlide.value == 0 || _sheetSlide.value > 0.98)) {
+      // At another stop: the middle one is counted anew.
+      _r5.middle = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    }
     final mid = _midValue(media);
     final reveal = mid <= 0 ? 1.0 : (_sheetSlide.value / mid).clamp(0.0, 1.0);
-    _r5.foot.value = (3.3 * (1 - reveal) * 100).roundToDouble() / 100;
-    _r5GlideSelected();
+    _r5.foot.value = _chosenFoot(reveal);
+    _r5.sheetTop.value = media.size.height - drawn - _promoBandRise;
+    _mapFollowsTheSheet();
   }
 
   /// Owner round 3: while the sheet snaps to a stop, the camera already
@@ -853,6 +912,7 @@ class _SelectRideState extends State<SelectRide>
     _media = media;
     _settledStop ??= _midValue(media);
     _syncTimePins();
+    _keepMapOnSheet(media);
     _scheduleNearbySync();
     final showLiveMap = _mapReady && !_mapParked;
     // G25: the map exists (mounted, maybe parked) once the route settled.

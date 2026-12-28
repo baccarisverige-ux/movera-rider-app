@@ -16,10 +16,6 @@ const Duration homeStartWaitLimit = Duration(seconds: 3);
 /// rider when they are farther than this (metres) from its camera.
 const double homeKeptMapRecentreMeters = 200;
 
-/// Item 9: the city a refused-location map opens at, per zone country.
-const LatLng homeStockholm = LatLng(59.3293, 18.0686);
-const LatLng homeParis = LatLng(48.8566, 2.3522);
-
 extension _HomeStartCamera on _HomeState {
   /// The position this app session already knows (a Home built again after
   /// a trip or a sign-in) opens the map on the first frame. Otherwise the
@@ -44,18 +40,18 @@ extension _HomeStartCamera on _HomeState {
     if (!mounted || _startCamera != null) return;
     final zone = await LocationRepository.readLastZone() ?? RiderZones.home;
     if (!mounted || _startCamera != null) return;
-    _openMapAt(homeZoneCity(zone));
+    _openMapAt(homeZoneCity(zone), zoom: homeCityZoom);
   }
 
   /// Opens the map at [point], or at the zone default when null. Only the
   /// first call counts: later positions move the camera of the map itself.
-  void _openMapAt(LatLng? point) {
+  void _openMapAt(LatLng? point, {double zoom = homeOpeningZoom}) {
     if (!mounted || _startCamera != null) return;
     // ignore: invalid_use_of_protected_member
     setState(() {
       _startCamera = point == null
           ? _HomeState._initialPosition
-          : _homeCameraAt(point);
+          : CameraPosition(target: point, zoom: zoom);
     });
   }
 
@@ -79,12 +75,7 @@ extension _HomeStartCamera on _HomeState {
       target.longitude,
     );
     if (apart <= 1) return;
-    unawaited(
-      AppScope.instance.maps.moveCamera(
-        GeoPoint(target.latitude, target.longitude),
-        zoom: homeOpeningZoom,
-      ),
-    );
+    unawaited(_placeMapOn(target));
   }
 
   /// Soft neutral surface while the first position is found (as the
@@ -129,11 +120,3 @@ extension _HomeStartCamera on _HomeState {
     ),
   );
 }
-
-/// Item 9: Stockholm for a Swedish zone, Paris for a French one, else the
-/// middle of the zone's box.
-LatLng homeZoneCity(RiderZone zone) => switch (zone.country?.toUpperCase()) {
-  'SE' => homeStockholm,
-  'FR' => homeParis,
-  _ => LatLng((zone.south + zone.north) / 2, (zone.west + zone.east) / 2),
-};

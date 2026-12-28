@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
@@ -9,12 +10,12 @@ import 'package:movera_rider/features/saved_places/application/current_address.d
 import 'package:movera_rider/features/saved_places/application/saved_places_controller.dart';
 import 'package:movera_rider/features/saved_places/domain/saved_place.dart';
 import 'package:movera_rider/features/saved_places/presentation/add_place.dart';
-import 'package:movera_rider/features/saved_places/presentation/place_save_sheet.dart';
 import 'package:movera_rider/features/saved_places/presentation/saved_places_style.dart';
 import 'package:movera_rider/shared/widgets/custom_text_widget.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/shared/widgets/sizedbox_extention.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 
 class RiderSearchPickupLocation extends StatefulWidget {
   const RiderSearchPickupLocation({
@@ -150,100 +151,109 @@ class _RiderSearchPickupLocationState extends State<RiderSearchPickupLocation> {
     // suggestions with the typed part in bold.
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // rider-u224: a named 44 px target (Close leaves without an
-              // address, as before).
-              SpStyle.back(context, context.l10n.close, _leave),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: SpStyle.side),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    8.height,
-                    SpStyle.title(context.l10n.spSearchAddress),
-                    20.height,
-                    TextField(
-                      keyboardAppearance: MoveraKeyboard.appearance,
-                      autocorrect: MoveraKeyboard.autocorrect,
-                      enableSuggestions: MoveraKeyboard.enableSuggestions,
-                      controller: _query,
-                      autofocus: true,
-                      textInputAction: MoveraKeyboard.action,
-                      onSubmitted: (_) => unawaited(_submitQuery()),
-                      onChanged: (value) {
-                        setState(() => _searchError = null);
-                        _suggester.type(value);
-                      },
-                      style: SpStyle.text(),
-                      cursorColor: SpStyle.ink,
-                      decoration: SpStyle.underline(
-                        hint: context.l10n.spPickupLocation,
-                        prefix: const Icon(
-                          Icons.search,
-                          color: SpStyle.ink,
-                          size: 20,
-                        ),
-                        suffix: IconButton(
-                          key: const ValueKey('saved-place-search'),
-                          tooltip: context.l10n.spSearchAddress,
-                          onPressed: _searching || _locating
-                              ? null
-                              : () => unawaited(_submitQuery()),
-                          icon: _searching
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: SpStyle.ink,
-                                  ),
-                                )
-                              : const Icon(
-                                  Icons.arrow_forward,
-                                  color: SpStyle.ink,
-                                  size: 20,
-                                ),
-                        ),
-                      ),
+      body: RiderBlueTop(
+        coverStatusBar: false,
+        child: SafeArea(
+          child: PullEndRoom(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // rider-u224: a named 44 px target (Close leaves without an
+                  // address, as before).
+                  SpStyle.back(context, context.l10n.close, _leave),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: SpStyle.side,
                     ),
-                    8.height,
-                    if (_searchError != null) ...[
-                      Semantics(
-                        liveRegion: true,
-                        child: TextWidget(
-                          key: const ValueKey('saved-place-search-error'),
-                          text: _searchError!,
-                          color: const Color(0xFF9A3412),
-                          fontSize: 12.5,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        8.height,
+                        SpStyle.title(context.l10n.spSearchAddress),
+                        20.height,
+                        TextField(
+                          keyboardAppearance: MoveraKeyboard.appearance,
+                          autocorrect: MoveraKeyboard.autocorrect,
+                          enableSuggestions: MoveraKeyboard.enableSuggestions,
+                          controller: _query,
+                          autofocus: true,
+                          textInputAction: MoveraKeyboard.action,
+                          onSubmitted: (_) => unawaited(_submitQuery()),
+                          onChanged: (value) {
+                            setState(() => _searchError = null);
+                            _suggester.type(value);
+                          },
+                          style: SpStyle.text(),
+                          cursorColor: SpStyle.ink,
+                          decoration: SpStyle.underline(
+                            hint: context.l10n.spPickupLocation,
+                            prefix: const Icon(
+                              Icons.search,
+                              color: SpStyle.ink,
+                              size: 20,
+                            ),
+                            suffix: IconButton(
+                              key: const ValueKey('saved-place-search'),
+                              tooltip: context.l10n.spSearchAddress,
+                              onPressed: _searching || _locating
+                                  ? null
+                                  : () => unawaited(_submitQuery()),
+                              icon: _searching
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: SpStyle.ink,
+                                      ),
+                                    )
+                                  : const Icon(
+                                      Icons.arrow_forward,
+                                      color: SpStyle.ink,
+                                      size: 20,
+                                    ),
+                            ),
+                          ),
                         ),
-                      ),
-                      8.height,
-                    ],
-                    // The same suggestions "Where to?" shows while typing;
-                    // tapping one returns its address. Enter / search still
-                    // geocodes the typed text (D-023) as the fallback.
-                    AddressSuggestionList(
-                      key: const ValueKey('saved-place-suggestions'),
-                      suggester: _suggester,
-                      style: AddressSuggestionStyle.plain,
-                      currentLocationLabel: _locating
-                          ? context.l10n.findingYourAddress
-                          : context.l10n.useCurrentLocation,
-                      onUseCurrentLocation: _locating || _searching
-                          ? () {}
-                          : () => unawaited(_useCurrentLocation()),
-                      onPick: (s) => _finish(s.address),
-                      empty: typed ? _noResults() : _savedShortcuts(shortcuts),
+                        8.height,
+                        if (_searchError != null) ...[
+                          Semantics(
+                            liveRegion: true,
+                            child: TextWidget(
+                              key: const ValueKey('saved-place-search-error'),
+                              text: _searchError!,
+                              color: const Color(0xFF9A3412),
+                              fontSize: 12.5,
+                            ),
+                          ),
+                          8.height,
+                        ],
+                        // The same suggestions "Where to?" shows while typing;
+                        // tapping one returns its address. Enter / search still
+                        // geocodes the typed text (D-023) as the fallback.
+                        AddressSuggestionList(
+                          key: const ValueKey('saved-place-suggestions'),
+                          suggester: _suggester,
+                          style: AddressSuggestionStyle.plain,
+                          currentLocationLabel: _locating
+                              ? context.l10n.findingYourAddress
+                              : context.l10n.useCurrentLocation,
+                          onUseCurrentLocation: _locating || _searching
+                              ? () {}
+                              : () => unawaited(_useCurrentLocation()),
+                          onPick: (s) => _finish(s.address),
+                          empty: typed
+                              ? _noResults()
+                              : _savedShortcuts(shortcuts),
+                        ),
+                        20.height,
+                      ],
                     ),
-                    20.height,
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -252,14 +262,14 @@ class _RiderSearchPickupLocationState extends State<RiderSearchPickupLocation> {
 
   /// Nothing typed: Home and Work (a saved one returns its address).
   Widget _savedShortcuts(List<PlaceShortcut> shortcuts) {
-    Widget slot(String kind, String name, IconData icon) {
+    Widget slot(String kind, String name, RiderSticker sticker) {
       final subtitle = _shortcutSubtitle(
         shortcuts,
         kind,
         fallback: context.l10n.spNotSavedYet,
       );
       return SpStyle.row(
-        icon: icon,
+        sticker: sticker,
         name: name,
         address: subtitle,
         onTap: _shortcutTap(subtitle),
@@ -269,13 +279,13 @@ class _RiderSearchPickupLocationState extends State<RiderSearchPickupLocation> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        slot('home', context.l10n.placeHome, placeTypeIcon('home')),
-        slot('office', context.l10n.placeWork, placeTypeIcon('office')),
+        slot('home', context.l10n.placeHome, RiderSticker.home),
+        slot('office', context.l10n.placeWork, RiderSticker.work),
         // rider-r4-46: Favorite only adds a place; a picker that cannot
         // (Add place's own) does not show a dead row.
         if (widget.allowCreateShortcut)
           SpStyle.row(
-            icon: Icons.star_outline,
+            sticker: RiderSticker.star,
             name: context.l10n.spFavorite,
             divider: false,
             onTap: () => _onShortcutTap(subtitle: context.l10n.spNotSavedYet),

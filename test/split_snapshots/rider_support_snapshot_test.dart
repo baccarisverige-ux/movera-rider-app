@@ -5,6 +5,7 @@ import 'package:movera_rider/features/support/domain/support.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 
 import 'tree_snapshot.dart';
+import '../support/picture_clock.dart';
 
 // Base split (owner 2026-11-05, rule 25 "Split everything first"): the Help
 // screens of support.dart, written before the split and unchanged after it.
@@ -20,6 +21,7 @@ final _ride = SupportRide(
 Future<List<SupportRide>> _rides() async => [_ride];
 
 void main() {
+  pictureClock();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   void phone(WidgetTester tester) {

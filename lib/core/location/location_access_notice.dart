@@ -1,3 +1,5 @@
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -62,8 +64,8 @@ class LocationAccessNotice extends StatelessWidget {
   final LocationSettingsOpener? openAppSettings;
   final LocationSettingsOpener? openLocationSettings;
 
-  static const Color _ink = Color(0xFF1D252C);
-  static const Color _muted = Color(0xFF5C656C);
+  static const Color _ink = RiderLook.ink;
+  static const Color _muted = RiderLook.sheetSubtitle;
 
   String get _title => switch (issue) {
     LocationAccessIssue.denied => L10n.current.locNeededTitle,
@@ -119,7 +121,7 @@ class LocationAccessNotice extends StatelessWidget {
         color: Colors.white,
         elevation: 6,
         shadowColor: Colors.black26,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 4, 8),
           child: Row(
@@ -127,12 +129,12 @@ class LocationAccessNotice extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: Icon(
+                child: RiderIconSpot(
                   issue == LocationAccessIssue.approximate
-                      ? Icons.location_searching_rounded
-                      : Icons.location_off_outlined,
-                  color: _ink,
-                  size: 22,
+                      ? RiderDrawing.target.asset
+                      : RiderSticker.pin.asset,
+                  box: 22,
+                  size: 32,
                 ),
               ),
               const SizedBox(width: 12),

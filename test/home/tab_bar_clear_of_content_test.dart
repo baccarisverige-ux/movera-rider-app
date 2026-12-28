@@ -108,7 +108,7 @@ void main() {
         HomeSheetScroll.fade * ResSize.h -
         34;
     expect(HomeSheetScroll.navClearance(34), greaterThanOrEqualTo(need - 0.01));
-    expect(HomeSheetScroll.barGap(34), closeTo(34 + 8 * ResSize.h, 0.01));
+    expect(HomeSheetScroll.barGap(34), closeTo(34, 0.01));
   });
 
   // Home sheet v3e step 2: with the shorter low stop too, with and
@@ -172,11 +172,17 @@ void main() {
             reason: 'card $card fade starts $fadeStart',
           );
           expect(end, lessThanOrEqualTo(bar.top + 0.01));
-          // Pill 31 pt above the bottom as on main, and at least 8 pt above
-          // the home indicator.
+          // Owner 2026-12-26: 13 pt lower than main's place (31 pt, or 8 pt
+          // above the home indicator), never in the indicator's area.
           expect(
             size.height - bar.bottom,
-            closeTo(math.max(31 * ResSize.h, inset + 8 * ResSize.h), 1),
+            closeTo(
+              math.max(
+                math.max(31 * ResSize.h, inset + 8 * ResSize.h) - 13,
+                inset,
+              ),
+              0.05,
+            ),
           );
           // The card takes its taps everywhere (not cut by the clip).
           final hits = tester

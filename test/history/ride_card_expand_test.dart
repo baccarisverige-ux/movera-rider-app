@@ -141,19 +141,35 @@ void main() {
       return sent;
     }
 
-    testWidgets('the message holds the ride details', (t) async {
-      await pumpHelp(t);
-      final text = t
-          .widget<TextField>(find.byKey(const ValueKey('ride-help-message')))
-          .controller!
-          .text;
-      expect(text, contains('Ride type: Comfort'));
-      expect(text, contains('From: Odenplan, 113 22 Stockholm'));
-      expect(text, contains('To: Stockholm Arlanda Airport, Terminal 5'));
-      expect(text, contains('Price: '));
-      expect(text, contains('Payment: Apple Pay'));
-      expect(text, contains('Date and time: '));
-    });
+    // Owner 2026-12-25 (get-help-ride-1.png): the ride stands in its card,
+    // no longer as text in the rider's box; support still gets the lines.
+    testWidgets(
+      'the ride card holds the ride and the topic, his box is empty',
+      (t) async {
+        await pumpHelp(t);
+        await t.tap(find.text('Driver or car'));
+        await t.pumpAndSettle();
+        final box = t.widget<TextField>(
+          find.byKey(const ValueKey('ride-help-message')),
+        );
+        expect(box.controller!.text, isEmpty);
+        final card = find.byKey(const ValueKey('ride-help-ride'));
+        for (final part in [
+          // Owner 2026-12-25 23:42: all details stay on the ride card.
+          'Comfort',
+          'Odenplan, 113 22 Stockholm',
+          'Stockholm Arlanda Airport, Terminal 5',
+          'Apple Pay',
+          'Driver or car',
+        ]) {
+          expect(
+            find.descendant(of: card, matching: find.textContaining(part)),
+            findsOneWidget,
+            reason: part,
+          );
+        }
+      },
+    );
 
     testWidgets('only the server topics that are on, Something else always', (
       t,
@@ -182,15 +198,29 @@ void main() {
     ) async {
       final sent = await pumpHelp(t);
       final send = find.byKey(const ValueKey('ride-help-send'));
-      expect(t.widget<ElevatedButton>(send).onPressed, isNull);
+      // A topic and own words are both needed.
+      expect(send, findsNothing);
       await t.tap(find.text('Driver or car'));
+      await t.pumpAndSettle();
+      expect(t.widget<InkWell>(send).onTap, isNull);
+      await t.enterText(
+        find.byKey(const ValueKey('ride-help-message')),
+        'The car was dirty',
+      );
       await t.pump();
       await t.tap(send);
       await t.pumpAndSettle();
       expect(sent, hasLength(1));
       expect(sent.single['tripId'], 'trip_arlanda');
       expect(sent.single['category'], 'ride_dispute');
-      expect(sent.single['text'], contains('Ride type: Comfort'));
+      final text = sent.single['text'];
+      expect(text, contains('Ride type: Comfort'));
+      expect(text, contains('Date and time: '));
+      expect(text, contains('From: Odenplan, 113 22 Stockholm'));
+      expect(text, contains('To: Stockholm Arlanda Airport, Terminal 5'));
+      expect(text, contains('Price: '));
+      expect(text, contains('Payment: Apple Pay'));
+      expect(text, endsWith('The car was dirty'));
       await t.scrollUntilVisible(
         find.byKey(const ValueKey('ride-help-sent')),
         200,

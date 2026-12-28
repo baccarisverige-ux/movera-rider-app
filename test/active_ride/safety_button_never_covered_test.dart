@@ -16,7 +16,6 @@ import 'package:movera_rider/features/active_ride/presentation/driver_arrived_sh
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
-import 'package:movera_rider/features/safety/presentation/ride_safety_kit.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_icon_button.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
@@ -220,27 +219,48 @@ void main() {
             }
           }
         }
-        // No room above the sheet: it is not there.
-        expect(myPosition, findsNothing);
+        // Owner 2026-12-25: the closed driver sheet leaves room for it; T20:
+        // the same sheet on the trip.
+        if (myPosition.evaluate().isNotEmpty) {
+          expect(
+            t.getRect(myPosition).top - box.bottom,
+            greaterThanOrEqualTo(8),
+          );
+        }
         await leave(t);
       });
     }
   }
+  Future<void> closeHere(WidgetTester t) async {
+    final top = t.getTopLeft(find.byKey(const ValueKey('waiting-panel'))).dy;
+    final width = t.view.physicalSize.width / t.view.devicePixelRatio;
+    await t.tapAt(Offset(width / 2, top - 30));
+    for (var i = 0; i < 12; i += 1) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
+
   // Every other size keeps both buttons, apart from each other. The last
   // number: how far above the sheet "my position" stands.
   for (final (size, top, text, above) in [
-    (const Size(320, 640), 24.0, 1.0, 10.0),
-    (const Size(360, 640), 24.0, 1.3, 10.0),
+    (const Size(320, 640), 24.0, 1.0, 16.0),
+    (const Size(360, 640), 24.0, 1.3, 16.0),
     (const Size(375, 667), 20.0, 1.0, 16.0),
     (const Size(390, 844), 47.0, 1.0, 16.0),
   ]) {
     testWidgets('${size.width.round()} x ${size.height.round()}: both are '
         'there, 8 points or more apart', (t) async {
       await pumpRide(t, size, top, RideStatus.tripInProgress, 'fr', text: text);
+      // T20: on the trip the here sheet rests open (its dark map covers the
+      // map buttons, as before pickup); a touch on the map closes it.
+      await closeHere(t);
       final box = t.getRect(myPosition);
       expect(box.top - t.getRect(safety).bottom, greaterThanOrEqualTo(8));
-      final sheet = size.height * 0.602 > 494 ? size.height * 0.602 : 494.0;
-      expect(size.height - sheet - box.bottom, moreOrLessEquals(above));
+      // T20: the closed here sheet, as before pickup.
+      final sheet = t
+          .getTopLeft(find.byKey(const ValueKey('waiting-panel')))
+          .dy;
+      expect(sheet - box.bottom, moreOrLessEquals(above));
       expect(myPosition.hitTestable(), findsOneWidget);
       await leave(t);
     });
@@ -254,7 +274,8 @@ void main() {
       RideStatus.tripInProgress,
       'fr',
     );
-    await t.dragFrom(const Offset(160, 90), const Offset(0, 420));
+    final top = t.getTopLeft(find.byKey(const ValueKey('waiting-panel'))).dy;
+    await t.dragFrom(Offset(160, top + 12), const Offset(0, 420));
     for (var i = 0; i < 12; i += 1) {
       await t.pump(const Duration(milliseconds: 100));
     }
@@ -334,7 +355,7 @@ void main() {
           }
         }
         // The panel can be read to its end: its own Safety Kit row too.
-        final row = find.byType(SafetyKitSheetRow);
+        final row = find.byKey(const ValueKey('trip-safety-row'));
         for (var i = 0; i < 20 && row.hitTestable().evaluate().isEmpty; i++) {
           await t.dragFrom(
             Offset(size.width / 2, size.height - 60),
@@ -348,13 +369,15 @@ void main() {
     }
   }
 
-  // Screens with room keep their stops: the numbers before the change.
+  // Screens with room keep their stops. T20 (owner 27 Dec): on the trip the
+  // same here sheet as before pickup, resting open at first (the STEP-5
+  // picture) and pulled up to 8 under the finer Safety Kit button.
   for (final (size, top, bottom, middle, full) in [
-    (const Size(375, 667), 20.0, 0.0, 173.0, 92.0),
-    (const Size(390, 844), 47.0, 34.0, 316.0, 119.0),
-    (const Size(402, 874), 62.0, 34.0, 346.0, 134.0),
-    (const Size(430, 932), 59.0, 34.0, 370.9, 131.0),
-    (const Size(360, 800), 24.0, 48.0, 258.0, 105.6),
+    (const Size(375, 667), 20.0, 0.0, 201.0, 81.0),
+    (const Size(390, 844), 47.0, 34.0, 378.0, 108.0),
+    (const Size(402, 874), 62.0, 34.0, 408.0, 123.0),
+    (const Size(430, 932), 59.0, 34.0, 466.0, 120.0),
+    (const Size(360, 800), 24.0, 48.0, 334.0, 85.0),
   ]) {
     testWidgets('${size.width.round()} x ${size.height.round()}: the stops '
         'stay where they were', (t) async {

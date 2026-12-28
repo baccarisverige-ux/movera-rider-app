@@ -1,4 +1,5 @@
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
+import 'package:movera_rider/shared/widgets/pull_end.dart';
 import 'package:movera_rider/core/app_update/min_app_version.dart';
 import 'package:movera_rider/core/config/emergency_numbers.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
@@ -10,12 +11,14 @@ import 'package:movera_rider/core/content/rider_content_controller.dart';
 import 'package:movera_rider/core/legal/rider_legal.dart';
 import 'package:movera_rider/features/safety/application/emergency_call_service.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 
-const _ink = Color(0xFF1D252C);
+const _ink = RiderLook.ink;
 const _muted = Color(0xFF5C656C);
-const _cta = Color(0xFF11181D);
-const _soft = Color(0xFFF4F6F8);
+const _cta = RiderLook.ink;
 const _sos = Color(0xFFC62828);
 
 TextStyle _text(double size, {FontWeight weight = FontWeight.w400, Color? c}) =>
@@ -189,11 +192,15 @@ class _PrimaryButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.busy = false,
+    this.pill = false,
   });
 
   final String label;
   final VoidCallback? onTap;
   final bool busy;
+
+  /// The rider look's black button with round ends.
+  final bool pill;
 
   @override
   Widget build(BuildContext context) {
@@ -202,9 +209,9 @@ class _PrimaryButton extends StatelessWidget {
       height: 52,
       child: FilledButton(
         style: FilledButton.styleFrom(
-          backgroundColor: _cta,
+          backgroundColor: pill ? RiderLook.ink : _cta,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(pill ? 26 : 14),
           ),
         ),
         onPressed: busy ? null : onTap,
@@ -253,48 +260,73 @@ class UpdateRequiredScreen extends StatelessWidget {
     return Material(
       key: key == null ? const Key('content-update-required') : null,
       color: Colors.white,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
-          child: Column(
-            children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: SosButton(onTap: onCallSos),
-              ),
-              const Spacer(),
-              Container(
-                width: 88,
-                height: 88,
-                decoration: const BoxDecoration(
-                  color: _soft,
-                  shape: BoxShape.circle,
+      child: RiderBlueTop(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+            child: Column(
+              children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: SosButton(onTap: onCallSos),
                 ),
-                child: const Icon(
-                  Icons.system_update_rounded,
-                  size: 44,
-                  color: _ink,
+                Expanded(
+                  child: PullEndRoom.middle(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 88,
+                          height: 88,
+                          alignment: Alignment.center,
+                          decoration: const BoxDecoration(
+                            color: RiderLook.card,
+                            shape: BoxShape.circle,
+                          ),
+                          child: RiderPlainDrawing.update.picture(62),
+                        ),
+                        const SizedBox(height: 24),
+                        Text(
+                          title ?? context.l10n.contentUpdateTitle,
+                          textAlign: TextAlign.center,
+                          style: _text(
+                            26,
+                            weight: FontWeight.w700,
+                            c: RiderLook.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          body ?? context.l10n.contentUpdateBody,
+                          textAlign: TextAlign.center,
+                          style: _text(15, c: RiderPlain.words),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                title ?? context.l10n.contentUpdateTitle,
-                textAlign: TextAlign.center,
-                style: _text(26, weight: FontWeight.w700),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                body ?? context.l10n.contentUpdateBody,
-                textAlign: TextAlign.center,
-                style: _text(15, c: _muted),
-              ),
-              const Spacer(),
-              _PrimaryButton(
-                key: buttonKey ?? const Key('content-open-store'),
-                label: buttonLabel ?? context.l10n.contentUpdateStore,
-                onTap: onOpenStore,
-              ),
-            ],
+                ButtonMinHeight(
+                  key: buttonKey ?? const Key('content-open-store'),
+                  width: double.infinity,
+                  height: 52,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: RiderLook.ink,
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed: onOpenStore,
+                    child: Text(
+                      buttonLabel ?? context.l10n.contentUpdateStore,
+                      style: _text(
+                        16,
+                        weight: FontWeight.w600,
+                        c: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -339,58 +371,68 @@ class _TermsAcceptScreenState extends State<TermsAcceptScreen> {
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    return Material(
-      key: const Key('content-terms'),
-      color: Colors.white,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      context.l10n.contentTermsTitle,
-                      style: _text(13, weight: FontWeight.w600, c: _muted),
+    return RiderBlueTop(
+      coverStatusBar: false,
+      child: Material(
+        key: const Key('content-terms'),
+        type: MaterialType.transparency,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        context.l10n.contentTermsTitle,
+                        style: _text(13, weight: FontWeight.w600, c: _muted),
+                      ),
+                    ),
+                    SosButton(onTap: widget.onCallSos),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  item.title,
+                  style: _text(24, weight: FontWeight.w700, c: RiderLook.ink),
+                ),
+                const SizedBox(height: 14),
+                Expanded(
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: RiderLook.card,
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: SingleChildScrollView(
+                      child: Text(
+                        item.textIn(L10n.code),
+                        style: _text(14.5, c: RiderTripLook.cardWords),
+                      ),
                     ),
                   ),
-                  SosButton(onTap: widget.onCallSos),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(item.title, style: _text(24, weight: FontWeight.w700)),
-              const SizedBox(height: 14),
-              Expanded(
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: _soft,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: SingleChildScrollView(
-                    child: Text(item.textIn(L10n.code), style: _text(14.5)),
-                  ),
                 ),
-              ),
-              if (_failed)
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Text(
-                    context.l10n.contentTermsFailed,
-                    style: _text(13, c: _sos),
+                if (_failed)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text(
+                      context.l10n.contentTermsFailed,
+                      style: _text(13, c: _sos),
+                    ),
                   ),
+                const SizedBox(height: 16),
+                _PrimaryButton(
+                  key: const Key('content-terms-accept'),
+                  label: context.l10n.contentTermsAccept,
+                  onTap: _accept,
+                  busy: _busy,
+                  pill: true,
                 ),
-              const SizedBox(height: 16),
-              _PrimaryButton(
-                key: const Key('content-terms-accept'),
-                label: context.l10n.contentTermsAccept,
-                onTap: _accept,
-                busy: _busy,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -439,72 +481,83 @@ class _LegalAcceptScreenState extends State<LegalAcceptScreen> {
   Widget build(BuildContext context) {
     final code = L10n.code;
     final texts = widget.texts;
-    return Material(
-      key: const Key('legal-accept'),
-      color: Colors.white,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      context.l10n.contentTermsTitle,
-                      style: _text(13, weight: FontWeight.w600, c: _muted),
+    return RiderBlueTop(
+      coverStatusBar: false,
+      child: Material(
+        key: const Key('legal-accept'),
+        type: MaterialType.transparency,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        context.l10n.contentTermsTitle,
+                        style: _text(13, weight: FontWeight.w600, c: _muted),
+                      ),
+                    ),
+                    SosButton(onTap: widget.onCallSos),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: RiderLook.card,
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: ListView(
+                      children: [
+                        for (final doc in [texts.terms, texts.privacy]) ...[
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              doc.titleIn(code),
+                              style: _text(
+                                20,
+                                weight: FontWeight.w700,
+                                c: RiderLook.ink,
+                              ),
+                            ),
+                          ),
+                          for (final p in doc.paragraphsIn(code))
+                            Padding(
+                              padding: const EdgeInsets.only(top: 10),
+                              child: Text(
+                                p,
+                                style: _text(14.5, c: RiderTripLook.cardWords),
+                              ),
+                            ),
+                          const SizedBox(height: 22),
+                        ],
+                      ],
                     ),
                   ),
-                  SosButton(onTap: widget.onCallSos),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: _soft,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: ListView(
-                    children: [
-                      for (final doc in [texts.terms, texts.privacy]) ...[
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            doc.titleIn(code),
-                            style: _text(20, weight: FontWeight.w700),
-                          ),
-                        ),
-                        for (final p in doc.paragraphsIn(code))
-                          Padding(
-                            padding: const EdgeInsets.only(top: 10),
-                            child: Text(p, style: _text(14.5)),
-                          ),
-                        const SizedBox(height: 22),
-                      ],
-                    ],
-                  ),
                 ),
-              ),
-              if (_failed)
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Text(
-                    context.l10n.contentTermsFailed,
-                    style: _text(13, c: _sos),
+                if (_failed)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text(
+                      context.l10n.contentTermsFailed,
+                      style: _text(13, c: _sos),
+                    ),
                   ),
+                const SizedBox(height: 16),
+                _PrimaryButton(
+                  key: const Key('legal-accept-button'),
+                  label: context.l10n.contentTermsAccept,
+                  onTap: _accept,
+                  busy: _busy,
+                  pill: true,
                 ),
-              const SizedBox(height: 16),
-              _PrimaryButton(
-                key: const Key('legal-accept-button'),
-                label: context.l10n.contentTermsAccept,
-                onTap: _accept,
-                busy: _busy,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

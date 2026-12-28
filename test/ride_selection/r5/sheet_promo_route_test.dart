@@ -32,12 +32,10 @@ void main() {
     await v38Frames(tester, 2);
     expect(_list(tester).pixels, 120);
     final handle = find.byKey(const ValueKey('select-ride-sheet-handle'));
-    // Full -> middle by the handle: the list is not sent to its top (owner's
-    // swap rule); the chosen ride, scrolled above the view, comes back to
-    // the view's top.
+    // Full -> middle by the handle: the chosen ride, scrolled above the view,
+    // comes back to the view's top.
     await tester.tap(handle);
     await v38Frames(tester, 20);
-    expect(_list(tester).pixels, inExclusiveRange(0, 120));
     final listTop = tester
         .getRect(find.byKey(const ValueKey('select-ride-list-stack')))
         .top;
@@ -53,8 +51,8 @@ void main() {
     // Owner after TestFlight 92 (sheet_close_pins_selected_on_pay_line):
     // the frame sits right on the pay row, the footer's top strip clear
     // (was: up to 20 pt above the footer's top).
-    final payTop = tester.getRect(find.byKey(kPay)).top;
-    expect(low.cardBottom, closeTo(payTop, 0.5));
+    // Owner 2026-12-23 (decision 197): on the payment line.
+    expect(low.cardBottom, closeTo(v38FrameLine(tester), 0.5));
     expect(_list(tester).pixels, 0);
     expect(v38FooterTopAlpha(tester), 0);
     expect(
@@ -68,43 +66,58 @@ void main() {
     await v38Close(tester);
   });
 
-  testWidgets('a switch scrolls the chosen ride into view above the pay '
-      'line', (tester) async {
-    final selection = await pumpV38(
-      tester,
-      ids: _many,
-      quotes: R5Quotes(fallbackEta: 5),
-    );
-    await v38JumpTo(tester, 'full');
-    // CHOOSE-RIDE-REDESIGN R-3b: R-4's taller rows (96 pt) leave the
-    // first cut row only 8 pt above the pay line; scroll 40 pt so one
-    // clearly straddles it (deliberate fixture update).
-    _list(tester).jumpTo(40);
-    await v38Frames(tester, 2);
-    final footerTop = _footerTop(tester);
-    // The first ride whose top shows above the pay line but whose bottom
-    // is under it.
-    String? half;
-    for (final id in _many) {
-      final f = find.byKey(ValueKey('select-ride-tile-$id'));
-      if (f.evaluate().isEmpty) continue;
-      final r = tester.getRect(f);
-      if (r.top < footerTop - 12 && r.bottom > footerTop + 1) {
-        half = id;
-        break;
+  for (final reader in [false, true]) {
+    testWidgets('a tap on a ride half under the pay line: it stays where it is '
+        '(owner, decision 199); with a screen reader ($reader) it comes into '
+        'view', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(accessibleNavigation: reader);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final selection = await pumpV38(
+        tester,
+        ids: _many,
+        quotes: R5Quotes(fallbackEta: 5),
+      );
+      await v38JumpTo(tester, 'full');
+      // CHOOSE-RIDE-REDESIGN R-3b: R-4's taller rows (96 pt) leave the
+      // first cut row only 8 pt above the pay line; scroll 40 pt so one
+      // clearly straddles it (deliberate fixture update).
+      _list(tester).jumpTo(40);
+      await v38Frames(tester, 2);
+      final footerTop = _footerTop(tester);
+      // The first ride whose top shows above the pay line but whose bottom
+      // is under it.
+      String? half;
+      for (final id in _many) {
+        final f = find.byKey(ValueKey('select-ride-tile-$id'));
+        if (f.evaluate().isEmpty) continue;
+        final r = tester.getRect(f);
+        if (r.top < footerTop - 12 && r.bottom > footerTop + 1) {
+          half = id;
+          break;
+        }
       }
-    }
-    expect(half, isNotNull, reason: 'no ride under the pay line');
-    final top = tester.getRect(find.byKey(ValueKey('select-ride-tile-$half')));
-    await tester.tapAt(Offset(top.center.dx, top.top + 6));
-    await v38Frames(tester, 10);
-    expect(selection.selectedRideId, half);
-    final after = tester.getRect(
-      find.byKey(ValueKey('select-ride-tile-$half')),
-    );
-    expect(after.bottom, lessThanOrEqualTo(_footerTop(tester) + 0.5));
-    await v38Close(tester);
-  });
+      expect(half, isNotNull, reason: 'no ride under the pay line');
+      final top = tester.getRect(
+        find.byKey(ValueKey('select-ride-tile-$half')),
+      );
+      await tester.tapAt(Offset(top.center.dx, top.top + 6));
+      await v38Frames(tester, 10);
+      expect(selection.selectedRideId, half);
+      final after = tester.getRect(
+        find.byKey(ValueKey('select-ride-tile-$half')),
+      );
+      if (reader) {
+        expect(after.bottom, lessThanOrEqualTo(_footerTop(tester) + 0.5));
+      } else {
+        // (Its frame has 3 pt less padding than a row without one.)
+        expect(after.top, closeTo(top.top, 4));
+      }
+      await v38Close(tester);
+    });
+  }
 
   testWidgets('reduce motion: the sheet is at its stop at once', (
     tester,
@@ -117,56 +130,8 @@ void main() {
     await v38Close(tester);
   });
 
-  testWidgets('promo band: 32 pt above the sheet, 16 pt SemiBold, no '
-      'letter spacing, a 12 pt check of 1.8 pt, the sheet\'s 20 pt corners '
-      'over it', (tester) async {
-    await pumpV38(
-      tester,
-      promotion: true,
-      quotes: V38DemoQuotes(discountMinor: 2590),
-    );
-    final band = tester.getRect(
-      find.byKey(const ValueKey('select-ride-promo-band')),
-    );
-    final sheetTop = tester
-        .getRect(find.byKey(const ValueKey('select-ride-sheet-handle')))
-        .top;
-    expect(sheetTop - band.top, closeTo(32, 0.5));
-    // The sheet overlaps the band by its corner radius.
-    expect(band.bottom - sheetTop, closeTo(20, 0.5));
-    final text = tester.widget<Text>(
-      find.byKey(const ValueKey('select-ride-promo-band-text')),
-    );
-    expect(text.style!.fontSize, 16);
-    expect(text.style!.fontWeight, FontWeight.w600);
-    expect(text.style!.letterSpacing ?? 0, 0);
-    final check = find.byKey(const ValueKey('select-ride-promo-check'));
-    expect(tester.getSize(check), const Size(12, 12));
-    final painter = tester.widget<CustomPaint>(check).painter!;
-    expect((painter as dynamic).stroke, 1.8);
-    // Still black.
-    final box = tester.widget<DecoratedBox>(
-      find.byKey(const ValueKey('select-ride-promo-band')),
-    );
-    final colors =
-        ((box.decoration as BoxDecoration).gradient! as LinearGradient).colors;
-    for (final c in colors) {
-      expect(c.computeLuminance(), lessThan(0.05));
-    }
-    final material = tester.widget<Material>(
-      find
-          .ancestor(
-            of: find.byKey(const ValueKey('select-ride-list')),
-            matching: find.byType(Material),
-          )
-          .first,
-    );
-    expect(
-      material.borderRadius,
-      const BorderRadius.vertical(top: Radius.circular(20)),
-    );
-    await v38Close(tester);
-  });
+  // The promo band (black, R-5) was replaced by the promotion row (owner
+  // 2026-12-22): test/ride_selection/promo_row/promo_row_test.dart.
 
   test('route end colour chooseRideEnd on Choose your ride only', () {
     expect(RiderRouteStyle.chooseRideAt(0), RiderRouteStyle.pickup);

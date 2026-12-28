@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/ride_complete/presentation/not_paid_yet_row.dart';
@@ -103,7 +104,7 @@ class _ServerReceiptLinesState extends State<ServerReceiptLines> {
         child: Text(
           l10n.receiptMoveraPromotionNote(widget.rideId),
           key: const ValueKey('receipt-movera-note'),
-          style: const TextStyle(fontSize: 12, color: Color(0xFF6F7B82)),
+          style: const TextStyle(fontSize: 12, color: RiderLook.muted),
         ),
       ),
     ];
@@ -167,7 +168,7 @@ class _ServerReceiptLinesState extends State<ServerReceiptLines> {
             label,
             style: TextStyle(
               fontSize: 13,
-              color: color ?? (strong ? null : const Color(0xFF6F7B82)),
+              color: color ?? (strong ? null : RiderLook.muted),
               fontWeight: strong ? FontWeight.w700 : null,
             ),
           ),
@@ -263,7 +264,7 @@ class _ServerReceiptLinesState extends State<ServerReceiptLines> {
             child: Text(
               l10n.receiptDebtIncludedNote,
               key: const ValueKey('receipt-debt-note'),
-              style: const TextStyle(fontSize: 12, color: Color(0xFF6F7B82)),
+              style: const TextStyle(fontSize: 12, color: RiderLook.muted),
             ),
           ),
         if (receipt.tip case final tip?)

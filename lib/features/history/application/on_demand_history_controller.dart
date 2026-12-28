@@ -29,6 +29,20 @@ class OnDemandHistoryController {
     return RideHistoryPage(await repository.loadOnDemand());
   }
 
+  /// One finished ride by its trip id; null when it is not known.
+  Future<Reservation?> loadRide(String tripId) async {
+    final repository = _repository ?? AppScope.instance.rideHistory;
+    if (repository is SingleRideHistoryRepository) {
+      return (repository as SingleRideHistoryRepository).loadRide(tripId);
+    }
+    for (final ride in await repository.loadOnDemand()) {
+      if (ride.reservationId.replaceFirst('ondemand-', '') == tripId) {
+        return ride;
+      }
+    }
+    return null;
+  }
+
   /// Fires whenever the on-demand history is written (FLOW-13).
   Stream<void> get changes => OnDemandRideHistoryStore.changes;
 

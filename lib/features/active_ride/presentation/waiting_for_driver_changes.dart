@@ -67,25 +67,6 @@ extension _WaitingChanges on _WaitingForDriverState {
     return realtime is ApiRideRealtime && realtime.contractWire;
   }
 
-  /// The three dots on the driver card and the ride card: the route
-  /// screen (demo), or the pickup move until the driver is there (hidden
-  /// after arrival, `pickupWaiting.pickupMove`).
-  ///
-  /// Owner 2026-11-23: the driver card's ⋯ ALWAYS opens the ride details
-  /// menu (live too, after arrival too, with route changes off too); the
-  /// pickup move is a row inside it where it is allowed, and cancelling /
-  /// ending is always its last red row.
-  VoidCallback get _moreAction => _openDetails;
-
-  /// G7 live fix 2: the ride card's three dots. On the server wire they
-  /// follow the zone's `routeChange.beforePickup` ([_openDetails]: the
-  /// route screen when on, the pickup move when off); the driver card's
-  /// dots stay the pickup move ([_moreAction]).
-  VoidCallback? get _rideCardMore {
-    if (_serverPickupMove && widget.routeChangeSupported) return _openDetails;
-    return _moreAction;
-  }
-
   /// The pickup as booked: the server measures a move from it. The
   /// session keeps it per trip (a reopened screen may start from an
   /// already moved pickup); this screen's first pickup otherwise.
@@ -320,14 +301,13 @@ extension _WaitingChanges on _WaitingForDriverState {
   /// Room the map keeps clear at the bottom: the resting sheet, but never so
   /// much that the route shrinks to a sliver when the sheet is fully up.
   double _cameraClearance(MediaQueryData media) {
-    final resting = _settledSheet.value ?? _minSheet(media);
-    // Rider job 3 (Fable): the resting stop's height; the full stop is
-    // framed as the middle one (cameraMiddleSheet).
-    return resting;
+    // The open driver sheet darkens the map, which then stays as it was.
+    return _mapStop(media);
   }
 
   /// Low stop: the handle and one compact row (ETA, driver, plate).
-  double _collapsedSheet(MediaQueryData media) => 118 + media.padding.bottom;
+  /// Until pickup the driver sheet has its own three ([_hereStops]).
+  double _collapsedSheet(MediaQueryData media) => _hereStops(media).closed;
 
   /// Owner 2026-11-23: + the approved panel animation's slot (96 + 8 px)
   /// at the top, so the driver card shows as before.
@@ -335,13 +315,7 @@ extension _WaitingChanges on _WaitingForDriverState {
   /// Owner reference 2026-12-04: the middle stop is 60.2 % of the screen
   /// and the top stop at most 86.8 % (as on SEARCH), never lower than the
   /// approved panel (494 + inset).
-  double _minSheet(MediaQueryData media) => math.min(
-    math.max(
-      494 + media.padding.bottom,
-      media.size.height * SearchSheetStops.mid,
-    ),
-    _sheetCeiling(media),
-  );
+  double _minSheet(MediaQueryData media) => _hereStops(media).open;
 
   /// L-SAFETY-SMALL-SCREEN: no stop is higher than 8 points under the
   /// Safety Kit button, as on the searching screen (rider-u110); on a short
@@ -352,21 +326,12 @@ extension _WaitingChanges on _WaitingForDriverState {
   /// The lower edge of the Safety Kit button: 48 points tall, taller only
   /// with very large text.
   double _safetyBottom(MediaQueryData media) =>
-      media.padding.top +
-      8 +
-      math.max(48.0, media.textScaler.scale(13) * 1.5 + 16);
+      // The finer button: 40 to see, 48 to touch.
+      (media.padding.top +
+              5 +
+              2 * SafetyKitMapButton.fineEdge +
+              SafetyKitMapButton.fineHeight(media.textScaler))
+          .ceilToDouble();
 
-  double _maxSheet(MediaQueryData media) {
-    final minH = _minSheet(media);
-    final maxH = math.min(
-      media.size.height * SearchSheetStops.high,
-      media.size.height - media.padding.top - 72,
-    );
-    final wanted = maxH < minH + 48 ? minH + 48 : maxH;
-    final screenMax = math.min(wanted, _sheetCeiling(media));
-    // The full stop ends where the content does: no empty white space.
-    final content = _contentHeight;
-    if (content == null) return screenMax;
-    return content.clamp(minH, screenMax);
-  }
+  double _maxSheet(MediaQueryData media) => _hereStops(media).full;
 }

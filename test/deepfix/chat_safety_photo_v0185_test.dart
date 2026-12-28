@@ -102,7 +102,7 @@ void main() {
       );
       feed.ingest(
         PushPayload.fromMap({
-          'kind': 'trip_update',
+          'kind': 'refund',
           'title': 'x',
         }, sentAt: DateTime(2026, 10, 3, 8, 5)),
         read: true,

@@ -434,10 +434,16 @@ void main() {
   });
 
   group('on board', () {
-    String line(WidgetTester t) => t
-        .widget<Text>(find.byKey(const ValueKey('trip-summary-line')))
-        .data!
-        .replaceAll('\u00A0', ' ');
+    // T20: on board the here sheet's trip card says the price, as its
+    // "Payment: …" line; read as the older panel's "Movera · …" line.
+    String line(WidgetTester t) {
+      final said = t
+          .widget<Text>(find.byKey(const ValueKey('here-trip-payment')))
+          .data!
+          .replaceAll('\u00A0', ' ');
+      final around = L10n.current.herePayment('\u0000').split('\u0000');
+      return 'Movera · ${said.substring(around.first.length, said.length - around.last.length)}';
+    }
 
     testWidgets('by card the promotion stays off; dropped at boarding = the '
         'full fare', (t) async {

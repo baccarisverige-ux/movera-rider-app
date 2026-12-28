@@ -307,35 +307,78 @@ void main() {
     // Q48 on #909: + paymentSwitchKeepsMethod (0.18.252 switchDeclined) and
     // the new paymentSwitchLocked words (0.18.253): en 3215 -> 3217, fr and sv
     // 2269 -> 2270; hashes recomputed.
-    // L-REFUND-SAME-METHOD H4 (contract 0.18.258
-    // refundDestinationCardRow.method.title): + cardRefundRowTitleMethod:
-    // en 3217 -> 3219, fr and sv 2270 -> 2271; hashes recomputed.
-    // Joined with rider main dbd86556 (+ receiptNotPaidYet, 0.18.247
-    // Receipt.cardOpen): en 3217 + 2 + 2 = 3221, fr and sv 2270 + 1 + 1 =
-    // 2272; hashes recomputed on the merged files.
-    // L-SWITCH-COUNT-FIRST: paymentSwitchLimit takes the contract's words
-    // without a number (cardPayments.errorTexts.payment_switch_limit);
-    // counts unchanged, hashes recomputed.
-    // Two booking refusals get the contract's own words
-    // (payment_method_not_for_business, payment_method_required): +
-    // paymentNotForBusiness, paymentMethodRequiredFirst; + cardPaymentsDown
-    // (503 payments_unavailable on a raise or a route change, contract
-    // cardPayments.errorTexts): en 3221 -> 3227, fr and sv 2272 -> 2275;
-    // joined with rider main 6d73aec95, hashes recomputed on the merged files.
+    // Owner 2026-12-23, the new Set pickup (pickup_spot area): + 6 texts: en
+    // 3217 -> 3229 (each with its @ note), fr and sv 2270 -> 2276; hashes
+    // recomputed.
+    // Plan job 10 (promo_info area): + promoInfo* (4): en 3217 -> 3225 with
+    // their @ notes, fr and sv 2270 -> 2274; hashes recomputed.
+    // Main 2026-12-23 (the receipt's card line): + 1 text: en 3261 -> 3263 with
+    // its @ note, fr and sv 2292 -> 2293; hashes recomputed.
+    // Decision 237 (pickup_spot): + 1 text: en 3263 -> 3265 with its @ note,
+    // fr and sv 2293 -> 2294; hashes recomputed.
+    // Decisions 243 to 247 (the cancel question of the long search): en 3265 ->
+    // 3268, fr and sv stay 2294; hashes recomputed.
+    // The pay in the car story (searching_sheet): + 6 texts: en 3268 -> 3280,
+    // fr and sv 2294 -> 2300; hashes recomputed.
+    // Decisions 301 to 303 (the cancel sheets): en 3280 -> 3290, fr and sv
+    // 2300 -> 2305. Joined with rider main 8c5d47df (L-REFUND-SAME-METHOD H4,
+    // + cardRefundRowTitleMethod) and decision 295 (searchPayInCarLine became
+    // searchPaymentLine), + cancelTile* (8, the short words of the tiles): en
+    // 3308, fr and sv 2314; hashes recomputed on the merged files.
+    // Joined with rider main 064e93db (+ paymentNotForBusiness,
+    // paymentMethodRequiredFirst, cardPaymentsDown): en 3308 -> 3314, fr and
+    // sv 2314 -> 2317; hashes recomputed on the merged files.
     // L-SMALL-WORDS (3B, 2026-12-23): two French colons of the app's own
     // words get the no-break space; fr count unchanged, its hash recomputed.
+    // Rider look 2026-12-24 (the menu's Support card, approved picture): +
+    // menuStartChat: en 3314 -> 3315, fr and sv 2317 -> 2318; hashes recomputed.
+    // Share my location, asked once (owner 2026-12-24): + liveShareAskBody,
+    // liveShareNoticeTitle, liveShareNoticeBody (live_location area): en 3315
+    // -> 3321 with their @ notes, fr and sv 2318 -> 2321; hashes recomputed.
+    // SPEC-DRIVER-HERE.md (owner 2026-12-25): + the words of the driver sheet
+    // (driver_here area): en 3321 -> 3329 with their @ notes, fr and sv 2321 -> 2325;
+    // hashes recomputed.
+    // The Notification page's four sections (owner 2026-12-25): the new area
+    // notification_page: en 3329 -> 3355 with their @ notes, fr and sv 2325 ->
+    // 2338; hashes recomputed.
+    // A blocked rider's own booked ride (blocked_pairs area): + 2 texts: en
+    // 3329 -> 3333 with their @ notes, fr and sv 2325 -> 2327; hashes
+    // recomputed.
+    // Support screens (owner 2026-12-25): + supportFilterAll, -Finished,
+    // -Cancelled, -Empty, supportClearDate, supportWithoutRide: en 3329 ->
+    // 3341 with their @ notes, fr and sv 2325 -> 2331; hashes recomputed.
+    // Support look, second round (2026-12-25): one French word for a
+    // ride in Support (course); counts unchanged, fr's hash recomputed.
+    // The Personal / Business button (owner 2026-12-25): + switchToProfile:
+    // en 3329 -> 3331 with its @ note, fr and sv 2325 -> 2326; hashes
+    // recomputed.
+    // Support list, the last words (2026-12-25): + supportYouWrote,
+    // supportMoveraWrote, as the driver app has them: en 3341 -> 3345 with
+    // their @ notes, fr and sv 2331 -> 2333; hashes recomputed.
+    // The foot of an ended conversation says closed (owner 2026-12-25): sv
+    // stängd, fr fermée; counts unchanged, their hashes recomputed.
+    // Both joined for build 169: counts and hashes recomputed.
+    // Get help with this ride as a conversation (owner 2026-12-25): +
+    // rideHelpWelcome, rideHelpTellUs: en 3377 -> 3381 with their @ notes,
+    // fr and sv 2349 -> 2351; hashes recomputed.
+    // The info sheet of Rides (owner 2026-12-27): + ridesInfoText,
+    // ridesInfoHelp: en 3381 -> 3385 with their @ notes, fr and sv 2351 ->
+    // 2353; hashes recomputed.
+    // The menu banner's words as real text (owner 2026-12-27, plan B): +
+    // menuBannerTitle, menuBannerBody: en 3385 -> 3389 with their @ notes,
+    // fr and sv 2353 -> 2355; hashes recomputed.
     const before = {
       'en': (
-        'ffb73d55da4d2a52c9a744ffd2d0e92e7b29b7f01c88b34553e8f38460fc4ec4',
-        3227,
+        '3d29d867e45e6ff1f4df2b85b8c1918b6e0f070abfc1d16e52bb7958d25e2d27',
+        3389,
       ),
       'fr': (
-        'afad1310913812316fb2a778c967cd6bab503bafc9f7c008ced538a5e0969582',
-        2275,
+        '58788e9145cf01a4c7c8ccd55f200883f5b5156be30a81a72c7c96068c10c20e',
+        2355,
       ),
       'sv': (
-        'cde2cec66ae9286c08abf70a7d7a8fc446ad19aa0a402a2d7855fee1c90af22e',
-        2275,
+        'f384956aaaad7f917a7e6cb8fa5c91358a0805e4e1823dbc6828c48d3b4cce1f',
+        2355,
       ),
     };
     for (final lang in _langs) {

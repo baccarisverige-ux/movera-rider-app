@@ -38,21 +38,28 @@ void main() {
       expect(v38RowsSeen(tester), [id]);
       // The chosen card is fully inside the sheet, above the footer.
       // Owner after TestFlight 92 (sheet_close_pins_selected_on_pay_line):
-      // its frame ends on the pay row (was: above the footer's top); the
-      // footer's top strip it overlaps is clear at LOW.
+      // its frame ends on the payment line (owner 2026-12-23); nothing lies
+      // over it.
       final fit = v38LowFit(tester);
       final sheetTop = tester
           .getRect(find.byKey(const ValueKey('select-ride-sheet-handle')))
           .top;
       expect(tester.getRect(low).top, greaterThan(sheetTop));
-      final payTop = tester.getRect(find.byKey(kPay)).top;
-      expect(fit.cardBottom, closeTo(payTop, 0.5));
+      expect(fit.cardBottom, closeTo(v38FrameLine(tester), 0.5));
       expect(v38FooterTopAlpha(tester), 0);
       expect(offset, greaterThan(0));
       // CHOOSE-RIDE-REDESIGN R-5 (deliberate, was: the list kept its
-      // offset): opening again shows the list from its top.
+      // offset): opening again shows the list from its top. Owner 2026-12-23:
+      // the same way back, so a car further down is still seen whole: the
+      // list stands only as much lower as that needs.
       await v38JumpTo(tester, 'full');
-      expect(tester.state<ScrollableState>(scrollable).position.pixels, 0);
+      final pixels = tester.state<ScrollableState>(scrollable).position.pixels;
+      final car = tester.getRect(v38ListTile(id));
+      expect(car.bottom, lessThanOrEqualTo(v38FrameLine(tester) + 1.5));
+      if (pixels > 0) {
+        // (3.3 more: the frame's foot of the low stop.)
+        expect(car.bottom, greaterThan(v38FrameLine(tester) - 4));
+      }
       await v38Close(tester);
     });
   }

@@ -54,8 +54,9 @@ extension _WaitingAlerts on _WaitingForDriverState {
     final life = WidgetsBinding.instance.lifecycleState;
     if (life != null && life != AppLifecycleState.resumed) return;
     // "Your driver is here" lies over the place of these messages: they wait
-    // until the rider closed it.
+    // until the rider closed it, also when both come with the same news.
     if (_arrivedSheetShowing ||
+        !_arrivalAnnounced ||
         SafetyNotice.isUp ||
         (RideCheckController.existing?.blocks(_rideId) ?? false)) {
       _alertTimer = Timer(const Duration(seconds: 1), _pumpWaitingAlerts);
@@ -84,8 +85,19 @@ extension _WaitingAlerts on _WaitingForDriverState {
     final bar = up.bar = messenger.showSnackBar(
       SnackBar(
         key: ValueKey('waiting-alert-$kind'),
+        // Owner 2026-12-25: a small white card with the clock.
+        backgroundColor: Colors.white,
+        elevation: 6,
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 13, 16, 13),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(HereLook.cardRadius)),
+        ),
         content: _WaitingAlertText(
           text: waitingAlertText(context.l10n, kind),
+          // A touch takes it away, as a swipe does.
+          onTap: up.close,
           onFirst: () {
             up.first = true;
             if (!up.closed) return;
@@ -122,10 +134,15 @@ extension _WaitingAlerts on _WaitingForDriverState {
 
 /// The message's text; says when it comes on the screen.
 class _WaitingAlertText extends StatefulWidget {
-  const _WaitingAlertText({required this.text, required this.onFirst});
+  const _WaitingAlertText({
+    required this.text,
+    required this.onFirst,
+    required this.onTap,
+  });
 
   final String text;
   final VoidCallback onFirst;
+  final VoidCallback onTap;
 
   @override
   State<_WaitingAlertText> createState() => _WaitingAlertTextState();
@@ -139,5 +156,29 @@ class _WaitingAlertTextState extends State<_WaitingAlertText> {
   }
 
   @override
-  Widget build(BuildContext context) => Text(widget.text);
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    excludeFromSemantics: true,
+    onTap: widget.onTap,
+    child: Row(
+      children: [
+        const SizedBox(
+          width: 32,
+          child: Center(child: RiderStickerIcon(RiderSticker.clock, size: 28)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            widget.text,
+            style: HereLook.text(
+              15.5,
+              line: 21,
+              weight: FontWeight.w500,
+              spacing: -.2,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }

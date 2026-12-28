@@ -165,7 +165,7 @@ List<Widget> _top({bool raiseOpen = false}) => [
   SearchAddressCard(
     category: 'Movera',
     meetAt: 'Möt vid Klockarvägen 35',
-    payLine: 'Betala i bilen · 259 kr',
+    payLine: 'Betalning: Betala i bilen',
     onAddStop: () {},
     onMenu: () {},
   ),
@@ -402,7 +402,7 @@ void main() {
             SearchAddressCard(
               category: 'Movera',
               meetAt: 'Till Igelsta torg',
-              payLine: 'Betala i bilen · 259 kr',
+              payLine: 'Betalning: Betala i bilen',
               onAddStop: () {},
               onMenu: () {},
             ),

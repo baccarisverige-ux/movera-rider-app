@@ -227,6 +227,9 @@ void main() {
   // answers later gets the normal flight, not the sheet's 360 ms move.
   testWidgets('a road that answers after a sheet snap rested gets the normal '
       'flight', (tester) async {
+    // Plan job 11: the flight of the web (and the phones' way back).
+    selectRideMapFollowsSheet = false;
+    addTearDown(() => selectRideMapFollowsSheet = true);
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -290,7 +293,7 @@ void main() {
     }
     expect(durations, isNotEmpty, reason: 'the snap moved the camera');
     // RIDER-CHOOSE-RIDE-V38: the sheet's snap (CHOOSE-RIDE-REDESIGN R-5:
-    // 420 ms, was 300).
+    // 420 ms, was 300; plan job 11: 340).
     expect(durations.last, selectRideSnapDuration);
     durations.clear();
 

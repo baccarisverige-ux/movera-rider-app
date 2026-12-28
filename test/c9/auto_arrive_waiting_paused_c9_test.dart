@@ -66,7 +66,9 @@ void main() {
       DateTime(2026, 11, 14, 10, 30),
     ]) {
       await pump(tester, now, freeUntil: freeUntil, pausedSince: since);
-      expect(find.text(L10n.current.waitRowFree('3:00')), findsOneWidget);
+      // Owner 2026-12-25: the words and the time stand apart, no price.
+      expect(find.text(L10n.current.hereFreeWaiting), findsOneWidget);
+      expect(find.text('3:00'), findsOneWidget);
       expect(find.text(L10n.current.waitingPausedDriverAway), findsOneWidget);
       expect(find.text(L10n.current.waitingChargedAfterFree), findsNothing);
     }
@@ -81,7 +83,9 @@ void main() {
       freeUntil: DateTime(2026, 11, 14, 10, 5),
       pausedSince: DateTime(2026, 11, 14, 10, 7),
     );
-    expect(find.textContaining('+2:00 · '), findsOneWidget);
+    expect(find.text(L10n.current.hereWaiting), findsOneWidget);
+    expect(find.text('2:00'), findsOneWidget);
+    expect(find.textContaining('kr'), findsNothing);
     expect(find.text(L10n.current.waitingPausedDriverAway), findsOneWidget);
   });
 
@@ -92,7 +96,9 @@ void main() {
       DateTime(2026, 11, 14, 10, 9),
       freeUntil: DateTime(2026, 11, 14, 10, 11),
     );
-    expect(find.text(L10n.current.waitRowFree('2:00')), findsOneWidget);
+    // Owner 2026-12-25: the words and the time stand apart, no price.
+    expect(find.text(L10n.current.hereFreeWaiting), findsOneWidget);
+    expect(find.text('2:00'), findsOneWidget);
     expect(find.text(L10n.current.waitingPausedDriverAway), findsNothing);
   });
 

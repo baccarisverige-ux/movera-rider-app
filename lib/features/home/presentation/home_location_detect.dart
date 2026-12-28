@@ -98,11 +98,7 @@ extension _HomeLocationDetect on _HomeState {
     final maps = AppScope.instance.maps;
     // Map not created yet: onMapCreated centres on [_currentLatLng].
     if (_mapParked.value || maps.activeOwner != MapOwners.home) return;
-    _quickCameraAt = point;
-    await maps.moveCamera(
-      GeoPoint(point.latitude, point.longitude),
-      zoom: homeOpeningZoom,
-    );
+    await _placeMapOn(point);
   }
 
   /// The accurate first fix: the pickup point, the puck, live tracking and
@@ -147,6 +143,7 @@ extension _HomeLocationDetect on _HomeState {
           _updateLocationVisuals();
           _refreshPickupLabelIfMoved(latLng);
           _checkKeptMapOnFix(latLng);
+          _followRider(latLng);
         },
         onHeading: (heading) {
           _locationHeading = heading;
@@ -163,25 +160,9 @@ extension _HomeLocationDetect on _HomeState {
       if (!mounted || _mapParked.value || maps.activeOwner != MapOwners.home) {
         return;
       }
-      // Owner round 1: the camera already sits on a quick position this
-      // close: no jump for a few metres of refinement.
-      final quick = _quickCameraAt;
-      _quickCameraAt = null;
-      if (quick != null &&
-          AppScope.instance.location.distanceBetween(
-                quick.latitude,
-                quick.longitude,
-                target.latitude,
-                target.longitude,
-              ) <=
-              HomeLocationController.quickFixRefineMeters) {
-        return;
-      }
-      await maps.animateCamera(
-        GeoPoint(target.latitude, target.longitude),
-        zoom: homeOpeningZoom,
-        follow: true,
-      );
+      // Owner 2026-12-26 (rider 175): the dot stays in the middle, so the
+      // map glides to it for a few metres too (it used to stay within 30 m).
+      await _glideAndHide(target, follow: true);
     } catch (_) {
       if (!mounted) return;
       if (isPlaceholderPickupLabel(_pickupAddress)) {

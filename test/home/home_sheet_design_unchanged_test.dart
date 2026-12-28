@@ -13,6 +13,8 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
+import 'bar_place_174.dart';
+
 /// Measured on main 992df805 with this same set-up (its stops 1, 3 and
 /// 4 = low, the 312 stop and full): [left, top, right, bottom].
 const mainRects = <String, Map<String, Map<String, List<double>>>>{
@@ -165,7 +167,9 @@ Rect _withNewLaterIcon(String part, Rect main, double width) => part == 'where'
     ? Rect.fromLTRB(
         main.left,
         main.top,
-        main.right + (22 - 5) * width / 375 - 20.5,
+        // APPROVED-home-3 (owner 2026-12-27): the white Later square is
+        // 2 x 2.5 pt (design) wider, so the words end that much sooner.
+        main.right + (22 - 5) * width / 375 - 20.5 - 2 * 2.5 * width / 375,
         main.bottom,
       )
     : main;
@@ -266,8 +270,15 @@ void main() {
           Rect.fromLTRB(main[k]![0], main[k]![1], main[k]![2], main[k]![3]),
           size.width,
         );
-        // The bar never moves: exactly main's.
-        expect(rect('bar'), mainRect('bar'), reason: '$name $rest bar');
+        // The bar never moves: main's, as the owner changed it 2026-12-26.
+        expect(
+          rect('bar'),
+          rectMoreOrLessEquals(
+            barSince174(mainRect('bar'), screen: size.height, inset: bottom),
+            epsilon: 1e-6,
+          ),
+          reason: '$name $rest bar',
+        );
         for (final k in ['where', 'chips', 'plan', 'journey']) {
           final got = rect(k);
           final want = mainRect(k);
@@ -282,7 +293,7 @@ void main() {
           }
         }
         final bar = rect('bar');
-        // The bar's visible top (the rect is already the drawn, 84 % one).
+        // The bar's visible top (the rect is already the drawn one).
         final visibleTop = bar.top;
         if (rest == 'down') {
           final sheetTop = rect('sheet').top;
@@ -386,7 +397,14 @@ void main() {
             Rect.fromLTRB(main[k]![0], main[k]![1], main[k]![2], main[k]![3]),
             size.width,
           );
-          expect(rect('bar'), mainRect('bar'), reason: '$name $rest bar');
+          expect(
+            rect('bar'),
+            rectMoreOrLessEquals(
+              barSince174(mainRect('bar'), screen: size.height, inset: bottom),
+              epsilon: 1e-6,
+            ),
+            reason: '$name $rest bar',
+          );
           for (final k in ['where', 'chips', 'plan']) {
             expect(rect(k).left, mainRect(k).left, reason: '$k left');
             expect(

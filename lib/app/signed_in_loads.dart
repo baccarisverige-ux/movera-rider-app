@@ -5,6 +5,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/config/api_rider_config_repository.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
+import 'package:movera_rider/features/safety/data/safety_store.dart';
 
 /// Contract v0.18.2 `auth.beforeSignIn` (owner 2026-10-30, "Yes, stop it
 /// (Recommended)"): the reads that need the rider's bearer token (config,
@@ -71,6 +72,8 @@ class SignedInLoads {
 Future<void> startServerReads() async {
   // v0.18.5 legal: the terms of the rider's country; re-accept may show.
   AppScope.instance.legal.signedIn();
+  // The terms box ticked at sign-in, until the server has it.
+  unawaited(AppScope.instance.legal.sendTick(first: true));
   unawaited(AppScope.instance.legal.load());
   unawaited(AppScope.instance.zones.refresh());
   // Owner 2026-10-27: new rider settings reach an open app at once
@@ -93,6 +96,8 @@ Future<void> startServerReads() async {
   // At once: another rider's list may have been read a moment ago.
   unawaited(AppScope.instance.reservations.refresh(now: true));
   unawaited(FindingDriverController.flushPendingCancels());
+  // Ride check answers the server has not confirmed.
+  unawaited(SafetyStore.shared.sendUnsentRideChecks());
   // BASE B13 (contract v0.18.26 §47): saved places from the server; the
   // phone's older places are uploaded once.
   unawaited(AppScope.instance.savedPlacesServer?.sync());

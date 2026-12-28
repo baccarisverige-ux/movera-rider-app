@@ -11,6 +11,7 @@ import 'package:movera_rider/core/constants/appfontweight.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_bottom_nav_item.dart';
 import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// LENS-BAR (owner approved mockup 2026-12-13, Rules
 /// plan/mockups/tab-lens.py and plan/APPLE-TAB-RESEARCH-2026-12-13.md):
@@ -61,11 +62,13 @@ class LensTabBar extends StatefulWidget {
   /// Put on the box of the resting capsule (tests and layout read its rect).
   final Key? surfaceKey;
 
-  /// Measured on the owner's iPhone (rgb at 3x).
-  static const Color barRest = Color(0xFFFAFBFB);
+  /// Owner 2026-12-26: more see-through, the values his picture was drawn
+  /// with: white at 36 %, the bubble at 15 %. No blur (Home bans it over the
+  /// map, UI-13; under the bar lies the sheet's plain white).
+  static const Color barRest = Color(0xFFFFFFFF);
   static const Color barPressed = Color(0xFFFFFFFF);
-  static const Color barOutline = Color(0xFFFEFEFE);
-  static const Color bubble = Color(0xFFE7E8E9);
+  static const Color barOutline = RiderLook.barLine;
+  static const Color bubble = Color(0x263C465A);
   static const Color band = Color(0xFFE1E3E4);
   static const Color fringeWarm = Color(0xFFFAD6D6);
   static const Color fringeYellow = Color(0xFFFFF7CD);
@@ -737,25 +740,25 @@ class _BarPainter extends CustomPainter {
       Offset.zero & size,
       Radius.circular(size.height / 2),
     );
-    // Soft diffuse shadow (two layers), then the fill and a 1 px outline.
-    canvas.drawRRect(
-      r.shift(const Offset(0, 8)),
-      Paint()
-        ..color = const Color(0x14000000)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14),
+    // The small shadow (owner 2026-12-27), only outside the bar, then the
+    // fill and the thin line.
+    canvas.save();
+    canvas.clipPath(
+      Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect((Offset.zero & size).inflate(60))
+        ..addRRect(r),
     );
-    canvas.drawRRect(
-      r.shift(const Offset(0, 1)),
-      Paint()
-        ..color = const Color(0x0A000000)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
-    );
+    for (final s in RiderLook.barShadow) {
+      canvas.drawRRect(r.shift(s.offset).inflate(s.spreadRadius), s.toPaint());
+    }
+    canvas.restore();
     canvas.drawRRect(r, Paint()..color = fill);
     canvas.drawRRect(
-      r.deflate(0.5),
+      r.deflate(RiderLook.barLineWidth / 2),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
+        ..strokeWidth = RiderLook.barLineWidth
         ..color = LensTabBar.barOutline,
     );
   }

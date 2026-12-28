@@ -8,6 +8,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/in_process_mock_client.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
@@ -16,7 +17,6 @@ import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/core/notifications/push_payload.dart';
 import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
 import 'package:movera_rider/core/realtime/realtime_connection.dart';
-import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
@@ -29,9 +29,6 @@ import 'package:movera_rider/features/reservations/data/local_reservation_reposi
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/ride_scheduled.dart';
 import 'package:movera_rider/features/reservations/presentation/upcoming_reservation.dart';
-import 'package:movera_rider/features/scheduled_rides/application/scheduled_rides_controller.dart';
-import 'package:movera_rider/features/scheduled_rides/presentation/schedule_ride.dart';
-import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -43,8 +40,12 @@ import 'package:movera_rider/features/ride_selection/presentation/select_ride.da
 import 'package:movera_rider/features/safety/presentation/ride_safety_kit.dart';
 import 'package:movera_rider/features/saved_places/presentation/add_place.dart';
 import 'package:movera_rider/features/saved_places/presentation/pickup_location.dart';
+import 'package:movera_rider/features/scheduled_rides/application/scheduled_rides_controller.dart';
+import 'package:movera_rider/features/scheduled_rides/presentation/schedule_ride.dart';
+import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/realtime_connection_banner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -173,19 +174,19 @@ void main() {
       (w) =>
           w is DecoratedBox &&
           w.decoration is BoxDecoration &&
-          (w.decoration as BoxDecoration).color == const Color(0xFFE7EBEE),
+          (w.decoration as BoxDecoration).color == RiderLook.handle,
     );
     // Any touch on the sheet settles it on its stops (the card's 520 px).
     await tester.drag(handle.first, const Offset(0, -20));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 800));
     expect(tester.getRect(handle.first).top, greaterThanOrEqualTo(56));
-    final close = find.byIcon(Icons.close_rounded).first;
-    final hits = tester.hitTestOnBinding(tester.getCenter(close));
+    // Owner 2026-12-23 (decision 293): no Cancel (X) up there any more; the
+    // Safety Kit button of the same row stays free.
     expect(
-      hits.path.any((entry) => entry.target == tester.renderObject(close)),
-      isTrue,
-      reason: 'the sheet paints over the Cancel button',
+      find.byKey(const ValueKey('trip-safety-button')).hitTestable(),
+      findsOneWidget,
+      reason: 'the sheet paints over the top row',
     );
 
     realtime.dispose();
@@ -199,7 +200,7 @@ void main() {
     final controller = NotificationsController(store: NotificationsRepository())
       ..ingest(
         const PushPayload(
-          type: 'ride.completed',
+          type: 'refund',
           title: 'New one',
           body: 'Not read yet.',
           messageId: 'a11y-unread',
@@ -208,7 +209,7 @@ void main() {
       )
       ..ingest(
         const PushPayload(
-          type: 'ride.completed',
+          type: 'refund',
           title: 'Old one',
           body: 'Already read.',
           messageId: 'a11y-read',
@@ -348,7 +349,7 @@ void main() {
           cache: MemoryRideCatalogCache(),
         ),
         quotes: _Quotes(),
-        flags: FeatureFlags(),
+        flags: const FeatureFlags(),
       );
       addTearDown(selection.dispose);
       final handle = tester.ensureSemantics();
@@ -489,9 +490,9 @@ void main() {
 
     await pump(
       tester,
-      const Scaffold(
+      Scaffold(
         body: MoveraEmptyState(
-          icon: Icons.history_rounded,
+          drawing: RiderSticker.info.asset,
           title: 'No rides yet',
           message: 'Your trips will show here.',
         ),

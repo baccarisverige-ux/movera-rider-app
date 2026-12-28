@@ -36,5 +36,8 @@
   "scCancelArrivedNoShowNote": "Den fria väntetiden är slut. Avbokar du nu räknas det som utebliven kund: {amount}.",
   "scCancelWithFee": "Avboka resan · {amount}",
   "scCancelScheduledTitle": "Avboka bokad resa?",
-  "scCancelScheduledNote": "Gratis avbokning fram till {window} före upphämtning. Därefter är avgiften {amount}."
+  "scCancelScheduledNote": "Gratis avbokning fram till {window} före upphämtning. Därefter är avgiften {amount}.",
+  "lateCancelTitle": "Avbryta resan?",
+  "lateCancelBody": "Vi letar fortfarande efter en förare.\nDet är gratis att avbryta nu.",
+  "lateCancelFaster": "{difference} · snabbare upphämtning"
 }

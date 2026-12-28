@@ -6,7 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
@@ -17,6 +17,8 @@ import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/side_menu.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../fixtures/fake_maps_platform.dart';
 
 /// Location allowed. The first [failFirst] one-shot fixes fail (a cold GPS
 /// that times out); later ones answer at [lat]/[lng]. The live stream is
@@ -227,12 +229,22 @@ void main() {
 
   testWidgets('rider-47: a recenter that did not land on the rider keeps '
       'the recenter button', (tester) async {
+    final mapsBefore = GoogleMapsFlutterPlatform.instance;
+    final maps = FakeMapsPlatform();
+    GoogleMapsFlutterPlatform.instance = maps;
+    CustomGoogleMap.debugWaitForMaps = false;
+    addTearDown(() {
+      GoogleMapsFlutterPlatform.instance = mapsBefore;
+      CustomGoogleMap.debugWaitForMaps = null;
+    });
     gps.failFirst = 0;
     await pumpHome(tester);
     await frames(tester, 10);
     final recenter = find.byIcon(Icons.near_me_outlined);
     // The rider pans the map away, as the map reports it to Home.
-    tester.widget<CustomGoogleMap>(find.byType(CustomGoogleMap)).onCameraMove!(
+    await fingerMovesMap(
+      tester,
+      maps,
       const CameraPosition(target: LatLng(59.40, 18.20), zoom: 15),
     );
     await frames(tester, 1);
@@ -240,8 +252,11 @@ void main() {
 
     // The glide is cut short (a finger on the map) or refused (the map is
     // held): no camera move puts the map back on the rider.
-    await tester.tap(recenter);
+    final held = await tester.startGesture(const Offset(200, 200));
+    await tester.tap(recenter, pointer: 9);
     await frames(tester, 30);
+    await held.up();
+    await frames(tester, 10);
 
     expect(recenter, findsOneWidget, reason: 'the map is still off the rider');
     await tearDownHome(tester);

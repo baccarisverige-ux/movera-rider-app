@@ -6,6 +6,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/auth/signed_out_notice.dart';
+import 'package:movera_rider/core/legal/rider_legal.dart';
+import 'package:movera_rider/core/legal/terms_tick.dart';
 import 'package:movera_rider/features/auth/application/auth_controller.dart';
 import 'package:movera_rider/features/auth/application/auth_error_message.dart';
 import 'package:movera_rider/features/auth/application/phone_country_default.dart';
@@ -16,6 +18,7 @@ import 'package:movera_rider/features/auth/presentation/auth_navigation.dart';
 import 'package:movera_rider/features/auth/presentation/phone_verify.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_controls.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_scaffold.dart';
+import 'package:movera_rider/features/auth/presentation/widgets/auth_scene.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_style.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/balloon_brand_intro.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/need_help.dart';
@@ -27,9 +30,12 @@ import 'package:movera_rider/l10n/l10n.dart';
 /// Step 1 for everyone: one phone field for new and returning riders, with
 /// Apple and Google underneath.
 class SignIn extends StatefulWidget {
-  const SignIn({super.key, this.controller});
+  const SignIn({super.key, this.controller, this.legal});
 
   final AuthController? controller;
+
+  /// The terms this page's links open; the app's own by default.
+  final RiderLegalController? legal;
 
   @override
   State<SignIn> createState() => _SignInState();
@@ -90,10 +96,12 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
   late final _privacyTap = TapGestureRecognizer()
     ..onTap = () => _openLegal('privacy');
 
+  RiderLegalController get _legal => widget.legal ?? AppScope.instance.legal;
+
   void _openLegal(String kind) {
-    Navigator.of(
-      context,
-    ).push(RightToLeftTransition(AccountLegalPage(kind: kind)));
+    Navigator.of(context).push(
+      RightToLeftTransition(AccountLegalPage(kind: kind, legal: widget.legal)),
+    );
   }
 
   _Busy? _busy;
@@ -106,6 +114,9 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
 
   /// Owner round 3: the terms box must be ticked before any sign-in path.
   bool _agreed = false;
+
+  /// The terms the rider could open when the box was ticked; null when none.
+  TermsTick? _tick;
   bool _consentNudge = false;
   String? _providerError;
 
@@ -148,6 +159,7 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
 
   void _toggleAgreed() => setState(() {
     _agreed = !_agreed;
+    _tick = _agreed ? _legal.tickNow() : null;
     if (_agreed) _consentNudge = false;
   });
 
@@ -183,6 +195,7 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
     });
     // v0.18.5 auth.signedOut: the rider is signing in again.
     SignedOutNotice.clear();
+    unawaited(TermsTickStore.ticked(_tick));
     try {
       final challenge = await _auth.requestOtp(phone: number);
       if (!mounted) return;
@@ -212,6 +225,7 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
       _providerError = null;
       _phoneError = null;
     });
+    unawaited(TermsTickStore.ticked(_tick));
     try {
       final result = await _auth.signIn(provider: provider);
       if (!mounted) return;
@@ -263,7 +277,7 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
       headline: '',
       headlineAccent: '',
       hero: BalloonBrandIntro(progress: _story, wordmarkKey: _wordmarkKey),
-      sceneProgress: _story,
+      city: AuthCity.first,
       sceneKey: _sceneKey,
       overlay: BalloonFlight(
         progress: _story,
@@ -314,12 +328,12 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
                           height: 24,
                           decoration: BoxDecoration(
                             color: _agreed ? AuthColors.ink : Colors.white,
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(7),
                             border: Border.all(
                               color: _agreed
                                   ? AuthColors.ink
-                                  : const Color(0xFFB8C4BC),
-                              width: 1.5,
+                                  : const Color(0xFFA9B2C0),
+                              width: 2,
                             ),
                           ),
                           child: _agreed
@@ -446,7 +460,7 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
           child: Text(
             context.l10n.waitlistSaved,
             key: const ValueKey('auth-waitlist-saved'),
-            style: AuthText.small().copyWith(color: AuthColors.green),
+            style: AuthText.small().copyWith(color: AuthColors.blueText),
           ),
         ),
       );
@@ -458,10 +472,8 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
         child: OutlinedButton(
           key: const ValueKey('auth-join-waitlist'),
           onPressed: _waitlistBusy ? null : _joinWaitlist,
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AuthColors.ink,
-            side: const BorderSide(color: AuthColors.ink),
-            minimumSize: const Size(0, 40),
+          style: authGreyButtonStyle().copyWith(
+            minimumSize: const WidgetStatePropertyAll(Size(0, 40)),
           ),
           child: _waitlistBusy
               ? const SizedBox(

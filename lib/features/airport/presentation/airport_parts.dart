@@ -5,20 +5,17 @@ import 'package:flutter/services.dart';
 import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'package:movera_rider/features/destination_search/domain/place_suggestion.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 
 /// AIRPORT-TERMINAL (owner 2026-12-14, confirmed mockups in Rules
 /// mockups/airport-select-airline-2026-12-14): the airport sheet's parts,
-/// styled like the rider search screen (Poppins, white, our rows).
+/// in the rider look (2026-12-24, ov-airport.png).
 
-const airportInk = Color(0xFF1D252C);
-const airportMuted = Color(0xFF6B7280);
-const airportBlue = Color(0xFF3D72EE);
-const airportCta = Color(0xFF11181D);
-const airportTrack = Color(0xFFF1F3F5);
-const _hairline = Color(0xFFF3F4F5);
-const _fieldBorder = Color(0xFFE3E6E8);
-const _typingGreen = Color(0xFF079A60);
+const airportInk = RiderLook.ink;
+const airportMuted = RiderTripLook.muted;
+const _hairline = Color(0xFFE9EBEF);
 
 TextStyle airportText(
   double size, {
@@ -36,7 +33,7 @@ String airlineTerminalText(AirportPickup airport, AirportAirline airline) {
   return L10n.current.airportTerminals(short.join(', '));
 }
 
-/// The Terminal | Airline switch: selected pill blue #3D72EE, white text.
+/// The Terminal | Airline switch: the selected pill is white on grey.
 class AirportModeSwitch extends StatelessWidget {
   const AirportModeSwitch({
     super.key,
@@ -65,16 +62,23 @@ class AirportModeSwitch extends StatelessWidget {
               alignment: Alignment.center,
               decoration: on
                   ? BoxDecoration(
-                      color: airportBlue,
-                      borderRadius: BorderRadius.circular(9),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(17),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: RiderLook.cardShadow,
+                          blurRadius: 6,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
                     )
                   : null,
               child: Text(
                 label,
                 style: airportText(
                   14,
-                  w: FontWeight.w500,
-                  c: on ? Colors.white : airportMuted,
+                  w: FontWeight.w600,
+                  c: on ? airportInk : airportMuted,
                 ),
               ),
             ),
@@ -86,8 +90,8 @@ class AirportModeSwitch extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: airportTrack,
-        borderRadius: BorderRadius.circular(12),
+        color: RiderLook.card,
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         children: [
@@ -107,8 +111,8 @@ class AirportModeSwitch extends StatelessWidget {
   }
 }
 
-/// The terminal wheel: 3D (perspective, rows curve and fade), no grey band,
-/// the selected row bold black; a tick sound and a light haptic per row.
+/// The terminal wheel: 3D (perspective, rows curve and fade), the selected
+/// row bold black on a light blue pill; a tick sound and a light haptic per row.
 class AirportTerminalWheel extends StatelessWidget {
   const AirportTerminalWheel({
     super.key,
@@ -154,10 +158,10 @@ class AirportTerminalWheel extends StatelessWidget {
         points[i].label,
         key: ValueKey('airport-wheel-${points[i].pointId}'),
         style: d == 0
-            ? airportText(18, w: FontWeight.w600, c: Colors.black)
+            ? airportText(18, w: FontWeight.w600, c: airportInk)
             : airportText(
                 16.5,
-                c: d == 1 ? const Color(0xFF8E959B) : const Color(0xFFBFC4C8),
+                c: d == 1 ? const Color(0xFF8A909B) : const Color(0xFFB4BAC4),
               ),
       ),
     );
@@ -167,22 +171,36 @@ class AirportTerminalWheel extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: 180,
-      child: ListWheelScrollView.useDelegate(
-        key: const ValueKey('airport-wheel'),
-        controller: controller,
-        itemExtent: 38,
-        diameterRatio: 1.25,
-        perspective: 0.004,
-        physics: const FixedExtentScrollPhysics(),
-        onSelectedItemChanged: (raw) => onChanged(raw % points.length),
-        childDelegate: loops
-            ? ListWheelChildLoopingListDelegate(
-                children: [for (var i = 0; i < points.length; i++) _row(i)],
-              )
-            : ListWheelChildBuilderDelegate(
-                childCount: points.length,
-                builder: (context, i) => _row(i),
+      child: Stack(
+        children: [
+          Center(
+            child: Container(
+              width: 202,
+              height: 40,
+              decoration: BoxDecoration(
+                color: RiderLook.card,
+                borderRadius: BorderRadius.circular(20),
               ),
+            ),
+          ),
+          ListWheelScrollView.useDelegate(
+            key: const ValueKey('airport-wheel'),
+            controller: controller,
+            itemExtent: 38,
+            diameterRatio: 1.25,
+            perspective: 0.004,
+            physics: const FixedExtentScrollPhysics(),
+            onSelectedItemChanged: (raw) => onChanged(raw % points.length),
+            childDelegate: loops
+                ? ListWheelChildLoopingListDelegate(
+                    children: [for (var i = 0; i < points.length; i++) _row(i)],
+                  )
+                : ListWheelChildBuilderDelegate(
+                    childCount: points.length,
+                    builder: (context, i) => _row(i),
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -217,7 +235,7 @@ class AirlineInitials extends StatelessWidget {
   }
 }
 
-/// The search field: thin light border, green only while the rider types.
+/// The search field: grey, with a blue line while the rider types.
 class AirlineSearchField extends StatefulWidget {
   const AirlineSearchField({
     super.key,
@@ -253,10 +271,10 @@ class _AirlineSearchFieldState extends State<AirlineSearchField> {
       height: 46,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        color: RiderLook.card,
+        borderRadius: BorderRadius.circular(23),
         border: Border.all(
-          color: typing ? _typingGreen : _fieldBorder,
+          color: typing ? RiderLook.fieldFrame : RiderLook.card,
           width: typing ? 1.4 : 1,
         ),
       ),
@@ -275,10 +293,10 @@ class _AirlineSearchFieldState extends State<AirlineSearchField> {
               focusNode: _focus,
               onChanged: widget.onChanged,
               style: airportText(15),
-              cursorColor: _typingGreen,
+              cursorColor: RiderLook.blueText,
               decoration: InputDecoration.collapsed(
                 hintText: context.l10n.airportSearchAirlines,
-                hintStyle: airportText(15, c: const Color(0xFF8A9298)),
+                hintStyle: airportText(15, c: const Color(0xFF6E6E73)),
               ),
             ),
           ),
@@ -357,7 +375,7 @@ class AirlineList extends StatelessWidget {
     padding: const EdgeInsets.only(top: 14, bottom: 4),
     child: Text(
       text,
-      style: airportText(13, w: FontWeight.w500, c: airportMuted),
+      style: airportText(13, w: FontWeight.w600, c: airportMuted),
     ),
   );
 
@@ -413,9 +431,9 @@ class AirportConfirmButton extends StatelessWidget {
     height: 52,
     child: FilledButton(
       style: FilledButton.styleFrom(
-        backgroundColor: airportCta,
+        backgroundColor: RiderLook.ink,
         foregroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: const StadiumBorder(),
       ),
       onPressed: busy ? () {} : onPressed,
       child: busy
@@ -446,7 +464,7 @@ Future<AirportPoint?> showAirlineTerminalPopup(
   final points = [for (final id in airline.pointIds) ?airport.point(id)];
   return showDialog<AirportPoint>(
     context: context,
-    barrierColor: const Color(0x66000000),
+    barrierColor: const Color(0x73141820),
     builder: (context) {
       var sel = 0;
       return StatefulBuilder(
@@ -455,7 +473,7 @@ Future<AirportPoint?> showAirlineTerminalPopup(
           backgroundColor: Colors.white,
           insetPadding: const EdgeInsets.symmetric(horizontal: 32),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(28),
           ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(22, 22, 22, 12),
@@ -463,7 +481,7 @@ Future<AirportPoint?> showAirlineTerminalPopup(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(airline.name, style: airportText(18, w: FontWeight.w500)),
+                Text(airline.name, style: airportText(18, w: FontWeight.w600)),
                 const SizedBox(height: 2),
                 Text(
                   context.l10n.airportChooseTerminal,
@@ -477,15 +495,19 @@ Future<AirportPoint?> showAirlineTerminalPopup(
                     child: Container(
                       margin: const EdgeInsets.only(bottom: 8),
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
+                        horizontal: 15,
+                        vertical: 13,
                       ),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: i == sel ? airportBlue : _fieldBorder,
-                          width: i == sel ? 1.5 : 1,
-                        ),
+                        color: i == sel ? RiderTripLook.chosen : RiderLook.card,
+                        borderRadius: BorderRadius.circular(17),
+                      ),
+                      // Over the row, so choosing moves nothing.
+                      foregroundDecoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(17),
+                        border: i == sel
+                            ? Border.all(color: RiderLook.blue, width: 2)
+                            : null,
                       ),
                       child: Row(
                         children: [
@@ -502,12 +524,13 @@ Future<AirportPoint?> showAirlineTerminalPopup(
                             width: 20,
                             height: 20,
                             decoration: BoxDecoration(
+                              color: Colors.white,
                               shape: BoxShape.circle,
                               border: Border.all(
                                 color: i == sel
-                                    ? airportBlue
-                                    : const Color(0xFFC9CED2),
-                                width: i == sel ? 6 : 1.5,
+                                    ? RiderLook.blue
+                                    : const Color(0xFFA9B2C0),
+                                width: i == sel ? 6 : 2,
                               ),
                             ),
                           ),

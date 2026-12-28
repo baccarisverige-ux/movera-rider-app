@@ -5,8 +5,10 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/profile/application/account_security_controller.dart';
 import 'package:movera_rider/features/profile/domain/account_security.dart';
 import 'package:movera_rider/features/auth/presentation/biometric/biometric_screens.dart';
+import 'package:movera_rider/features/profile/presentation/account_check_look.dart';
 import 'package:movera_rider/features/profile/presentation/account_widgets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 class SecurityPage extends StatefulWidget {
   const SecurityPage({super.key, this.securityController});
@@ -51,24 +53,23 @@ class _SecurityPageState extends State<SecurityPage> {
   Widget build(BuildContext context) {
     final security = _security.state;
     if (_security.loading && security == null) {
-      return const AccountScaffold(
-        child: Center(child: CircularProgressIndicator()),
+      return AccountCheckFrame(
+        title: context.l10n.accountSecurity,
+        child: const Center(child: CircularProgressIndicator()),
       );
     }
     if (!_security.available || security == null) {
-      return AccountScaffold(
+      return AccountCheckFrame(
+        title: context.l10n.accountSecurity,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
+          padding: AccountCheckFrame.padding(context),
           children: [
-            AccountHeadline(
-              context.l10n.accountSecurity,
-              body: context.l10n.securityBody,
-            ),
+            AccountCheckIntro(context.l10n.securityBody),
             const SizedBox(height: 18),
-            AccountGroup(
+            AccountCheckCard(
               children: [
-                AccountTile(
-                  mark: const AccountIcon(Icons.shield_outlined),
+                AccountCheckTile(
+                  drawing: RiderSticker.lock.asset,
                   title: context.l10n.securityUnavailable,
                   body:
                       _security.errorMessage ??
@@ -87,22 +88,20 @@ class _SecurityPageState extends State<SecurityPage> {
 
     final caps = security.capabilities;
     final hasOtherLogin = security.sessions.any((item) => !item.current);
-    return AccountScaffold(
+    return AccountCheckFrame(
+      title: context.l10n.accountSecurity,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
+        padding: AccountCheckFrame.padding(context),
         children: [
-          AccountHeadline(
-            context.l10n.accountSecurity,
-            body: context.l10n.securityBody,
-          ),
+          AccountCheckIntro(context.l10n.securityBody),
           const SizedBox(height: 18),
           // v0.18.189 (contract.json#biometricSignIn.apps.switch): "Logga in
           // med Face ID"; hidden on the web, in the demo, without biometrics.
           const BiometricSettingRow(),
-          AccountGroup(
+          AccountCheckCard(
             children: [
-              AccountTile(
-                mark: const AccountIcon(Icons.key_outlined),
+              AccountCheckTile(
+                drawing: RiderSticker.person.asset,
                 title: context.l10n.passkeys,
                 body: caps.passkeys
                     ? (security.passkeyEnabled
@@ -110,13 +109,13 @@ class _SecurityPageState extends State<SecurityPage> {
                           : context.l10n.noPasskey)
                     : context.l10n.comingSoon,
               ),
-              AccountTile(
-                mark: const AccountIcon(Icons.password_outlined),
+              AccountCheckTile(
+                drawing: RiderSticker.lock.asset,
                 title: context.l10n.password,
                 body: _passwordLine(security.passwordUpdatedAt, caps.password),
               ),
-              AccountTile(
-                mark: const AccountIcon(Icons.phonelink_lock_outlined),
+              AccountCheckTile(
+                drawing: RiderSticker.phone.asset,
                 title: context.l10n.authenticator,
                 body: caps.authenticator
                     ? (security.authenticatorEnabled
@@ -124,8 +123,8 @@ class _SecurityPageState extends State<SecurityPage> {
                           : context.l10n.notConfigured)
                     : context.l10n.comingSoon,
               ),
-              AccountTile(
-                mark: const AccountIcon(Icons.security_outlined),
+              AccountCheckTile(
+                drawing: RiderSticker.shield.asset,
                 title: context.l10n.twoStep,
                 body: caps.twoStep
                     ? (security.twoStepEnabled
@@ -133,8 +132,8 @@ class _SecurityPageState extends State<SecurityPage> {
                           : context.l10n.off)
                     : context.l10n.comingSoon,
               ),
-              AccountTile(
-                mark: const AccountIcon(Icons.phone_iphone_outlined),
+              AccountCheckTile(
+                drawing: RiderSticker.phone.asset,
                 title: context.l10n.recoveryPhone,
                 body: caps.recoveryPhone
                     ? (security.recoveryPhone ?? context.l10n.notConfigured)
@@ -144,22 +143,12 @@ class _SecurityPageState extends State<SecurityPage> {
             ],
           ),
           const SizedBox(height: 18),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 20, 10),
-            child: Text(
-              context.l10n.connectedAccounts,
-              style: accountText(
-                13,
-                weight: FontWeight.w600,
-                color: kAccountMuted,
-              ),
-            ),
-          ),
-          AccountGroup(
+          AccountCheckLabel(context.l10n.connectedAccounts),
+          AccountCheckCard(
             children: [
-              AccountTile(
+              AccountCheckTile(
                 // Branding rule: no Google logo outside its sign-in button.
-                mark: const AccountIcon(Icons.link_rounded),
+                drawing: RiderSticker.apps.asset,
                 title: 'Google',
                 body: caps.connectedAccounts
                     ? (security.googleConnected
@@ -167,9 +156,9 @@ class _SecurityPageState extends State<SecurityPage> {
                           : context.l10n.notConnected)
                     : context.l10n.comingSoon,
               ),
-              AccountTile(
+              AccountCheckTile(
                 // Branding rule: no Apple logo outside its sign-in button.
-                mark: const AccountIcon(Icons.link_rounded),
+                drawing: RiderSticker.apps.asset,
                 title: 'Apple',
                 body: caps.connectedAccounts
                     ? (security.appleConnected
@@ -181,22 +170,12 @@ class _SecurityPageState extends State<SecurityPage> {
             ],
           ),
           const SizedBox(height: 18),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 20, 10),
-            child: Text(
-              context.l10n.loginActivity,
-              style: accountText(
-                13,
-                weight: FontWeight.w600,
-                color: kAccountMuted,
-              ),
-            ),
-          ),
-          AccountGroup(
+          AccountCheckLabel(context.l10n.loginActivity),
+          AccountCheckCard(
             children: security.sessions.isEmpty
                 ? [
-                    AccountTile(
-                      mark: AccountIcon(Icons.devices_outlined),
+                    AccountCheckTile(
+                      drawing: RiderSticker.clock.asset,
                       title: context.l10n.noSignInActivity,
                       body: context.l10n.noSessionRecords,
                       showDivider: false,
@@ -270,8 +249,8 @@ class _LoginTile extends StatelessWidget {
   Widget build(BuildContext context) {
     // rider-u157: an empty place (or source) leaves no dangling separator.
     final place = session.place.trim();
-    return AccountTile(
-      mark: const AccountIcon(Icons.smartphone_outlined),
+    return AccountCheckTile(
+      drawing: RiderSticker.phone.asset,
       title: session.device.trim().isEmpty
           ? context.l10n.sessionDeviceUnknown
           : session.device,

@@ -14,12 +14,12 @@ abstract final class ReservationFormat {
   /// What the rider pays: the server's final amount when known (an
   /// ended-early trip), else the booked price.
   static String price(Reservation ride) {
-    final charged = ride.chargedFare;
-    if (charged != null) return formatMoney(charged);
+    final paid = ride.paid;
+    if (paid != null) return formatMoney(paid);
     // PROMOTIONS price (0.18.213): before boarding, the fare less the
-    // booked trip's Movera discount. From boarding on and in History the
-    // price is as before (the pay-in-car line and the receipt are Movera
-    // credit batch 1's), but a card ride: the card pays the lower price.
+    // booked trip's Movera discount. From boarding on the price is as before
+    // (the pay-in-car line is Movera credit batch 1's), but a card ride: the
+    // card pays the lower price. An ended ride: what was paid, above.
     final beforeBoarding =
         ride.status.isUpcoming && ride.status != ReservationStatus.inProgress;
     return formatMajor(

@@ -62,5 +62,18 @@
   "cancelledNoShowFee": "Frais de non-présentation du passager : {amount}",
   "cancelledNoFee": "Pas de frais",
   "freeRuleHours": "{count, plural, =1{1 heure} other{{count} heures}}",
-  "cancelFreeChained": "Annulation gratuite : votre chauffeur termine d'abord une autre course"
+  "cancelFreeChained": "Annulation gratuite : votre chauffeur termine d'abord une autre course",
+  "cancelFreeTellWhy": "Gratuit maintenant. Dites-nous pourquoi.",
+  "cancelSheetConfirm": "Annuler la course",
+  "cancelBoxKeep": "Vous gardez votre course",
+  "cancelBoxUpgrade": "Plus rapide avec {category}",
+  "cancelBoxUpgradePrice": "{difference} · nouveau prix {price}",
+  "cancelTilePickupIncorrect": "Mauvais départ",
+  "cancelTileWrongRideOption": "Voiture erronée",
+  "cancelTileByMistake": "Par erreur",
+  "cancelTileWaitTooLong": "Attente longue",
+  "cancelTileDestinationChange": "Fausse adresse",
+  "cancelTileDriverNotSuitable": "Chauffeur ou voiture",
+  "cancelTilePlansChanged": "Plans changés",
+  "cancelTileSomethingElse": "Autre chose"
 }

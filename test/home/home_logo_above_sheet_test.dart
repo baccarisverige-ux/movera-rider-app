@@ -20,6 +20,7 @@ import 'package:movera_rider/features/finding_driver/application/finding_driver_
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Gps extends GeolocatorPlatform {
@@ -59,7 +60,17 @@ class _Gps extends GeolocatorPlatform {
 
 /// The SDK's logo corner and the padded centre, from the real padding.
 Widget _map(BuildContext context) {
-  final pad = (context.widget as CustomGoogleMap).padding;
+  final map = context.widget as CustomGoogleMap;
+  // Point 18: under a sheet the live padding is the one the map is told.
+  final live = map.livePadding;
+  if (live == null) return _padded(map.padding);
+  return ValueListenableBuilder<EdgeInsets>(
+    valueListenable: live,
+    builder: (_, pad, _) => _padded(pad),
+  );
+}
+
+Widget _padded(EdgeInsets pad) {
   return Stack(
     children: [
       const Positioned.fill(child: ColoredBox(color: Color(0xFFE9EEF1))),
@@ -127,7 +138,11 @@ void main() {
     await frames(15);
     final lowSheet = t.getRect(sheet).top;
     final low = t.getRect(padded);
-    expect(low.bottom, closeTo(lowSheet, 1.0), reason: 'logo on the sheet');
+    expect(
+      low.bottom,
+      closeTo(lowSheet - LogoOverSheet.under, 1.0),
+      reason: 'logo on the sheet',
+    );
 
     // MIDDLE.
     final r = t.getRect(sheet);
@@ -140,7 +155,11 @@ void main() {
     final midSheet = t.getRect(sheet).top;
     expect(midSheet, lessThan(lowSheet - 50), reason: 'the sheet rose');
     final mid = t.getRect(padded);
-    expect(mid.bottom, closeTo(midSheet, 1.0), reason: 'logo on the sheet');
+    expect(
+      mid.bottom,
+      closeTo(midSheet - LogoOverSheet.under, 1.0),
+      reason: 'logo on the sheet',
+    );
 
     await t.pumpWidget(const SizedBox.shrink());
     await t.pump(const Duration(seconds: 30));

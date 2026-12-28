@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/rider_look/rider_look_colors.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
@@ -17,8 +18,8 @@ Future<bool> confirmMoveraAction(
 }) async {
   TextStyle style(double size, FontWeight weight, Color color) =>
       moveraFont(fontSize: size, fontWeight: weight, color: color);
-  const ink = Color(0xFF11181D);
-  const muted = Color(0xFF5C656C);
+  const ink = RiderLook.ink;
+  const muted = RiderLook.sheetSubtitle;
   final confirmed = await MoveraSheet.show<bool>(
     context: context,
     builder: (sheetContext) => SafeArea(
@@ -48,9 +49,7 @@ Future<bool> confirmMoveraAction(
                 onPressed: () => Navigator.of(sheetContext).pop(true),
                 style: FilledButton.styleFrom(
                   backgroundColor: ink,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+                  shape: const StadiumBorder(),
                 ),
                 child: Text(
                   confirmLabel,

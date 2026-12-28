@@ -5,6 +5,7 @@ import 'package:movera_rider/core/notifications/push_payload.dart';
 import 'package:movera_rider/features/notifications/application/notifications_controller.dart';
 import 'package:movera_rider/features/notifications/data/notifications_repository.dart';
 import 'package:movera_rider/features/notifications/presentation/notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _pump(
   WidgetTester tester,
@@ -28,38 +29,42 @@ Future<void> _pump(
 }
 
 void main() {
-  testWidgets('ride notification tap marks read and opens its ride target', (
-    tester,
-  ) async {
-    final store = NotificationsRepository();
-    final controller = NotificationsController(store: store);
-    controller.ingest(
-      const PushPayload(
-        type: 'ride.driver_assigned',
-        title: 'Driver assigned',
-        body: 'Your driver is on the way.',
-        messageId: 'phase84-ride',
-        rideId: 'ride-84',
-      ),
-      read: false,
-    );
+  // The page reads the rides kept on the phone too, for their receipts.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
-    final opened = <String>[];
-    await _pump(
-      tester,
-      controller,
-      openRide: (rideId) async {
-        opened.add(rideId);
-        return true;
-      },
-    );
+  testWidgets(
+    'a tap on a notice with a ride marks it read and opens the ride',
+    (tester) async {
+      final store = NotificationsRepository();
+      final controller = NotificationsController(store: store);
+      controller.ingest(
+        const PushPayload(
+          type: 'card_confirm_needed',
+          title: 'Confirm your card',
+          body: 'For your booked ride.',
+          messageId: 'phase84-ride',
+          deepLink: 'movera-rider://trips/ride-84',
+        ),
+        read: false,
+      );
 
-    await tester.tap(find.text('Driver assigned'));
-    await tester.pump();
+      final opened = <String>[];
+      await _pump(
+        tester,
+        controller,
+        openRide: (rideId) async {
+          opened.add(rideId);
+          return true;
+        },
+      );
 
-    expect(opened, ['ride-84']);
-    expect(store.all().single.read, isTrue);
-  });
+      await tester.tap(find.text('Confirm your card'));
+      await tester.pump();
+
+      expect(opened, ['ride-84']);
+      expect(store.all().single.read, isTrue);
+    },
+  );
 
   testWidgets('notification without usable target only marks read', (
     tester,

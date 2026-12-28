@@ -64,7 +64,11 @@ class _Location extends LocationRepository {
   }
 
   @override
-  Future<void> saveLastGoodFix(GeoPoint point) async {}
+  Future<void> saveLastGoodFix(
+    GeoPoint point, {
+    DateTime? measuredAt,
+    double? accuracyM,
+  }) async {}
 
   @override
   Stream<Position> getPositionStream({LocationSettings? locationSettings}) =>

@@ -261,12 +261,14 @@ void main() {
     testWidgets('arrived sheet shows the PIN only when given', (tester) async {
       await tester.pumpWidget(_app(const DriverArrivedSheet(pin: '9031')));
       await tester.pumpAndSettle();
-      expect(find.byType(TripPinCard), findsOneWidget);
-      expect(find.text('9 0 3 1'), findsOneWidget);
+      // Owner 2026-12-25 (driver-here-popup.png): a grey row.
+      final code = find.byKey(const ValueKey('trip-pin-card'));
+      expect(code, findsOneWidget);
+      expect(find.text('9031'), findsOneWidget);
 
       await tester.pumpWidget(_app(const DriverArrivedSheet()));
       await tester.pumpAndSettle();
-      expect(find.byType(TripPinCard), findsNothing);
+      expect(code, findsNothing);
     });
   });
 

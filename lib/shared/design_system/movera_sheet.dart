@@ -29,11 +29,23 @@ class MoveraSheet extends StatelessWidget {
     bool interceptPointers = true,
     // Straight top edge with a shadow (the Add card pop-up).
     bool flat = false,
+    // With [flat]: false leaves the shadow and the line out.
+    bool flatRaised = true,
+    // The top corners; null: the app's own.
+    double? radius,
+    // A light pull down closes it (a drawn grab line promises that).
+    bool lightPull = false,
   }) async {
     final motion = MoveraSheetMotion.of(context);
     final route = MoveraModalSheetRoute<T>(
       barrierDismissible: barrierDismissible,
       swipeDismissible: swipeDismissible,
+      swipeDismissSensitivity: lightPull
+          ? const SwipeDismissSensitivity(
+              minFlingVelocityRatio: 0.15,
+              dismissalOffset: SheetOffset(0.75),
+            )
+          : const SwipeDismissSensitivity(),
       barrierColor: barrierColor,
       openDuration: motion.forward,
       closeDuration: motion.reverse,
@@ -42,10 +54,16 @@ class MoveraSheet extends StatelessWidget {
         final keyboardInset = MediaQuery.viewInsetsOf(ctx).bottom;
         return Sheet(
           physics: MoveraSheetMotion.physics,
-          scrollConfiguration: const SheetScrollConfiguration(),
+          scrollConfiguration: MoveraSheetMotion.scroll,
           decoration: flat
-              ? MoveraSheetMotion.flatDecoration(color: backgroundColor)
-              : MoveraSheetMotion.decoration(color: backgroundColor),
+              ? MoveraSheetMotion.flatDecoration(
+                  color: backgroundColor,
+                  raised: flatRaised,
+                )
+              : MoveraSheetMotion.decoration(
+                  color: backgroundColor,
+                  radius: radius,
+                ),
           child: Padding(
             padding: EdgeInsets.only(bottom: keyboardInset),
             child: PointerInterceptor(

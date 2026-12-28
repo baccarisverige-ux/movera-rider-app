@@ -137,7 +137,7 @@ class _ConfirmChangeButtonState extends State<ConfirmChangeButton> {
                   decoration: BoxDecoration(
                     color: color,
                     borderRadius: BorderRadius.circular(
-                      round ? ConfirmChangeButton.height / 2 : 12,
+                      ConfirmChangeButton.height / 2,
                     ),
                   ),
                   alignment: Alignment.center,

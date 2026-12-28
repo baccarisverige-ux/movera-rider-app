@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:movera_rider/core/notifications/push_payload.dart';
+import 'package:movera_rider/features/notifications/domain/notification_page_kinds.dart';
 import 'package:movera_rider/features/notifications/domain/notifications.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -26,10 +28,8 @@ class NotificationsRepository {
   Stream<List<AppNotification>> watch() => _changes.stream;
 
   void ingest(PushPayload payload, {required bool read}) {
-    // v0.18.5 chat.appStorage: a chat message never becomes a stored line
-    // (the server no longer sends trip_message notices; an older one that
-    // still arrives is not kept either).
-    if (payload.type == 'trip_message') return;
+    // Ride moments and chat messages never become a stored line.
+    if (!NotificationPageKinds.shows(payload.type)) return;
     final title = payload.title?.trim();
     final body = payload.body?.trim();
 
@@ -66,13 +66,13 @@ class NotificationsRepository {
         // Job 19, N2: a support answer keeps its kind, so its row opens
         // the ticket, as the server's own row does; a refund too: a tap
         // opens the choice, also before the server's own row replaces this
-        // one (job 13).
-        kind: payload.isRideEvent
-            ? 'ride'
-            : payload.type == PushPayload.supportReplyKind ||
-                  payload.type == PushPayload.refundKind
-            ? payload.type
-            : 'info',
+        // one (job 13). A receipt stands under Receipts.
+        kind: switch (payload.type) {
+          PushPayload.supportReplyKind ||
+          PushPayload.refundKind ||
+          'receipt' => payload.type,
+          _ => 'info',
+        },
         title: title?.isNotEmpty == true ? title! : 'Movera',
         // rider-u128: no body means no second line; the wire type
         // ('ride.driver_arrived') is not text for the rider.
@@ -90,24 +90,29 @@ class NotificationsRepository {
 
   /// Contract v0.18.14 `deepFix1.notifications`: `GET /notifications`
   /// gives each notice's title and body in the account's current language
-  /// (also a `refund` notice and the trip moments). A notice already here
+  /// (also a `refund` notice). A notice already here
   /// from its push takes the server's words; one not here is added.
   ///
   /// [signIn]: the [signIn] noted when the read began; a page of an older
   /// sign-in is dropped (L-LATE-ANSWERS-ALL).
-  void syncServer(Map<String, dynamic> page, {int? signIn}) {
-    if (signIn != null && signIn != _signIn) return;
+  ///
+  /// Returns how many of the page's rows are shown.
+  int syncServer(Map<String, dynamic> page, {int? signIn}) {
+    if (signIn != null && signIn != _signIn) return 0;
     final items = page['items'];
-    if (items is! List) return;
+    if (items is! List) return 0;
+    var shown = 0;
     for (final raw in items) {
       if (raw is! Map) continue;
       final id = raw['notificationId'];
       final title = '${raw['title'] ?? ''}'.trim();
       if (id is! String || id.isEmpty || title.isEmpty) continue;
-      if (raw['kind'] == 'trip_message') continue;
+      final kind = '${raw['kind'] ?? 'info'}';
+      if (!NotificationPageKinds.shows(kind)) continue;
+      shown++;
       final at = (DateTime.tryParse('${raw['at']}') ?? _now()).toLocal();
       final item = AppNotification(
-        kind: '${raw['kind'] ?? 'info'}',
+        kind: kind,
         title: title,
         subtitle: '${raw['body'] ?? ''}'.trim(),
         time: _formatTime(at),
@@ -129,6 +134,7 @@ class NotificationsRepository {
       _items.insert(index, item);
     }
     _emit();
+    return shown;
   }
 
   void markRead(String? messageId) {
@@ -136,8 +142,35 @@ class NotificationsRepository {
     if (id == null || id.isEmpty) return;
     final index = _items.indexWhere((item) => item.messageId == id);
     if (index < 0 || _items[index].read) return;
-    _items[index] = _items[index].copyWith(read: true);
+    final opened = _items[index];
+    _items[index] = opened.copyWith(read: true);
+    // The whole ticket opens, with every answer in it (the server marks
+    // them read too).
+    if (opened.kind == PushPayload.supportReplyKind) {
+      for (final (i, item) in _items.indexed.toList()) {
+        if (item.kind == opened.kind && item.deepLink == opened.deepLink) {
+          _items[i] = item.copyWith(read: true);
+        }
+      }
+    }
     _emit();
+  }
+
+  /// A receipt's label: its day, as a receipt has one ("24 Dec"); the time
+  /// while the day is today.
+  String dayLabel(DateTime at) {
+    final time = at.toLocal(), now = _now().toLocal();
+    if (DateUtils.isSameDay(time, now)) return _formatTime(time);
+    return dayOf(time);
+  }
+
+  /// "24 Dec", with the year when it is another one.
+  String dayOf(DateTime at) {
+    final time = at.toLocal();
+    return L10n.formatDate(
+      time,
+      time.year == _now().toLocal().year ? 'd MMM' : 'd MMM y',
+    );
   }
 
   /// Raised only by [clear] (a sign-out). A read notes it when it begins.

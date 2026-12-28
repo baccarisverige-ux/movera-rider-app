@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/constants/app_version.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:movera_rider/features/home/presentation/side_menu.dart';
+import 'package:movera_rider/features/profile/presentation/app_version_line.dart';
 import 'package:movera_rider/features/profile/data/profile_repository.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
@@ -111,13 +112,12 @@ void main() {
     ]) {
       expect(find.text(title), findsOneWidget, reason: title);
     }
-    expect(find.text(RiderMenuPage.versionText(appVersion)), findsOneWidget);
-    // The back arrow returns to Home.
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('menu-back')),
-      -300,
-      scrollable: find.byType(Scrollable).first,
-    );
+    expect(find.text(AppVersionLine.short(appVersion)), findsOneWidget);
+    // The back arrow returns to Home: it is on the banner at the top.
+    tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position
+        .jumpTo(0);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('menu-back')));
     await tester.pumpAndSettle();

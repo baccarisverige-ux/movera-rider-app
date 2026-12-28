@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
@@ -210,7 +211,18 @@ class RideCompleteController {
     );
   }
 
-  Future<void> submitDispute({
+  /// The type of the completed trip [rideId] and when it ended; null when the
+  /// remembered ride is another one.
+  ({String type, DateTime ended})? completed(String? rideId) {
+    final ride = LastCompletedRide.forRide(rideId);
+    if (ride == null) return null;
+    return (
+      type: ride.rideType,
+      ended: (ride.completedAt ?? ride.savedAt).toLocal(),
+    );
+  }
+
+  Future<SupportTicketView?> submitDispute({
     required String rideId,
     required String reason,
     String? detail,

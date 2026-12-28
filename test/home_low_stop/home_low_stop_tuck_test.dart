@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 import 'package:movera_rider/features/promotions/presentation/promo_tab.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -27,6 +27,8 @@ import 'package:movera_rider/features/saved_places/domain/saved_place.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
+
+import '../fixtures/fake_maps_platform.dart';
 
 /// HOME-LOW-STOP-TUCK (owner 2026-12-08, TF 48037822004, approved mockup
 /// low-stop-tuck-mockup-approved.mp4; Fable PLAN OK 1-8): three rests,
@@ -246,6 +248,10 @@ void main() {
             // MIDDLE and FULL: exactly where it is today (relative to the sheet top
             // and to Where to), read at launch (MIDDLE) before any LOW exists.
             await pumpHome(t, promo: true);
+            // Home opens at LOW: up to MIDDLE once it stands still.
+            await frames(t, 10);
+            await toLow(t);
+            await fling(t, -80);
             final middleTicket = t.getRect(ticket).top - top(t);
             final middleWhere =
                 t.getRect(whereCard).top - t.getRect(ticket).bottom;
@@ -600,8 +606,18 @@ void main() {
         final original = GeolocatorPlatform.instance;
         GeolocatorPlatform.instance = _Gps();
         addTearDown(() => GeolocatorPlatform.instance = original);
+        final mapsBefore = GoogleMapsFlutterPlatform.instance;
+        final maps = FakeMapsPlatform();
+        GoogleMapsFlutterPlatform.instance = maps;
+        CustomGoogleMap.debugWaitForMaps = false;
+        addTearDown(() {
+          GoogleMapsFlutterPlatform.instance = mapsBefore;
+          CustomGoogleMap.debugWaitForMaps = null;
+        });
         await pumpHome(t);
-        t.widget<CustomGoogleMap>(find.byType(CustomGoogleMap)).onCameraMove!(
+        await fingerMovesMap(
+          t,
+          maps,
           const CameraPosition(target: LatLng(59.40, 18.20), zoom: 15),
         );
         await frames(t, 5);
@@ -653,12 +669,13 @@ void main() {
           closeTo(recenterGap, 0.6),
           reason: 'recenter above the LOW sheet top',
         );
-        // From LOW up, held halfway: recenter and notice follow the live top.
+        // From LOW up, held just over halfway (so it settles at MIDDLE,
+        // whatever the last decimals): recenter and notice follow the live top.
         final low = top(t);
         final lowPad = pad();
         final h = await t.startGesture(grab(t));
         for (var k = 1; k <= 10; k++) {
-          await h.moveBy(Offset(0, -(low - middleTop) / 20));
+          await h.moveBy(Offset(0, -(low - middleTop) / 19));
           await t.pump(const Duration(milliseconds: 16));
         }
         expect(
@@ -738,6 +755,20 @@ void main() {
           (t) async {
             await pumpHome(t, at: s, bottom: b);
             final middle = top(t);
+            if (!recentOn && s.height == 667) {
+              // The lower bar (owner 2026-12-26) leaves room for the whole
+              // Plan ahead card under the 65 % cap: no short MIDDLE here.
+              expect(s.height - middle, lessThanOrEqualTo(s.height * .65));
+              expect(
+                t.getRect(find.byType(AdvanceBookingCard)).bottom,
+                closeTo(barTop() - 12, 0.6),
+              );
+              await toLow(t);
+              expect(top(t), greaterThan(middle + 10), reason: 'LOW is lower');
+              expect(t.getRect(whereCard).bottom, closeTo(barTop() - 12, 0.6));
+              await done(t);
+              return;
+            }
             final rowH = t.getRect(row).height;
             await toLow(t);
             expect(top(t) - middle, closeTo(rowH, 1.5));

@@ -250,9 +250,8 @@ void main() {
       expect(state.fee, const Money(1750, 'SEK'));
     });
 
-    testWidgets('the counter runs live and shows the zone currency', (
-      tester,
-    ) async {
+    testWidgets('the counter runs live, the time only; the fee is in the '
+        'zone currency', (tester) async {
       var now = since.add(const Duration(minutes: 1));
       await tester.pumpWidget(
         MaterialApp(
@@ -266,16 +265,24 @@ void main() {
           ),
         ),
       );
-      // Owner 2026-11-30: one line, "Free waiting m:ss" counting down; the
-      // price per minute shows only once the paid time counts.
-      expect(find.text('Free waiting 2:00'), findsOneWidget);
+      // Owner 2026-12-25: the words and the time counting down; never a price
+      // in the row (it stands in "Waiting and cancellation").
+      expect(find.text('Free waiting'), findsOneWidget);
+      expect(find.text('2:00'), findsOneWidget);
       expect(find.textContaining('€'), findsNothing);
 
       now = since.add(const Duration(minutes: 6, seconds: 5));
       await tester.pump(const Duration(seconds: 1));
-      // Owner 2026-11-30: "Waiting +m:ss · price/min" in the zone currency.
-      expect(find.textContaining('Waiting +3:05 · '), findsOneWidget);
-      expect(find.textContaining('€/min'), findsOneWidget);
+      expect(find.text('Waiting'), findsOneWidget);
+      expect(find.text('3:05'), findsOneWidget);
+      expect(find.textContaining('€'), findsNothing);
+      final state = WaitingFeeState.at(
+        since: since,
+        now: now,
+        freeWaitMin: 3,
+        perMin: const Money(115, 'EUR'),
+      );
+      expect((state.charging, state.fee.currency), (true, 'EUR'));
     });
 
     test('each category has its own free wait and rate', () async {

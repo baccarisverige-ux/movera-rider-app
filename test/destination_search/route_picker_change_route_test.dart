@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
@@ -132,7 +133,13 @@ void main() {
       'Friend',
     );
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.byIcon(Icons.location_on_outlined).first);
+    // The suggestion's own pin (the field and the map bar have one too).
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('route-picker-row-0')),
+        matching: find.byType(RiderStickerIcon),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('route-picker-done')));
     await tester.pumpAndSettle();

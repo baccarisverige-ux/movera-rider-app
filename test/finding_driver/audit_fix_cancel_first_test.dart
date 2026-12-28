@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/core/api/api_client.dart';
@@ -22,6 +23,8 @@ import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../fixtures/open_cancel_via_menu.dart';
 
 /// Wraps the in-process backend so a test can refuse, hold or drop the
 /// cancel request.
@@ -144,8 +147,7 @@ void main() {
   }
 
   Future<void> tapCancelControl(WidgetTester tester) async {
-    expect(find.bySemanticsLabel('Cancel request'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await openCancelViaMenu(tester);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Cancel ride?'), findsOneWidget);
@@ -369,7 +371,7 @@ void main() {
         (w) =>
             w is DecoratedBox &&
             w.decoration is BoxDecoration &&
-            (w.decoration as BoxDecoration).color == const Color(0xFFE7EBEE),
+            (w.decoration as BoxDecoration).color == RiderLook.handle,
       );
       await tester.drag(handle.first, const Offset(0, -400));
       await tester.pump();

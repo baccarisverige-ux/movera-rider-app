@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/di.dart';
-import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/core/constants/appfontweight.dart';
 import 'package:movera_rider/features/calls/presentation/call_window_gate.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
@@ -9,17 +9,7 @@ import 'package:movera_rider/shared/widgets/custom_text_widget.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:movera_rider/shared/widgets/sizedbox_extention.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-
-/// Riders recognise a trip by when it happened, not by a database key. Keep a
-/// short tail so support can still match it to the full id.
-String _reference(String rideId) {
-  final trimmed = rideId.trim();
-  if (trimmed.isEmpty) return '';
-  final tail = trimmed.length <= 6
-      ? trimmed
-      : trimmed.substring(trimmed.length - 6);
-  return '#${tail.toUpperCase()}';
-}
+import 'package:movera_rider/shared/formatters/ride_reference.dart';
 
 class RideCompletedDriverInfo extends StatelessWidget {
   const RideCompletedDriverInfo({super.key, this.rideId});
@@ -45,7 +35,7 @@ class RideCompletedDriverInfo extends StatelessWidget {
     final driver = AppScope.instance.rideComplete.driver(rideId: rideId);
     if (driver == null) {
       return MoveraEmptyState(
-        icon: Icons.person_search_outlined,
+        drawing: RiderSticker.person.asset,
         title: context.l10n.driverDetailsUnavailable,
         message: context.l10n.driverDetailsUnavailableReceipt,
         compact: true,
@@ -61,12 +51,16 @@ class RideCompletedDriverInfo extends StatelessWidget {
             width: ResSize.h * 74,
             alignment: Alignment.center,
             decoration: const BoxDecoration(
-              color: Color(0xFFE8F0F6),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [RiderLook.blue, Color(0xFF2F7FD6)],
+              ),
               shape: BoxShape.circle,
             ),
             child: TextWidget(
               text: initialFromName(driver.name, whenEmpty: '?'),
-              color: const Color(0xFF2D5878),
+              color: Colors.white,
               fontSize: 28,
               fontWeight: fwSemiBold,
             ),
@@ -75,7 +69,7 @@ class RideCompletedDriverInfo extends StatelessWidget {
           Center(
             child: TextWidget(
               text: driver.name,
-              color: AppColor.title,
+              color: RiderLook.ink,
               fontSize: 20,
               fontWeight: fwSemiBold,
             ),
@@ -84,7 +78,7 @@ class RideCompletedDriverInfo extends StatelessWidget {
           Center(
             child: TextWidget(
               text: driver.vehicle,
-              color: AppColor.title,
+              color: RiderLook.ink,
               fontSize: 14,
               fontWeight: fwMedium,
             ),
@@ -95,7 +89,7 @@ class RideCompletedDriverInfo extends StatelessWidget {
               Expanded(
                 child: TextWidget(
                   text: context.l10n.tripCompleted,
-                  color: AppColor.title,
+                  color: RiderLook.ink,
                   fontSize: 14,
                   fontWeight: fwMedium,
                 ),
@@ -105,8 +99,8 @@ class RideCompletedDriverInfo extends StatelessWidget {
               // one ran straight through its own label. Show a short reference.
               Flexible(
                 child: TextWidget(
-                  text: _reference(driver.rideNumber),
-                  color: AppColor.subtitle,
+                  text: rideReference(driver.rideNumber),
+                  color: RiderLook.muted,
                   fontSize: 14,
                   fontWeight: fwMedium,
                   textAlign: TextAlign.right,
@@ -121,7 +115,7 @@ class RideCompletedDriverInfo extends StatelessWidget {
               Expanded(
                 child: TextWidget(
                   text: context.l10n.dateAndTime,
-                  color: AppColor.title,
+                  color: RiderLook.ink,
                   fontSize: 14,
                   fontWeight: fwMedium,
                 ),
@@ -130,7 +124,7 @@ class RideCompletedDriverInfo extends StatelessWidget {
               Flexible(
                 child: TextWidget(
                   text: driver.completedAt,
-                  color: AppColor.subtitle,
+                  color: RiderLook.muted,
                   fontSize: 14,
                   fontWeight: fwMedium,
                   textAlign: TextAlign.right,

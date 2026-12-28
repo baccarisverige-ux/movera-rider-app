@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -93,23 +94,32 @@ void main() {
     expect(box.boxShadow, isNull);
     expect(box.borderRadius, isNull);
     final border = box.border! as Border;
-    expect(border.top.color, const Color(0xFFECEEF1));
+    expect(border.top.color, RiderLook.line);
     expect(border.top.width, 1);
     expect(border.bottom, BorderSide.none);
     expect(border.left, BorderSide.none);
     expect(border.right, BorderSide.none);
     final text = t.widget<Text>(find.text('Choose on map'));
-    expect(text.style!.color, const Color(0xFF000000));
+    expect(text.style!.color, RiderLook.ink);
     expect(text.style!.fontWeight, FontWeight.w500);
     expect(text.style!.fontSize, 15);
-    final pin = t.widget<Icon>(
+    final pin = t.widget<RiderStickerIcon>(
       find.descendant(
         of: _key('route-picker-map-bar'),
-        matching: find.byType(Icon),
+        matching: find.byType(RiderStickerIcon),
       ),
     );
-    expect(pin.icon, Icons.location_on);
-    expect(pin.size, 22);
+    expect(pin.sticker, RiderSticker.pin);
+    // In the room of 22 that the old pin had.
+    expect(
+      t.getSize(
+        find.descendant(
+          of: _key('route-picker-map-bar'),
+          matching: find.byType(RiderStickerInRoom),
+        ),
+      ),
+      const Size.square(22),
+    );
   });
 
   testWidgets('tap: Choose on map for the focused field', (t) async {

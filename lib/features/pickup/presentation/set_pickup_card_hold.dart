@@ -14,6 +14,17 @@ extension _SetPickupCardHold on _SetPickupPageState {
     creditPaysAll: _fare.split.paidByWallet,
   );
 
+  /// Owner 2026-12-23 (decision 182): the line is not on this screen, at an
+  /// airport or anywhere else (only on the old sheet behind the flag). So no
+  /// amount is told to the server as seen. One thing is: when the wallet
+  /// covers the whole price the screen says "Nothing more to pay", and 0 is
+  /// told. If the wallet's money is gone meanwhile, the server then refuses
+  /// instead of holding it on the card without a question.
+  Money? get _cardHoldOnScreen =>
+      SetPickupPage.optionA && !_fare.split.paidByWallet
+      ? null
+      : _cardHoldShown;
+
   /// The line, or nothing at all (the sheet's tree is unchanged without it).
   List<Widget> _cardHoldLine() {
     final hold = _cardHoldShown;

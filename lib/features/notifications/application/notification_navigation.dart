@@ -6,11 +6,13 @@ import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:flutter/widgets.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
+import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/features/account_status/presentation/account_status_screens.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
+import 'package:movera_rider/features/history/presentation/ride_receipt_page.dart';
 import 'package:movera_rider/features/reservations/presentation/upcoming_reservation.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
@@ -245,6 +247,47 @@ Future<bool> _openRide(String expected) async {
   }
 
   await RideRestoreCoordinator.instance.resumeIfNeeded();
+  return true;
+}
+
+/// A tap on a phone notice about a ride does what its row in the app does
+/// ([openNotificationRide]): an ended ride says so and Rides opens.
+Future<bool> openRideFromPush(
+  String rideId, {
+  NotificationRideOpener open = openRideFromNotification,
+  Widget Function() rides = rideHistoryScreen,
+}) async {
+  await RideRestoreCoordinator.instance.firstRootResolved;
+  if (await blockedOrHeld(
+    () => openRideFromPush(rideId, open: open, rides: rides),
+  )) {
+    return true;
+  }
+  if (await open(rideId)) return true;
+  final context = moveraNavigatorKey.currentContext;
+  if (context == null || !context.mounted) return false;
+  if (!pushPageOnce(rides, AppRoutes.rides)) return false;
+  MoveraToast.show(context, context.l10n.notificationRideEnded);
+  return true;
+}
+
+/// A tap on the phone notice of a receipt opens that receipt, as its row in
+/// the app does.
+Future<bool> openReceiptFromPush(String tripId) async {
+  await RideRestoreCoordinator.instance.firstRootResolved;
+  if (await blockedOrHeld(() => openReceiptFromPush(tripId))) return true;
+  final nav = moveraNavigatorKey.currentState;
+  if (nav == null) return false;
+  final top = _topRoute(nav)?.settings;
+  if (top?.name == AppRoutes.receipt && top?.arguments == tripId) return true;
+  unawaited(
+    nav.push<void>(
+      RightToLeftTransition(
+        RideReceiptPage(tripId: tripId),
+        settings: RouteSettings(name: AppRoutes.receipt, arguments: tripId),
+      ),
+    ),
+  );
   return true;
 }
 

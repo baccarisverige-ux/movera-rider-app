@@ -4,8 +4,11 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb, visibleForTesting;
 import 'package:geolocator/geolocator.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
+import 'package:movera_rider/core/location/ride_position_stream.dart';
 import 'package:movera_rider/core/location/start_warmup.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/core/storage/preferences_store.dart';
+import 'package:movera_rider/core/storage/rider_keys.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/core/observability/trace_log.dart';
 
@@ -20,7 +23,7 @@ class LocationRepository {
 
   /// Where the app keeps its own last good high-accuracy fix (Batch 10
   /// Phase 110). Coordinates only; used solely as a map-camera hint.
-  static const lastGoodFixKey = 'movera.location.last_good_fix.v1';
+  static const lastGoodFixKey = RiderKeys.lastGoodFix;
 
   /// rider-r4-41: the zone id of the last good fix (a country, never a
   /// position). A device setting like the app language: the session wipe
@@ -148,9 +151,27 @@ class LocationRepository {
 
   /// The app's own last good fix, saved by [saveLastGoodFix]. Works on every
   /// platform, including web. Null on first run or unreadable data.
-  Future<GeoPoint?> readLastGoodFix() async {
+  Future<GeoPoint?> readLastGoodFix() async => (await _readSavedFix())?.point;
+
+  /// A2 SOS place (contract sosPlaceTime, working name Before0_18_NEXT): the
+  /// same fix with the time the phone MEASURED it and its own width, for a
+  /// caller that says when and how exactly the rider was there (an SOS, a
+  /// Ride Check report). A fix saved by an older app has only the time it was
+  /// saved (right after it was measured): that time is used. Null without a
+  /// readable time: such a place is never sent as if it were taken now.
+  /// [accuracyM] is null when the width is not known (also 0 or less).
+  static Future<({GeoPoint point, DateTime measuredAt, double? accuracyM})?>
+  readLastGoodFixAndTime() async {
+    final fix = await _readSavedFix();
+    final measuredAt = fix?.measuredAt;
+    if (fix == null || measuredAt == null) return null;
+    return (point: fix.point, measuredAt: measuredAt, accuracyM: fix.accuracyM);
+  }
+
+  static Future<({GeoPoint point, DateTime? measuredAt, double? accuracyM})?>
+  _readSavedFix() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await PreferencesStore.load();
       final raw = prefs.getString(lastGoodFixKey);
       if (raw == null) return null;
       final map = jsonDecode(raw);
@@ -159,7 +180,17 @@ class LocationRepository {
       final lng = (map['lng'] as num?)?.toDouble();
       if (lat == null || lng == null) return null;
       final point = GeoPoint(lat, lng);
-      return point.isValid ? point : null;
+      if (!point.isValid) return null;
+      DateTime? time(Object? raw) =>
+          raw is String ? DateTime.tryParse(raw)?.toUtc() : null;
+      final width = map['accuracyM'];
+      return (
+        point: point,
+        measuredAt: time(map['measuredAt']) ?? time(map['savedAt']),
+        accuracyM: width is num && width > 0 && width.isFinite
+            ? width.toDouble()
+            : null,
+      );
     } catch (_) {
       return null;
     }
@@ -167,16 +198,28 @@ class LocationRepository {
 
   /// Remembers a successful high-accuracy fix for the next cold start.
   /// Best effort: a storage failure never affects location itself.
-  Future<void> saveLastGoodFix(GeoPoint point) async {
+  ///
+  /// A2 SOS place: [measuredAt] is when the phone measured it and
+  /// [accuracyM] its width in metres (left out when not known or 0 or less);
+  /// an SOS sends them with the place (see [readLastGoodFixAndTime]).
+  Future<void> saveLastGoodFix(
+    GeoPoint point, {
+    DateTime? measuredAt,
+    double? accuracyM,
+  }) async {
     if (!point.isValid) return;
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await PreferencesStore.load();
       await prefs.setString(
         lastGoodFixKey,
         jsonEncode({
           'lat': point.latitude,
           'lng': point.longitude,
           'savedAt': DateTime.now().toUtc().toIso8601String(),
+          if (measuredAt != null)
+            'measuredAt': measuredAt.toUtc().toIso8601String(),
+          if (accuracyM != null && accuracyM.isFinite && accuracyM > 0)
+            'accuracyM': accuracyM,
         }),
       );
       await prefs.setString(
@@ -217,8 +260,29 @@ class LocationRepository {
   }
 
   Stream<Position> getPositionStream({LocationSettings? locationSettings}) {
-    return Geolocator.getPositionStream(locationSettings: locationSettings);
+    // While the rider's place goes to the driver there is one stream for all.
+    if (RidePositionStream.running case final ride?) return ride;
+    return RidePositionStream.front = Geolocator.getPositionStream(
+      locationSettings: locationSettings,
+    );
   }
+
+  /// The place while the driver comes, also with the app away
+  /// ([RidePositionStream]). Start it only while the app is in front.
+  static Stream<Position> ridePositionStream({
+    required String noticeTitle,
+    required String noticeText,
+  }) => RidePositionStream.open(
+    RidePositionStream.settingsFor(
+      platform: defaultTargetPlatform,
+      noticeTitle: noticeTitle,
+      noticeText: noticeText,
+    ),
+  );
+
+  static void reopenRidePositionStream() => RidePositionStream.reopen();
+
+  static void closeRidePositionStream() => RidePositionStream.close();
 
   double distanceBetween(
     double startLatitude,

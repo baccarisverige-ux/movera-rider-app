@@ -15,6 +15,7 @@ import 'package:movera_rider/features/home/presentation/widgets/premium_route_lo
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -247,7 +248,20 @@ void main() {
       }
     }
 
-    final row = find.byIcon(Icons.location_on_outlined);
+    final row = find.descendant(
+      // Of a row in the list, not of the "Where to?" field.
+      of: find.byWidgetPredicate(
+        (w) => switch (w.key) {
+          ValueKey(value: final String k) => RegExp(
+            r'^route-picker-row-\d+$',
+          ).hasMatch(k),
+          _ => false,
+        },
+      ),
+      matching: find.byWidgetPredicate(
+        (w) => w is RiderStickerIcon && w.sticker == RiderSticker.pin,
+      ),
+    );
     await tester.enterText(find.byWidget(destination()), 'Kungsgatan');
     await until(row);
     expect(row, findsWidgets);

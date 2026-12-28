@@ -1,7 +1,7 @@
+import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -67,7 +67,7 @@ class _ReservationBookedPopupState extends State<ReservationBookedPopup> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Image.asset(AppAssets.sucess, height: 92, fit: BoxFit.contain),
+                RiderPlainDrawing.done.picture(92),
                 const SizedBox(height: 16),
                 Text(
                   context.l10n.resBooked,

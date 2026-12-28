@@ -6,12 +6,13 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/core/location/location_repository.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
+import 'package:movera_rider/features/home/domain/home_zone_city.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_location_notice.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_map_layer.dart';
@@ -19,6 +20,8 @@ import 'package:movera_rider/features/home/presentation/widgets/premium_top_acti
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../fixtures/fake_maps_platform.dart';
 
 /// Owner decision "Home map start" (2026-11-07, like the driver app): Home's
 /// map opens at once on the last known position, never on central
@@ -182,6 +185,14 @@ void main() {
   // recenter button and the location notice sit just above the sheet.
   testWidgets('v3e: at stop 1 the map padding is the sheet and the first '
       'camera point is in the visible map', (tester) async {
+    final mapsBefore = GoogleMapsFlutterPlatform.instance;
+    final maps = FakeMapsPlatform();
+    GoogleMapsFlutterPlatform.instance = maps;
+    CustomGoogleMap.debugWaitForMaps = false;
+    addTearDown(() {
+      GoogleMapsFlutterPlatform.instance = mapsBefore;
+      CustomGoogleMap.debugWaitForMaps = null;
+    });
     gps.failFirst = 0;
     await pumpHome(tester);
     await frames(tester, 20);
@@ -201,7 +212,14 @@ void main() {
     final capsule = tester.getRect(find.byType(PremiumTopActions));
     expect(pointY, greaterThan(capsule.bottom));
     expect(pointY, lessThan(sheetTop));
+    // Owner 2026-12-26: the button is there once a finger moved the map.
     final recenter = find.byIcon(Icons.near_me_outlined);
+    expect(recenter, findsNothing);
+    await fingerMovesMap(
+      tester,
+      maps,
+      const CameraPosition(target: LatLng(59.40, 18.20), zoom: 15),
+    );
     expect(recenter, findsOneWidget);
     final r = tester.getRect(
       find.ancestor(of: recenter, matching: find.byType(Material)).first,

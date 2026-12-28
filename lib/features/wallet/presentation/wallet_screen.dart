@@ -59,7 +59,7 @@ class _WalletScreenState extends State<WalletScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: widget.embedded ? Colors.transparent : Colors.white,
       body: SafeArea(
         child: Column(
           children: [
@@ -160,7 +160,7 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
   static const Color _muted = Color(0xFF5C656C);
   static const Color _surface = Color(0xFFF4F5F4);
   static const Color _line = Color(0xFFE6E8E7);
-  static const Color _accent = Color(0xFF356879);
+  static const Color _accent = RiderLook.blueText;
   late final WalletController _homeWallet =
       widget.wallet ?? AppScope.instance.walletController;
   final SavedCardsController _cards = AppScope.instance.savedCards;
@@ -322,8 +322,7 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
           child: Container(
             margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
             padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-            decoration: BoxDecoration(
-              color: Colors.white,
+            decoration: riderSheetGround().copyWith(
               borderRadius: BorderRadius.circular(28),
             ),
             child: Column(
@@ -350,10 +349,8 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
                     key: const ValueKey('wallet-remove-card-confirm'),
                     onPressed: () => Navigator.of(sheetContext).pop(true),
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF11181D),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
+                      backgroundColor: RiderLook.ink,
+                      shape: const StadiumBorder(),
                     ),
                     child: Text(
                       context.l10n.removeCard,
@@ -651,14 +648,14 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
         children: [
           _profileOption(
             label: context.l10n.profilePersonal,
-            icon: Icons.person_outline_rounded,
+            icon: RiderSticker.person,
             selected: !_businessProfile,
             onTap: () => _selectProfile(false),
             frame: const EdgeInsets.fromLTRB(4, 4, 0, 4),
           ),
           _profileOption(
             label: context.l10n.profileBusiness,
-            icon: Icons.business_center_outlined,
+            icon: RiderSticker.business,
             selected: _businessProfile,
             onTap: () => _selectProfile(true),
             frame: const EdgeInsets.fromLTRB(0, 4, 4, 4),
@@ -670,7 +667,7 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
 
   Widget _profileOption({
     required String label,
-    required IconData icon,
+    required RiderSticker icon,
     required bool selected,
     required VoidCallback onTap,
     required EdgeInsets frame,
@@ -706,7 +703,7 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, color: selected ? _ink : _muted, size: 16),
+                    RiderSmallMark.sticker(icon, box: 16, size: 24),
                     const SizedBox(width: 7),
                     Flexible(
                       child: Text(
@@ -1076,7 +1073,7 @@ extension _WalletTab on _WalletHomeState {
     final Widget body;
     if (_failed) {
       body = MoveraEmptyState(
-        icon: Icons.error_outline_rounded,
+        drawing: RiderPlainDrawing.warning.asset,
         title: l10n.walletLoadFailed,
         message: l10n.walletLoadFailedBody,
         actionLabel: l10n.retry,
@@ -1085,7 +1082,7 @@ extension _WalletTab on _WalletHomeState {
       );
     } else if (_loading) {
       body = MoveraEmptyState(
-        icon: Icons.hourglass_empty_rounded,
+        drawing: RiderSticker.clock.asset,
         title: l10n.loadingWallet,
         message: l10n.checkingBalance,
         compact: true,
@@ -1118,11 +1115,11 @@ extension _WalletTab on _WalletHomeState {
         ),
       );
     }
-    return ColoredBox(
-      color: Colors.white,
-      child: SingleChildScrollView(
-        key: const ValueKey('wallet-tab-e'),
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+    final history = _wallet.available;
+    return WalletActivityScroll(
+      pageKey: const ValueKey('wallet-tab-e'),
+      top: Padding(
+        padding: EdgeInsets.fromLTRB(16, 16, 16, history ? 0 : 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1136,16 +1133,20 @@ extension _WalletTab on _WalletHomeState {
             body,
             const SizedBox(height: 16),
             WalletProtectedLine(text: l10n.paymentPrefsProtected),
-            if (_wallet.available) ...[
+            if (history) ...[
               const SizedBox(height: 18),
-              WalletHistorySection(
-                key: ValueKey('wallet-history-$_balance'),
-                source: widget.history ?? AppScope.instance.walletHistory,
-              ),
+              WalletHistorySection.heading(l10n),
             ],
           ],
         ),
       ),
+      rows: history
+          ? WalletHistorySection(
+              key: ValueKey('wallet-history-$_balance'),
+              source: widget.history ?? AppScope.instance.walletHistory,
+              ownScroll: true,
+            )
+          : const SizedBox.shrink(),
     );
   }
 }

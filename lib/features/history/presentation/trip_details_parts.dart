@@ -8,11 +8,67 @@ import 'package:movera_rider/features/history/application/invoice_download.dart'
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
-import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
 import 'package:movera_rider/features/ride_complete/presentation/not_paid_yet_row.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
+
+/// The page around the details and the receipt: the fixed top of the Account
+/// page (owner, 2026-12-24); the list slides under it.
+class TripPageFrame extends StatelessWidget {
+  const TripPageFrame({
+    super.key,
+    this.pageKey,
+    required this.title,
+    required this.body,
+  });
+
+  final Key? pageKey;
+  final String title;
+
+  /// A list with [padding].
+  final Widget body;
+
+  static EdgeInsets padding(BuildContext context) =>
+      EdgeInsets.fromLTRB(16, RiderFixedTopPage.over(context) + 16, 16, 32);
+
+  @override
+  Widget build(BuildContext context) => RiderFixedTopPage(
+    key: pageKey,
+    title: title,
+    backLabel: context.l10n.back,
+    onBack: () => Navigator.maybePop(context),
+    child: body,
+  );
+}
+
+/// How the ride ended, beside the title.
+class TripStatusPill extends StatelessWidget {
+  const TripStatusPill({super.key, required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('history-status-chip'),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(
+      color: RiderLook.softButton,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      label,
+      style: RiderTripLook.text(
+        11.5,
+        weight: FontWeight.w600,
+        color: RiderLook.ink,
+      ),
+    ),
+  );
+}
 
 /// P1b: the card around a group of lines (money, rating).
 class TripCard extends StatelessWidget {
@@ -22,11 +78,10 @@ class TripCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+    padding: const EdgeInsets.fromLTRB(17, 13, 17, 13),
     decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: kReservationLine),
+      color: RiderLook.card,
+      borderRadius: BorderRadius.circular(RiderTripLook.cardRadius),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -42,7 +97,7 @@ class TripMoneyLine extends StatelessWidget {
     required this.label,
     required this.value,
     this.strong = false,
-    this.color = kReservationInk,
+    this.color = RiderLook.ink,
   });
 
   final String label;
@@ -58,11 +113,11 @@ class TripMoneyLine extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(label, style: reservationText(14.5, weight: weight)),
+            child: Text(label, style: RiderTripLook.text(14.5, weight: weight)),
           ),
           Text(
             value,
-            style: reservationText(14.5, weight: weight, color: color),
+            style: RiderTripLook.text(14.5, weight: weight, color: color),
           ),
         ],
       ),
@@ -200,7 +255,7 @@ class TripRatingBox extends StatelessWidget {
       children: [
         Text(
           mine != null ? l10n.tripYourRating : l10n.tripRateYourRide,
-          style: reservationText(15, weight: FontWeight.w700),
+          style: RiderTripLook.text(15, weight: FontWeight.w700),
         ),
         if (mine != null)
           Semantics(
@@ -210,12 +265,9 @@ class TripRatingBox extends StatelessWidget {
               child: Row(
                 children: [
                   for (var i = 1; i <= 5; i++)
-                    Icon(
-                      i <= mine
-                          ? Icons.star_rounded
-                          : Icons.star_outline_rounded,
-                      color: const Color(0xFFF5B301),
-                      size: 30,
+                    SizedBox.square(
+                      dimension: 30,
+                      child: Center(child: RiderRatingStar(on: i <= mine)),
                     ),
                 ],
               ),
@@ -230,14 +282,11 @@ class TripRatingBox extends StatelessWidget {
                   key: ValueKey('trip-rate-star-$i'),
                   tooltip: l10n.ratingStarsValue(i),
                   onPressed: model.rating ? null : () => model.choose(i),
-                  icon: Icon(
-                    i <= (model.chosen ?? 0)
-                        ? Icons.star_rounded
-                        : Icons.star_outline_rounded,
-                    color: i <= (model.chosen ?? 0)
-                        ? const Color(0xFFF5B301)
-                        : kReservationMuted,
-                    size: 32,
+                  icon: SizedBox.square(
+                    dimension: 32,
+                    child: Center(
+                      child: RiderRatingStar(on: i <= (model.chosen ?? 0)),
+                    ),
                   ),
                 ),
             ],
@@ -251,19 +300,21 @@ class TripRatingBox extends StatelessWidget {
                   ? null
                   : model.send,
               style: ElevatedButton.styleFrom(
-                backgroundColor: kReservationCta,
+                backgroundColor: RiderLook.ink,
                 foregroundColor: Colors.white,
+                disabledBackgroundColor: RiderTripLook.closedOnCard,
+                disabledForegroundColor: RiderTripLook.closedWords,
                 elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                shape: const StadiumBorder(),
               ),
               child: Text(
                 l10n.send,
-                style: reservationText(
+                style: RiderTripLook.text(
                   14.5,
                   weight: FontWeight.w600,
-                  color: Colors.white,
+                  color: model.chosen == null
+                      ? RiderTripLook.closedWords
+                      : Colors.white,
                 ),
               ),
             ),
@@ -275,7 +326,7 @@ class TripRatingBox extends StatelessWidget {
             child: Text(
               message,
               key: const ValueKey('trip-rate-message'),
-              style: reservationText(13.5, color: kReservationMuted),
+              style: RiderTripLook.text(13.5, color: RiderTripLook.muted),
             ),
           ),
       ],
@@ -364,14 +415,10 @@ class _TripInvoiceButtonState extends State<TripInvoiceButton> {
             key: const ValueKey('trip-invoice-button'),
             onPressed: _running ? null : _download,
             style: ElevatedButton.styleFrom(
-              backgroundColor: widget.large
-                  ? kReservationCta
-                  : kReservationSoft,
-              foregroundColor: widget.large ? Colors.white : kReservationInk,
+              backgroundColor: widget.large ? RiderLook.ink : Colors.white,
+              foregroundColor: widget.large ? Colors.white : RiderLook.ink,
               elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
+              shape: const StadiumBorder(),
             ),
             icon: _running
                 ? const SizedBox(
@@ -382,10 +429,10 @@ class _TripInvoiceButtonState extends State<TripInvoiceButton> {
                 : const Icon(Icons.download_rounded, size: 18),
             label: Text(
               l10n.tripInvoiceDownload,
-              style: reservationText(
+              style: RiderTripLook.text(
                 14.5,
                 weight: FontWeight.w600,
-                color: widget.large ? Colors.white : kReservationInk,
+                color: widget.large ? Colors.white : RiderLook.ink,
               ),
             ),
           ),
@@ -396,7 +443,7 @@ class _TripInvoiceButtonState extends State<TripInvoiceButton> {
             child: Text(
               _message!,
               key: const ValueKey('trip-invoice-message'),
-              style: reservationText(13, color: const Color(0xFFB3261E)),
+              style: RiderTripLook.text(13, color: const Color(0xFFB3261E)),
             ),
           ),
       ],
@@ -414,24 +461,32 @@ class TripRoute extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget line(IconData icon, String place, DateTime? at) => Padding(
+    Widget line(RiderRoutePoint point, String place, DateTime? at) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: kReservationInk),
+          SizedBox(
+            width: 16,
+            height: 18,
+            child: Center(child: RiderRouteMark(point)),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               L10n.place(place),
-              style: reservationText(14, weight: FontWeight.w500, height: 1.3),
+              style: RiderTripLook.text(
+                14,
+                weight: FontWeight.w500,
+                height: 1.3,
+              ),
             ),
           ),
           if (at != null) ...[
             const SizedBox(width: 8),
             Text(
               ReservationFormat.time(at),
-              style: reservationText(13, color: kReservationMuted),
+              style: RiderTripLook.text(13, color: RiderTripLook.muted),
             ),
           ],
         ],
@@ -440,9 +495,9 @@ class TripRoute extends StatelessWidget {
     final endLabel = ride.endPlace?.label.trim();
     return Column(
       children: [
-        line(Icons.circle, ride.pickup.label, start),
+        line(RiderRoutePoint.pickup, ride.pickup.label, start),
         line(
-          Icons.square_rounded,
+          RiderRoutePoint.dropoff,
           endLabel != null && endLabel.isNotEmpty
               ? endLabel
               : ride.destination.label,
@@ -457,12 +512,13 @@ class TripRoute extends StatelessWidget {
 class TripRow extends StatelessWidget {
   const TripRow({
     super.key,
-    required this.icon,
+    required this.drawing,
     required this.label,
     required this.onTap,
   });
 
-  final IconData icon;
+  /// The drawing's file.
+  final String drawing;
   final String label;
   final VoidCallback onTap;
 
@@ -473,15 +529,15 @@ class TripRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: kReservationInk),
+          RiderDrawingSpot(drawing, box: const Size.square(20), size: 30),
           const SizedBox(width: 14),
           Expanded(
             child: Text(
               label,
-              style: reservationText(15, weight: FontWeight.w500),
+              style: RiderTripLook.text(15, weight: FontWeight.w500),
             ),
           ),
-          const Icon(Icons.chevron_right_rounded, color: kReservationMuted),
+          const RiderRowArrow(),
         ],
       ),
     ),

@@ -325,10 +325,9 @@ void main() {
         final store = NotificationsRepository()
           ..ingest(
             const PushPayload(
-              type: 'ride.driver_arrived',
+              type: 'card_debt_paid',
               title: 'Movera',
               messageId: 'r51-push',
-              rideId: 'r51-ride',
             ),
             read: false,
           );
@@ -338,7 +337,7 @@ void main() {
           NotificationScreen(controller: NotificationsController(store: store)),
         );
         expect(find.text('Movera'), findsWidgets);
-        expect(find.text('ride.driver_arrived'), findsNothing);
+        expect(find.text('card_debt_paid'), findsNothing);
       });
 
       test('rider-54: the dropped pin pickup label is translated', () {
@@ -459,15 +458,16 @@ void main() {
         );
       });
 
-      testWidgets(
-        'rider-u147: the menu greets a rider with no name in the language',
-        (tester) async {
-          await pumpIn(tester, code, const RiderMenuPage());
-          await tester.pumpAndSettle();
-          expect(find.text(L10n.current.menuWelcomeNoName), findsOneWidget);
-          expect(find.text('Welcome to Movera'), findsNothing);
-        },
-      );
+      // APPROVED-menu-page-2: no greeting on the menu any more, in no
+      // language (rider-u147's English fallback cannot come back).
+      testWidgets('rider-u147: the menu shows no greeting, no English one', (
+        tester,
+      ) async {
+        await pumpIn(tester, code, const RiderMenuPage());
+        await tester.pumpAndSettle();
+        expect(find.text(L10n.current.menuWelcomeNoName), findsNothing);
+        expect(find.text('Welcome to Movera'), findsNothing);
+      });
 
       for (final reason in ['no_driver_found', 'rider_cancelled_live']) {
         testWidgets('rider-j8-3: reservation reason $reason is translated', (

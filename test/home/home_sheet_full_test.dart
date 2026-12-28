@@ -17,6 +17,8 @@ import 'package:movera_rider/features/home/presentation/widgets/where_to_card.da
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../rider_look/look_harness.dart' show homeSheetTopBlueAt, isPaint;
+
 /// Home sheet v3e, step 3 (owner-approved 2026-12-04, "it becomes FULL
 /// SCREEN"): at full the sheet is one plain white screen from y = 0, the
 /// menu + places capsule stays where it is above it, and "Where to?" starts
@@ -152,7 +154,7 @@ void main() {
   }
 
   for (final (size, top, bottom, capsule) in phones) {
-    testWidgets('$size: full is one plain white screen from y = 0; the '
+    testWidgets('$size: full is one plain screen from y = 0; the '
         'capsule stays; Where to? 18 pt below it', (tester) async {
       await pumpHome(tester, size, top, bottom);
       final tops = <double>[sheetTop(tester)];
@@ -220,7 +222,7 @@ void main() {
         tester.getRect(cardFinder).top,
         closeTo(tester.getRect(capsuleFinder).bottom + 18, 0.5),
       );
-      // White behind the status bar.
+      // Owner 2026-12-24: the sheet's light blue behind the status bar.
       final boundary =
           shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final bytes = await tester.runAsync(() async {
@@ -228,12 +230,21 @@ void main() {
         return image.toByteData(format: ui.ImageByteFormat.rawRgba);
       });
       final w = size.width.round();
-      for (final p in [const Offset(20, 5), Offset(size.width / 2, top / 2)]) {
+      for (final p in [
+        const Offset(20, 0),
+        const Offset(20, 5),
+        Offset(size.width / 2, top / 2),
+      ]) {
         final i = (p.dy.round() * w + p.dx.round()) * 4;
         expect(
-          [bytes!.getUint8(i), bytes.getUint8(i + 1), bytes.getUint8(i + 2)],
-          [255, 255, 255],
-          reason: 'white at $p',
+          Color.fromARGB(
+            255,
+            bytes!.getUint8(i),
+            bytes.getUint8(i + 1),
+            bytes.getUint8(i + 2),
+          ),
+          isPaint(homeSheetTopBlueAt(p.dy.roundToDouble())),
+          reason: 'the blue at $p',
         );
       }
       // Tab bar still where it was; the content ends above the fade.

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show PlatformViewCreatedCallback;
+import 'package:flutter_test/flutter_test.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 
 /// A maps platform that creates its view at once, so `onMapCreated` fires
@@ -43,6 +44,9 @@ class FakeMapsPlatform extends GoogleMapsFlutterPlatform {
     MapObjects mapObjects = const MapObjects(),
   }) {
     lastConfiguration = mapConfiguration;
+    if (!_created.contains(creationId)) {
+      paddingOf[creationId] = mapConfiguration.padding ?? EdgeInsets.zero;
+    }
     // A view is created once, however often its widget rebuilds.
     if (createsView && _created.add(creationId)) {
       WidgetsBinding.instance.addPostFrameCallback(
@@ -59,7 +63,14 @@ class FakeMapsPlatform extends GoogleMapsFlutterPlatform {
   Future<void> updateMapConfiguration(
     MapConfiguration update, {
     required int mapId,
-  }) async {}
+  }) async {
+    final padding = update.padding;
+    if (padding != null) paddingOf[mapId] = padding;
+  }
+
+  /// The padding each map was last told (it draws its logo in the bottom
+  /// left corner of the padded map).
+  final Map<int, EdgeInsets> paddingOf = <int, EdgeInsets>{};
 
   @override
   Future<void> updateMarkers(
@@ -169,4 +180,20 @@ class FakeMapsPlatform extends GoogleMapsFlutterPlatform {
   @override
   Stream<GroundOverlayTapEvent> onGroundOverlayTap({required int mapId}) =>
       _of(mapId);
+}
+
+/// A finger drags the map, and the map tells its camera [to], as on a phone.
+Future<void> fingerMovesMap(
+  WidgetTester tester,
+  FakeMapsPlatform maps,
+  CameraPosition to, {
+  Offset at = const Offset(200, 200),
+}) async {
+  final finger = await tester.startGesture(at);
+  await finger.moveBy(const Offset(0, 40));
+  maps.emit(CameraMoveEvent(maps.createdIds.last, to));
+  await tester.pump();
+  await tester.pump();
+  await finger.up();
+  await tester.pump();
 }

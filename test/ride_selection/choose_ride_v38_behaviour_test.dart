@@ -22,10 +22,7 @@ void main() {
     expect(v38RowsSeen(tester), [id]);
     expect(
       tester.getRect(v38ListTile(id)).bottom,
-      closeTo(
-        tester.getRect(find.byKey(const ValueKey('select-ride-payment'))).top,
-        0.5,
-      ),
+      closeTo(v38FrameLine(tester), 0.5),
     );
   }
 
@@ -123,7 +120,14 @@ void main() {
     );
     await v38JumpTo(tester, 'low');
     await v38JumpTo(tester, 'full');
-    expect(tester.state<ScrollableState>(scrollable).position.pixels, 0);
+    // From its top, and only as much lower as the chosen car needs to be seen
+    // whole (owner 2026-12-23: the same way back).
+    expect(
+      tester.getRect(v38ListTile('wheelchair')).bottom,
+      // (3.3 more: the frame's foot of the low stop, still on when the list
+      // takes its place.)
+      inInclusiveRange(v38FrameLine(tester) - 4, v38FrameLine(tester) + 1.5),
+    );
     expect(chosen(tester, 'wheelchair'), isTrue);
     await v38Close(tester);
   });

@@ -226,7 +226,9 @@ void main() {
     expect(find.text('Coming soon: invite friends to Movera.'), findsOneWidget);
   });
 
-  testWidgets('FLOW-17: the menu header follows a profile rename', (
+  // APPROVED-menu-page-2 (owner): the menu shows no name and no photo any
+  // more, also after a rename (FLOW-17's header is gone with it).
+  testWidgets('FLOW-17: the menu shows no name, before or after a rename', (
     tester,
   ) async {
     final profile = AppScope.instance.profile;
@@ -236,13 +238,13 @@ void main() {
       () => profile.update(before.copyWith(name: 'Ada Lovelace')),
     );
     await pumpMenu(tester);
-    expect(find.textContaining('Ada'), findsWidgets);
+    expect(find.textContaining('Ada'), findsNothing);
 
     await tester.runAsync(
       () => profile.update(before.copyWith(name: 'Grace Hopper')),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('Grace'), findsWidgets);
+    expect(find.textContaining('Grace'), findsNothing);
     expect(find.textContaining('Ada'), findsNothing);
   });
 }

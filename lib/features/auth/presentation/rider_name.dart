@@ -5,6 +5,7 @@ import 'package:movera_rider/features/auth/application/user_data_wipe.dart';
 import 'package:movera_rider/features/auth/presentation/auth_navigation.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_controls.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_scaffold.dart';
+import 'package:movera_rider/features/auth/presentation/widgets/auth_scene.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_style.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/movera_wordmark.dart';
 import 'package:movera_rider/features/profile/application/app_language_controller.dart';
@@ -102,10 +103,10 @@ class _RiderNameScreenState extends State<RiderNameScreen> {
   Widget build(BuildContext context) {
     return AuthScaffold(
       step: 3,
+      city: AuthCity.name,
       headline: context.l10n.whatCallHead,
       headlineAccent: context.l10n.whatCallAccent,
       lede: Text(context.l10n.soDriverKnows),
-      showCar: false,
       card: AutofillGroup(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -63,6 +63,59 @@ class AppAssets {
   /// plan/screens-job1/real/apple_tab_all_selected_v8.png): thin 1.5
   /// outlines (templates, black) and the same shapes filled #0A84FF for
   /// the selected tab. The solar/blue icons are kept (Rule 21).
+  /// The tab bar (owner 2026-12-26): Home a thin line, filled blue when
+  /// chosen; Payment [navCardOutline] and [navCardFilled]; the clock's blue
+  /// and white change places when chosen; the person, without a face, is
+  /// always the same.
+  static const String tabHomeOutline =
+      'assets/images/rider_look/tab_home_outline.svg';
+  static const String tabHomeFilled =
+      'assets/images/rider_look/tab_home_filled.svg';
+  static const String tabClockSelected =
+      'assets/images/rider_look/tab_clock_selected.svg';
+  static const String tabPersonPlain =
+      'assets/images/rider_look/tab_person_plain.svg';
+
+  /// Owner 2026-12-27: not chosen, the clock and the person are a thin black
+  /// line without a colour; the clock of Home's Recent and the Work bag too.
+  static const String tabClockLine =
+      'assets/images/rider_look/tab_clock_line.svg';
+
+  /// Activity when not chosen: a clock with a small filled arrow, our own
+  /// drawing (owner 2026-12-27). [tabClockLine] is kept (Rule 21).
+  static const String tabClockArrowLine =
+      'assets/images/rider_look/tab_clock_arrow_line.svg';
+
+  /// Activity when chosen: the same clock and arrow filled in one blue, as
+  /// the other three (owner 2026-12-27). [tabClockSelected] is kept (Rule 21).
+  static const String tabClockArrowFilled =
+      'assets/images/rider_look/tab_clock_arrow_filled.svg';
+
+  /// The i on Rides: a blue round badge (owner 2026-12-27).
+  static const String infoBadge = 'assets/images/rider_look/info_badge.svg';
+  static const String tabPersonLine =
+      'assets/images/rider_look/tab_person_line.svg';
+
+  /// Account when chosen: one blue, as Home and Payment (owner 2026-12-27).
+  static const String tabPersonFilled =
+      'assets/images/rider_look/tab_person_filled.svg';
+  static const String clockLine = 'assets/images/rider_look/clock_line.svg';
+  static const String workLine = 'assets/images/rider_look/work_line.svg';
+
+  /// Plan your ride chips (owner 2026-12-27, APPROVED-plan-your-ride): the
+  /// thin person of "For me" and the thin bag of Work.
+  static const String lineUser = 'assets/images/rider_look/line_user.svg';
+  static const String lineHelpBag =
+      'assets/images/rider_look/line_help_bag.svg';
+
+  /// The drawn colour icons (owner 2026-12-24): the clock is in use;
+  /// [tabHome], [tabCard], [tabPerson] and the unused one-colour ones below
+  /// are kept (Rule 21).
+  static const String tabHome = 'assets/images/rider_look/tab_home.svg';
+  static const String tabCard = 'assets/images/rider_look/tab_card.svg';
+  static const String tabClock = 'assets/images/rider_look/tab_clock.svg';
+  static const String tabPerson = 'assets/images/rider_look/tab_person.svg';
+
   static const String navHomeOutline = 'assets/icons/nav_home_outline.svg';
   static const String navHomeFilled = 'assets/icons/nav_home_filled.svg';
   static const String navCardOutline = 'assets/icons/nav_card_outline.svg';
@@ -121,6 +174,9 @@ class AppAssets {
       'assets/icons/solar_alt_arrow_right.svg';
   static const String solarAltArrowLeft =
       'assets/icons/solar_alt_arrow_left.svg';
+  static const String solarBell = 'assets/icons/solar_bell.svg';
+  static const String solarHistory = 'assets/icons/solar_history.svg';
+  static const String solarLogout2 = 'assets/icons/solar_logout_2.svg';
   static const String solarBellBing = 'assets/icons/solar_bell_bing.svg';
   static const String solarLockKeyhole = 'assets/icons/solar_lock_keyhole.svg';
   static const String solarMicrophone = 'assets/icons/solar_microphone.svg';

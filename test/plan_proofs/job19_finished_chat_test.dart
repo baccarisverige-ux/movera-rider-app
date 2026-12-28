@@ -5,8 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:movera_rider/app/screen_scale.dart';
+import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
+import 'package:movera_rider/features/support/presentation/support_chat_page.dart';
+import 'package:movera_rider/features/support/presentation/support_ride_card.dart';
 import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -26,6 +29,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    SupportDraft.clear();
     server = SupportServer()..install();
     addTearDown(() => SupportTicketRepository.debugApi = null);
   });
@@ -80,29 +84,39 @@ void main() {
     tester,
   ) async {
     await pump(tester, const SupportMessages());
-    final card = tester.widget<Material>(
-      find
-          .descendant(of: find.byType(Card), matching: find.byType(Material))
-          .first,
+    // Owner 2026-12-25 (chat-2): a white card, the chat's own top.
+    expect(find.byType(Card), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('support-tickets')),
+        matching: find.byType(SupportPicture),
+      ),
+      findsOneWidget,
     );
-    expect(card.color, const Color(0xFFF4F6F8));
 
     for (var i = 0; i < 20; i++) {
       server.say('tkt_1', 'Answer number $i');
     }
     await thread(tester);
-    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    // It opens at the newest message (SC-14): scrolled up a little, there is
+    // still text under the top.
+    final chat = find.byType(SingleChildScrollView);
+    await tester.drag(chat, const Offset(0, 300));
     await tester.pumpAndSettle();
-    final bar = tester.widget<Material>(
+    final scroll = tester.widget<SingleChildScrollView>(chat).controller!;
+    expect(scroll.position.extentBefore, greaterThan(0));
+    expect(scroll.position.extentAfter, greaterThan(0));
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.byType(SupportChatPage), findsOneWidget);
+    final button = tester.widget<Material>(
       find
-          .descendant(of: find.byType(AppBar), matching: find.byType(Material))
+          .ancestor(
+            of: find.byKey(const ValueKey('support-ticket-reply-send')),
+            matching: find.byType(Material),
+          )
           .first,
     );
-    expect(bar.color, Colors.white);
-    final button = tester.widget<FilledButton>(
-      find.byKey(const ValueKey('support-ticket-reply-send')),
-    );
-    expect(button.style?.backgroundColor?.resolve({}), const Color(0xFF0B2A3C));
+    expect(button.color, const Color(0xFFF1F3F6));
   });
 
   testWidgets('no mark when support has not written', (tester) async {
@@ -115,8 +129,17 @@ void main() {
       ..auto('tkt_1', 'person_wrote', 'Thank you for your message.')
       ..auto('tkt_1', 'support_took', 'I will help you.', name: 'Kim');
     await thread(tester);
-    expect(find.text('Movera Support'), findsOneWidget);
-    expect(find.text('Kim · Movera Support'), findsOneWidget);
+    // chat-2-5: Kim stands in the top bar, over "Movera Support"; the time
+    // alone is under each bubble.
+    final top = find.byType(MergeSemantics).first;
+    for (final words in ['Kim', 'Movera Support']) {
+      expect(
+        find.descendant(of: top, matching: find.text(words)),
+        findsOneWidget,
+      );
+      expect(find.text(words), findsOneWidget);
+    }
+    expect(find.textContaining(RegExp(r'^\d\d:\d\d$')), findsNWidgets(2));
   });
 
   group('a finished chat', () {
@@ -156,16 +179,85 @@ void main() {
       expect(find.text(L10n.current.supportRatingThanks), findsOneWidget);
     });
 
-    testWidgets('as the picture: Solved, and no New ticket', (tester) async {
+    testWidgets('reads Closed, and no New ticket', (tester) async {
       await thread(tester);
-      expect(find.text('Solved'), findsOneWidget);
+      expect(find.text('Closed'), findsOneWidget);
       final again = find.byKey(const ValueKey('support-ticket-new'));
       expect(again, findsNothing);
       await tester.enterText(comment, 'Great');
       await tester.pump();
       expect(again, findsNothing);
       await pump(tester, const SupportMessages());
-      expect(find.text('Solved'), findsOneWidget);
+      expect(find.text('Closed'), findsOneWidget);
+    });
+
+    testWidgets('words he had not sent are no comment on the support', (
+      tester,
+    ) async {
+      server.status = 'open';
+      await thread(tester);
+      await tester.enterText(
+        find.byKey(const ValueKey('support-ticket-reply')),
+        'My phone is 070',
+      );
+      server.status = 'resolved';
+      await tester.pump(const Duration(seconds: 21));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(comment).controller!.text, isEmpty);
+      expect(find.text('My phone is 070'), findsOneWidget);
+      answerWithFeedback('');
+      await tester.ensureVisible(star(5));
+      await tester.tap(star(5));
+      await tester.pump();
+      await tester.ensureVisible(send);
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(server.bodyOf(server.posts.single), {'stars': 5});
+      // They still go along to a new message.
+      final again = find.byKey(const ValueKey('support-ticket-new'));
+      await tester.ensureVisible(again);
+      await tester.tap(again);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(
+              find.byKey(const ValueKey('support-message-field')),
+            )
+            .controller!
+            .text,
+        'My phone is 070',
+      );
+    });
+
+    testWidgets('support opens the chat again: his comment is still there', (
+      tester,
+    ) async {
+      await thread(tester);
+      await tester.tap(star(4));
+      await tester.enterText(comment, 'Thank you');
+      await tester.pump();
+      server
+        ..status = 'open'
+        ..onPost = (_) async => SupportServer.refuse(
+          409,
+          'invalid_transition',
+          'ticket_not_solved',
+        );
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      final reply = find.byKey(const ValueKey('support-ticket-reply'));
+      expect(tester.widget<TextField>(reply).controller!.text, 'Thank you');
+    });
+
+    testWidgets('a comment is there again after closing the page', (
+      tester,
+    ) async {
+      await thread(tester);
+      await tester.enterText(comment, 'Quick help');
+      await tester.pumpAndSettle();
+      await pump(tester, const SizedBox());
+      await thread(tester);
+      expect(tester.widget<TextField>(comment).controller!.text, 'Quick help');
     });
 
     testWidgets('Send waits for the stars', (tester) async {
