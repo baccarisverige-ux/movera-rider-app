@@ -55,7 +55,9 @@ jobs:
 
       - name: Push navigation safety guards
         run: |
-          grep -q "openRide: openRideFromNotification" lib/app/bootstrap.dart
+          grep -q "openRide: openRideFromPush" lib/app/bootstrap.dart
+          grep -q "NotificationRideOpener open = openRideFromNotification" lib/features/notifications/application/notification_navigation.dart
+          grep -q "if (await open(rideId)) return true;" lib/features/notifications/application/notification_navigation.dart
           grep -q "reconnectAndResync(expected)" lib/features/notifications/application/notification_navigation.dart
           grep -q "PushDestination.ride" lib/features/notifications/application/push_coordinator.dart
           ! grep -q "Navigator.*deepLink" lib/features/notifications/application/push_coordinator.dart

@@ -47,5 +47,7 @@ jobs:
       - name: Notification target safety
         run: |
           grep -q "notificationRideTarget" lib/features/notifications/presentation/notifications.dart
-          grep -q "openRideFromNotification" lib/app/bootstrap.dart
+          grep -q "openRide: openRideFromPush" lib/app/bootstrap.dart
+          grep -q "NotificationRideOpener open = openRideFromNotification" lib/features/notifications/application/notification_navigation.dart
+          grep -q "if (await open(rideId)) return true;" lib/features/notifications/application/notification_navigation.dart
           ! grep -q "Navigator.*deepLink" lib/features/notifications/presentation/notifications.dart

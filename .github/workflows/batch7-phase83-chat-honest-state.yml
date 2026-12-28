@@ -52,5 +52,5 @@ jobs:
           # English still reads the same.
           grep -q "sendUnavailableMessage => L10n.current.chatSendUnavailable" lib/features/messages/application/messages_controller.dart
           grep -q "\"chatSendUnavailable\": \"Sending messages to your driver isn't available yet.\"" lib/l10n/app_en.arb
-          grep -q ": context.l10n.chatSendUnavailableSemantics" lib/features/messages/presentation/chat.dart
+          tr -d ' \n' < lib/features/messages/presentation/chat.dart | grep -q "label:canSend?context.l10n.chatSendSemantics:context.l10n.chatSendUnavailableSemantics,"
           grep -q '"chatSendUnavailableSemantics": "Send message unavailable"' lib/l10n/app_en.arb
