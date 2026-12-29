@@ -373,17 +373,20 @@ void main() {
     // Both joined (Orbit repair 2026-12-29, rider main 68746ddc + the AI
     // part 815a0c3c): en 3389 -> 3399, fr and sv 2355 -> 2360; hashes
     // recomputed.
+    // Orbit (owner 2026-12-29, choice a): supportAiName = Orbit in en, fr, sv
+    // and its @ note; fr supportAiAgent with the typographic apostrophe;
+    // counts unchanged, hashes recomputed.
     const before = {
       'en': (
-        '06dbe90af7159eea708ead8ed473dbfa446200e8ad62d645360bc45f01115986',
+        '70b2e706eadffc5d14f98548aae4555f7405cbd2ec4827537c3d54b70d1f6ca6',
         3399,
       ),
       'fr': (
-        'b12e3d4306a5af5ad92440bcab04af34e5f09c3f99c5f35bf6beb651317d5aca',
+        '92742b6d8efca79f2b8e0c09f100003ec8ceaf14e01ce04a5d44d7e84826683c',
         2360,
       ),
       'sv': (
-        'b429aab310ab3925378636185f097ea339049e683adf854f4a0cab9c90ce9fc4',
+        'bf78586292207c92ee68f704dc6aa9ecd55d083038a8506d966259e409a78306',
         2360,
       ),
     };
