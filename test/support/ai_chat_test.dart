@@ -22,7 +22,7 @@ import 'support_screens_server.dart';
 
 /// Contract 0.18.323 `supportDesk.aiFirst`: an AI answers first, a person
 /// after (owner 2026-12-25). What the rider sees at each `aiState`.
-const _ai = 'Movera AI assistant';
+const _ai = 'Orbit'; // owner 2026-12-29, choice a
 const _answer = 'You changed the address. The price went from 75 kr to 93 kr.';
 const _solved = 'Is your problem solved?';
 
@@ -519,7 +519,7 @@ void main() {
 
   group('the start (aiFirst.beforeWriting)', () {
     const welcome = 'Hi, welcome to Movera support.\nWhat is it about?';
-    const hello = 'Hi, I am Movera AI assistant. What is it about?';
+    const hello = 'Hi, I am Orbit. What is it about?';
     const yesIt = {'answersFirst': true, 'name': _ai};
 
     void topics(Object? hint, {Future<void>? after}) {
