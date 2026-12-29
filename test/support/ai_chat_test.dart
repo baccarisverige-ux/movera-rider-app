@@ -703,7 +703,7 @@ void main() {
   for (final (code, agent, writing, y, n) in [
     ('en', 'AI support agent', 'is writing…', 'Yes', 'No'),
     ('sv', 'AI-supportagent', 'skriver…', 'Ja', 'Nej'),
-    ('fr', "Agent d'assistance IA", 'écrit…', 'Oui', 'Non'),
+    ('fr', 'Agent d’assistance IA', 'écrit…', 'Oui', 'Non'),
   ]) {
     testWidgets('$code: the words, also 320 wide and with large letters', (
       tester,
