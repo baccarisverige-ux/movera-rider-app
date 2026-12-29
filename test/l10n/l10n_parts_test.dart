@@ -367,18 +367,24 @@ void main() {
     // The menu banner's words as real text (owner 2026-12-27, plan B): +
     // menuBannerTitle, menuBannerBody: en 3385 -> 3389 with their @ notes,
     // fr and sv 2353 -> 2355; hashes recomputed.
+    // Support chat, the AI first (contract v0.18.323): + supportAiName,
+    // -Agent, -Writing, -Welcome, -TellMe: en 3381 -> 3391 with their @ notes,
+    // fr and sv 2351 -> 2356; hashes recomputed.
+    // Both joined (Orbit repair 2026-12-29, rider main 68746ddc + the AI
+    // part 815a0c3c): en 3389 -> 3399, fr and sv 2355 -> 2360; hashes
+    // recomputed.
     const before = {
       'en': (
-        '3d29d867e45e6ff1f4df2b85b8c1918b6e0f070abfc1d16e52bb7958d25e2d27',
-        3389,
+        '06dbe90af7159eea708ead8ed473dbfa446200e8ad62d645360bc45f01115986',
+        3399,
       ),
       'fr': (
-        '58788e9145cf01a4c7c8ccd55f200883f5b5156be30a81a72c7c96068c10c20e',
-        2355,
+        'b12e3d4306a5af5ad92440bcab04af34e5f09c3f99c5f35bf6beb651317d5aca',
+        2360,
       ),
       'sv': (
-        'f384956aaaad7f917a7e6cb8fa5c91358a0805e4e1823dbc6828c48d3b4cce1f',
-        2355,
+        'b429aab310ab3925378636185f097ea339049e683adf854f4a0cab9c90ce9fc4',
+        2360,
       ),
     };
     for (final lang in _langs) {

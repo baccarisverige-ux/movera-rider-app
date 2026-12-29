@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
+import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/auth/presentation/start_error.dart';
@@ -27,7 +28,12 @@ import 'support_screens_server.dart';
 Finder _key(String key) => find.byKey(ValueKey(key));
 
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    // A3-4: the support pages load on first open (lib/app/deferred_screens.dart);
+    // a deferred load does not finish inside a widget test's fake clock.
+    await loadDeferredScreens();
+  });
   late RideTicketServer server;
 
   setUp(() {

@@ -1,3 +1,4 @@
+import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/status_words.g.dart';
@@ -11,7 +12,6 @@ import 'package:movera_rider/features/history/presentation/trip_receipt_screen.d
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
-import 'package:movera_rider/features/support/presentation/ride_help_screen.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look/rider_trip_look.dart';
@@ -338,7 +338,7 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
   void _help(String? choice) => Navigator.push(
     context,
     RightToLeftTransition(
-      RideHelpScreen(
+      rideHelpScreen(
         ride: _ride,
         initialChoice: choice,
         startedAt: _model.receipt?.startedAt,

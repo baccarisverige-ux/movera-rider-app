@@ -16,6 +16,9 @@ class SupportServer {
   /// Looks at every request first; null: the normal answer.
   http.Response? Function(http.Request request)? guard;
 
+  /// Answers the topics; null: the normal answer.
+  Future<http.Response> Function()? onTopics;
+
   /// Status of every ticket, and the messages each one has.
   String status = 'open';
   final Map<String, List<Map<String, Object?>>> messages = {};
@@ -95,6 +98,7 @@ class SupportServer {
     if (readsFail) return http.Response('{}', 503);
     final path = request.url.path;
     if (path.endsWith('/support/topics')) {
+      if (onTopics case final answer?) return answer();
       return http.Response(
         jsonEncode({'country': 'SE', 'topics': supportTopics}),
         200,

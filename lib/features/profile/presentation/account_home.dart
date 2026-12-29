@@ -1,3 +1,4 @@
+import 'package:movera_rider/app/deferred_screens.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -20,7 +21,6 @@ import 'package:movera_rider/features/profile/presentation/personal_info.dart';
 import 'package:movera_rider/features/profile/presentation/privacy.dart';
 import 'package:movera_rider/features/profile/presentation/security.dart';
 import 'package:movera_rider/features/safety/presentation/safety_hub.dart';
-import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/features/profile/presentation/account_look.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
@@ -258,7 +258,7 @@ class _AccountHomePageState extends State<AccountHomePage> {
                 icon: RiderLineIcon.chat,
                 title: context.l10n.menuSupport,
                 heard: context.l10n.accountSupportBody,
-                onTap: () => _open(const SupportHome()),
+                onTap: () => _open(supportHomeScreen()),
               ),
               RiderLineRow(
                 fine: true,

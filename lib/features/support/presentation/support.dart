@@ -21,6 +21,9 @@ import 'package:movera_rider/shared/widgets/later_calendar_icon.dart';
 import 'package:movera_rider/shared/widgets/movera_calendar_sheet.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/domain/support.dart';
+import 'package:movera_rider/features/support/domain/support_step.dart';
+
+export 'package:movera_rider/features/support/domain/support_step.dart';
 import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
@@ -492,10 +495,6 @@ class SupportMessages extends StatelessWidget {
   }
 }
 
-/// A page on the way to a message (the ride, the issue, the message): gone
-/// from under the conversation once it is sent.
-const supportStep = RouteSettings(arguments: 'support-step');
-
 RightToLeftTransition<void> _step(Widget page) =>
     RightToLeftTransition<void>(page, settings: supportStep);
 
@@ -768,6 +767,17 @@ class _SupportChatState extends State<SupportChat> {
     super.initState();
     _detail.addListener(_onDetailChanged);
     unawaited(_readDraft());
+    unawaited(_readAi());
+  }
+
+  /// Whether the AI answers first: only for the look of the start.
+  Future<void> _readAi() async {
+    try {
+      await _tickets.topics();
+      if (mounted && _tickets.aiFirst != null) setState(() {});
+    } catch (_) {
+      // Not known: the start without an AI.
+    }
   }
 
   Future<void> _readDraft() async {
@@ -993,6 +1003,7 @@ class _SupportChatState extends State<SupportChat> {
       ticket: ride == null && _helpSender != null,
     );
     return SupportStory(
+      ai: _tickets.aiFirst,
       key: _story,
       name: 'support',
       ride: widget.receipt ?? SupportRideDetails.of(ride),

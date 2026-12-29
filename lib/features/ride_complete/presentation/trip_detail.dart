@@ -1,3 +1,4 @@
+import 'package:movera_rider/app/deferred_screens.dart';
 import 'dart:async';
 
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
@@ -12,8 +13,6 @@ import 'package:movera_rider/features/ride_complete/application/ride_complete_co
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/features/support/domain/support.dart';
-import 'package:movera_rider/features/support/presentation/support.dart';
-import 'package:movera_rider/features/support/presentation/support_ride_details.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/features/safety/presentation/ride_check_trip_entry.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
@@ -259,7 +258,7 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
     guardedPush(
       context,
       RightToLeftTransition(
-        SupportChat.receipt(
+        supportReceiptChatScreen(
           ride: SupportRide(
             id: id,
             title: to,
@@ -267,21 +266,20 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
             price: 0,
             image: '',
           ),
-          receipt: SupportRideDetails(
-            type: ride == null ? '' : rideNameFor(ride.type),
-            when: ended == null
-                ? ''
-                : '${ReservationFormat.weekdayDate(ended)} · '
-                      '${ReservationFormat.time(ended)}',
-            from: L10n.place(trip?.pickup ?? ''),
-            to: to,
-            price: trip?.total ?? '',
-            payment: method.isEmpty
-                ? ''
-                : L10n.isCashLabel(method)
-                ? context.l10n.payCash
-                : paymentLabelFor(method),
-          ).numbered(id),
+          type: ride == null ? '' : rideNameFor(ride.type),
+          when: ended == null
+              ? ''
+              : '${ReservationFormat.weekdayDate(ended)} · '
+                    '${ReservationFormat.time(ended)}',
+          from: L10n.place(trip?.pickup ?? ''),
+          to: to,
+          price: trip?.total ?? '',
+          payment: method.isEmpty
+              ? ''
+              : L10n.isCashLabel(method)
+              ? context.l10n.payCash
+              : paymentLabelFor(method),
+          tripId: id,
           send: controller.submitDispute,
         ),
       ),

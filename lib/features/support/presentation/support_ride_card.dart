@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/features/support/presentation/support_ride_details.dart';
+import 'package:movera_rider/features/support/presentation/support_robot.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
@@ -79,15 +80,27 @@ abstract final class SupportLook {
       MediaQuery.textScalerOf(context).scale(1) >= 1.4;
 }
 
-/// Movera's picture: the car. With a [name] its first letter.
+/// Movera's picture: the car. With a [name] its first letter; [ai]: the robot.
 class SupportPicture extends StatelessWidget {
-  const SupportPicture({super.key, this.name, this.size = 44});
+  const SupportPicture({
+    super.key,
+    this.name,
+    this.size = 44,
+    this.ai = false,
+    this.writing = false,
+  });
+
+  final bool ai;
+
+  /// The robot moves.
+  final bool writing;
 
   final String? name;
   final double size;
 
   @override
   Widget build(BuildContext context) {
+    if (ai) return SupportRobot(size: size, writing: writing);
     final who = name?.trim() ?? '';
     return ExcludeSemantics(
       child: Container(
