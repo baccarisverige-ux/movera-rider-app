@@ -367,18 +367,21 @@ void main() {
     // The menu banner's words as real text (owner 2026-12-27, plan B): +
     // menuBannerTitle, menuBannerBody: en 3385 -> 3389 with their @ notes,
     // fr and sv 2353 -> 2355; hashes recomputed.
+    // Contract 0.18.293 (payments area, a refund given back by hand; joined
+    // 2026-12-28): + 2 texts: en 3389 -> 3393 with their @ notes, fr and sv
+    // 2355 -> 2357; hashes recomputed.
     const before = {
       'en': (
-        '3d29d867e45e6ff1f4df2b85b8c1918b6e0f070abfc1d16e52bb7958d25e2d27',
-        3389,
+        'f940e63b87016e6dc166da20e96c825fdf9eab056427b76c7887c48686191907',
+        3393,
       ),
       'fr': (
-        '58788e9145cf01a4c7c8ccd55f200883f5b5156be30a81a72c7c96068c10c20e',
-        2355,
+        '29929b5ed92bc7b8dd76efdd6a4ac0dc7aabec676d4bb9d50f6671c9745e47a8',
+        2357,
       ),
       'sv': (
-        'f384956aaaad7f917a7e6cb8fa5c91358a0805e4e1823dbc6828c48d3b4cce1f',
-        2355,
+        '81ca5e22363e9381f244d47ff6c5ed6c380a0d41aebdc38c3ae4d2280bab2c18',
+        2357,
       ),
     };
     for (final lang in _langs) {
