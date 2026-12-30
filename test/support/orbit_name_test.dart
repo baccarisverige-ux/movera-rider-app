@@ -1,9 +1,8 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/l10n/generated/app_localizations.dart';
+
+import '../contracts/contract_fixtures.dart';
 
 /// Orbit repair 2026-12-29 (Rules plan/reports/ORBIT-FABLE-CHECK-2026-12-29.md
 /// A1 and A4; owner 2026-12-29, choice a): the AI in the support chat is called
@@ -22,10 +21,16 @@ void main() {
     expect(fr.contains("'"), isFalse);
   });
   test('the app word is the contract copy\'s name', () {
-    final c =
-        jsonDecode(File('contracts/contract.json').readAsStringSync())
-            as Map<String, dynamic>;
-    final words = ((c['supportDesk'] as Map)['aiFirst'] as Map)['words'] as Map;
+    // The contract copy read as data (test/contracts/contract_fixtures.dart).
+    final words =
+        ((contract['supportDesk'] as Map)['aiFirst'] as Map)['words'] as Map;
     expect(words['name'], 'Orbit');
+    for (final lang in ['sv', 'fr', 'en']) {
+      expect(
+        lookupAppLocalizations(Locale(lang)).supportAiName,
+        words['name'],
+        reason: lang,
+      );
+    }
   });
 }

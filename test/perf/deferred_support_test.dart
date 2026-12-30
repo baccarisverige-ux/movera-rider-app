@@ -1,53 +1,99 @@
-import 'dart:io';
-
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/app/deferred_screens.dart';
+import 'package:movera_rider/shared/widgets/deferred_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// A3-4 (27 Dec 2026): the support pages, with the AI's part of the chat, are
 /// loaded the first time they open, through lib/app/deferred_screens.dart,
-/// in the same way as Wallet, Ride history and Chat (LT-4). Outside
-/// lib/features/support/presentation/ no file of lib/ may import one of those
-/// pages directly, or the whole of Support is back in the first download and
-/// the rider web build goes over its unchanged size limit.
+/// in the same way as Wallet, Ride history and Chat (LT-4).
+///
+/// Train C (2026-12-30, Phase 69 count): these cases open the pages through
+/// their loader and check what is shown. The rule that no file outside
+/// lib/features/support/presentation/ imports a support page directly, and
+/// that only lib/app/deferred_screens.dart defers one, is checked in
+/// test/architecture/guard_test.dart ('layer imports respect boundaries ...').
 void main() {
-  const pages = 'lib/features/support/presentation/';
-  // Small rows shown inside other pages, not a support page: they stay.
-  const allowed = {'support_contact_lines.dart'};
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    await loadDeferredScreens();
+  });
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('no file outside the support pages imports one directly', () {
-    final direct = <String>[];
-    final import = RegExp(
-      r"^import\s+'package:movera_rider/features/support/presentation/([a-z_]+\.dart)'([^;]*);",
-      multiLine: true,
+  // By name: the page classes are reached only through deferred imports.
+  Finder screenNamed(String name) => find.byWidgetPredicate(
+    (w) => w.runtimeType.toString() == name,
+    skipOffstage: false,
+  );
+
+  Future<void> open(WidgetTester tester, Widget Function() screen) async {
+    tester.view.physicalSize = const Size(390, 844) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(390, 844),
+        builder: (_, _) => MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                key: const ValueKey('open'),
+                onPressed: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute<void>(builder: (_) => screen())),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
-    for (final file in Directory('lib').listSync(recursive: true)) {
-      if (file is! File || !file.path.endsWith('.dart')) continue;
-      final path = file.path.replaceAll(r'\', '/');
-      if (path.startsWith(pages)) continue;
-      for (final m in import.allMatches(file.readAsStringSync())) {
-        if (allowed.contains(m.group(1))) continue;
-        if (m.group(2)!.contains('deferred as')) continue;
-        direct.add('$path -> ${m.group(1)}');
-      }
+    await tester.tap(find.byKey(const ValueKey('open')));
+    await tester.pump();
+    // The page is opened by the loader, never built straight away.
+    expect(find.byType(DeferredScreen, skipOffstage: false), findsOneWidget);
+    final loading = find.byKey(
+      const ValueKey('deferred-screen-loading'),
+      skipOffstage: false,
+    );
+    for (var i = 0; i < 20 && loading.evaluate().isNotEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
     }
-    expect(direct, isEmpty);
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(loading, findsNothing);
+    expect(tester.takeException(), isNull);
+    // The page shown is the one the loader built.
+    expect(find.byType(DeferredScreen, skipOffstage: false), findsOneWidget);
+  }
+
+  test('every support page is opened by the loader', () {
+    for (final screen in <Widget>[
+      supportHomeScreen(),
+      supportMessagesScreen(),
+      helpArticleScreen(title: 't', body: 'b'),
+    ]) {
+      expect(screen, isA<DeferredScreen>());
+    }
   });
 
-  test(
-    'the support pages are deferred only in lib/app/deferred_screens.dart',
-    () {
-      final deferred = <String>[];
-      for (final file in Directory('lib').listSync(recursive: true)) {
-        if (file is! File || !file.path.endsWith('.dart')) continue;
-        final path = file.path.replaceAll(r'\', '/');
-        if (path == 'lib/app/deferred_screens.dart') continue;
-        final text = file.readAsStringSync();
-        if (RegExp(
-          r"features/support/presentation/[a-z_]+\.dart'\s+deferred as",
-        ).hasMatch(text)) {
-          deferred.add(path);
-        }
-      }
-      expect(deferred, isEmpty);
-    },
-  );
+  testWidgets('Support opens through its loader', (tester) async {
+    await open(tester, supportHomeScreen);
+    expect(screenNamed('SupportHome'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a help article opens through its loader', (tester) async {
+    await open(
+      tester,
+      () => helpArticleScreen(title: 'Lost item', body: 'Write to us.'),
+    );
+    expect(screenNamed('HelpArticle'), findsOneWidget);
+    expect(find.text('Write to us.'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }
