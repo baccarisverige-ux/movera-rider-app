@@ -367,21 +367,30 @@ void main() {
     // The menu banner's words as real text (owner 2026-12-27, plan B): +
     // menuBannerTitle, menuBannerBody: en 3385 -> 3389 with their @ notes,
     // fr and sv 2353 -> 2355; hashes recomputed.
-    // Contract 0.18.293 (payments area, a refund given back by hand; joined
-    // 2026-12-28): + 2 texts: en 3389 -> 3393 with their @ notes, fr and sv
-    // 2355 -> 2357; hashes recomputed.
+    // Support chat, the AI first (contract v0.18.323): + supportAiName,
+    // -Agent, -Writing, -Welcome, -TellMe: en 3381 -> 3391 with their @ notes,
+    // fr and sv 2351 -> 2356; hashes recomputed.
+    // Both joined (Orbit repair 2026-12-29, rider main 68746ddc + the AI
+    // part 815a0c3c): en 3389 -> 3399, fr and sv 2355 -> 2360; hashes
+    // recomputed.
+    // Orbit (owner 2026-12-29, choice a): supportAiName = Orbit in en, fr, sv
+    // and its @ note; fr supportAiAgent with the typographic apostrophe;
+    // counts unchanged, hashes recomputed.
+    // Train C join 2026-12-30: rider main b617097b (contract 0.18.293, a
+    // refund given back by hand, + 2 texts) merged in: en 3399 -> 3403, fr
+    // and sv 2360 -> 2362; hashes recomputed on the merged files.
     const before = {
       'en': (
-        'f940e63b87016e6dc166da20e96c825fdf9eab056427b76c7887c48686191907',
-        3393,
+        '96f40291db1eddb412d5e8d17748ac35d457e0edf8aa6dcb7160956054bca1d8',
+        3403,
       ),
       'fr': (
-        '29929b5ed92bc7b8dd76efdd6a4ac0dc7aabec676d4bb9d50f6671c9745e47a8',
-        2357,
+        '1aaa27aaf72f945cd0ff54a801680117bcf37f1fe281de07603c21de6e4c3a22',
+        2362,
       ),
       'sv': (
-        '81ca5e22363e9381f244d47ff6c5ed6c380a0d41aebdc38c3ae4d2280bab2c18',
-        2357,
+        '19865dbe05438b94e444cd53c65f8bc90a69a7410b628c6883995f35597bcafa',
+        2362,
       ),
     };
     for (final lang in _langs) {

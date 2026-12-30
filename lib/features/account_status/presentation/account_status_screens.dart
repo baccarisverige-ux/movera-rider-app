@@ -1,3 +1,4 @@
+import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'dart:async';
 
@@ -18,7 +19,6 @@ import 'package:movera_rider/features/reservations/domain/reservation_status.dar
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/reservations/presentation/upcoming_reservation.dart';
 import 'package:movera_rider/features/safety/application/emergency_call_service.dart';
-import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/features/support/presentation/support_contact_lines.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
@@ -396,7 +396,7 @@ class _LevelPageState extends State<_LevelPage> {
         MaterialPageRoute<void>(
           // Job 19, F2 (owner "Yes, he can do that"): he may write too, on
           // the topics the server answers.
-          builder: (_) => const SupportMessages(canWrite: true),
+          builder: (_) => supportMessagesScreen(canWrite: true),
         ),
       ),
       onSignOut: _signOut,

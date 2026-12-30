@@ -265,6 +265,40 @@ void main() {
       );
     }
 
+    // A3-4 (27 Dec 2026), moved here from test/perf/deferred_support_test.dart
+    // (train C, Phase 69 count): the support pages are loaded the first time
+    // they open. Outside lib/features/support/presentation/ no file imports
+    // one directly (a deferred import too is allowed only in
+    // lib/app/deferred_screens.dart), and no file at all defers one anywhere
+    // else, or Support is back in the first download and the web build goes
+    // over its size limit. support_contact_lines.dart is a small row shown
+    // inside other pages, not a support page: it stays.
+    const supportPages = 'package:movera_rider/features/support/presentation/';
+    const supportRows = {'${supportPages}support_contact_lines.dart'};
+    final supportOffenders = <String>[];
+    for (final file in dartUnder('lib')) {
+      final path = norm(file.path);
+      final self = Uri.parse(
+        'package:movera_rider/${path.replaceFirst('lib/', '')}',
+      );
+      final inPages = path.startsWith('lib/features/support/presentation/');
+      for (final d in directive.allMatches(file.readAsStringSync())) {
+        final text = d.group(0)!;
+        final deferred = RegExp(r'\bdeferred\s+as\b').hasMatch(text);
+        for (final m in quoted.allMatches(text)) {
+          final uri = self.resolve(m.group(2)!).toString();
+          if (!uri.startsWith(supportPages) || supportRows.contains(uri)) {
+            continue;
+          }
+          final allowed = deferred
+              ? path == 'lib/app/deferred_screens.dart'
+              : inPages;
+          if (!allowed) supportOffenders.add('$path -> $uri');
+        }
+      }
+    }
+    expect(supportOffenders, isEmpty, reason: 'support pages not deferred');
+
     // An ignored error either logs or says why it is safe to ignore.
     final emptyCatch = RegExp(r'catch\s*\([^)]*\)\s*\{\s*\}');
     for (final file in dartUnder('lib')) {

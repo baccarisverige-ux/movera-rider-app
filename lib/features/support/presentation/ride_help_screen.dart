@@ -302,6 +302,7 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
     final choice = _choice;
     final words = _sentWords;
     return SupportStory(
+      ai: _tickets.aiFirst,
       key: _story,
       name: 'ride-help',
       ride: SupportRideDetails.of(

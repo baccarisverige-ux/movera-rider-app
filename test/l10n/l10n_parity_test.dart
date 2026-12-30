@@ -22,6 +22,8 @@ void main() {
       'pickupWalkMinutes',
       // AIRPORT-TERMINAL v0.18.224: "Terminal" is the same word.
       'airportTerminalTab',
+      // v0.18.323 (supportDesk.aiFirst.words.name): the same in every language.
+      'supportAiName',
       // v0.18.192: "OK" and "Score {score}" are the same in French.
       'payInCarInfoOk',
       // Owner 2026-12-03: the game's brand name is "Movera Race" everywhere.
@@ -59,6 +61,8 @@ void main() {
     },
     'sv': {
       'pickupWalkMinutes',
+      // v0.18.323 (supportDesk.aiFirst.words.name): the same in every language.
+      'supportAiName',
       // AIRPORT-TERMINAL v0.18.224: "Terminal" is the same word.
       'airportTerminalTab',
       // Owner 2026-12-03: the game's brand name is "Movera Race" everywhere.

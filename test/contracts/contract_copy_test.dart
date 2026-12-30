@@ -37,9 +37,16 @@ void main() {
     expect(onDisk, listed, reason: 'files added or removed without a re-sync');
   });
 
-  test('the copy is contract v0.18.343 and the app claims 0.18.258', () {
+  test('the copy is contract v0.18.345 and the app claims 0.18.258', () {
     expect(contract['contract'], 'movera');
-    expect(contract['version'], '0.18.343');
+    expect(contract['version'], '0.18.345');
+    // 0.18.345 on 2026-12-29 (movera-contracts 71936ad, working number on
+    // claude/orbit-repair-2026-12-29: the Support page join 0.18.344 and the
+    // AI support join, the AI named Orbit; the release session gives the
+    // real number), copied by tool/sync_contract.sh. The copy only.
+    // Train C join 2026-12-30: rider main (0.18.343, movera-contracts
+    // 03cf8771) merged in; the copy is the C1 head 4b608833 (0.18.345, on top
+    // of 0.18.343), copied by tool/sync_contract.sh.
     // 0.18.342 on 2026-12-29 (movera-contracts 20803774, job 13: the words
     // of a refund given back by hand; before it 0.18.341, 34584209, and
     // 0.18.339, 0d989e9c), copied by
