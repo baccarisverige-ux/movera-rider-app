@@ -376,18 +376,21 @@ void main() {
     // Orbit (owner 2026-12-29, choice a): supportAiName = Orbit in en, fr, sv
     // and its @ note; fr supportAiAgent with the typographic apostrophe;
     // counts unchanged, hashes recomputed.
+    // Train C join 2026-12-30: rider main b617097b (contract 0.18.293, a
+    // refund given back by hand, + 2 texts) merged in: en 3399 -> 3403, fr
+    // and sv 2360 -> 2362; hashes recomputed on the merged files.
     const before = {
       'en': (
-        '70b2e706eadffc5d14f98548aae4555f7405cbd2ec4827537c3d54b70d1f6ca6',
-        3399,
+        '96f40291db1eddb412d5e8d17748ac35d457e0edf8aa6dcb7160956054bca1d8',
+        3403,
       ),
       'fr': (
-        '92742b6d8efca79f2b8e0c09f100003ec8ceaf14e01ce04a5d44d7e84826683c',
-        2360,
+        '1aaa27aaf72f945cd0ff54a801680117bcf37f1fe281de07603c21de6e4c3a22',
+        2362,
       ),
       'sv': (
-        'bf78586292207c92ee68f704dc6aa9ecd55d083038a8506d966259e409a78306',
-        2360,
+        '19865dbe05438b94e444cd53c65f8bc90a69a7410b628c6883995f35597bcafa',
+        2362,
       ),
     };
     for (final lang in _langs) {
