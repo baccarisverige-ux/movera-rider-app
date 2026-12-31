@@ -1,0 +1,152 @@
+"""Before / after phone mockups of the rider menu page (402 x 874 pt).
+
+Layout numbers are the ones in lib/features/home/presentation/menu_look.dart,
+menu_fixed_search.dart and side_menu.dart; words are the Swedish strings of
+lib/l10n/app_sv.arb, unchanged. Rendered with Playwright (Chromium)."""
+import os, sys
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..'))
+D = os.path.join(ROOT, 'design/rider-home-calm')
+A = 'file://' + ROOT + '/assets'
+N = 'file://' + D + '/assets'
+
+
+def svg(path, color, size):
+    s = open(os.path.join(ROOT, path)).read().replace('currentColor', color)
+    return s.replace('<svg ', f'<svg width="{size}" height="{size}" ', 1)
+
+
+def top_colour(url):
+    from PIL import Image
+    im = Image.open(url.replace('file://', '')).convert('RGB')
+    px = [im.getpixel((x, 0)) for x in range(0, im.width, 8)]
+    r, g, b = (sum(c[i] for c in px) // len(px) for i in range(3))
+    return f'rgb({r},{g},{b})'
+
+
+def page(after):
+    inset, W = 62, 402
+    pic_top, pic_h = 30, W * 720 / 1206
+    sheet = pic_top + pic_h - 20
+    px = W / 1206
+    C = dict(
+        sheet='#FFFFFF', card='#F8F8FB', field='#EFEEF1', btn='#5056E8', btnText='#FFFFFF',
+        blue='#1B65C5', icon='#35383F', cardShadow='none', fieldShadow='0 1.5px 4.5px rgba(50,60,85,.09)',
+        line='#ECEDF1', title='#1F2639', body='#3D4456',
+    )
+    if after:
+        C.update(sheet='#F7F8FC', card='#FFFFFF', field='#FFFFFF', btn='#E7E9FD', btnText='#3F45B5',
+                 blue='#5A60D2', icon='#6A7080',
+                 cardShadow='0 1px 2px rgba(40,48,90,.04), 0 6px 18px rgba(40,48,90,.05)',
+                 fieldShadow='0 1px 2px rgba(40,48,90,.05), 0 8px 22px rgba(40,48,90,.07)',
+                 line='#ECEEF4')
+    banner = f'{N}/menu_banner_calm.jpg' if after else f'{A}/images/menu/menu_banner_evening.jpg'
+    tile_icon = (lambda n, f: f'<img src="{N}/{n}@3x.webp" style="width:42px;height:42px;margin:-6px 0 -4px -5px">') if after \
+        else (lambda n, f: svg(f'assets/icons/{f}.svg', C['icon'], 25))
+    wallet = f'<img src="{N}/menu_wallet_3d@3x.webp" style="width:56px;height:56px">' if after else \
+        f'<img src="{A}/images/menu/menu_wallet_line.svg" style="width:35px;margin-right:8px">'
+    robot = f'<img src="{N}/menu_support_robot_3d@3x.webp" style="width:56px;height:56px">' if after else \
+        f'<img src="{A}/images/menu/menu_support_robot.png" style="width:54px;height:54px">'
+    shield = f'<img src="{N}/menu_safety_shield_3d@3x.webp" style="width:50px;height:50px">' if after else \
+        f'<img src="{A}/images/menu/menu_safety_shield.png" style="width:38px">'
+    leaf = f'<img src="{N}/menu_greener_leaf_3d@3x.webp" style="width:50px;height:50px">' if after else \
+        f'<img src="{A}/images/menu/menu_greener_leaf.png" style="width:34px">'
+    cal = f'''<svg width="{24*px*1.0:.2f}" height="{26*px:.2f}" viewBox="0 0 24 26" fill="none" stroke="{C['btnText']}" stroke-width="2.6" stroke-linecap="round"><rect x="1.3" y="4.5" width="21.4" height="20.2" rx="4.5"/><path d="M1.3 11H22.7M7.5 1.3V6.5M16.5 1.3V6.5"/></svg>'''
+    small_cal = '<svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="#1B1C20" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="17" rx="4"/><path d="M3 10H21M8 2.5V6M16 2.5V6"/></svg>'
+    search = '<svg width="22.7" height="22.7" viewBox="0 0 24 24" fill="none" stroke="#1B1C20" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>'
+    back = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B1C20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L8 12L15 19"/></svg>'
+    chev = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A9AEB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L16 12L9 19"/></svg>'
+    rows = [('solar_user_rounded', 'Personuppgifter', None), ('solar_global', 'Språk', 'Svenska'),
+            ('solar_shield_check', 'Säkerhet', None), ('solar_lock', 'Integritet', None)]
+    rows_html = ''.join(f'''<div class="row"><div class="ri">{svg(f"assets/icons/{i}.svg", C["icon"], 25)}</div>
+      <div class="rt">{t}</div>{f'<div class="rv">{v}</div>' if v else ''}{chev}</div>''' for i, t, v in rows)
+    tiles = [('menu_history_3d', 'solar_history', 'Resehistorik'), ('menu_bell_3d', 'solar_bell', 'Aviseringar'),
+             ('menu_saved_pin_3d', 'solar_map_point', 'Sparade platser')]
+    tiles_html = ''.join(f'<div class="card tile">{tile_icon(n, f)}<div class="tl">{t}</div></div>' for n, f, t in tiles)
+    return f'''<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face {{ font-family: Inter; src: url({A}/fonts/inter/Inter-Regular.ttf); font-weight: 400; }}
+@font-face {{ font-family: Inter; src: url({A}/fonts/inter/Inter-Medium.ttf); font-weight: 500; }}
+@font-face {{ font-family: Inter; src: url({A}/fonts/inter/Inter-SemiBold.ttf); font-weight: 600; }}
+@font-face {{ font-family: Inter; src: url({A}/fonts/inter/Inter-Bold.ttf); font-weight: 700; }}
+* {{ box-sizing: border-box; margin: 0; }}
+body {{ width: {W}px; height: 874px; overflow: hidden; font-family: Inter; color: #1B1C20; background: #fff; position: relative; -webkit-font-smoothing: antialiased; }}
+.top {{ position: absolute; left: 0; top: 0; width: {W}px; height: {pic_top + 1}px; background: {top_colour(banner)}; }}
+.ban {{ position: absolute; left: 0; top: {pic_top}px; width: {W}px; height: {pic_h}px; }}
+.status {{ position: absolute; top: 18px; left: 0; width: 100%; display: flex; justify-content: space-between; padding: 0 34px 0 52px; font-weight: 600; font-size: 17px; }}
+.island {{ position: absolute; top: 11px; left: 140px; width: 122px; height: 36px; border-radius: 20px; background: #000; }}
+.back {{ position: absolute; left: 3px; top: {inset + 23 - 22}px; width: 44px; height: 44px; display: grid; place-items: center; }}
+.words {{ position: absolute; left: {72*px}px; top: {pic_top + (211 - 12.5)*px}px; }}
+.t1 {{ font-weight: 700; font-size: {74*px}px; line-height: {80/74}; letter-spacing: {-1.8*px}px; color: {C['title']}; }}
+.t2 {{ margin-top: {18.7*px}px; font-size: {33*px}px; line-height: 1.2; letter-spacing: {-.5*px}px; color: {C['body']}; }}
+.btn {{ margin-top: {41.2*px}px; display: inline-flex; align-items: center; gap: {17*px}px; height: {64*px}px; padding: 0 {30*px}px 0 {32*px}px; border-radius: 99px; background: {C['btn']}; color: {C['btnText']}; font-weight: 600; font-size: {24.5*px}px; letter-spacing: {-.5*px}px; box-shadow: {'0 2px 6px rgba(0,0,0,.18)' if not after else '0 1px 2px rgba(63,69,181,.08)'}; }}
+.sheet {{ position: absolute; left: 0; top: {sheet}px; width: {W}px; height: 2000px; background: {C['sheet']}; border-radius: {47/3}px {47/3}px 0 0; }}
+.handle {{ position: absolute; left: {W/2 - 40/3}px; top: {16/3}px; width: {80/3}px; height: {11/3}px; border-radius: 4px; background: #DEE0E6; }}
+.field {{ position: absolute; left: 20px; right: 20px; top: 20px; height: {176/3}px; border-radius: {9 if not after else 14}px; background: {C['field']}; box-shadow: {C['fieldShadow']}; display: flex; align-items: center; padding: 0 9.5px 0 17px; gap: 12px; }}
+.field .q {{ flex: 1; font-weight: 600; font-size: 18px; letter-spacing: -.4px; }}
+.later {{ height: 34px; padding: 0 10.5px; border-radius: 6.5px; background: {'#fff' if not after else '#F3F4FA'}; display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 10.5px; }}
+.body {{ position: absolute; left: 16px; right: 16px; top: {20 + 176/3 + 34/3}px; display: flex; flex-direction: column; gap: {28/3}px; }}
+.card {{ background: {C['card']}; border-radius: {12 if not after else 16}px; box-shadow: {C['cardShadow']}; }}
+.wide {{ min-height: {236/3}px; display: flex; align-items: center; padding: 10px 15px 10px 16px; }}
+.wide .w {{ flex: 1; }}
+.wide .a {{ font-weight: 500; font-size: 17px; letter-spacing: -.3px; }}
+.wide .b {{ margin-top: 1px; font-size: {43/3}px; color: #676C77; min-height: 17px; }}
+.wide .pic {{ width: 56px; height: 56px; display: flex; align-items: center; justify-content: {'center' if after else 'flex-end'}; }}
+.tiles {{ display: flex; gap: {28/3}px; }}
+.tile {{ flex: 1; min-height: {226/3}px; padding: 12px 6px 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }}
+.tl {{ font-weight: 500; font-size: 14px; letter-spacing: -.2px; }}
+.halves {{ display: flex; gap: {28/3}px; }}
+.half {{ flex: 1; min-height: {392/3}px; padding: 13px 10px 8px 13px; display: flex; flex-direction: column; justify-content: space-between; }}
+.half .a {{ font-weight: 500; font-size: {47/3}px; letter-spacing: -.25px; }}
+.half .b {{ margin-top: 1px; font-size: {38/3}px; line-height: {49/38}; color: #676C77; }}
+.half .pic {{ align-self: flex-end; }}
+.rows {{ margin-top: 12px; }}
+.row {{ height: {176/3}px; display: flex; align-items: center; padding: 0 16px; gap: 12px; position: relative; }}
+.row::after {{ content: ''; position: absolute; left: {16 + 25 + 46/3}px; right: 16px; bottom: 0; height: 1px; background: {C['line']}; }}
+.ri {{ width: 25px; height: 25px; margin-right: {46/3 - 12}px; }}
+.rt {{ flex: 1; font-weight: 500; font-size: 16px; }}
+.rv {{ font-size: 14px; color: #676C77; }}
+</style></head><body>
+<div class="top"></div><img class="ban" src="{banner}">
+<div class="island"></div><div class="status"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><svg width="18" height="12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="27" height="13"><rect x="0.5" y="0.5" width="23" height="12" rx="3.5" fill="none" stroke="#1B1C20" opacity=".4"/><rect x="2" y="2" width="19" height="9" rx="2"/><rect x="24.5" y="4.5" width="2" height="4" rx="1" opacity=".4"/></svg></span></div>
+<div class="back">{back}</div>
+<div class="words"><div class="t1">Planera din kväll</div><div class="t2">Boka din resa i förväg</div>
+  <div class="btn">{cal}<span>Boka en resa i förväg</span></div></div>
+<div class="sheet"><div class="handle"></div>
+  <div class="field">{search}<div class="q">Vart vill du åka?</div><div class="later">{small_cal}Senare</div></div>
+  <div class="body">
+    <div class="card wide"><div class="w"><div class="a">Plånbok</div><div class="b">245,00 kr</div></div><div class="pic">{wallet}</div></div>
+    <div class="tiles">{tiles_html}</div>
+    <div class="card wide"><div class="w"><div class="a">Support</div><div class="b" style="color:{C['blue']}">Starta chatt</div></div><div class="pic">{robot}</div></div>
+    <div class="halves">
+      <div class="card half"><div><div class="a">Säkerhetskoll</div><div class="b">Lägg till en betrodd kontakt och ställ in dina säkerhetsval.</div></div><div class="pic">{shield}</div></div>
+      <div class="card half"><div><div class="a">Grönare resor</div><div class="b">Välj Electric för fossilfria resor.</div></div><div class="pic">{leaf}</div></div>
+    </div>
+    <div class="rows" style="margin:12px -16px 0">{rows_html}</div>
+  </div>
+</div>
+</body></html>'''
+
+
+if __name__ == '__main__':
+    import subprocess
+    out = os.path.join(D, 'mockup')
+    for name, after in (('before', False), ('after', True)):
+        open(os.path.join(out, f'menu_{name}.html'), 'w').write(page(after))
+    subprocess.run(['node', os.path.join(os.path.dirname(__file__), 'shot.js'), out], check=True)
+    from PIL import Image, ImageDraw, ImageFont
+    bef = Image.open(os.path.join(out, 'menu_before_402x874@3x.png'))
+    aft = Image.open(os.path.join(out, 'menu_after_402x874@3x.png'))
+    s = 2 / 3
+    bef = bef.resize((int(bef.width * s), int(bef.height * s)), Image.LANCZOS)
+    aft = aft.resize(bef.size, Image.LANCZOS)
+    pad, head = 60, 110
+    canvas = Image.new('RGB', (bef.width * 2 + pad * 3, bef.height + head + pad), '#EEF0F4')
+    d = ImageDraw.Draw(canvas)
+    font = ImageFont.truetype(os.path.join(ROOT, 'assets/fonts/inter/Inter-SemiBold.ttf'), 40)
+    for i, (im, label) in enumerate(((bef, 'Före (i dag)'), (aft, 'Efter (förslag)'))):
+        x = pad + i * (bef.width + pad)
+        d.text((x, 40), label, fill='#1B1C20', font=font)
+        mask = Image.new('L', im.size, 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, im.width - 1, im.height - 1], 90, fill=255)
+        canvas.paste(im, (x, head), mask)
+    canvas.save(os.path.join(out, 'menu_before_after.png'))
+    print('ok')
