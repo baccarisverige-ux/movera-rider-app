@@ -26,7 +26,7 @@ def top_colour(url):
     return 'linear-gradient(90deg, ' + ', '.join(stops) + ')'
 
 
-def page(after):
+def page(after, pic='city'):
     inset, W = 62, 402
     pic_top, pic_h = 30, W * 720 / 1206
     sheet = pic_top + pic_h - 20
@@ -48,7 +48,11 @@ def page(after):
     # Today's pictures and icons on both sides (owner 2026-12-31: only the
     # header picture changes later, and he makes it himself).
     banner = f'{A}/images/menu/menu_banner_evening.jpg'
-    if after:
+    if after and pic == 'waves':
+        # The owner's second picture ("And try this"): light, today's words.
+        banner = 'file://' + D + '/owner/header_glass_waves_1206x720.jpg'
+        C['onPic'] = '#1B1C20'
+    elif after:
         # The owner's picture (2026-12-31, "Try this"): dark, so the words,
         # the back arrow and the phone's bar are white and the button light.
         banner = 'file://' + D + '/owner/header_paper_city_1206x720.jpg'
@@ -139,24 +143,28 @@ body {{ width: {W}px; height: 874px; overflow: hidden; font-family: Inter; color
 if __name__ == '__main__':
     import subprocess
     out = os.path.join(D, 'mockup')
-    for name, after in (('before', False), ('after', True)):
-        open(os.path.join(out, f'menu_{name}.html'), 'w').write(page(after))
-    subprocess.run(['node', os.path.join(os.path.dirname(__file__), 'shot.js'), out], check=True)
+    pages = (('before', False, 'city'), ('after_a_city', True, 'city'), ('after_b_waves', True, 'waves'))
+    for name, after, pic in pages:
+        open(os.path.join(out, f'menu_{name}.html'), 'w').write(page(after, pic))
+    subprocess.run(['node', os.path.join(os.path.dirname(__file__), 'shot.js'), out] + [n for n, _, _ in pages], check=True)
     from PIL import Image, ImageDraw, ImageFont
-    bef = Image.open(os.path.join(out, 'menu_before_402x874@3x.png'))
-    aft = Image.open(os.path.join(out, 'menu_after_402x874@3x.png'))
-    s = 2 / 3
-    bef = bef.resize((int(bef.width * s), int(bef.height * s)), Image.LANCZOS)
-    aft = aft.resize(bef.size, Image.LANCZOS)
-    pad, head = 60, 110
-    canvas = Image.new('RGB', (bef.width * 2 + pad * 3, bef.height + head + pad), '#EEF0F4')
-    d = ImageDraw.Draw(canvas)
     font = ImageFont.truetype(os.path.join(ROOT, 'assets/fonts/inter/Inter-SemiBold.ttf'), 40)
-    for i, (im, label) in enumerate(((bef, 'Före (i dag)'), (aft, 'Efter (förslag)'))):
-        x = pad + i * (bef.width + pad)
-        d.text((x, 40), label, fill='#1B1C20', font=font)
-        mask = Image.new('L', im.size, 0)
-        ImageDraw.Draw(mask).rounded_rectangle([0, 0, im.width - 1, im.height - 1], 90, fill=255)
-        canvas.paste(im, (x, head), mask)
-    canvas.save(os.path.join(out, 'menu_before_after.png'))
+
+    def board(names_labels, path):
+        ims = [Image.open(os.path.join(out, f'menu_{n}_402x874@3x.png')) for n, _ in names_labels]
+        ims = [im.resize((im.width * 2 // 3, im.height * 2 // 3), Image.LANCZOS) for im in ims]
+        w, h = ims[0].size
+        pad, head = 60, 110
+        canvas = Image.new('RGB', (w * len(ims) + pad * (len(ims) + 1), h + head + pad), '#EEF0F4')
+        d = ImageDraw.Draw(canvas)
+        for i, (im, (_, label)) in enumerate(zip(ims, names_labels)):
+            x = pad + i * (w + pad)
+            d.text((x, 40), label, fill='#1B1C20', font=font)
+            mask = Image.new('L', im.size, 0)
+            ImageDraw.Draw(mask).rounded_rectangle([0, 0, im.width - 1, im.height - 1], 90, fill=255)
+            canvas.paste(im, (x, head), mask)
+        canvas.save(os.path.join(out, path))
+
+    board([('before', 'Före (i dag)'), ('after_a_city', 'A: natt-stad')], 'menu_before_after.png')
+    board([('after_a_city', 'A: natt-stad (vit text)'), ('after_b_waves', 'B: glasvågor (mörk text)')], 'menu_a_vs_b.png')
     print('ok')

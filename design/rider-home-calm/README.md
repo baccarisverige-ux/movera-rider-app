@@ -24,6 +24,15 @@ All icons and pictures stay exactly as today. Only two things change:
   bar style), no layout change.
 - The car (about y 560-610 px) stays above the 60 px the sheet hides.
 
+## Owner's second picture ("And try this")
+
+- `owner/header_glass_waves_owner.png` (2412 x 1440) and
+  `owner/header_glass_waves_1206x720.jpg` (scaled to the slot, nothing cut).
+- Light picture: today's dark title and words, today's #5056E8 button
+  (without its shadow), dark back arrow and phone bar.
+- `mockup/menu_a_vs_b.png`: A (night city, white text) next to B (glass
+  waves, dark text), both with the clean colours below.
+
 ## Files
 
 - `mockup/menu_before_after.png`: today (left), clean colours (right).

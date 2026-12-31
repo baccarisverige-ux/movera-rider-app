@@ -5,7 +5,7 @@ const path = require('path');
   const out = process.argv[2];
   const b = await chromium.launch();
   const pg = await b.newPage({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 3 });
-  for (const n of ['before', 'after']) {
+  for (const n of process.argv.slice(3)) {
     await pg.goto('file://' + path.join(out, `menu_${n}.html`));
     await pg.waitForTimeout(500);
     await pg.screenshot({ path: path.join(out, `menu_${n}_402x874@3x.png`) });
