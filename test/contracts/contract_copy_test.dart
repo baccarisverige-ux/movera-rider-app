@@ -37,9 +37,12 @@ void main() {
     expect(onDisk, listed, reason: 'files added or removed without a re-sync');
   });
 
-  test('the copy is contract v0.18.345 and the app claims 0.18.258', () {
+  test('the copy is contract v0.18.346 and the app claims 0.18.258', () {
     expect(contract['contract'], 'movera');
-    expect(contract['version'], '0.18.345');
+    expect(contract['version'], '0.18.346');
+    // 0.18.346 on 2026-12-30 (movera-contracts claude/sound-voice 60a61e7, working
+    // number; driver sounds and offer sounds), the same copy in all five
+    // repositories. The copy only; the rider app reads nothing new from it.
     // 0.18.345 on 2026-12-29 (movera-contracts 71936ad, working number on
     // claude/orbit-repair-2026-12-29: the Support page join 0.18.344 and the
     // AI support join, the AI named Orbit; the release session gives the
