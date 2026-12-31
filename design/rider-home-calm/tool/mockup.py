@@ -7,7 +7,6 @@ import os, sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..'))
 D = os.path.join(ROOT, 'design/rider-home-calm')
 A = 'file://' + ROOT + '/assets'
-N = 'file://' + D + '/assets'
 
 
 def svg(path, color, size):
@@ -35,21 +34,18 @@ def page(after):
     )
     if after:
         C.update(sheet='#F7F8FC', card='#FFFFFF', field='#FFFFFF', btn='#E7E9FD', btnText='#3F45B5',
-                 blue='#5A60D2', icon='#6A7080',
+                 blue='#5A60D2',
                  cardShadow='0 1px 2px rgba(40,48,90,.04), 0 6px 18px rgba(40,48,90,.05)',
                  fieldShadow='0 1px 2px rgba(40,48,90,.05), 0 8px 22px rgba(40,48,90,.07)',
                  line='#ECEEF4')
-    banner = f'{N}/menu_banner_calm.jpg' if after else f'{A}/images/menu/menu_banner_evening.jpg'
-    tile_icon = (lambda n, f: f'<img src="{N}/{n}@3x.webp" style="width:42px;height:42px;margin:-6px 0 -4px -5px">') if after \
-        else (lambda n, f: svg(f'assets/icons/{f}.svg', C['icon'], 25))
-    wallet = f'<img src="{N}/menu_wallet_3d@3x.webp" style="width:56px;height:56px">' if after else \
-        f'<img src="{A}/images/menu/menu_wallet_line.svg" style="width:35px;margin-right:8px">'
-    robot = f'<img src="{N}/menu_support_robot_3d@3x.webp" style="width:56px;height:56px">' if after else \
-        f'<img src="{A}/images/menu/menu_support_robot.png" style="width:54px;height:54px">'
-    shield = f'<img src="{N}/menu_safety_shield_3d@3x.webp" style="width:50px;height:50px">' if after else \
-        f'<img src="{A}/images/menu/menu_safety_shield.png" style="width:38px">'
-    leaf = f'<img src="{N}/menu_greener_leaf_3d@3x.webp" style="width:50px;height:50px">' if after else \
-        f'<img src="{A}/images/menu/menu_greener_leaf.png" style="width:34px">'
+    # Today's pictures and icons on both sides (owner 2026-12-31: only the
+    # header picture changes later, and he makes it himself).
+    banner = f'{A}/images/menu/menu_banner_evening.jpg'
+    tile_icon = lambda n, f: svg(f'assets/icons/{f}.svg', C['icon'], 25)
+    wallet = f'<img src="{A}/images/menu/menu_wallet_line.svg" style="width:35px;margin-right:8px">'
+    robot = f'<img src="{A}/images/menu/menu_support_robot.png" style="width:54px;height:54px">'
+    shield = f'<img src="{A}/images/menu/menu_safety_shield.png" style="width:38px">'
+    leaf = f'<img src="{A}/images/menu/menu_greener_leaf.png" style="width:34px">'
     cal = f'''<svg width="{24*px*1.0:.2f}" height="{26*px:.2f}" viewBox="0 0 24 26" fill="none" stroke="{C['btnText']}" stroke-width="2.6" stroke-linecap="round"><rect x="1.3" y="4.5" width="21.4" height="20.2" rx="4.5"/><path d="M1.3 11H22.7M7.5 1.3V6.5M16.5 1.3V6.5"/></svg>'''
     small_cal = '<svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="#1B1C20" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="17" rx="4"/><path d="M3 10H21M8 2.5V6M16 2.5V6"/></svg>'
     search = '<svg width="22.7" height="22.7" viewBox="0 0 24 24" fill="none" stroke="#1B1C20" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>'
@@ -89,7 +85,7 @@ body {{ width: {W}px; height: 874px; overflow: hidden; font-family: Inter; color
 .wide .w {{ flex: 1; }}
 .wide .a {{ font-weight: 500; font-size: 17px; letter-spacing: -.3px; }}
 .wide .b {{ margin-top: 1px; font-size: {43/3}px; color: #676C77; min-height: 17px; }}
-.wide .pic {{ width: 56px; height: 56px; display: flex; align-items: center; justify-content: {'center' if after else 'flex-end'}; }}
+.wide .pic {{ width: 56px; height: 56px; display: flex; align-items: center; justify-content: flex-end; }}
 .tiles {{ display: flex; gap: {28/3}px; }}
 .tile {{ flex: 1; min-height: {226/3}px; padding: 12px 6px 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }}
 .tl {{ font-weight: 500; font-size: 14px; letter-spacing: -.2px; }}
