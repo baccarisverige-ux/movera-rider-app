@@ -33,7 +33,20 @@ All icons and pictures stay exactly as today. Only two things change:
 - `mockup/menu_a_vs_b.png`: A (night city, white text) next to B (glass
   waves, dark text), both with the clean colours below.
 
-## Wallet card options (owner: "Wallet looks bad")
+## Wallet card, clean (owner: "I said cleannnn")
+
+`mockup/menu_wallet_clean.png`. Only "Plånbok" and the amount, in today's
+styles and colours (title 17 pt #1B1C20, amount 14.3 pt #676C77), 4 pt
+between them (today 1 pt). No badge, no "Fyll på", no extra colour. Card
+height as today; the rest of the screen unchanged.
+
+- C1: no icon.
+- C2: today's thin wallet icon, small (26 pt) and light grey #A9AEB8 (the
+  menu's own version-text grey), its green line grey too.
+
+The W1/W2/W3 options below are replaced by these.
+
+## Earlier wallet options (owner: "Wallet looks bad")
 
 `mockup/menu_wallet_options.png`. Only the Plånbok card changes; the rest is
 the "only clean" screen with picture A. Today's colours only (RiderLook

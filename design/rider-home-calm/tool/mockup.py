@@ -33,6 +33,17 @@ def wallet_html(kind, today_pic, chev):
     amount = '0,00 kr'
     label = '<div style="font-size:13px;color:#676C77;letter-spacing:-.1px">Plånbok</div>'
     big = f'<div style="margin-top:2px;font-weight:700;font-size:24px;letter-spacing:-.6px;color:#1B1C20">{amount}</div>'
+    if kind in ('c1', 'c2'):
+        # Owner: "I said cleannnn". Today's title and amount styles, a
+        # little more room between them; C2 adds today's thin wallet small
+        # and light grey (#A9AEB8, the menu's own version grey).
+        icon = ''
+        if kind == 'c2':
+            s = open(os.path.join(ROOT, 'assets/images/menu/menu_wallet_line.svg')).read()
+            s = s.replace('#1C1E24', '#A9AEB8').replace('#4CD08F', '#A9AEB8').replace('#F7F8FB', '#F8F8FB')
+            icon = s.replace('<svg ', '<svg width="26" height="22" style="flex:none;margin-right:6px" ', 1)
+        return (f'<div class="card wide"><div class="w"><div class="a">Plånbok</div>'
+                f'<div class="b" style="margin-top:4px">{amount}</div></div>{icon}</div>')
     if kind == 'w1':
         return (f'<div class="card wide"><div class="w">{label}{big}</div>{badge(48, 26)}</div>')
     if kind == 'w2':
@@ -209,7 +220,8 @@ if __name__ == '__main__':
              ('after_b_waves', True, 'waves', None), ('after_a1_light', True, 'city', 'light'),
              ('after_a2_tinted', True, 'city', 'tinted'), ('after_a_clean', True, 'city', 'clean'),
              ('wallet_w1', True, 'city', 'clean', 'w1'), ('wallet_w2', True, 'city', 'clean', 'w2'),
-             ('wallet_w3', True, 'city', 'clean', 'w3'))
+             ('wallet_w3', True, 'city', 'clean', 'w3'),
+             ('wallet_c1', True, 'city', 'clean', 'c1'), ('wallet_c2', True, 'city', 'clean', 'c2'))
     for name, after, pic, tone, *w in pages:
         open(os.path.join(out, f'menu_{name}.html'), 'w').write(page(after, pic, tone, *w))
     subprocess.run(['node', os.path.join(os.path.dirname(__file__), 'shot.js'), out] + [p[0] for p in pages], check=True)
@@ -231,6 +243,7 @@ if __name__ == '__main__':
             canvas.paste(im, (x, head), mask)
         canvas.save(os.path.join(out, path))
 
+    board([('wallet_c1', 'C1: utan ikon'), ('wallet_c2', 'C2: liten grå ikon')], 'menu_wallet_clean.png')
     board([('wallet_w1', 'W1: stort belopp'), ('wallet_w2', 'W2: med Fyll på'),
            ('wallet_w3', 'W3: smal rad')], 'menu_wallet_options.png')
     board([('before', 'Före (i dag)'), ('after_a_clean', 'Efter: bild A, bara renare')], 'menu_before_after.png')
