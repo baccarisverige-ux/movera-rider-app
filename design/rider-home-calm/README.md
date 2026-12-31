@@ -33,7 +33,24 @@ All icons and pictures stay exactly as today. Only two things change:
 - `mockup/menu_a_vs_b.png`: A (night city, white text) next to B (glass
   waves, dark text), both with the clean colours below.
 
-## Owner picked A: colours matched to the picture (A1, A2)
+## Current proposal: picture A, only cleaner (owner: "Only clean")
+
+Owner: "I didn't said change color or design !! Only clean".
+`mockup/menu_before_after.png` (today vs this) and
+`mockup/menu_after_a_clean_402x874@3x.png`.
+
+- Top: picture A. Title, line, back arrow and phone bar are white so they read
+  on the dark picture.
+- Below: today's colours, fonts, icons and design exactly (page white, cards
+  #F8F8FB, Where to? #EFEEF1, "Senare" white, button #5056E8 with white words,
+  "Starta chatt" #1B65C5, text #1B1C20 / #676C77).
+- The only change, "clean": no shadow on the Where to? bar and no shadow on
+  the header button. No tints and no gradients on cards, bar or button.
+
+The A1/A2 and grouped-list sections below were earlier tries and are
+replaced by this one.
+
+## Earlier try: owner picked A, colours matched to the picture (A1, A2)
 
 Owner: "No I pick A but try clean screen more and make it better matching".
 `mockup/menu_a1_vs_a2.png`. Colours come from picture A: night navy

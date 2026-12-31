@@ -61,7 +61,16 @@ def page(after, pic='city', tone=None):
     C.setdefault('laterIcon', '#1B1C20')
     C.setdefault('sheetBg', C['sheet'])
     C.setdefault('handle', '#DEE0E6')
-    if tone:
+    if tone == 'clean':
+        # Owner: "I didn't said change color or design !! Only clean".
+        # Picture A with white words on it; below, today's colours, fonts
+        # and icons exactly. Only shadows, glows, tints and gradients go.
+        C.update(sheet='#FFFFFF', sheetBg='#FFFFFF', card='#F8F8FB', field='#EFEEF1', btn='#5056E8',
+                 btnText='#FFFFFF', btnIcon='#FFFFFF', blue='#1B65C5', line='#ECEDF1', ink='#1B1C20',
+                 muted='#676C77', later='#FFFFFF', laterIcon='#1B1C20', handle='#DEE0E6',
+                 cardShadow='none', fieldShadow='none', btnShadow='none',
+                 rowsBg='transparent', rowsMargin='12px -16px 0', rowsRadius='0')
+    elif tone:
         # Owner picked A ("try clean screen more and make it better
         # matching"): the colours come from his picture. Night navy
         # #2B3352, its lavender grey, the moon's warm gold; fewer colours.
@@ -164,7 +173,7 @@ if __name__ == '__main__':
     out = os.path.join(D, 'mockup')
     pages = (('before', False, 'city', None), ('after_a_city', True, 'city', None),
              ('after_b_waves', True, 'waves', None), ('after_a1_light', True, 'city', 'light'),
-             ('after_a2_tinted', True, 'city', 'tinted'))
+             ('after_a2_tinted', True, 'city', 'tinted'), ('after_a_clean', True, 'city', 'clean'))
     for name, after, pic, tone in pages:
         open(os.path.join(out, f'menu_{name}.html'), 'w').write(page(after, pic, tone))
     subprocess.run(['node', os.path.join(os.path.dirname(__file__), 'shot.js'), out] + [p[0] for p in pages], check=True)
@@ -186,7 +195,7 @@ if __name__ == '__main__':
             canvas.paste(im, (x, head), mask)
         canvas.save(os.path.join(out, path))
 
-    board([('before', 'Före (i dag)'), ('after_a_city', 'A: natt-stad')], 'menu_before_after.png')
+    board([('before', 'Före (i dag)'), ('after_a_clean', 'Efter: bild A, bara renare')], 'menu_before_after.png')
     board([('after_a_city', 'A: natt-stad (vit text)'), ('after_b_waves', 'B: glasvågor (mörk text)')], 'menu_a_vs_b.png')
     board([('after_a1_light', 'A1: ljust ark'), ('after_a2_tinted', 'A2: svagt tonat ark')], 'menu_a1_vs_a2.png')
     print('ok')
