@@ -14,6 +14,40 @@ def svg(path, color, size):
     return s.replace('<svg ', f'<svg width="{size}" height="{size}" ', 1)
 
 
+# The wallet card options (owner: "Wallet looks bad"). Today's colours
+# only: RiderLook blueFill #E3F0FE, blueText #1F6FD6, ink, muted, the card
+# grey; today's words only: "Plånbok" (menuWallet), "Fyll på" (addFunds).
+def wallet_fill(size, color='#1F6FD6'):
+    return (f'<svg width="{size}" height="{size}" viewBox="0 0 24 24">'
+            f'<path fill="{color}" d="M10 4h3c3.77 0 5.66 0 6.83 1.17.81.81 1.06 1.96 1.14 3.83h-2.74C16.45 9 15 10.34 15 12s1.45 3 3.23 3h2.74c-.08 1.87-.33 3.02-1.14 3.83C18.66 20 16.77 20 13 20h-3c-3.77 0-5.66 0-6.83-1.17C2 17.66 2 15.77 2 12s0-5.66 1.17-6.83C4.34 4 6.23 4 10 4z"/>'
+            f'<path fill="{color}" opacity=".55" d="M18.23 10.2h3.77v3.6h-3.77c-1.09 0-1.93-.8-1.93-1.8s.84-1.8 1.93-1.8z"/>'
+            f'<path d="M6 8h4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>')
+
+
+def badge(size, icon):
+    return (f'<div style="width:{size}px;height:{size}px;border-radius:50%;background:#E3F0FE;'
+            f'display:grid;place-items:center;flex:none">{wallet_fill(icon)}</div>')
+
+
+def wallet_html(kind, today_pic, chev):
+    amount = '0,00 kr'
+    label = '<div style="font-size:13px;color:#676C77;letter-spacing:-.1px">Plånbok</div>'
+    big = f'<div style="margin-top:2px;font-weight:700;font-size:24px;letter-spacing:-.6px;color:#1B1C20">{amount}</div>'
+    if kind == 'w1':
+        return (f'<div class="card wide"><div class="w">{label}{big}</div>{badge(48, 26)}</div>')
+    if kind == 'w2':
+        return (f'<div class="card wide" style="gap:14px">{badge(48, 26)}<div class="w">{label}{big}</div>'
+                f'<div style="display:flex;align-items:center;gap:2px;font-weight:600;font-size:14px;color:#1F6FD6">'
+                f'Fyll på<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1F6FD6" stroke-width="2.2" '
+                f'stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L16 12L9 19"/></svg></div></div>')
+    if kind == 'w3':
+        return (f'<div class="card" style="height:58px;display:flex;align-items:center;gap:12px;padding:0 12px 0 12px">'
+                f'{badge(36, 20)}<div style="flex:1;font-weight:500;font-size:16px;color:#1B1C20">Plånbok</div>'
+                f'<div style="font-weight:600;font-size:16px;color:#1B1C20">{amount}</div>{chev}</div>')
+    return (f'<div class="card wide"><div class="w"><div class="a">Plånbok</div><div class="b">{amount}</div></div>'
+            f'<div class="pic">{today_pic}</div></div>')
+
+
 def top_colour(url):
     """The picture's first line, stretched up as the app does (a gradient)."""
     from PIL import Image
@@ -26,7 +60,7 @@ def top_colour(url):
     return 'linear-gradient(90deg, ' + ', '.join(stops) + ')'
 
 
-def page(after, pic='city', tone=None):
+def page(after, pic='city', tone=None, wallet_card=None):
     inset, W = 62, 402
     pic_top, pic_h = 30, W * 720 / 1206
     sheet = pic_top + pic_h - 20
@@ -155,7 +189,7 @@ body {{ width: {W}px; height: 874px; overflow: hidden; font-family: Inter; color
 <div class="sheet"><div class="handle"></div>
   <div class="field">{search}<div class="q">Vart vill du åka?</div><div class="later">{small_cal}Senare</div></div>
   <div class="body">
-    <div class="card wide"><div class="w"><div class="a">Plånbok</div><div class="b">245,00 kr</div></div><div class="pic">{wallet}</div></div>
+    {wallet_html(wallet_card, wallet, chev)}
     <div class="tiles">{tiles_html}</div>
     <div class="card wide"><div class="w"><div class="a">Support</div><div class="b" style="color:{C['blue']}">Starta chatt</div></div><div class="pic">{robot}</div></div>
     <div class="halves">
@@ -173,9 +207,11 @@ if __name__ == '__main__':
     out = os.path.join(D, 'mockup')
     pages = (('before', False, 'city', None), ('after_a_city', True, 'city', None),
              ('after_b_waves', True, 'waves', None), ('after_a1_light', True, 'city', 'light'),
-             ('after_a2_tinted', True, 'city', 'tinted'), ('after_a_clean', True, 'city', 'clean'))
-    for name, after, pic, tone in pages:
-        open(os.path.join(out, f'menu_{name}.html'), 'w').write(page(after, pic, tone))
+             ('after_a2_tinted', True, 'city', 'tinted'), ('after_a_clean', True, 'city', 'clean'),
+             ('wallet_w1', True, 'city', 'clean', 'w1'), ('wallet_w2', True, 'city', 'clean', 'w2'),
+             ('wallet_w3', True, 'city', 'clean', 'w3'))
+    for name, after, pic, tone, *w in pages:
+        open(os.path.join(out, f'menu_{name}.html'), 'w').write(page(after, pic, tone, *w))
     subprocess.run(['node', os.path.join(os.path.dirname(__file__), 'shot.js'), out] + [p[0] for p in pages], check=True)
     from PIL import Image, ImageDraw, ImageFont
     font = ImageFont.truetype(os.path.join(ROOT, 'assets/fonts/inter/Inter-SemiBold.ttf'), 40)
@@ -195,6 +231,8 @@ if __name__ == '__main__':
             canvas.paste(im, (x, head), mask)
         canvas.save(os.path.join(out, path))
 
+    board([('wallet_w1', 'W1: stort belopp'), ('wallet_w2', 'W2: med Fyll på'),
+           ('wallet_w3', 'W3: smal rad')], 'menu_wallet_options.png')
     board([('before', 'Före (i dag)'), ('after_a_clean', 'Efter: bild A, bara renare')], 'menu_before_after.png')
     board([('after_a_city', 'A: natt-stad (vit text)'), ('after_b_waves', 'B: glasvågor (mörk text)')], 'menu_a_vs_b.png')
     board([('after_a1_light', 'A1: ljust ark'), ('after_a2_tinted', 'A2: svagt tonat ark')], 'menu_a1_vs_a2.png')

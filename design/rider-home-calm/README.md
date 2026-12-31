@@ -33,6 +33,23 @@ All icons and pictures stay exactly as today. Only two things change:
 - `mockup/menu_a_vs_b.png`: A (night city, white text) next to B (glass
   waves, dark text), both with the clean colours below.
 
+## Wallet card options (owner: "Wallet looks bad")
+
+`mockup/menu_wallet_options.png`. Only the Plånbok card changes; the rest is
+the "only clean" screen with picture A. Today's colours only (RiderLook
+blueFill #E3F0FE, blueText #1F6FD6, text #1B1C20 / #676C77, card #F8F8FB),
+today's words only ("Plånbok" = menuWallet, "Fyll på" = addFunds, already in
+the app). The filled wallet is a filled form of the app's own solar wallet
+icon.
+
+- W1: small grey "Plånbok" above a big bold amount; filled wallet in a light
+  blue round badge on the right. Same card height as today.
+- W2: badge on the left, the same words, and "Fyll på ›" in blue on the right.
+  The whole card opens the wallet as today; "Fyll på" could open top-up
+  straight away if wanted (a build question).
+- W3: one slim row (58 pt): badge, "Plånbok", amount on the right, chevron.
+  The cards below move up about 20 pt.
+
 ## Current proposal: picture A, only cleaner (owner: "Only clean")
 
 Owner: "I didn't said change color or design !! Only clean".
