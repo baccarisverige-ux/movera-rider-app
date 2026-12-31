@@ -33,10 +33,32 @@ All icons and pictures stay exactly as today. Only two things change:
 - `mockup/menu_a_vs_b.png`: A (night city, white text) next to B (glass
   waves, dark text), both with the clean colours below.
 
+## Owner picked A: colours matched to the picture (A1, A2)
+
+Owner: "No I pick A but try clean screen more and make it better matching".
+`mockup/menu_a1_vs_a2.png`. Colours come from picture A: night navy
+#2B3352, its lavender grey and the moon's warm gold. Fewer colours than
+before. White cards, no shadows, thin lines. Icons, words and layout are
+as today.
+
+| Use | A1 light sheet | A2 softly tinted sheet |
+| --- | --- | --- |
+| Page under the cards | #F5F5F8 | #EFEEF5; the top 140 pt fades from #E2E1EE |
+| Cards, Where to? bar, rows | white, no shadow | white, no shadow |
+| Thin lines | #E6E6EE | #E2E1EC |
+| Sheet handle | #DCDCE6 | #CFCDE0 |
+| "Senare" square | #F5F5F8, gold calendar #B8924F | #EFEEF5, gold calendar #B8924F |
+| Main text | navy ink #1E2338 | same |
+| Secondary text | lavender grey #6E7086 | same |
+| "Starta chatt" | indigo #4A5080 | same |
+| Header button (on the picture) | white, navy #2B3352 words, gold calendar | same |
+| Title, line, back arrow, phone bar | white | white |
+
 ## Files
 
 - `mockup/menu_before_after.png`: today (left), clean colours (right).
-- `mockup/menu_before_402x874@3x.png`, `mockup/menu_after_a_city_402x874@3x.png`, `mockup/menu_after_b_waves_402x874@3x.png`:
+- `mockup/menu_before_402x874@3x.png`, `mockup/menu_after_a_city_402x874@3x.png`, `mockup/menu_after_b_waves_402x874@3x.png`,
+  `mockup/menu_after_a1_light_402x874@3x.png`, `mockup/menu_after_a2_tinted_402x874@3x.png`:
   each phone page alone, 402 x 874 pt at 3x.
 - `header-slot/header_slot_guide_1206x720.png`: where things sit on the
   header picture.

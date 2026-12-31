@@ -26,7 +26,7 @@ def top_colour(url):
     return 'linear-gradient(90deg, ' + ', '.join(stops) + ')'
 
 
-def page(after, pic='city'):
+def page(after, pic='city', tone=None):
     inset, W = 62, 402
     pic_top, pic_h = 30, W * 720 / 1206
     sheet = pic_top + pic_h - 20
@@ -57,6 +57,25 @@ def page(after, pic='city'):
         # the back arrow and the phone's bar are white and the button light.
         banner = 'file://' + D + '/owner/header_paper_city_1206x720.jpg'
         C.update(title='#FFFFFF', body='rgba(255,255,255,.86)', btn='#FFFFFF', btnText='#3F45B5', onPic='#FFFFFF')
+    C.setdefault('btnIcon', C['btnText'])
+    C.setdefault('laterIcon', '#1B1C20')
+    C.setdefault('sheetBg', C['sheet'])
+    C.setdefault('handle', '#DEE0E6')
+    if tone:
+        # Owner picked A ("try clean screen more and make it better
+        # matching"): the colours come from his picture. Night navy
+        # #2B3352, its lavender grey, the moon's warm gold; fewer colours.
+        NAVY, INDIGO, GOLD = '#2B3352', '#4A5080', '#B8924F'
+        C.update(ink='#1E2338', muted='#6E7086', blue=INDIGO, btn='#FFFFFF', btnText=NAVY,
+                 btnIcon=GOLD, laterIcon=GOLD, card='#FFFFFF', field='#FFFFFF',
+                 cardShadow='none', fieldShadow='none', btnShadow='none', rowsBg='#FFFFFF')
+        if tone == 'light':
+            C.update(sheet='#F5F5F8', sheetBg='#F5F5F8', line='#E6E6EE', later='#F5F5F8', handle='#DCDCE6')
+        else:
+            # Softly tinted: the sheet's top takes a breath of the night
+            # lavender and settles into the page within 140 pt.
+            C.update(sheet='#EFEEF5', sheetBg='linear-gradient(180deg, #E2E1EE 0px, #EFEEF5 140px)',
+                     line='#E2E1EC', later='#EFEEF5', handle='#CFCDE0')
     else:
         C['onPic'] = '#1B1C20'
     tile_icon = lambda n, f: svg(f'assets/icons/{f}.svg', C['icon'], 25)
@@ -64,8 +83,8 @@ def page(after, pic='city'):
     robot = f'<img src="{A}/images/menu/menu_support_robot.png" style="width:54px;height:54px">'
     shield = f'<img src="{A}/images/menu/menu_safety_shield.png" style="width:38px">'
     leaf = f'<img src="{A}/images/menu/menu_greener_leaf.png" style="width:34px">'
-    cal = f'''<svg width="{24*px*1.0:.2f}" height="{26*px:.2f}" viewBox="0 0 24 26" fill="none" stroke="{C['btnText']}" stroke-width="2.6" stroke-linecap="round"><rect x="1.3" y="4.5" width="21.4" height="20.2" rx="4.5"/><path d="M1.3 11H22.7M7.5 1.3V6.5M16.5 1.3V6.5"/></svg>'''
-    small_cal = '<svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="#1B1C20" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="17" rx="4"/><path d="M3 10H21M8 2.5V6M16 2.5V6"/></svg>'
+    cal = f'''<svg width="{24*px*1.0:.2f}" height="{26*px:.2f}" viewBox="0 0 24 26" fill="none" stroke="{C['btnIcon']}" stroke-width="2.6" stroke-linecap="round"><rect x="1.3" y="4.5" width="21.4" height="20.2" rx="4.5"/><path d="M1.3 11H22.7M7.5 1.3V6.5M16.5 1.3V6.5"/></svg>'''
+    small_cal = f'<svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="{C['laterIcon']}" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="17" rx="4"/><path d="M3 10H21M8 2.5V6M16 2.5V6"/></svg>'
     search = '<svg width="22.7" height="22.7" viewBox="0 0 24 24" fill="none" stroke="#1B1C20" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>'
     back = f'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{C['onPic']}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L8 12L15 19"/></svg>'
     chev = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A9AEB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L16 12L9 19"/></svg>'
@@ -92,8 +111,8 @@ body {{ width: {W}px; height: 874px; overflow: hidden; font-family: Inter; color
 .t1 {{ font-weight: 700; font-size: {74*px}px; line-height: {80/74}; letter-spacing: {-1.8*px}px; color: {C['title']}; }}
 .t2 {{ margin-top: {18.7*px}px; font-size: {33*px}px; line-height: 1.2; letter-spacing: {-.5*px}px; color: {C['body']}; }}
 .btn {{ margin-top: {41.2*px}px; display: inline-flex; align-items: center; gap: {17*px}px; height: {64*px}px; padding: 0 {30*px}px 0 {32*px}px; border-radius: 99px; background: {C['btn']}; color: {C['btnText']}; font-weight: 600; font-size: {24.5*px}px; letter-spacing: {-.5*px}px; box-shadow: {C['btnShadow']}; }}
-.sheet {{ position: absolute; left: 0; top: {sheet}px; width: {W}px; height: 2000px; background: {C['sheet']}; border-radius: {47/3}px {47/3}px 0 0; }}
-.handle {{ position: absolute; left: {W/2 - 40/3}px; top: {16/3}px; width: {80/3}px; height: {11/3}px; border-radius: 4px; background: #DEE0E6; }}
+.sheet {{ position: absolute; left: 0; top: {sheet}px; width: {W}px; height: 2000px; background: {C['sheetBg']}; border-radius: {47/3}px {47/3}px 0 0; }}
+.handle {{ position: absolute; left: {W/2 - 40/3}px; top: {16/3}px; width: {80/3}px; height: {11/3}px; border-radius: 4px; background: {C['handle']}; }}
 .field {{ position: absolute; left: 20px; right: 20px; top: 20px; height: {176/3}px; border-radius: 9px; background: {C['field']}; box-shadow: {C['fieldShadow']}; display: flex; align-items: center; padding: 0 9.5px 0 17px; gap: 12px; }}
 .field .q {{ flex: 1; font-weight: 600; font-size: 18px; letter-spacing: -.4px; }}
 .later {{ height: 34px; padding: 0 10.5px; border-radius: 6.5px; background: {C['later']}; display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 10.5px; }}
@@ -143,10 +162,12 @@ body {{ width: {W}px; height: 874px; overflow: hidden; font-family: Inter; color
 if __name__ == '__main__':
     import subprocess
     out = os.path.join(D, 'mockup')
-    pages = (('before', False, 'city'), ('after_a_city', True, 'city'), ('after_b_waves', True, 'waves'))
-    for name, after, pic in pages:
-        open(os.path.join(out, f'menu_{name}.html'), 'w').write(page(after, pic))
-    subprocess.run(['node', os.path.join(os.path.dirname(__file__), 'shot.js'), out] + [n for n, _, _ in pages], check=True)
+    pages = (('before', False, 'city', None), ('after_a_city', True, 'city', None),
+             ('after_b_waves', True, 'waves', None), ('after_a1_light', True, 'city', 'light'),
+             ('after_a2_tinted', True, 'city', 'tinted'))
+    for name, after, pic, tone in pages:
+        open(os.path.join(out, f'menu_{name}.html'), 'w').write(page(after, pic, tone))
+    subprocess.run(['node', os.path.join(os.path.dirname(__file__), 'shot.js'), out] + [p[0] for p in pages], check=True)
     from PIL import Image, ImageDraw, ImageFont
     font = ImageFont.truetype(os.path.join(ROOT, 'assets/fonts/inter/Inter-SemiBold.ttf'), 40)
 
@@ -167,4 +188,5 @@ if __name__ == '__main__':
 
     board([('before', 'Före (i dag)'), ('after_a_city', 'A: natt-stad')], 'menu_before_after.png')
     board([('after_a_city', 'A: natt-stad (vit text)'), ('after_b_waves', 'B: glasvågor (mörk text)')], 'menu_a_vs_b.png')
+    board([('after_a1_light', 'A1: ljust ark'), ('after_a2_tinted', 'A2: svagt tonat ark')], 'menu_a1_vs_a2.png')
     print('ok')
