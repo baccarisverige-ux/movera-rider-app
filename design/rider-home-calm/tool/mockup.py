@@ -30,14 +30,17 @@ def page(after):
     C = dict(
         sheet='#FFFFFF', card='#F8F8FB', field='#EFEEF1', btn='#5056E8', btnText='#FFFFFF',
         blue='#1B65C5', icon='#35383F', cardShadow='none', fieldShadow='0 1.5px 4.5px rgba(50,60,85,.09)',
-        line='#ECEDF1', title='#1F2639', body='#3D4456',
+        line='#ECEDF1', title='#1F2639', body='#3D4456', ink='#1B1C20', muted='#676C77',
+        later='#FFFFFF', btnShadow='0 2px 6px rgba(0,0,0,.18)', rowsBg='transparent', rowsMargin='12px -16px 0',
+        rowsRadius='0',
     )
     if after:
-        C.update(sheet='#F7F8FC', card='#FFFFFF', field='#FFFFFF', btn='#E7E9FD', btnText='#3F45B5',
-                 blue='#5A60D2',
-                 cardShadow='0 1px 2px rgba(40,48,90,.04), 0 6px 18px rgba(40,48,90,.05)',
-                 fieldShadow='0 1px 2px rgba(40,48,90,.05), 0 8px 22px rgba(40,48,90,.07)',
-                 line='#ECEEF4')
+        # Owner 2026-12-31 (iOS grouped-list look): flat light grey page,
+        # plain white content, no shadows, no tints, hairlines, neutral
+        # greys; accents, corners, icons and words unchanged.
+        C.update(sheet='#F2F2F7', card='#FFFFFF', field='#FFFFFF', cardShadow='none', fieldShadow='none',
+                 btnShadow='none', line='#E5E5EA', ink='#1C1C1E', muted='#8E8E93', later='#F2F2F7',
+                 rowsBg='#FFFFFF', rowsMargin='12px 0 0', rowsRadius='12px')
     # Today's pictures and icons on both sides (owner 2026-12-31: only the
     # header picture changes later, and he makes it himself).
     banner = f'{A}/images/menu/menu_banner_evening.jpg'
@@ -64,7 +67,7 @@ def page(after):
 @font-face {{ font-family: Inter; src: url({A}/fonts/inter/Inter-SemiBold.ttf); font-weight: 600; }}
 @font-face {{ font-family: Inter; src: url({A}/fonts/inter/Inter-Bold.ttf); font-weight: 700; }}
 * {{ box-sizing: border-box; margin: 0; }}
-body {{ width: {W}px; height: 874px; overflow: hidden; font-family: Inter; color: #1B1C20; background: #fff; position: relative; -webkit-font-smoothing: antialiased; }}
+body {{ width: {W}px; height: 874px; overflow: hidden; font-family: Inter; color: {C['ink']}; background: #fff; position: relative; -webkit-font-smoothing: antialiased; }}
 .top {{ position: absolute; left: 0; top: 0; width: {W}px; height: {pic_top + 1}px; background: {top_colour(banner)}; }}
 .ban {{ position: absolute; left: 0; top: {pic_top}px; width: {W}px; height: {pic_h}px; }}
 .status {{ position: absolute; top: 18px; left: 0; width: 100%; display: flex; justify-content: space-between; padding: 0 34px 0 52px; font-weight: 600; font-size: 17px; }}
@@ -73,18 +76,18 @@ body {{ width: {W}px; height: 874px; overflow: hidden; font-family: Inter; color
 .words {{ position: absolute; left: {72*px}px; top: {pic_top + (211 - 12.5)*px}px; }}
 .t1 {{ font-weight: 700; font-size: {74*px}px; line-height: {80/74}; letter-spacing: {-1.8*px}px; color: {C['title']}; }}
 .t2 {{ margin-top: {18.7*px}px; font-size: {33*px}px; line-height: 1.2; letter-spacing: {-.5*px}px; color: {C['body']}; }}
-.btn {{ margin-top: {41.2*px}px; display: inline-flex; align-items: center; gap: {17*px}px; height: {64*px}px; padding: 0 {30*px}px 0 {32*px}px; border-radius: 99px; background: {C['btn']}; color: {C['btnText']}; font-weight: 600; font-size: {24.5*px}px; letter-spacing: {-.5*px}px; box-shadow: {'0 2px 6px rgba(0,0,0,.18)' if not after else '0 1px 2px rgba(63,69,181,.08)'}; }}
+.btn {{ margin-top: {41.2*px}px; display: inline-flex; align-items: center; gap: {17*px}px; height: {64*px}px; padding: 0 {30*px}px 0 {32*px}px; border-radius: 99px; background: {C['btn']}; color: {C['btnText']}; font-weight: 600; font-size: {24.5*px}px; letter-spacing: {-.5*px}px; box-shadow: {C['btnShadow']}; }}
 .sheet {{ position: absolute; left: 0; top: {sheet}px; width: {W}px; height: 2000px; background: {C['sheet']}; border-radius: {47/3}px {47/3}px 0 0; }}
 .handle {{ position: absolute; left: {W/2 - 40/3}px; top: {16/3}px; width: {80/3}px; height: {11/3}px; border-radius: 4px; background: #DEE0E6; }}
-.field {{ position: absolute; left: 20px; right: 20px; top: 20px; height: {176/3}px; border-radius: {9 if not after else 14}px; background: {C['field']}; box-shadow: {C['fieldShadow']}; display: flex; align-items: center; padding: 0 9.5px 0 17px; gap: 12px; }}
+.field {{ position: absolute; left: 20px; right: 20px; top: 20px; height: {176/3}px; border-radius: 9px; background: {C['field']}; box-shadow: {C['fieldShadow']}; display: flex; align-items: center; padding: 0 9.5px 0 17px; gap: 12px; }}
 .field .q {{ flex: 1; font-weight: 600; font-size: 18px; letter-spacing: -.4px; }}
-.later {{ height: 34px; padding: 0 10.5px; border-radius: 6.5px; background: {'#fff' if not after else '#F3F4FA'}; display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 10.5px; }}
+.later {{ height: 34px; padding: 0 10.5px; border-radius: 6.5px; background: {C['later']}; display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 10.5px; }}
 .body {{ position: absolute; left: 16px; right: 16px; top: {20 + 176/3 + 34/3}px; display: flex; flex-direction: column; gap: {28/3}px; }}
-.card {{ background: {C['card']}; border-radius: {12 if not after else 16}px; box-shadow: {C['cardShadow']}; }}
+.card {{ background: {C['card']}; border-radius: 12px; box-shadow: {C['cardShadow']}; }}
 .wide {{ min-height: {236/3}px; display: flex; align-items: center; padding: 10px 15px 10px 16px; }}
 .wide .w {{ flex: 1; }}
 .wide .a {{ font-weight: 500; font-size: 17px; letter-spacing: -.3px; }}
-.wide .b {{ margin-top: 1px; font-size: {43/3}px; color: #676C77; min-height: 17px; }}
+.wide .b {{ margin-top: 1px; font-size: {43/3}px; color: {C['muted']}; min-height: 17px; }}
 .wide .pic {{ width: 56px; height: 56px; display: flex; align-items: center; justify-content: flex-end; }}
 .tiles {{ display: flex; gap: {28/3}px; }}
 .tile {{ flex: 1; min-height: {226/3}px; padding: 12px 6px 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }}
@@ -92,14 +95,14 @@ body {{ width: {W}px; height: 874px; overflow: hidden; font-family: Inter; color
 .halves {{ display: flex; gap: {28/3}px; }}
 .half {{ flex: 1; min-height: {392/3}px; padding: 13px 10px 8px 13px; display: flex; flex-direction: column; justify-content: space-between; }}
 .half .a {{ font-weight: 500; font-size: {47/3}px; letter-spacing: -.25px; }}
-.half .b {{ margin-top: 1px; font-size: {38/3}px; line-height: {49/38}; color: #676C77; }}
+.half .b {{ margin-top: 1px; font-size: {38/3}px; line-height: {49/38}; color: {C['muted']}; }}
 .half .pic {{ align-self: flex-end; }}
 .rows {{ margin-top: 12px; }}
 .row {{ height: {176/3}px; display: flex; align-items: center; padding: 0 16px; gap: 12px; position: relative; }}
 .row::after {{ content: ''; position: absolute; left: {16 + 25 + 46/3}px; right: 16px; bottom: 0; height: 1px; background: {C['line']}; }}
 .ri {{ width: 25px; height: 25px; margin-right: {46/3 - 12}px; }}
 .rt {{ flex: 1; font-weight: 500; font-size: 16px; }}
-.rv {{ font-size: 14px; color: #676C77; }}
+.rv {{ font-size: 14px; color: {C['muted']}; }}
 </style></head><body>
 <div class="top"></div><img class="ban" src="{banner}">
 <div class="island"></div><div class="status"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><svg width="18" height="12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="27" height="13"><rect x="0.5" y="0.5" width="23" height="12" rx="3.5" fill="none" stroke="#1B1C20" opacity=".4"/><rect x="2" y="2" width="19" height="9" rx="2"/><rect x="24.5" y="4.5" width="2" height="4" rx="1" opacity=".4"/></svg></span></div>
@@ -116,7 +119,7 @@ body {{ width: {W}px; height: 874px; overflow: hidden; font-family: Inter; color
       <div class="card half"><div><div class="a">Säkerhetskoll</div><div class="b">Lägg till en betrodd kontakt och ställ in dina säkerhetsval.</div></div><div class="pic">{shield}</div></div>
       <div class="card half"><div><div class="a">Grönare resor</div><div class="b">Välj Electric för fossilfria resor.</div></div><div class="pic">{leaf}</div></div>
     </div>
-    <div class="rows" style="margin:12px -16px 0">{rows_html}</div>
+    <div class="rows" style="margin:{C['rowsMargin']};background:{C['rowsBg']};border-radius:{C['rowsRadius']};overflow:hidden">{rows_html}</div>
   </div>
 </div>
 </body></html>'''

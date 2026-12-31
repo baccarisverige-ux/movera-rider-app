@@ -9,7 +9,7 @@ All icons and pictures stay exactly as today. Only two things change:
 
 1. **The header picture**: the owner makes it himself and sends it. Today's
    picture is the placeholder in the mockup.
-2. **Calm screen colours**: see the table below.
+2. **Clean screen colours**: see the table below.
 
 ## Files
 
@@ -39,16 +39,28 @@ Drop-in for `assets/images/menu/menu_banner_evening.jpg`, so no code changes.
   must not show another company's brand, logo or a real car maker's recognisable
   model badge.
 
-## Colours (proposal)
+## Colours (proposal, owner 2026-12-31: "Clean like this am not talking about design or icons")
+
+Like a plain iOS grouped settings list: flat grey page, plain white content,
+no shadows, no tints, thin hairlines, neutral greys. Accents, corners, icons,
+words and layout are unchanged.
 
 | Use | Today | Proposal |
 | --- | --- | --- |
-| Page under the cards | white | very light grey #F7F8FC |
-| Cards | grey #F8F8FB, no shadow, radius 12 | white, radius 16, very light shadow (0 6 18 rgba(40,48,90,.05)) |
-| Where to? bar | grey #EFEEF1, radius 9 | white, radius 14, light shadow; "Senare" square #F3F4FA |
-| Header button | strong #5056E8, white text | light indigo #E7E9FD, indigo text #3F45B5 (contrast 6.6:1), almost no shadow |
-| "Starta chatt" | #1B65C5 | softer indigo #5A60D2 |
-| Icons, words, layout | | unchanged |
+| Page under the cards (sheet) | white | flat light grey #F2F2F7 |
+| Cards, tiles | grey #F8F8FB | pure white #FFFFFF, no shadow, radius 12 as today |
+| Where to? bar | grey #EFEEF1 with a soft shadow | pure white, no shadow, radius 9 as today; "Senare" square #F2F2F7 |
+| Bottom rows (Personuppgifter, Språk, ...) | on white | on one white group (radius 12) on the grey page |
+| Hairlines between rows | #ECEDF1 | #E5E5EA |
+| Main text | #1B1C20 | #1C1C1E |
+| Secondary text | #676C77 | #8E8E93 |
+| Header button | #5056E8 with a shadow | #5056E8, no shadow |
+| "Starta chatt" | #1B65C5 | #1B65C5 (unchanged) |
+| Header picture | today's | unchanged (the owner's picture later) |
+
+The one layout difference: the bottom rows sit in a white group 16 pt from
+the screen sides, like the other cards, so they show white on the grey page.
+They can also stay full width as a white band if the owner prefers.
 
 Mockup: HTML of the same layout (numbers from `menu_look.dart`,
 `menu_fixed_search.dart`, `side_menu.dart`; Swedish words from `app_sv.arb`),
