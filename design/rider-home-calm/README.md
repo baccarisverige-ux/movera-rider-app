@@ -11,6 +11,19 @@ All icons and pictures stay exactly as today. Only two things change:
    picture is the placeholder in the mockup.
 2. **Clean screen colours**: see the table below.
 
+## Owner's header picture (2026-12-31, "Try this")
+
+- `owner/header_paper_city_owner.png`: the owner's picture, 2412 x 1440
+  (exactly 2 x the slot, same shape).
+- `owner/header_paper_city_1206x720.jpg`: scaled to the slot, nothing cut
+  (JPEG 92). It would replace `assets/images/menu/menu_banner_evening.jpg`.
+- The picture is dark, so on it the title and the line under it are white
+  (line 86 % white), the back arrow and the phone's bar are white, and the
+  button is white with indigo #3F45B5 words. In the app that is a few
+  colour values in `menu_fixed_search.dart` / `side_menu.dart` (light status
+  bar style), no layout change.
+- The car (about y 560-610 px) stays above the 60 px the sheet hides.
+
 ## Files
 
 - `mockup/menu_before_after.png`: today (left), clean colours (right).

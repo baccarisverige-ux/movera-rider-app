@@ -15,11 +15,15 @@ def svg(path, color, size):
 
 
 def top_colour(url):
+    """The picture's first line, stretched up as the app does (a gradient)."""
     from PIL import Image
     im = Image.open(url.replace('file://', '')).convert('RGB')
-    px = [im.getpixel((x, 0)) for x in range(0, im.width, 8)]
-    r, g, b = (sum(c[i] for c in px) // len(px) for i in range(3))
-    return f'rgb({r},{g},{b})'
+    stops = []
+    for i in range(0, 21):
+        x = min(im.width - 1, i * im.width // 20)
+        r, g, b = im.getpixel((x, 0))
+        stops.append(f'rgb({r},{g},{b}) {i * 5}%')
+    return 'linear-gradient(90deg, ' + ', '.join(stops) + ')'
 
 
 def page(after):
@@ -44,6 +48,13 @@ def page(after):
     # Today's pictures and icons on both sides (owner 2026-12-31: only the
     # header picture changes later, and he makes it himself).
     banner = f'{A}/images/menu/menu_banner_evening.jpg'
+    if after:
+        # The owner's picture (2026-12-31, "Try this"): dark, so the words,
+        # the back arrow and the phone's bar are white and the button light.
+        banner = 'file://' + D + '/owner/header_paper_city_1206x720.jpg'
+        C.update(title='#FFFFFF', body='rgba(255,255,255,.86)', btn='#FFFFFF', btnText='#3F45B5', onPic='#FFFFFF')
+    else:
+        C['onPic'] = '#1B1C20'
     tile_icon = lambda n, f: svg(f'assets/icons/{f}.svg', C['icon'], 25)
     wallet = f'<img src="{A}/images/menu/menu_wallet_line.svg" style="width:35px;margin-right:8px">'
     robot = f'<img src="{A}/images/menu/menu_support_robot.png" style="width:54px;height:54px">'
@@ -52,7 +63,7 @@ def page(after):
     cal = f'''<svg width="{24*px*1.0:.2f}" height="{26*px:.2f}" viewBox="0 0 24 26" fill="none" stroke="{C['btnText']}" stroke-width="2.6" stroke-linecap="round"><rect x="1.3" y="4.5" width="21.4" height="20.2" rx="4.5"/><path d="M1.3 11H22.7M7.5 1.3V6.5M16.5 1.3V6.5"/></svg>'''
     small_cal = '<svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="#1B1C20" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="17" rx="4"/><path d="M3 10H21M8 2.5V6M16 2.5V6"/></svg>'
     search = '<svg width="22.7" height="22.7" viewBox="0 0 24 24" fill="none" stroke="#1B1C20" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>'
-    back = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B1C20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L8 12L15 19"/></svg>'
+    back = f'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{C['onPic']}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L8 12L15 19"/></svg>'
     chev = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A9AEB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L16 12L9 19"/></svg>'
     rows = [('solar_user_rounded', 'Personuppgifter', None), ('solar_global', 'Språk', 'Svenska'),
             ('solar_shield_check', 'Säkerhet', None), ('solar_lock', 'Integritet', None)]
@@ -70,7 +81,7 @@ def page(after):
 body {{ width: {W}px; height: 874px; overflow: hidden; font-family: Inter; color: {C['ink']}; background: #fff; position: relative; -webkit-font-smoothing: antialiased; }}
 .top {{ position: absolute; left: 0; top: 0; width: {W}px; height: {pic_top + 1}px; background: {top_colour(banner)}; }}
 .ban {{ position: absolute; left: 0; top: {pic_top}px; width: {W}px; height: {pic_h}px; }}
-.status {{ position: absolute; top: 18px; left: 0; width: 100%; display: flex; justify-content: space-between; padding: 0 34px 0 52px; font-weight: 600; font-size: 17px; }}
+.status {{ color: {C['onPic']}; fill: {C['onPic']}; position: absolute; top: 18px; left: 0; width: 100%; display: flex; justify-content: space-between; padding: 0 34px 0 52px; font-weight: 600; font-size: 17px; }}
 .island {{ position: absolute; top: 11px; left: 140px; width: 122px; height: 36px; border-radius: 20px; background: #000; }}
 .back {{ position: absolute; left: 3px; top: {inset + 23 - 22}px; width: 44px; height: 44px; display: grid; place-items: center; }}
 .words {{ position: absolute; left: {72*px}px; top: {pic_top + (211 - 12.5)*px}px; }}
@@ -105,7 +116,7 @@ body {{ width: {W}px; height: 874px; overflow: hidden; font-family: Inter; color
 .rv {{ font-size: 14px; color: {C['muted']}; }}
 </style></head><body>
 <div class="top"></div><img class="ban" src="{banner}">
-<div class="island"></div><div class="status"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><svg width="18" height="12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="27" height="13"><rect x="0.5" y="0.5" width="23" height="12" rx="3.5" fill="none" stroke="#1B1C20" opacity=".4"/><rect x="2" y="2" width="19" height="9" rx="2"/><rect x="24.5" y="4.5" width="2" height="4" rx="1" opacity=".4"/></svg></span></div>
+<div class="island"></div><div class="status"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><svg width="18" height="12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="27" height="13"><rect x="0.5" y="0.5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="19" height="9" rx="2"/><rect x="24.5" y="4.5" width="2" height="4" rx="1" opacity=".4"/></svg></span></div>
 <div class="back">{back}</div>
 <div class="words"><div class="t1">Planera din kväll</div><div class="t2">Boka din resa i förväg</div>
   <div class="btn">{cal}<span>Boka en resa i förväg</span></div></div>
