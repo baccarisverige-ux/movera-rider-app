@@ -36,7 +36,7 @@ All icons and pictures stay exactly as today. Only two things change:
 ## Files
 
 - `mockup/menu_before_after.png`: today (left), clean colours (right).
-- `mockup/menu_before_402x874@3x.png`, `mockup/menu_after_402x874@3x.png`:
+- `mockup/menu_before_402x874@3x.png`, `mockup/menu_after_a_city_402x874@3x.png`, `mockup/menu_after_b_waves_402x874@3x.png`:
   each phone page alone, 402 x 874 pt at 3x.
 - `header-slot/header_slot_guide_1206x720.png`: where things sit on the
   header picture.
