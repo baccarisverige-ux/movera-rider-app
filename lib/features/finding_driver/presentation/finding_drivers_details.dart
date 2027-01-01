@@ -12,6 +12,18 @@ extension _FindingDriversDetails on _FindingDriversState {
   int get _walletMinor =>
       _match.ownershipSnapshot?.walletAmountMinor ?? widget.walletAmountMinor;
 
+  /// PROMOTIONS price: what the rider pays now (fare less the discount).
+  Money get _shownPrice => Money.fromLegacyMajor(
+    _match.currentPrice > 0
+        ? _match.payPrice
+        : TripDiscount.payMajor(
+            widget.price,
+            widget.moveraDiscountMinor,
+            widget.currency,
+          ),
+    _match.currency,
+  );
+
   /// "Couldn't update offer" goes away: the raise was made after all, and
   /// the rider reads the offer as it is now.
   void _onLostRaiseMade() {
@@ -98,6 +110,11 @@ extension _FindingDriversDetails on _FindingDriversState {
     final searching = _match.matchCount == 0;
     final fixed = RiderModeration.noRideChanges;
     _syncRaise();
+    final price = RideDetailsValue(
+      () => _shownPrice,
+      // The page's own signs: what it shows changed, a driver accepted.
+      Listenable.merge([_panelRev, _driverMatched, _raise.usable]),
+    );
     await MoveraSheet.show<void>(
       context: context,
       builder: (sheet) => RideDetailsSheet(
@@ -105,15 +122,10 @@ extension _FindingDriversDetails on _FindingDriversState {
         destinationAddress: _destinationAddress,
         stops: _stops,
         rideType: _rideType,
-        // PROMOTIONS price: what the rider pays (fare less the discount).
-        price: _match.currentPrice > 0
-            ? _match.payPrice
-            : TripDiscount.payMajor(
-                widget.price,
-                widget.moveraDiscountMinor,
-                widget.currency,
-              ),
-        currency: _match.currency,
+        price: price.value.major,
+        currency: price.value.currency,
+        // The price follows the trip while the sheet is open.
+        priceListenable: price,
         paymentMethod: _payment.label,
         notes: widget.notes,
         onCancelTrip: () {
