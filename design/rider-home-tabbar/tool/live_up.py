@@ -19,7 +19,21 @@ A = 'file://' + ROOT + '/assets'
 R = A + '/images/rider_look/'
 
 
-def content(shift):
+# Owner: "clean the colors also here when the sheet is up". Card looks:
+CARDS = {
+    'now': ('#F8F8FB', 'border:1px solid #EFF0F3;'),
+    # A: white + the search box's very light 3D (hairline 4.5 %, shadow 2 px
+    # down / blur 5 px at 3x = .67 pt / sigma 1.67 pt, 5 %)
+    'A': ('#FFFFFF', 'border:0;box-shadow:0 0 0 .5px rgba(0,0,0,.045),0 .67px 3.3px rgba(0,0,0,.05);'),
+    # B: flat white, only a thin fine line
+    'B': ('#FFFFFF', 'border:.5px solid #E3E4E8;'),
+    # C: today's greys made lighter, no shadow
+    'C': ('#FBFBFD', 'border:1px solid #F4F5F7;'),
+}
+
+
+def content(shift, look='now'):
+    fill, edge = CARDS[look]
     def y(v):
         return v + shift
     row = lambda top, title, sub, last: f'''
@@ -32,7 +46,7 @@ def content(shift):
 @font-face {{ font-family: Inter; src: url({A}/fonts/inter/Inter-Bold.ttf); font-weight: 700; }}
 * {{ margin:0; box-sizing:border-box; }}
 body {{ width:402px; height:874px; position:relative; background:#fff; font-family:Inter; color:#1B1C20; -webkit-font-smoothing:antialiased; }}
-.card {{ position:absolute; left:20px; width:362px; background:#F8F8FB; border:1px solid #EFF0F3; border-radius:10px; }}
+.card {{ position:absolute; left:20px; width:362px; background:{fill}; {edge} border-radius:10px; }}
 .pt {{ position:absolute; font-weight:600; font-size:11.5px; }} .ps {{ position:absolute; font-size:8.25px; color:#878B94; }}
 .rt {{ position:absolute; left:80px; font-weight:600; font-size:13.5px; letter-spacing:-.1px; }}
 .rs {{ position:absolute; left:80px; font-size:11px; color:#676C77; }}
@@ -50,7 +64,7 @@ body {{ width:402px; height:874px; position:relative; background:#fff; font-fami
 <svg style="position:absolute;left:276px;top:{y(205)}px" width="18" height="18" viewBox="0 0 24 24"><g fill="none" stroke="#15161A" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 7.5v9M7.5 12h9"/></g></svg>
 <div class="pt" style="left:301px;top:{y(199)}px">Lägg till</div><div class="ps" style="left:301px;top:{y(218)}px">Ny plats</div>
 <div class="card" style="top:{y(249)}px;height:219px"></div>
-<div style="position:absolute;left:27px;top:{y(263)}px;width:348px;height:70px;border-radius:10px;overflow:hidden;background:#F8F8FB">
+<div style="position:absolute;left:27px;top:{y(263)}px;width:348px;height:70px;border-radius:10px;overflow:hidden;background:{fill}">
 <div style="width:100%;height:100%;background:url({A}/images/advance_booking_driver.webp) center 40%/cover;mix-blend-mode:multiply"></div></div>
 <div style="position:absolute;left:20px;width:362px;top:{y(343)}px;text-align:center;font-weight:700;font-size:15.5px;letter-spacing:-.2px">Planera i förväg. Res i tid.</div>
 <div style="position:absolute;left:56px;width:290px;top:{y(368)}px;text-align:center;font-size:11px;line-height:16.5px;color:#676C77">Boka din resa i förväg så hjälper vi dig att ordna en förare till den tid du väljer.</div>
@@ -63,8 +77,8 @@ body {{ width:402px; height:874px; position:relative; background:#fff; font-fami
 </body></html>'''
 
 
-def render(shift, path):
-    h = os.path.join(OUT, '_up.html'); open(h, 'w').write(content(shift))
+def render(shift, path, look='now'):
+    h = os.path.join(OUT, '_up.html'); open(h, 'w').write(content(shift, look))
     js = ("const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();"
           "const p=await b.newPage({viewport:{width:402,height:874},deviceScaleFactor:3});"
           "await p.goto('file://%s');await p.waitForTimeout(300);await p.screenshot({path:'%s'});await b.close();})();") % (h, path)
@@ -111,11 +125,27 @@ if __name__ == '__main__':
     new = paste_pill(compose(new, new_src, new_src, (2045, 2252)), live)
     new = L.bottom_fade(new)
     shots = [('I dag (uppdraget)', today), ('Nytt (uppdraget)', new)]
+    if 'clean' in sys.argv:
+        # the search box as wide as the cards (20-382 pt = 60-1146 px)
+        L.NEW_BOX = (60, 2060, 1146, 2228)
+        os.makedirs(L.TMP, exist_ok=True)
+        L.render_icons()
+        narrow = L.resized(L.senare_frame(L.recolour(L.base(), (255, 255, 255), '3dlight')))
+        for f in os.listdir(L.TMP):
+            os.remove(os.path.join(L.TMP, f))
+        os.rmdir(L.TMP)
+        names = {'A': '1  Vita kort, lätt 3D', 'B': '2  Vita kort, tunn linje', 'C': '3  Ljusare grå kort'}
+        shots = [('I dag', today), ('Nytt nu', new)]
+        for look in 'ABC':
+            im = render(-20 / 3, os.path.join(OUT, '_l.png'), look); os.remove(os.path.join(OUT, '_l.png'))
+            im = L.bottom_fade(paste_pill(compose(im, narrow, narrow, (2045, 2252)), live))
+            shots.append((names[look], im))
     for i, (lab, im) in enumerate(shots):
-        im.save(os.path.join(OUT, f'live_up_{i}_1206x2622.png'))
+        im.save(os.path.join(OUT, f'live_up{"_clean" if "clean" in sys.argv else ""}_{i}_1206x2622.png'))
     font = ImageFont.truetype(os.path.join(ROOT, 'assets/fonts/inter/Inter-SemiBold.ttf'), 40)
     w, h, pad, head = 804, 1748, 60, 110
-    c = Image.new('RGB', (w * 2 + pad * 3, h + head + pad), '#EEF0F4')
+    n = len(shots)
+    c = Image.new('RGB', (w * n + pad * (n + 1), h + head + pad), '#EEF0F4')
     dr = ImageDraw.Draw(c)
     for i, (lab, im) in enumerate(shots):
         x = pad + i * (w + pad)
@@ -123,5 +153,5 @@ if __name__ == '__main__':
         mask = Image.new('L', (w, h), 0)
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], 90, fill=255)
         c.paste(im.resize((w, h), Image.LANCZOS), (x, head), mask)
-    c.save(os.path.join(OUT, 'live_sheet_up_today_vs_new.png'))
+    c.save(os.path.join(OUT, 'live_sheet_up_clean_cards.png' if 'clean' in sys.argv else 'live_sheet_up_today_vs_new.png'))
     print('ok')

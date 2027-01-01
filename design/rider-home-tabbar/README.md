@@ -249,3 +249,15 @@ when the sheet is up (it fills the screen).
 - `mockup/live_sheet_up_today_vs_new.png` — I dag (uppdraget) | Nytt (uppdraget)
 - `mockup/live_up_{0,1}_1206x2622.png`
 - Tool: `python3 tool/live_up.py`
+
+## Sheet up: calm card colours (on 3be79ecd "Nytt")
+
+Owner: "clean the colors also here when the sheet is up." Texts, icons, picture,
+sizes and positions kept; in 1-3 the search box is as wide as the cards (20-382 pt).
+1. White cards with the search box's very light 3D edge (no grey fill)
+2. White flat cards with only a thin fine line #E3E4E8
+3. Today's card greys made lighter (#FBFBFD fill, #F4F5F7 line, no shadow)
+
+- `mockup/live_sheet_up_clean_cards.png` — I dag | Nytt nu | 1 | 2 | 3
+- `mockup/live_up_clean_{0..4}_1206x2622.png`
+- Tool: `python3 tool/live_up.py clean`
