@@ -101,6 +101,34 @@ def recolour(im, new, edge=None):
     return Image.fromarray(np.clip(a, 0, 255).round().astype(np.uint8))
 
 
+SENARE = (868, 2099, 1108, 2210)       # the white "Senare" chip, measured
+SENARE_R = 20
+
+
+def rr_mask(size, rect, r, grow=0):
+    k = 4
+    x0, y0, x1, y1 = rect
+    m = Image.new('L', (size[0] * k, size[1] * k), 0)
+    ImageDraw.Draw(m).rounded_rectangle([(x0 - grow) * k, (y0 - grow) * k, (x1 + grow) * k - 1, (y1 + grow) * k - 1],
+                                        (r + grow) * k, fill=255)
+    return np.asarray(m.resize(size, Image.LANCZOS)).astype(float)[..., None] / 255
+
+
+def senare_frame(im):
+    # owner: "a cadre for Senare, exact like the whole cadre": the same very
+    # light edge as the box (hairline 4.5 %, shadow 2 px down, blur 5, 5 %)
+    a = np.asarray(im).astype(float)
+    x0, y0, x1, y1 = SENARE
+    m = rr_mask(im.size, SENARE, SENARE_R)
+    sh = Image.new('L', im.size, 0)
+    ImageDraw.Draw(sh).rounded_rectangle([x0, y0 + 2, x1 - 1, y1 + 1], SENARE_R, fill=255)
+    sh = np.asarray(sh.filter(ImageFilter.GaussianBlur(5))).astype(float)[..., None] / 255
+    hair = rr_mask(im.size, SENARE, SENARE_R, 1.5)
+    around = a * (1 - sh * .05) * (1 - hair * .045)
+    a = a * m + around * (1 - m)
+    return Image.fromarray(np.clip(a, 0, 255).round().astype(np.uint8))
+
+
 VARIANTS = [
     ('I dag', None, None),
     ('1  Vit, 3D-kant', (255, 255, 255), '3d'),
@@ -109,19 +137,26 @@ VARIANTS = [
     ('4  Ljusare grå', (246, 246, 248), None),
 ]
 
+FRAME = [VARIANTS[0], ('1  Vit, 3D mycket lätt', (255, 255, 255), '3dlight'),
+         ('1  + ram runt Senare', (255, 255, 255), '3dlight+senare')]
 LIGHT = [VARIANTS[0], VARIANTS[1], ('1  Vit, 3D mycket lätt', (255, 255, 255), '3dlight')]
 
 if __name__ == '__main__':
     import sys
     light = 'light' in sys.argv
+    frame = 'frame' in sys.argv
     if light:
         VARIANTS = LIGHT
-    tag = 'search_light' if light else 'search'
+    if frame:
+        VARIANTS = FRAME
+    tag = 'search_frame' if frame else 'search_light' if light else 'search'
     render_icons()
     b = base()
     shots = []
     for i, (lab, col, edge) in enumerate(VARIANTS):
-        im = b if col is None else recolour(b, col, edge)
+        im = b if col is None else recolour(b, col, edge.replace('+senare', '') if edge else edge)
+        if edge and edge.endswith('+senare'):
+            im = senare_frame(im)
         im.save(os.path.join(OUT, f'live_{tag}_{i}_1206x2622.png'))
         shots.append((lab, im))
     font = ImageFont.truetype(os.path.join(ROOT, 'assets/fonts/inter/Inter-SemiBold.ttf'), 40)
@@ -136,7 +171,7 @@ if __name__ == '__main__':
         mask = Image.new('L', (w, h), 0)
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], 90, fill=255)
         c.paste(im.resize((w, h), Image.LANCZOS), (x, head), mask)
-    c.save(os.path.join(OUT, 'live_search_box_1_very_light.png' if light else 'live_search_box_colours.png'))
+    c.save(os.path.join(OUT, 'live_search_box_1_senare_frame.png' if frame else 'live_search_box_1_very_light.png' if light else 'live_search_box_colours.png'))
     for f in os.listdir(TMP):
         os.remove(os.path.join(TMP, f))
     os.rmdir(TMP)

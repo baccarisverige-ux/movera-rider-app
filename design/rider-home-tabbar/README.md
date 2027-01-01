@@ -195,3 +195,13 @@ Variant 1 (white box) with the 3D edge much softer: shadow 2 px down, blur 5,
 - `mockup/live_search_box_1_very_light.png` — I dag | 1 as before | 1 very light
 - `mockup/live_search_light_{0,1,2}_1206x2622.png`
 - Tool: `python3 tool/live_edit.py light`
+
+## Owner picked "1 very light" + a frame for Senare (live screenshot)
+
+"Make a cadre for Senare, exact like the whole cadre": the white "Senare" chip
+(measured 868-1108 x 2099-2210 px, radius 20 px) gets the same very light edge as
+the box (hairline 4.5 %, shadow 2 px down, blur 5, 5 %). Nothing else changes.
+
+- `mockup/live_search_box_1_senare_frame.png` — I dag | 1 very light | 1 very light + Senare frame
+- `mockup/live_search_frame_{0,1,2}_1206x2622.png`
+- Tool: `python3 tool/live_edit.py frame`
