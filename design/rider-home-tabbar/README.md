@@ -32,15 +32,13 @@ Made with `tool/mockup_tabbar.py` (HTML drawn by Chromium / Playwright;
 numbers from `home_tab_bar.dart`, `lens_tab_bar.dart` and the golden
 `test/rider_look/goldens/home_low_sv.png`). Not a Flutter screenshot.
 
-## Straight corners (current proposal)
+## Only the sheet straight (current proposal)
 
-Owner: "straight border"; then the correction "No, the bottom bar, Apple
-keep it as today."
+Owner, starting over: "Make only the border of the sheet straight."
 
 `mockup/home_square_before_after.png` (Before | After; the After page alone:
-`mockup/home_square_402x874@3x.png`). Square corners (0 radius) on only:
-the white sheet's top corners, the "Vart vill du åka?" box and the
-"Senare" button. The tab bar (capsule, highlight, everything), the sheet's
-handle, the shadows, colours, icons, words, sizes, places and the map are
+`mockup/home_square_402x874@3x.png`). One change: the white bottom sheet's
+top corners are square (0 radius). The search box, "Senare", the handle, the
+tab bar and its highlight, the shadows, colours, icons, words and the map are
 exactly as today. (The rounded outer corners in the picture are the phone's
-own screen.) The A/B straight-bar tries above are rejected.
+own screen.) All earlier tries in this file are replaced.

@@ -47,11 +47,12 @@ def bar(kind):
 
 # Owner 2027-01-01: "straight border" = every rounded corner in the bottom
 # part square (0 radius), no shadows; sizes, places, colours as today.
-# Correction (owner): "No, the bottom bar, Apple keep it as today." So only
+# Start over (owner): "Make only the border of the sheet straight."
+# Earlier correction (owner): "No, the bottom bar, Apple keep it as today." So only
 # the sheet's top corners, the Where to box and Later are square; the tab
 # bar, the handle and every shadow stay as today.
 SQUARE = """
-.sheet, .field, .later { border-radius: 0 !important; }
+.sheet { border-radius: 0 !important; }
 """
 
 
@@ -113,7 +114,7 @@ if __name__ == '__main__':
     from PIL import Image, ImageDraw, ImageFont
     font = ImageFont.truetype(os.path.join(ROOT, 'assets/fonts/inter/Inter-SemiBold.ttf'), 40)
     labels = {'today': 'Före (i dag)', 'a': 'A: rak list', 'b': 'B: rak list, utan grå markering',
-              'square': 'Efter: raka hörn överallt'}
+              'square': 'Efter: arket med raka hörn'}
     labels = [labels[n] for n in names]
     ims = [Image.open(os.path.join(OUT, f'home_{n}_402x874@3x.png')) for n in names]
     ims = [im.resize((im.width * 2 // 3, im.height * 2 // 3), Image.LANCZOS) for im in ims]
