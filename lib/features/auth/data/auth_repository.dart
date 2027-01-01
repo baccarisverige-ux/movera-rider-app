@@ -224,6 +224,12 @@ class AuthRepository {
   Future<void> endRefusedSession() async {
     final access = await _tokens.readAccess();
     await _tokens.clear();
+    await endSession(access);
+  }
+
+  /// Ends the session of [access] on the server, whoever is signed in on
+  /// this phone now: the stored session is not touched.
+  Future<void> endSession(String? access) async {
     if (access == null || access.isEmpty) return;
     await _api.post('/api/v1/auth/sign-out', accessToken: access);
   }

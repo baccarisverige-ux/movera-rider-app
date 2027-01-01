@@ -240,7 +240,8 @@ class AuthController {
   /// Ends the session and removes everything the rider left on this device
   /// (UserDataWipe), even when the backend cannot be reached. Overtaken by
   /// a newer sign-in it stops: what is on the phone is that one's (another
-  /// rider's sign-in already wiped the last rider's data).
+  /// rider's sign-in already wiped the last rider's data). Its own session
+  /// still ends on the server.
   Future<void> signOut() async {
     final signIns = signInCount;
     bool overtaken() => signInCount != signIns;
@@ -250,13 +251,15 @@ class AuthController {
     SignedOutNotice.beginOwnSignOut();
     // v0.18.5 legal: nothing to accept while signed out.
     _legalSignedOut();
+    final own = await _ownToken(overtaken);
+    if (overtaken()) return _endOvertaken(own);
     // Queued cancels still go out with this rider's own session.
     await UserDataWipe.flushPendingCancels();
-    if (overtaken()) return;
+    if (overtaken()) return _endOvertaken(own);
     // Contract v0.18.148: a kept SOS stops here (the wipe removes it) and
     // is told as not sent.
     await SosSender.signedOut();
-    if (overtaken()) return;
+    if (overtaken()) return _endOvertaken(own);
     // Unregister while the access token is still available. Even when the
     // backend is unreachable, FirebasePushService deletes the local token so a
     // signed-out Rider cannot keep receiving notifications for that session.
@@ -268,7 +271,7 @@ class AuthController {
         extra: {'error': error.toString()},
       );
     }
-    if (overtaken()) return;
+    if (overtaken()) return _endOvertaken(own);
     try {
       await _auth.signOut();
     } finally {
@@ -279,6 +282,31 @@ class AuthController {
       // stays while the country keeps Face ID after a sign-out (default on);
       // off, the server ended this phone's Face ID and the token goes too.
       if (!overtaken()) await BiometricSignIn.instance?.afterSignOut();
+    }
+  }
+
+  /// The access token of the session a sign-out ends, read at its start.
+  /// Null when it cannot be read, or when a sign-in came meanwhile (then it
+  /// may be that one's).
+  Future<String?> _ownToken(bool Function() overtaken) async {
+    try {
+      final token = await _auth.readAccessToken();
+      return overtaken() ? null : token;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// A newer sign-in came before the server was told: the old session is
+  /// ended with its own token, the new one is not touched.
+  Future<void> _endOvertaken(String? own) async {
+    try {
+      await _auth.endSession(own);
+    } catch (error) {
+      AppLog.warning(
+        'auth.overtaken_sign_out_not_confirmed',
+        extra: {'error': error.runtimeType.toString()},
+      );
     }
   }
 
