@@ -47,9 +47,11 @@ def bar(kind):
 
 # Owner 2027-01-01: "straight border" = every rounded corner in the bottom
 # part square (0 radius), no shadows; sizes, places, colours as today.
+# Correction (owner): "No, the bottom bar, Apple keep it as today." So only
+# the sheet's top corners, the Where to box and Later are square; the tab
+# bar, the handle and every shadow stay as today.
 SQUARE = """
-.sheet, .field, .later, .cap, .bub, .handle { border-radius: 0 !important; }
-.sheet, .field, .cap { box-shadow: none !important; }
+.sheet, .field, .later { border-radius: 0 !important; }
 """
 
 
