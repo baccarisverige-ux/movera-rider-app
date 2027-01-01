@@ -31,9 +31,9 @@ void main() {
   const card = 'card:demo-visa-4242';
 
   group('contract 0.18.225', () {
-    test('the app claims 0.18.258, the copy is contract 0.18.353', () {
+    test('the app claims 0.18.258, the copy is contract 0.18.354', () {
       // The three app methods stay locked in the app until K5b.
-      expect(contract['version'], '0.18.353');
+      expect(contract['version'], '0.18.354');
       expect(TripStateMachine.contractVersion, '0.18.258');
       expect(ApiClient.contractVersion, TripStateMachine.contractVersion);
     });
