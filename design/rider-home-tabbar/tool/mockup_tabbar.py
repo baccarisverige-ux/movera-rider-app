@@ -33,6 +33,11 @@ NEW_CARD = 'design/rider-home-tabbar/icons/nav_card_line.svg'
 
 V2_CARD = 'design/rider-home-tabbar/icons/nav_card_v2.svg'
 V2_PERSON = 'design/rider-home-tabbar/icons/person_v2.svg'
+# Owner: Konto = "the personal icon" of the category screens: the app's own
+# line_user.svg (Konto page, row Personuppgifter, RiderLineIcon.user);
+# Betalning = the same family's card, line_help_card.svg (RiderLineIcon.helpCard).
+V3_CARD = 'assets/images/rider_look/line_help_card.svg'
+V3_PERSON = 'assets/images/rider_look/line_user.svg'
 
 
 def items(bubble, plain_clock=False, new_card=False, chosen=0, v2=False):
@@ -50,6 +55,10 @@ def items(bubble, plain_clock=False, new_card=False, chosen=0, v2=False):
             # black arrow: the app's tab_clock_line.svg (the same drawing as
             # clock_line.svg on Home's Recent, fitted to a tab icon's box).
             p = 'assets/images/rider_look/tab_clock_line.svg'
+        if v2 == 3 and 'nav_card' in p:
+            p = V3_CARD
+        if v2 == 3 and 'tab_person' in p:
+            p = V3_PERSON
         if v2 and 'nav_card' in p:
             p = V2_CARD  # owner: Betalning redrawn, SF-like card outline
         if v2 and 'person' in p:
@@ -57,11 +66,12 @@ def items(bubble, plain_clock=False, new_card=False, chosen=0, v2=False):
         sz = 22 * S * (0.95 if 'clock' in p else 1)
         bub = '<div class="bub"></div>' if (on and bubble) else ''
         ink = '#0A84FF' if (on and p == NEW_CARD) else ('#1B1C20' if p == NEW_CARD else '#000000')
-        if v2 and p in (V2_CARD, V2_PERSON):
+        if v2 and p in (V2_CARD, V2_PERSON, V3_CARD, V3_PERSON):
             ink = '#0A84FF' if on else '#1B1C20'
         svg = icon(p, round(sz, 2), ink)
         if v2 and on and 'clock' in p:
             svg = svg.replace('#1B1C20', '#0A84FF')  # picked: same line, blue
+        svg = svg.replace('#35383F', ink)
         out.append(f'<div class="it">{bub}<div class="ic">{svg}</div>'
                    f'<div class="lb" style="color:{"#0A84FF" if on else "#000"}">{label}</div></div>')
     return ''.join(out)
@@ -70,6 +80,8 @@ def items(bubble, plain_clock=False, new_card=False, chosen=0, v2=False):
 def bar(kind):
     if kind == 'clean_a_clock':
         return f'<div class="cap">{items(True, plain_clock=True)}</div>'
+    if kind in ('icons_v3', 'icons_v3_konto'):
+        return f'<div class="cap">{items(True, True, False, 3 if kind == "icons_v3_konto" else 0, v2=3)}</div>'
     if kind in ('icons_v2', 'icons_v2_konto'):
         return f'<div class="cap">{items(True, True, False, 3 if kind == "icons_v2_konto" else 0, v2=True)}</div>'
     if kind in ('card_line', 'card_line_on'):
@@ -126,7 +138,7 @@ body {{ width: 402px; height: 874px; overflow: hidden; position: relative; font-
 .ic {{ position: relative; height: {22*S:.2f}px; display: grid; place-items: center; }}
 .lb {{ position: relative; font-weight: 600; font-size: {9.5*S:.2f}px; line-height: 1; }}
 .indicator {{ position: absolute; left: 134px; bottom: 8px; width: 134px; height: 5px; border-radius: 3px; background: #000; }}
-{SQUARE if kind in ('square', 'clean_a', 'clean_b', 'clean_a_clock', 'card_line', 'card_line_on', 'icons_v2', 'icons_v2_konto') else ''}{CLEAN_A if kind in ('clean_a', 'clean_b', 'clean_a_clock', 'card_line', 'card_line_on', 'icons_v2', 'icons_v2_konto') else ''}{CLEAN_B if kind == 'clean_b' else ''}</style></head><body>
+{SQUARE if kind in ('square', 'clean_a', 'clean_b', 'clean_a_clock', 'card_line', 'card_line_on', 'icons_v2', 'icons_v2_konto', 'icons_v3', 'icons_v3_konto') else ''}{CLEAN_A if kind in ('clean_a', 'clean_b', 'clean_a_clock', 'card_line', 'card_line_on', 'icons_v2', 'icons_v2_konto', 'icons_v3', 'icons_v3_konto') else ''}{CLEAN_B if kind == 'clean_b' else ''}</style></head><body>
 <svg class="map" width="402" height="874" viewBox="0 0 402 874">
   <rect width="402" height="874" fill="#EEF0E8"/>
   <path d="M-10 250 C120 270 260 230 420 260" stroke="#fff" stroke-width="14" fill="none"/>
@@ -161,8 +173,9 @@ if __name__ == '__main__':
               'square': 'Efter: arket med raka hörn', 'clean_a': 'A: utan skuggor',
               'clean_b': 'B: utan skuggor och handtag', 'clean_a_clock': 'Efter: Aktivitet utan pil',
               'card_line': 'Efter: ny Betalning', 'card_line_on': 'Efter: Betalning vald',
-              'icons_v2': 'Efter: nya Betalning + Konto', 'icons_v2_konto': 'Efter: Konto vald'}
-    if 'icons_v2' in names:
+              'icons_v2': 'Efter: nya Betalning + Konto', 'icons_v2_konto': 'Efter: Konto vald',
+              'icons_v3': 'Efter: Personlig-ikonen', 'icons_v3_konto': 'Efter: Konto vald'}
+    if 'icons_v2' in names or 'icons_v3' in names:
         labels['clean_a_clock'] = 'Före'
     if names == ['clean_a_clock', 'card_line', 'card_line_on']:
         labels['clean_a_clock'] = 'Före'
@@ -183,7 +196,8 @@ if __name__ == '__main__':
         mask = Image.new('L', im.size, 0)
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], 90, fill=255)
         c.paste(im, (x, head), mask)
-    board = ('home_card_person_before_after.png' if 'icons_v2' in names else
+    board = ('home_konto_personal_icon_before_after.png' if 'icons_v3' in names else
+             'home_card_person_before_after.png' if 'icons_v2' in names else
              'home_payment_icon_before_after.png' if 'card_line' in names else
              'home_activity_icon_before_after.png' if 'clean_a_clock' in names else
              'home_clean_sheet_before_a_b.png' if 'clean_a' in names else

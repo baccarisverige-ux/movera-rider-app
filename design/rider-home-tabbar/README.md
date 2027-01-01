@@ -99,3 +99,17 @@ everything else unchanged.
 
 HTML copy drawn by Chromium, not a Flutter screenshot (no Flutter SDK here).
 Nothing in lib/ changed.
+
+## Konto = the app's "Personal" icon (current proposal)
+
+Owner: "Profile icon, like personal, like the personal on the category screen."
+Konto now uses the app's own drawing, unchanged: `assets/images/rider_look/line_user.svg`
+(RiderLineIcon.user, the icon of the row "Personuppgifter" on the Konto page,
+account_home.dart; the same set as the Help category rows). Betalning uses the same
+family's card, `line_help_card.svg` (RiderLineIcon.helpCard, Help category "payment",
+support_look.dart). Only the colour changes: #1B1C20 outline, blue #0A84FF when picked,
+no fill. Hem and the plain clock unchanged.
+
+- `mockup/home_konto_personal_icon_before_after.png` — Före | Efter | Efter, Konto vald
+- `mockup/home_tab_icons_closeup_personal.png` — 4 icons large, ej vald / vald
+- Tools: `python3 tool/mockup_tabbar.py clean_a_clock icons_v3 icons_v3_konto`, `python3 tool/closeup.py v3`
