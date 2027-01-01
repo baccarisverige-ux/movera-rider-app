@@ -4,6 +4,35 @@ Owner, 2027-01-01: "make the down tab, like, the border straight, and
 could you, like, clean the tab". Proposal only: no `lib/` change, nothing
 built, nothing merged.
 
+## CHOSEN (owner, 2027-01-01) — the full set, still mockup only
+
+Nothing is built. Wait for a build order. Every item below is what the owner picked;
+the rest of the home screen stays as today.
+
+1. **Sheet**: top corners straight (the rest of the sheet as today).
+2. **Tab bar**: as today (white capsule, grey bubble on the picked tab; Apple's
+   native Liquid Glass bar on iOS 26 stays).
+3. **Tab icons, not picked**: one same-size set, larger side 19 of 24, line 1.5, #1B1C20
+   (`icons/eq/`): Hem = today's outline (`eq_home.svg`), Betalning = card in the
+   line_user family (`eq_card.svg`), Aktivitet = the plain clock without the arrow
+   (`eq_time.svg`), Konto = the app's Personal icon line_user
+   (`assets/images/rider_look/line_user.svg` shape, `eq_person.svg`).
+4. **Tab icons, picked**: as today (nothing new for the picked state).
+5. **Search box "Vart vill du åka?"**: white fill, very light 3D edge (hairline 4.5 %,
+   shadow 2 px down / blur 5 px / 5 % at 3x); the white "Senare" chip with the same
+   very light frame; size like the owner's reference (168 px = 56 pt tall, text cap
+   38 px, Senare 201 x 95 px = 67 x 31.7 pt, glass 18 pt in, text at 64.7 pt);
+   width = the cards' width (20 pt from each side, 20-382 pt).
+6. **Bottom of the sheet**: very, very light grey fade behind the tab bar (white to
+   243/255 between y 763 and 840 pt, same curve as the reference, a fifth as deep).
+7. **Sheet pulled up, cards** (saved places, Planera i förväg, Senaste adresser): option 1,
+   white cards with the same very light 3D edge as the search box, no grey fill.
+   Texts, icons, picture, sizes and positions as today.
+
+Pictures: low sheet `mockup/live_sheet_fade_1_1206x2622.png` (box at reference width;
+chosen width = cards), sheet up `mockup/live_up_clean_2_1206x2622.png` (all chosen
+changes). Tools: `tool/live_edit.py`, `tool/live_up.py`.
+
 `mockup/home_tabbar_before_a_b.png`: today, A and B side by side (each also
 alone at 402 x 874 pt, 3x: `mockup/home_today|a|b_402x874@3x.png`).
 
