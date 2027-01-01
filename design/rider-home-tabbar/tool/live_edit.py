@@ -85,12 +85,14 @@ def recolour(im, new, edge=None):
         w = box_mask(im.size, 12).filter(ImageFilter.GaussianBlur(5))
         w = np.asarray(w).astype(float)[..., None] / 255
         around = a * (1 - w) + 255 * w
-        if edge == '3d':
+        if edge in ('3d', '3dlight'):
+            # owner picked 1, "make the 3D very light": smaller, fainter raise
+            dy, blur, so, ho = (4, 9, .13, .09) if edge == '3d' else (2, 5, .05, .045)
             sh = Image.new('L', im.size, 0)
-            ImageDraw.Draw(sh).rounded_rectangle([x0, y0 + 4, x1 - 1, y1 + 3], BOX_R, fill=255)
-            sh = np.asarray(sh.filter(ImageFilter.GaussianBlur(9))).astype(float)[..., None] / 255
+            ImageDraw.Draw(sh).rounded_rectangle([x0, y0 + dy, x1 - 1, y1 + dy - 1], BOX_R, fill=255)
+            sh = np.asarray(sh.filter(ImageFilter.GaussianBlur(blur))).astype(float)[..., None] / 255
             hair = np.asarray(box_mask(im.size, 1.5)).astype(float)[..., None] / 255
-            around = around * (1 - sh * .13) * (1 - hair * .09)
+            around = around * (1 - sh * so) * (1 - hair * ho)
         a = a * m + around * (1 - m)
         if edge == 'line':
             ring = (np.asarray(box_mask(im.size)).astype(float) - np.asarray(box_mask(im.size, -3)).astype(float)) / 255
@@ -107,18 +109,26 @@ VARIANTS = [
     ('4  Ljusare grå', (246, 246, 248), None),
 ]
 
+LIGHT = [VARIANTS[0], VARIANTS[1], ('1  Vit, 3D mycket lätt', (255, 255, 255), '3dlight')]
+
 if __name__ == '__main__':
+    import sys
+    light = 'light' in sys.argv
+    if light:
+        VARIANTS = LIGHT
+    tag = 'search_light' if light else 'search'
     render_icons()
     b = base()
     shots = []
     for i, (lab, col, edge) in enumerate(VARIANTS):
         im = b if col is None else recolour(b, col, edge)
-        im.save(os.path.join(OUT, f'live_search_{i}_1206x2622.png'))
+        im.save(os.path.join(OUT, f'live_{tag}_{i}_1206x2622.png'))
         shots.append((lab, im))
     font = ImageFont.truetype(os.path.join(ROOT, 'assets/fonts/inter/Inter-SemiBold.ttf'), 40)
     w, h = 804, 1748
     pad, head = 60, 110
-    c = Image.new('RGB', (w * 5 + pad * 6, h + head + pad), '#EEF0F4')
+    n = len(shots)
+    c = Image.new('RGB', (w * n + pad * (n + 1), h + head + pad), '#EEF0F4')
     dr = ImageDraw.Draw(c)
     for i, (lab, im) in enumerate(shots):
         x = pad + i * (w + pad)
@@ -126,7 +136,7 @@ if __name__ == '__main__':
         mask = Image.new('L', (w, h), 0)
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], 90, fill=255)
         c.paste(im.resize((w, h), Image.LANCZOS), (x, head), mask)
-    c.save(os.path.join(OUT, 'live_search_box_colours.png'))
+    c.save(os.path.join(OUT, 'live_search_box_1_very_light.png' if light else 'live_search_box_colours.png'))
     for f in os.listdir(TMP):
         os.remove(os.path.join(TMP, f))
     os.rmdir(TMP)

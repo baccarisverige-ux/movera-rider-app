@@ -186,3 +186,12 @@ The search box is recoloured pixel by pixel (only the box grey changes; the text
 
 - `mockup/live_search_box_colours.png` — I dag | 1 Vit, 3D-kant | 2 Vit, tunn kant | 3 Ljusgrön #DDF3E2 | 4 Ljusare grå #F6F6F8
 - `mockup/live_search_{0..4}_1206x2622.png` — each screen at full size
+
+## Owner picked 1 — "make the 3D very light" (live screenshot)
+
+Variant 1 (white box) with the 3D edge much softer: shadow 2 px down, blur 5,
+5 % (was 4 px, blur 9, 13 %), hairline 4.5 % (was 9 %). Nothing else changes.
+
+- `mockup/live_search_box_1_very_light.png` — I dag | 1 as before | 1 very light
+- `mockup/live_search_light_{0,1,2}_1206x2622.png`
+- Tool: `python3 tool/live_edit.py light`
