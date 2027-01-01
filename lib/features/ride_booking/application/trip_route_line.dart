@@ -91,3 +91,41 @@ Future<int> savedTripDiscountMinor(String rideId) async {
   final saved = await RideSnapshotStore.read();
   return saved?.rideId == rideId ? saved?.moveraDiscountMinor ?? 0 : 0;
 }
+
+/// A ride as the booking saved it.
+typedef SavedTrip = RideSnapshot;
+
+/// The ride the booking saved as [rideId]: the one just made, or the live
+/// one the server already had. Null when the saved ride is another one.
+Future<SavedTrip?> savedTrip(String rideId) async {
+  final saved = await RideSnapshotStore.read();
+  return saved?.rideId == rideId ? saved : null;
+}
+
+/// Whether [trip] is a ride for now with the route and the car class chosen
+/// for a booking, its points compared as the booking compares them (about ten
+/// metres). One booked for later is another ride.
+bool isSavedTripOf(
+  SavedTrip trip, {
+  required LatLng pickup,
+  required LatLng destination,
+  required List<RouteStop> stops,
+  required String categoryId,
+}) {
+  bool same(double lat, double lng, LatLng chosen) =>
+      (lat * 1e4).round() == (chosen.latitude * 1e4).round() &&
+      (lng * 1e4).round() == (chosen.longitude * 1e4).round();
+  return trip.scheduledAt == null &&
+      same(trip.pickupLat, trip.pickupLng, pickup) &&
+      same(trip.destinationLat, trip.destinationLng, destination) &&
+      (trip.categoryId == null || trip.categoryId == categoryId) &&
+      trip.stops.length == stops.length &&
+      stops.indexed.every((chosen) {
+        final saved = trip.stops[chosen.$1];
+        return same(
+          saved.latitude,
+          saved.longitude,
+          LatLng(chosen.$2.latitude, chosen.$2.longitude),
+        );
+      });
+}

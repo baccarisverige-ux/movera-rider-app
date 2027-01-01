@@ -43,6 +43,7 @@ class RideSnapshot {
     this.walletAmountMinor = 0,
     this.serverUpdatedAt,
     this.searchStartedAt,
+    this.scheduledAt,
     this.categoryId,
     this.paymentMethodId,
     this.maxOfferMinor,
@@ -113,6 +114,10 @@ class RideSnapshot {
   /// mark is measured from here, so a reload does not restart it. Null for
   /// older snapshots, which fall back to [createdAt] (see [searchStart]).
   final DateTime? searchStartedAt;
+
+  /// The pickup time of a ride booked for later. Null: a ride for now, or
+  /// one kept before this was.
+  final DateTime? scheduledAt;
 
   /// RIDE-19: the booking's category and payment method ids (not the labels
   /// in [rideType] / [paymentMethod]), so "Try again" can request the same
@@ -228,6 +233,7 @@ class RideSnapshot {
     int? walletAmountMinor,
     DateTime? serverUpdatedAt,
     DateTime? searchStartedAt,
+    DateTime? scheduledAt,
     String? categoryId,
     String? paymentMethodId,
     int? maxOfferMinor,
@@ -271,6 +277,7 @@ class RideSnapshot {
       walletAmountMinor: walletAmountMinor ?? this.walletAmountMinor,
       serverUpdatedAt: serverUpdatedAt ?? this.serverUpdatedAt,
       searchStartedAt: searchStartedAt ?? this.searchStartedAt,
+      scheduledAt: scheduledAt ?? this.scheduledAt,
       categoryId: categoryId ?? this.categoryId,
       paymentMethodId: paymentMethodId ?? this.paymentMethodId,
       maxOfferMinor: maxOfferMinor ?? this.maxOfferMinor,
@@ -325,6 +332,8 @@ class RideSnapshot {
       'serverUpdatedAt': serverUpdatedAt!.toUtc().toIso8601String(),
     if (searchStartedAt != null)
       'searchStartedAt': searchStartedAt!.toUtc().toIso8601String(),
+    if (scheduledAt != null)
+      'scheduledAt': scheduledAt!.toUtc().toIso8601String(),
     if (categoryId != null) 'categoryId': categoryId,
     if (paymentMethodId != null) 'paymentMethodId': paymentMethodId,
     if (maxOfferMinor != null) 'maxOfferMinor': maxOfferMinor,
@@ -419,6 +428,7 @@ class RideSnapshot {
       walletAmountMinor: (json['walletAmountMinor'] as num?)?.round() ?? 0,
       serverUpdatedAt: _utcOrNull(json['serverUpdatedAt']),
       searchStartedAt: _utcOrNull(json['searchStartedAt']),
+      scheduledAt: _utcOrNull(json['scheduledAt']),
       arrivalAnnounced: json['arrivalAnnounced'] == true,
       categoryId:
           CategoryIds.tryCanonical(json['categoryId']) ??
