@@ -1,0 +1,507 @@
+// A booked ride is cancelled only for a fee the rider was shown, also when
+// the free time ends while the question is open: on its own page, on its
+// live page and while a driver is being searched for it. Real pages, real
+// repository; the server takes the fee of the moment the cancel arrives.
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart'
+    show GoogleMapsFlutterPlatform;
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:movera_rider/app/config/env.dart';
+import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/app/router/routes.dart';
+import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/auth/token_store.dart';
+import 'package:movera_rider/core/config/live_data_only.dart';
+import 'package:movera_rider/core/realtime/ride_realtime.dart';
+import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
+import 'package:movera_rider/features/finding_driver/data/pending_cancel_store.dart';
+import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
+import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
+import 'package:movera_rider/features/reservations/data/api_reservation_repository.dart';
+import 'package:movera_rider/features/reservations/presentation/reservation_live_ride.dart';
+import 'package:movera_rider/features/reservations/presentation/upcoming_reservation.dart';
+import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
+import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/navigation_transition.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../fixtures/fake_maps_platform.dart';
+import '../fixtures/open_cancel_via_menu.dart';
+
+const _env = AppEnv(
+  flavor: AppFlavor.staging,
+  apiBaseUrl: 'https://api.example.test',
+);
+const _id = 'trp_booked_01';
+
+class _Server {
+  String status = 'requested';
+  int version = 2;
+  int fee = 0;
+  bool says = true;
+  bool online = true;
+  int? charged;
+  int posts = 0;
+  final at = DateTime.now().toUtc().add(const Duration(minutes: 62));
+
+  Map<String, Object?> money(int minor) => {
+    'amountMinor': minor,
+    'currency': 'SEK',
+  };
+
+  Map<String, Object?> get trip => {
+    'tripId': _id,
+    'kind': 'scheduled',
+    'status': status,
+    'version': version,
+    'categoryId': 'economy',
+    'scheduledAt': at.toIso8601String(),
+    'createdAt': '2026-11-05T05:00:00Z',
+    'pickup': {'address': 'Sergels torg', 'lat': 59.3326, 'lng': 18.0649},
+    'dropoff': {'address': 'Medborgarplatsen', 'lat': 59.3143, 'lng': 18.0735},
+    'stops': <Object>[],
+    'fare': money(24200),
+    'paymentMethod': 'cash',
+    if (const ['accepted', 'driver_to_pickup'].contains(status))
+      'driver': {'driverId': 'drv_1', 'firstName': 'Ali'},
+    if (says && !status.startsWith('cancelled'))
+      'cancelPreview': {'feeNow': money(fee), 'kind': 'cancel'},
+    if (status.startsWith('cancelled'))
+      'cancellation': {
+        'actor': 'rider',
+        'feeKind': 'cancel',
+        'fee': charged == 0 ? null : money(charged!),
+      },
+  };
+
+  http.Response _json(Object body, [int code = 200]) => http.Response(
+    jsonEncode(body),
+    code,
+    headers: {'content-type': 'application/json'},
+  );
+
+  Future<http.Response> call(http.Request r) async {
+    if (!online) throw http.ClientException('no line');
+    final path = r.url.path;
+    if (r.method == 'POST' && path.endsWith('/cancel')) {
+      posts++;
+      if (jsonDecode(r.body)['expectedVersion'] != version) {
+        return _json({
+          'code': 'version_mismatch',
+          'message': '',
+          'projection': trip,
+        }, 409);
+      }
+      charged = fee;
+      status = 'cancelled_by_rider';
+      version++;
+      return _json(trip);
+    }
+    if (path.endsWith('/rider/trips')) {
+      return _json({
+        'items': [trip],
+        'nextCursor': null,
+      });
+    }
+    return path.contains(_id) ? _json(trip) : _json({});
+  }
+}
+
+class _Realtime extends RideRealtime {
+  final c = StreamController<RideRealtimeEvent>.broadcast();
+  @override
+  Stream<RideRealtimeEvent> subscribe(String rideId) => c.stream;
+  @override
+  Future<void> reconnectAndResync(String rideId) async {}
+  @override
+  Future<void> sendSignal({
+    required String rideId,
+    required RideRealtimeSignal signal,
+    String? message,
+  }) async {}
+  @override
+  void unsubscribe() {}
+  @override
+  void cancelRide() {}
+  @override
+  void dispose() => unawaited(c.close());
+}
+
+Future<ApiClient> _api(_Server server) async {
+  String part(Object o) =>
+      base64Url.encode(utf8.encode(jsonEncode(o))).replaceAll('=', '');
+  final tokens = MemoryTokenStore();
+  await tokens.save(
+    access: '${part({'alg': 'none'})}.${part({'sub': 'rider_1'})}.x',
+    refresh: 'refresh',
+  );
+  return ApiClient(env: _env, client: MockClient(server.call), tokens: tokens);
+}
+
+void main() {
+  late _Server server;
+  late ApiClient api;
+  late ReservationController c;
+
+  const unseen = 'sent for a fee the rider was not shown';
+  final submit = find.byKey(const ValueKey('cancel-reason-submit'));
+  final sure = find.byKey(const ValueKey('reservation-cancel-confirm'));
+
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    RideSnapshotStore.epoch = 0;
+    FindingDriverController.active = null;
+    L10n.use('en');
+    LiveDataOnly.on = true;
+    GoogleMapsFlutterPlatform.instance = FakeMapsPlatform();
+    server = _Server();
+    api = await _api(server);
+  });
+  tearDown(() => LiveDataOnly.on = false);
+
+  Future<void> settle(WidgetTester t, [int n = 25]) async {
+    for (var i = 0; i < n; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 2)),
+      );
+      await t.pump(const Duration(milliseconds: 60));
+    }
+  }
+
+  Future<void> close(WidgetTester t) async {
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 10));
+  }
+
+  void phone(WidgetTester t) {
+    t.view.physicalSize = const Size(390, 2000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+  }
+
+  Future<void> read(WidgetTester t) async {
+    c = ReservationController(
+      store: ApiReservationRepository(api: api),
+      environment: _env,
+    );
+    await t.runAsync(() => c.hydrate(always: true));
+  }
+
+  Future<void> answer(WidgetTester t) async {
+    if (sure.evaluate().isNotEmpty) {
+      await t.tap(sure);
+      await settle(t, 12);
+    }
+    await t.ensureVisible(submit);
+    await t.pump();
+    await t.tap(submit);
+    await settle(t);
+  }
+
+  group('the booked ride\'s page', () {
+    Future<void> ask(WidgetTester t) async {
+      phone(t);
+      await read(t);
+      await t.pumpWidget(
+        MaterialApp(
+          home: UpcomingReservationPage(reservationId: _id, controller: c),
+        ),
+      );
+      await settle(t, 4);
+      await t.tap(find.text('Cancel reservation'));
+      await settle(t, 12);
+      expect(sure, findsOneWidget);
+    }
+
+    testWidgets('the free time ends while the question is open: asked again '
+        'with the fee; confirmed: one cancel with it', (t) async {
+      await ask(t);
+      server.fee = 5000;
+      await answer(t);
+      expect(server.posts, 0, reason: unseen);
+      expect(sure, findsOneWidget);
+      expect(find.textContaining('50'), findsWidgets);
+      await answer(t);
+      expect(server.posts, 1);
+      expect(server.charged, 5000);
+      expect(sure, findsNothing);
+      await close(t);
+    });
+
+    testWidgets('asked again and closed: still booked', (t) async {
+      await ask(t);
+      server.fee = 5000;
+      await answer(t);
+      expect(server.posts, 0, reason: unseen);
+      Navigator.of(t.element(sure)).pop();
+      await settle(t);
+      expect(server.posts, 0);
+      expect(server.status, 'requested');
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.text('Cancel reservation'), findsOneWidget);
+      await close(t);
+    });
+
+    testWidgets('the ride no longer says its fee: asked again, once', (
+      t,
+    ) async {
+      await ask(t);
+      server
+        ..fee = 5000
+        ..says = false;
+      await answer(t);
+      expect(server.posts, 0, reason: unseen);
+      expect(
+        find.text("The cancellation fee can't be shown right now."),
+        findsWidgets,
+      );
+      await answer(t);
+      expect(server.posts, 1);
+      await close(t);
+    });
+
+    testWidgets('control: free and still free', (t) async {
+      await ask(t);
+      await answer(t);
+      expect((server.posts, server.charged), (1, 0));
+      await close(t);
+    });
+
+    for (final now in [5000, 3000]) {
+      testWidgets('control: 50 kr shown, ${now ~/ 100} kr now', (t) async {
+        server.fee = 5000;
+        await ask(t);
+        server.fee = now;
+        await answer(t);
+        expect((server.posts, server.charged), (1, now));
+        await close(t);
+      });
+    }
+
+    testWidgets('control: no line: nothing is cancelled', (t) async {
+      await ask(t);
+      server.online = false;
+      await answer(t);
+      expect(server.posts, 0);
+      expect(server.status, 'requested');
+      expect(sure, findsNothing);
+      await close(t);
+    });
+  });
+
+  group('the booked ride\'s live page', () {
+    Future<void> ask(WidgetTester t) async {
+      phone(t);
+      server.status = 'driver_to_pickup';
+      await read(t);
+      final nav = GlobalKey<NavigatorState>();
+      await t.pumpWidget(
+        MaterialApp(
+          navigatorKey: nav,
+          home: const Scaffold(body: Text('root')),
+        ),
+      );
+      unawaited(
+        nav.currentState!.push(
+          MaterialPageRoute<void>(
+            builder: (_) => ReservationLiveRide.pageFor(
+              c.byId(_id)!,
+              controller: c,
+              payInCarOffered: () async => true,
+            ),
+          ),
+        ),
+      );
+      await settle(t, 10);
+      await openCancelViaMenu(t);
+      await settle(t, 10);
+      expect(submit, findsOneWidget);
+    }
+
+    testWidgets('the fee starts while the question is open: asked again; '
+        'confirmed: one cancel with it', (t) async {
+      await ask(t);
+      server.fee = 5000;
+      await answer(t);
+      expect(server.posts, 0, reason: unseen);
+      expect(sure, findsOneWidget);
+      expect(find.textContaining('50'), findsWidgets);
+      await answer(t);
+      expect((server.posts, server.charged), (1, 5000));
+      await close(t);
+    });
+
+    testWidgets('asked again and closed: the ride goes on, and its page can '
+        'ask again', (t) async {
+      await ask(t);
+      server.fee = 5000;
+      await answer(t);
+      expect(server.posts, 0, reason: unseen);
+      Navigator.of(t.element(sure)).pop();
+      await settle(t);
+      expect(server.status, 'driver_to_pickup');
+      expect(find.byType(SnackBar), findsNothing);
+      await openCancelViaMenu(t);
+      await settle(t, 10);
+      expect(submit, findsOneWidget);
+      await close(t);
+    });
+
+    testWidgets('control: the same fee', (t) async {
+      server.fee = 5000;
+      await ask(t);
+      await answer(t);
+      expect((server.posts, server.charged), (1, 5000));
+      await close(t);
+    });
+  });
+
+  group('a driver is being searched for the booked ride', () {
+    late _Realtime realtime;
+    late DateTime now;
+
+    setUp(() {
+      realtime = _Realtime();
+      now = DateTime.now();
+      FindingDrivers.cancelFeeClock = () => now;
+    });
+    tearDown(() {
+      FindingDrivers.cancelFeeClock = DateTime.now;
+      realtime.dispose();
+    });
+
+    Future<void> ask(WidgetTester t, {bool step = false}) async {
+      phone(t);
+      server.status = 'searching';
+      AppScope.instance.ride
+        ..rideId = _id
+        ..status = RideStatus.findingDriver
+        ..suppressRestore = false
+        ..authoritativeVersion = null
+        ..authoritativeUpdatedAt = null
+        ..observeProjection(server.trip.cast());
+      final nav = GlobalKey<NavigatorState>();
+      await t.pumpWidget(
+        ScreenUtilInit(
+          designSize: const Size(375, 812),
+          builder: (_, _) => MaterialApp(
+            navigatorKey: nav,
+            home: const Scaffold(body: Text('root')),
+          ),
+        ),
+      );
+      unawaited(
+        nav.currentState!.push(
+          RideStageTransition(
+            FindingDrivers(
+              pickupAddress: 'Sergels torg',
+              destinationAddress: 'Medborgarplatsen',
+              pickupPosition: const LatLng(59.3326, 18.0649),
+              destinationPosition: const LatLng(59.3143, 18.0735),
+              rideType: 'Movera',
+              price: 242,
+              paymentMethod: 'Cash',
+              realtime: realtime,
+              controller: FindingDriverController(realtime: realtime, api: api),
+            ),
+            settings: const RouteSettings(name: AppRoutes.findingDriver),
+          ),
+        ),
+      );
+      await settle(t, 8);
+      realtime.c.add(
+        RideRealtimeEvent(
+          tripId: _id,
+          status: RideStatus.findingDriver,
+          sequence: 0,
+          payload: {
+            wholeProjectionKey: true,
+            bookedPickupAtKey: server.at.toIso8601String(),
+            cancelPreviewKey: {
+              'feeNow': server.money(server.fee),
+              'kind': 'cancel',
+              if (step) ...{
+                'freeUntil': now
+                    .add(const Duration(minutes: 2))
+                    .toUtc()
+                    .toIso8601String(),
+                'feeAfterFree': server.money(5000),
+              },
+            },
+          },
+        ),
+      );
+      await settle(t, 4);
+      await openCancelViaMenu(t);
+      await settle(t, 10);
+      expect(find.text('Cancel ride?'), findsOneWidget);
+    }
+
+    final go = find.byKey(const ValueKey('cancel-ride-confirm'));
+
+    Future<void> press(WidgetTester t) async {
+      await t.ensureVisible(go);
+      await t.pump();
+      await t.tap(go);
+      await settle(t);
+    }
+
+    testWidgets('the free time ends while the question is open: asked again '
+        'with the fee', (t) async {
+      await ask(t, step: true);
+      now = now.add(const Duration(minutes: 3));
+      server.fee = 5000;
+      await press(t);
+      expect(server.posts, 0, reason: unseen);
+      expect(find.textContaining('Cancelling now costs'), findsOneWidget);
+      await press(t);
+      expect((server.posts, server.charged), (1, 5000));
+      await close(t);
+    });
+
+    testWidgets('kept without a line, the fee started: not sent, asked again', (
+      t,
+    ) async {
+      await ask(t);
+      server.online = false;
+      await press(t);
+      expect(await PendingCancelStore.all(), hasLength(1));
+      server
+        ..online = true
+        ..fee = 5000;
+      await t.runAsync(
+        () => FindingDriverController.flushPendingCancels(api: api),
+      );
+      await settle(t);
+      expect(server.posts, 0, reason: unseen);
+      expect(find.textContaining('Cancelling now costs'), findsOneWidget);
+      await close(t);
+    });
+
+    testWidgets('control: kept without a line, the fee he was shown: sent', (
+      t,
+    ) async {
+      server.fee = 5000;
+      await ask(t);
+      server.online = false;
+      await press(t);
+      server.online = true;
+      await t.runAsync(
+        () => FindingDriverController.flushPendingCancels(api: api),
+      );
+      await settle(t);
+      expect((server.posts, server.charged), (1, 5000));
+      await close(t);
+    });
+  });
+}
