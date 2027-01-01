@@ -219,3 +219,14 @@ Colours, frame, 3D, radius, icons and the rest unchanged.
 - `mockup/live_search_box_size_like_reference.png` — Före | Efter
 - `mockup/live_search_size_{0,1}_1206x2622.png`
 - Tool: `python3 tool/live_edit.py size`
+
+## Very, very light grey at the bottom of the sheet (live screenshot)
+
+Owner: "a very, very, very light gray shadow on the downside of the sheet, like
+the picture". The reference fades white -> grey 189 from y 2290 to ~2520; here the
+same smooth curve but only down to 243 (about a fifth as deep), on the sheet
+behind the tab bar; the capsule stays as it is. On 2eeed68a After, nothing else changes.
+
+- `mockup/live_sheet_bottom_fade.png` — Före | Efter
+- `mockup/live_sheet_fade_{0,1}_1206x2622.png`
+- Tool: `python3 tool/live_edit.py fade`

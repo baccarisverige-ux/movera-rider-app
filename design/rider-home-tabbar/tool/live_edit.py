@@ -180,6 +180,25 @@ def resized(src):
     return im
 
 
+# Owner: "a very, very, very light gray shadow on the downside of the sheet,
+# like Bolt". The reference fades white -> grey 189 from y 2290 to ~2520;
+# here the same curve but only to 243 (about a fifth as deep), drawn on the
+# sheet behind the tab bar (the capsule itself stays as it is).
+CAPSULE = (159, 2283, 1048, 2471)
+FADE = (2290, 2520, 243)
+
+
+def bottom_fade(im):
+    a = np.asarray(im).astype(float)
+    y0, y1, low = FADE
+    t = np.clip((np.arange(a.shape[0]) - y0) / (y1 - y0), 0, 1)
+    t = t * t * (3 - 2 * t)
+    f = 1 - t * (1 - low / 255)
+    cap = rr_mask(im.size, CAPSULE, (CAPSULE[3] - CAPSULE[1]) / 2)
+    f = f[:, None, None] * (1 - cap) + cap
+    return Image.fromarray(np.clip(a * f, 0, 255).round().astype(np.uint8))
+
+
 VARIANTS = [
     ('I dag', None, None),
     ('1  Vit, 3D-kant', (255, 255, 255), '3d'),
@@ -207,7 +226,15 @@ if __name__ == '__main__':
         before = senare_frame(recolour(b, (255, 255, 255), '3dlight'))
         VARIANTS = []
         shots = [('Före (1 mycket lätt + ram)', before), ('Efter: storlek som bilden', resized(before))]
-    tag = 'search_size' if size else 'search_frame' if frame else 'search_light' if light else 'search'
+    fade = 'fade' in sys.argv
+    if fade:
+        render_icons()
+        b = base()
+        after = resized(senare_frame(recolour(b, (255, 255, 255), '3dlight')))
+        VARIANTS = []
+        shots = [('Före', after), ('Efter: mycket lätt grå nedtill', bottom_fade(after))]
+        size = True
+    tag = 'sheet_fade' if fade else 'search_size' if size else 'search_frame' if frame else 'search_light' if light else 'search'
     if not size:
         render_icons()
         b = base()
@@ -231,7 +258,7 @@ if __name__ == '__main__':
         mask = Image.new('L', (w, h), 0)
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], 90, fill=255)
         c.paste(im.resize((w, h), Image.LANCZOS), (x, head), mask)
-    c.save(os.path.join(OUT, 'live_search_box_size_like_reference.png' if size else 'live_search_box_1_senare_frame.png' if frame else 'live_search_box_1_very_light.png' if light else 'live_search_box_colours.png'))
+    c.save(os.path.join(OUT, 'live_sheet_bottom_fade.png' if fade else 'live_search_box_size_like_reference.png' if size else 'live_search_box_1_senare_frame.png' if frame else 'live_search_box_1_very_light.png' if light else 'live_search_box_colours.png'))
     for f in os.listdir(TMP):
         os.remove(os.path.join(TMP, f))
     os.rmdir(TMP)
