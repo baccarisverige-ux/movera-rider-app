@@ -205,6 +205,12 @@ class ReservationCancelFeeRose implements Exception {
   final ReservationCancelTerms terms;
 }
 
+/// The cancel was not sent: the ride, read just before, does not say what it
+/// costs.
+class ReservationCancelFeeUnknown implements Exception {
+  const ReservationCancelFeeUnknown();
+}
+
 /// Asked again with the fee of now, the rider kept the ride.
 class ReservationCancelKept implements Exception {
   const ReservationCancelKept();
@@ -237,9 +243,8 @@ class ReservationCancelTerms {
        known = false;
 
   /// Whether the rider who confirmed against [shown] must be asked again
-  /// with these terms: a higher fee, or one that cannot be told any more.
+  /// with these terms: a higher fee.
   bool mustAskAgainAfter(ReservationCancelTerms shown) {
-    if (!known) return shown.known;
     final now = fee;
     if (now == null || !now.isPositive) return false;
     final before = shown.fee;

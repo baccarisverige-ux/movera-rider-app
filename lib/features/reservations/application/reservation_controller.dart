@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_errors.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'dart:convert';
@@ -421,8 +422,9 @@ class ReservationController extends ChangeNotifier {
   /// Cancels for the rider. [fee] is the late-cancel fee the rider was
   /// shown and agreed to ([cancelTermsFor]); null when it was free.
   /// [shown]: those terms. The server takes the fee of the moment the
-  /// cancel arrives, so the ride is read just before: a higher fee sends
-  /// nothing and throws [ReservationCancelFeeRose].
+  /// cancel arrives, so the ride is read just before every try: a higher
+  /// fee sends nothing and throws [ReservationCancelFeeRose], one the ride
+  /// does not say [ReservationCancelFeeUnknown].
   Future<Reservation> cancel(
     String reservationId, {
     String? reason,
@@ -450,23 +452,37 @@ class ReservationController extends ChangeNotifier {
     Money? fee,
     ReservationCancelTerms? shown,
   }) async {
-    if (shown != null && serverBacked) {
-      final ride = await _store.getReservation(reservationId);
-      if (ride != null && ride.status.canCancel) {
-        final now = cancelTermsFor(ride);
-        if (now.mustAskAgainAfter(shown)) {
-          notifyListeners();
-          throw ReservationCancelFeeRose(now);
-        }
+    Future<Reservation> send() =>
+        _store.cancelReservation(reservationId, reason: reason, fee: fee);
+    Reservation updated;
+    if (shown == null || !serverBacked) {
+      updated = await send();
+    } else {
+      await _checkCancelFee(reservationId, shown);
+      try {
+        updated = await send();
+      } on ApiError catch (error) {
+        // The ride changed meanwhile, and with it the fee: once more.
+        if (!error.isVersionMismatch) rethrow;
+        await _checkCancelFee(reservationId, shown);
+        updated = await send();
       }
     }
-    final updated = await _store.cancelReservation(
-      reservationId,
-      reason: reason,
-      fee: fee,
-    );
     notifyListeners();
     return updated;
+  }
+
+  Future<void> _checkCancelFee(
+    String reservationId,
+    ReservationCancelTerms shown,
+  ) async {
+    final ride = await _store.getReservation(reservationId);
+    if (ride == null || !ride.status.canCancel) return;
+    final now = cancelTermsFor(ride);
+    if (now.known && !now.mustAskAgainAfter(shown)) return;
+    notifyListeners();
+    if (!now.known) throw const ReservationCancelFeeUnknown();
+    throw ReservationCancelFeeRose(now);
   }
 
   /// The assigned driver drops a scheduled ride before pickup.

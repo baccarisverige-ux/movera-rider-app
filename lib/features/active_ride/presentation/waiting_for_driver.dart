@@ -74,6 +74,7 @@ import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
 import 'package:movera_rider/core/realtime/realtime_connection.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';
 import 'package:movera_rider/features/active_ride/application/active_ride_controller.dart';
+import 'package:movera_rider/features/finding_driver/application/cancel_send_guard.dart';
 import 'package:movera_rider/features/active_ride/application/long_ride_controller.dart';
 import 'package:movera_rider/features/active_ride/application/pickup_move_controller.dart';
 import 'package:movera_rider/features/active_ride/presentation/long_ride_prompt.dart';
@@ -458,6 +459,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     TripCallsOn.changes.addListener(_onCallsOn);
     GuestNames.instance.addListener(_onGuestNames);
     _alertResume = AppLifecycleListener(
+      onShow: () => unawaited(_askCancelAgain()),
       onResume: () {
         _pumpWaitingAlerts();
         unawaited(_askCancelAgain());
@@ -487,8 +489,10 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _outboxSub = ActiveRideController.queuedCancelNotices.listen(
       _onQueuedCancelNotice,
     );
-    _cancelAskSub = ActiveRideController.queuedCancelAsks.listen((rideId) {
-      if (rideId == _rideId?.trim()) unawaited(_askCancelAgain());
+    _cancelDoneSub = ActiveRideController.queuedCancelsDone.listen((done) {
+      if (done.rideId != _rideId?.trim()) return;
+      _retryNotice?.close();
+      if (done.asks) unawaited(_askCancelAgain());
     });
     final rideId = _rideId;
     if (rideId != null && rideId.trim().isNotEmpty) {
@@ -572,7 +576,10 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   /// none. What the rider agrees to when they confirm the cancel.
   Money? _cancelFeeShown;
   bool _cancelSheetOpen = false;
-  StreamSubscription<String>? _cancelAskSub;
+  StreamSubscription<({String rideId, bool asks})>? _cancelDoneSub;
+
+  /// "We'll retry automatically", while it is on the screen.
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _retryNotice;
 
   double? _changedPrice;
 
@@ -644,7 +651,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     GuestNames.instance.removeListener(_onGuestNames);
     _topRowHeight.dispose();
     unawaited(_outboxSub?.cancel());
-    unawaited(_cancelAskSub?.cancel());
+    unawaited(_cancelDoneSub?.cancel());
     _alertTimer?.cancel();
     _alertResume.dispose();
     _dropWaitingAlert();

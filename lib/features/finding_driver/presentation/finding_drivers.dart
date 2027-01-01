@@ -1021,6 +1021,7 @@ class _FindingDriversState extends State<FindingDrivers>
   }
 
   late final _cancelAskResume = AppLifecycleListener(
+    onShow: () => unawaited(_askCancelAgain()),
     onResume: () => unawaited(_askCancelAgain()),
   );
 

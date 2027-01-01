@@ -14,6 +14,10 @@ Future<Map<String, PendingCancelResult>> _flushPendingCancels(
   if (pending.isEmpty) return results;
   for (var cancel in pending) {
     if (over()) return results;
+    if (PendingCancelStore.isOut(cancel.rideId)) {
+      PendingCancelStore.passBy(cancel.rideId);
+      continue;
+    }
     if (cancel.idempotencyKey == null) {
       // Entry from before D-020: mint its one key now and keep it.
       cancel = cancel.withKey(newIdempotencyKey('ride-cancel'));
@@ -24,6 +28,11 @@ Future<Map<String, PendingCancelResult>> _flushPendingCancels(
     final current = await _rereadForReplay(client, cancel);
     if (over()) return results;
     if (current == null) continue; // Still unreachable: kept for later.
+    // The rider's own try is out: it carries on.
+    if (PendingCancelStore.isOut(cancel.rideId)) {
+      PendingCancelStore.passBy(cancel.rideId);
+      continue;
+    }
     PendingCancelResult? result = current.result;
     // rider-u32: what the server answered a delivered command with.
     Map<String, dynamic>? answered = current.projection;
@@ -204,7 +213,7 @@ _rereadForReplay(ApiClient client, PendingCancel cancel) async {
       projection: projection,
     );
   }
-  if (!_feeWasShown(cancel, status, projection)) {
+  if (cancel.feeCheck(projection) != CancelFeeCheck.asShown) {
     AppLog.warning(
       'ride.cancel.flush_dropped_fee_not_shown',
       extra: {'rideId': cancel.rideId, 'status': status.wireName},
@@ -216,24 +225,6 @@ _rereadForReplay(ApiClient client, PendingCancel cancel) async {
     );
   }
   return (result: null, version: version, projection: projection);
-}
-
-/// Whether [cancel] costs now no more than the rider was shown. The server
-/// takes the fee of the moment the cancel arrives and says it on the trip
-/// (`cancelPreview`). A live trip without a driver is always free and has
-/// none; any other trip without it does not say what the cancel costs.
-bool _feeWasShown(
-  PendingCancel cancel,
-  TripStatus status,
-  Map<String, dynamic>? projection,
-) {
-  if (cancel.command != PendingCancelCommand.cancel) return true;
-  final preview = CancelPreview.fromWire(projection?['cancelPreview']);
-  if (preview != null) return !cancel.costsMoreThanShown(preview.feeNow);
-  final live =
-      (TripKindWire.parse(projection?['kind']) ?? TripKind.live) ==
-      TripKind.live;
-  return live && !tripDriverAssignedStatuses.contains(status);
 }
 
 /// A permanent refusal: 404/410 means the ride is gone. For 409/422 the

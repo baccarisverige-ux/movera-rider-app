@@ -362,7 +362,14 @@ extension _WaitingStages on _WaitingForDriverState {
   /// v0.3.0 §5), from the shared calculator and the rider config. Null when
   /// on board (that is end-early: the distance driven) or when no rule
   /// applies.
-  Future<String?> _cancelFeeNote() async {
+  ///
+  /// On the real server every question reads the fee: [ask] when it was read
+  /// already, [again] for the same question's answer (the clock only; the
+  /// cancel itself reads once more before it goes).
+  Future<String?> _cancelFeeNote({
+    CancelPreview? ask,
+    bool again = false,
+  }) async {
     _cancelFeeChargedNow = false;
     _cancelFeeShown = null;
     if (_isInTrip) {
@@ -371,6 +378,28 @@ extension _WaitingStages on _WaitingForDriverState {
       return context.l10n.bookedPriceWholeTrip(
         formatMoney(Money.fromLegacyMajor(_price, widget.currency)),
       );
+    }
+    final asked = _rideId?.trim() ?? '';
+    if (_ride.api.contractWire &&
+        widget.cancelFeeNote == null &&
+        asked.isNotEmpty) {
+      final read =
+          ask ?? (again ? null : await readCancelPreview(_ride.api, asked));
+      if (!mounted) return null;
+      if (read != null) _tracking.cancelPreview = read;
+      final preview = _tracking.cancelPreview;
+      if (preview != null &&
+          (read != null || preview.feeNow.currency == widget.currency)) {
+        final now = WaitingForDriver.cancelFeeClock();
+        final note = cancelPreviewNote(preview, now);
+        if (note.charged) {
+          _cancelFeeChargedNow = true;
+          _cancelFeeShown = preview.at(now).fee;
+        }
+        // An older "no fee" is not said again: this question did not read it.
+        if (read != null || again || note.charged) return note.text;
+      }
+      return L10n.current.cancelFeeNotShown;
     }
     // Live 5+5 run 2: the check changes on the server's ETA tick with no
     // event that carries it, so the sheet reads the trip once as it opens
@@ -605,15 +634,24 @@ extension _WaitingStages on _WaitingForDriverState {
       // R-O2 (owner's words): the trip changed just before the tap.
       RideCancelOutcome.stale => rideJustChangedMessage,
       // rider-r5-21: neither sent nor queued; nothing will retry it.
-      RideCancelOutcome.unsent => context.l10n.cancelFailedTryAgain,
+      RideCancelOutcome.unsent ||
+      RideCancelOutcome.feeRose => context.l10n.cancelFailedTryAgain,
       _ => context.l10n.cancelUnconfirmedOffline,
     };
-    ScaffoldMessenger.of(context).showSnackBar(
+    _retryNotice?.close();
+    final notice = ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 6),
       ),
+    );
+    if (result != RideCancelOutcome.pendingRetry) return;
+    _retryNotice = notice;
+    unawaited(
+      notice.closed.then((_) {
+        if (identical(_retryNotice, notice)) _retryNotice = null;
+      }),
     );
   }
 

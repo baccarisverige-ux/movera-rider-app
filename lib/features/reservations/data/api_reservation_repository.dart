@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/finding_driver/data/pending_cancel_store.dart';
 import 'package:movera_rider/features/reservations/domain/card_renewal.dart';
 import 'dart:convert';
 
@@ -566,8 +567,9 @@ class ApiReservationRepository
   Future<Map<String, dynamic>> _sendKept(
     Map<String, _Sent> kept,
     String reservationId,
-    _Sent sent,
-  ) async {
+    _Sent sent, {
+    Money? fee,
+  }) async {
     final cancel = identical(kept, _cancels);
     kept[reservationId] = sent;
     try {
@@ -577,6 +579,10 @@ class ApiReservationRepository
       if (error.code != 'version_mismatch' || fresh is! num) rethrow;
       if (cancel && _isCancelled(error.projection!)) rethrow;
       _versions[reservationId] = fresh.toInt();
+      // The changed ride costs more to cancel, or does not say: not again.
+      if (cancel && !_costsAsShown(reservationId, fee, error.projection!)) {
+        rethrow;
+      }
       final again = _Sent(
         attempt: BookingAttempt(
           intentKey: sent.attempt.intentKey,
@@ -591,6 +597,14 @@ class ApiReservationRepository
       return _send(again, resend: !cancel);
     }
   }
+
+  static bool _costsAsShown(
+    String reservationId,
+    Money? fee,
+    Map<String, dynamic> trip,
+  ) =>
+      PendingCancel(rideId: reservationId, feeShown: fee).feeCheck(trip) ==
+      CancelFeeCheck.asShown;
 
   @override
   Future<Reservation> cancelReservation(
@@ -621,7 +635,7 @@ class ApiReservationRepository
         );
     final Map<String, dynamic> trip;
     try {
-      trip = await _sendKept(_cancels, reservationId, sent);
+      trip = await _sendKept(_cancels, reservationId, sent, fee: fee);
     } on Object catch (error) {
       final now = signIn == _signIn
           ? await _cancelledNow(reservationId, error, signIn: signIn)

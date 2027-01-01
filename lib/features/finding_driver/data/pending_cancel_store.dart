@@ -3,10 +3,12 @@ import 'dart:convert';
 
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/idempotency.dart';
+import 'package:movera_rider/core/contracts/cancel_preview.dart';
 import 'package:movera_rider/core/contracts/cancel_reasons.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/ride_status.dart';
 import 'package:movera_rider/core/contracts/trip_status.dart';
+import 'package:movera_rider/core/contracts/trip_transitions.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/storage/preferences_store.dart';
 
@@ -66,6 +68,32 @@ class PendingCancel {
     return shown == null ||
         shown.currency != now.currency ||
         now.amountMinor > shown.amountMinor;
+  }
+
+  /// What [trip], the server's trip of this moment, says about the fee of
+  /// this cancel: the one check before every try that leaves the phone. The
+  /// server takes the fee of the moment the cancel arrives and says it on
+  /// the trip (`cancelPreview`). A live trip without a driver is always free
+  /// and has none; a trip that is over or under way is not the fee's to
+  /// decide; any other trip without it does not say what the cancel costs.
+  CancelFeeCheck feeCheck(Map<dynamic, dynamic>? trip) {
+    if (command != PendingCancelCommand.cancel) return CancelFeeCheck.asShown;
+    final status = TripStatusWire.parse(trip?['status']);
+    if (status == null) return CancelFeeCheck.unknown;
+    if (status.isTerminal || tripRiderOnboardStatuses.contains(status)) {
+      return CancelFeeCheck.asShown;
+    }
+    final preview = CancelPreview.fromWire(trip?['cancelPreview']);
+    if (preview != null) {
+      return costsMoreThanShown(preview.feeNow)
+          ? CancelFeeCheck.higher
+          : CancelFeeCheck.asShown;
+    }
+    final live =
+        (TripKindWire.parse(trip?['kind']) ?? TripKind.live) == TripKind.live;
+    return live && !tripDriverAssignedStatuses.contains(status)
+        ? CancelFeeCheck.asShown
+        : CancelFeeCheck.unknown;
   }
 
   PendingCancel withKey(String key) => PendingCancel(
@@ -184,6 +212,18 @@ enum PendingCancelResult {
   askAgain,
 }
 
+/// What the trip of this moment says about the fee of a cancel.
+enum CancelFeeCheck {
+  /// No more than the rider was shown: it may go.
+  asShown,
+
+  /// More than the rider was shown: not sent, they are asked again.
+  higher,
+
+  /// The trip does not say: not sent.
+  unknown,
+}
+
 /// A flush outcome for one ride, as reported on [PendingCancelStore.outcomes].
 class PendingCancelOutcome {
   const PendingCancelOutcome({
@@ -263,6 +303,29 @@ class PendingCancelStore {
         if (id != rideId) id,
     ]);
     return true;
+  }
+
+  /// Rides whose own cancel is on its way from the screen: the flush leaves
+  /// their entry alone until that one has ended.
+  static final Map<String, int> _out = {};
+
+  static bool isOut(String rideId) => _out.containsKey(rideId);
+
+  /// Of those, the ones a flush passed by: it is owed to them afterwards.
+  static final Set<String> _passedBy = {};
+
+  static void passBy(String rideId) => _passedBy.add(rideId);
+
+  static bool takePassedBy(String rideId) => _passedBy.remove(rideId);
+
+  static Future<T> whileOut<T>(String rideId, Future<T> Function() send) async {
+    _out.update(rideId, (n) => n + 1, ifAbsent: () => 1);
+    try {
+      return await send();
+    } finally {
+      final left = _out[rideId]! - 1;
+      left == 0 ? _out.remove(rideId) : _out[rideId] = left;
+    }
   }
 
   static final StreamController<PendingCancelOutcome> _outcomes =

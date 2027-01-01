@@ -37,6 +37,7 @@ import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/payments/application/card_checked_send.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/payments/domain/wallet_agreement.dart';
+import 'package:movera_rider/features/finding_driver/application/cancel_send_guard.dart';
 import 'package:movera_rider/features/finding_driver/data/finding_driver_repository.dart';
 import 'package:movera_rider/features/finding_driver/data/pending_cancel_store.dart';
 import 'package:movera_rider/features/finding_driver/domain/nearby_vehicle.dart';
@@ -92,6 +93,10 @@ enum SearchCancelResult {
   /// would retry it. Nothing was committed; the search goes on and the
   /// rider can try again.
   unsent,
+
+  /// The cancel costs more now than the rider was shown: not sent and not
+  /// kept; the screen asks again with the fee of now.
+  feeRose,
 
   /// Nothing to do: already cancelled, finished, matched or disposed.
   ignored,

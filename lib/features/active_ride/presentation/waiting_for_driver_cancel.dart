@@ -32,23 +32,19 @@ extension _WaitingCancel on _WaitingForDriverState {
     if (_leaving) return;
     final ask = await _ride.askCancelAgain(rideId);
     if (!mounted || ask == null || _isInTrip) return;
-    if (ask.preview case final preview?) _tracking.cancelPreview = preview;
-    // The question is open already: its answer is checked against this fee.
-    if (_cancelSheetOpen) return;
-    await _confirmCancel(ask: ask.preview);
+    // The question is open already: its answer reads the fee again.
+    if (_cancelSheetOpen || _leaving) return;
+    final preview = ask.preview;
+    // Not known what it costs: nothing to ask with. Nothing is sent or kept.
+    if (preview == null) return _showCancelProblem(RideCancelOutcome.unsent);
+    await _confirmCancel(ask: preview);
   }
 
-  /// [ask]: the server's fee of this moment, read for [_askCancelAgain]; a
-  /// fee in it is the one shown.
+  /// [ask]: the server's fee of this moment, read for [_askCancelAgain].
   Future<void> _confirmCancel({CancelPreview? ask}) async {
     if (_leaving) return;
-    var feeNote = await _cancelFeeNote();
+    final feeNote = await _cancelFeeNote(ask: ask);
     if (!mounted || _leaving) return;
-    final asked = ask?.at(WaitingForDriver.cancelFeeClock());
-    if (ask != null && asked != null && asked.fee.isPositive) {
-      feeNote = cancelPreviewNote(ask, WaitingForDriver.cancelFeeClock()).text;
-      _cancelFeeShown = asked.fee;
-    }
     final inTripAtOpen = _isInTrip;
     _cancelSheetOpen = true;
     final outcome = await showCancelRideSheet(
@@ -92,7 +88,7 @@ extension _WaitingCancel on _WaitingForDriverState {
       // the server prices the cancel when it gets it. When the free window
       // closed meanwhile (or the fee changed), show the fee and ask again.
       final shown = _cancelFeeShown;
-      final noteNow = await _cancelFeeNote();
+      final noteNow = await _cancelFeeNote(again: true);
       if (!mounted || _leaving) return;
       if (noteNow != feeNote && _cancelFeeChargedNow) {
         if (_tracking.status.isTerminal) return;
@@ -128,8 +124,6 @@ extension _WaitingCancel on _WaitingForDriverState {
       final result = await _ride.markCancelled(
         reasonId: outcome.reasonId,
         feeShown: _isInTrip ? null : _cancelFeeShown,
-        feeNow: () =>
-            _tracking.cancelPreview?.at(WaitingForDriver.cancelFeeClock()).fee,
         // R-O1: nothing tracked (for example right after a reload) is
         // shown as the rule, not as "0.0 km".
         drivenMeters: _isInTrip && _tracking.drivenMeters > 0
@@ -148,6 +142,11 @@ extension _WaitingCancel on _WaitingForDriverState {
           _cancelling = false;
           _leaving = false;
         });
+        if (result == RideCancelOutcome.feeRose) {
+          _replayLiveStatus();
+          unawaited(_askCancelAgain());
+          return;
+        }
         _showCancelProblem(result);
         _replayLiveStatus();
         return;
@@ -238,8 +237,10 @@ extension _WaitingCancel on _WaitingForDriverState {
     }
     // rider-r4-25: a refused cancel is not queued; say so rather than
     // going Home as if the ride had been cancelled.
+    // A fee they were not shown: the ride goes on, its page asks.
     if (outcome == RideCancelOutcome.rejected ||
-        outcome == RideCancelOutcome.stale) {
+        outcome == RideCancelOutcome.stale ||
+        outcome == RideCancelOutcome.feeRose) {
       _showCancelProblem(outcome!);
     }
     RideNavigator.home(context);

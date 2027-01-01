@@ -148,10 +148,15 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     if (_leaving) return;
     final ask = await ActiveRideController(api: _match.api).askCancelAgain(id);
     if (!mounted || ask == null) return;
-    if (ask.preview case final preview?) _match.cancelPreview = preview;
-    // The question is open already: its answer is checked against this fee.
-    if (_cancelSheetOpen) return;
-    await _confirmCancel();
+    // The question is open already: its answer reads the fee again.
+    if (_cancelSheetOpen || _leaving) return;
+    final preview = ask.preview;
+    // Not known what it costs: nothing to ask with. Nothing is sent or kept.
+    if (preview == null) {
+      return _showCancelNotice(context.l10n.routeCouldNotReach);
+    }
+    _match.cancelPreview = preview;
+    await _confirmCancel(feeRead: true);
   }
 
   /// Cancel-first (CODE-3): Cancel request commits the cancel once the
@@ -164,7 +169,9 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
   /// [late]: the plain word Cancel of a long search asks in its own small
   /// question, without reasons (decision 243), with today's upgrade as one
   /// line (decision 246).
-  Future<void> _confirmCancel({bool late = false}) async {
+  ///
+  /// [feeRead]: a booked ride's fee was read for this question already.
+  Future<void> _confirmCancel({bool late = false, bool feeRead = false}) async {
     if (_leaving || _cancelSheetOpen) return;
     if (_match.matchCount > 0) {
       _drainDeferredNavigation();
@@ -172,7 +179,8 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     }
     _cancelSheetOpen = true;
     Future<SearchCancelResult>? request;
-    if (!late) await _upgradeForCancelSheet();
+    if (!feeRead) await _match.readBookedCancelFee();
+    if (!late && mounted) await _upgradeForCancelSheet();
     if (!mounted) {
       _cancelSheetOpen = false;
       return;
@@ -308,6 +316,8 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
       _showCancelNotice(context.l10n.cancelNoLonger);
     } else if (result == SearchCancelResult.unsent) {
       _showCancelNotice(context.l10n.routeCouldNotReach);
+    } else if (result == SearchCancelResult.feeRose) {
+      return _askCancelAgain();
     } else if (result == SearchCancelResult.stale) {
       // R-O2 (owner's words): the trip changed just before the tap.
       _showCancelNotice(rideJustChangedMessage);
