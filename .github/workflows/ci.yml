@@ -1,4 +1,4 @@
-# The one required gate for main (audit Phase 2). Every check runs once per
+# The one gate for main (audit Phase 2). GitHub does not require it yet: our release rules do. Every check runs once per
 # change; the jobs below replace architecture-gates, global-e2e-uat,
 # deep-safe-recertification, batch4-final-runtime-certification,
 # backend-readiness-gate, batch5-phase69-test-integrity and rider-l10n, which
