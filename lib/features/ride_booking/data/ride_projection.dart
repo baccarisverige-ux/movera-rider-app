@@ -3,16 +3,14 @@ import 'package:movera_rider/core/contracts/category_ids.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/core/contracts/matched_driver.dart';
 import 'package:movera_rider/core/contracts/money.dart';
-import 'package:movera_rider/core/contracts/raise_limit.dart';
 import 'package:movera_rider/core/contracts/trip_status.dart';
 import 'package:movera_rider/core/contracts/wire_time.dart';
 import 'package:movera_rider/core/maps/quoted_route.dart';
 import 'package:movera_rider/features/payments/domain/card_hold.dart';
-import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
+import 'package:movera_rider/features/ride_booking/data/trip_price.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
-import 'package:movera_rider/features/ride_selection/data/ride_selection_repository.dart';
 import 'package:movera_rider/features/payments/domain/app_payment_methods.dart';
 import 'package:movera_rider/features/payments/domain/payment_default.dart';
 
@@ -47,8 +45,7 @@ abstract final class RideProjection {
     // rider-r4-1: openapi TripProjection names it `dropoff: Place`;
     // `destination` (nested or flat) is the stand-in's legacy shape.
     final destination = _place(ride, 'dropoff') ?? _place(ride, 'destination');
-    final fare = _fare(ride);
-    final price = fare?.major;
+    final price = TripPrice.read(ride);
     if (id == null ||
         status == null ||
         pickup == null ||
@@ -100,12 +97,13 @@ abstract final class RideProjection {
           (categoryId == null
               ? null
               : categoryLabel?.call(categoryId) ??
-                    builtInCategoryLabel(categoryId)) ??
+                    TripPrice.builtInCategoryName(categoryId)) ??
           categoryId ??
           'Movera',
       categoryId: categoryId,
-      price: price,
-      currency: fare!.currency,
+      price: price.fare.major,
+      currency: price.fare.currency,
+      fareHoldsWaiting: price.holdsWaiting,
       // A card ride without a label reads "Card", never its pm_… id.
       paymentMethod:
           _string(ride['paymentMethodLabel']) ??
@@ -114,9 +112,9 @@ abstract final class RideProjection {
               : paymentMethodId) ??
           '',
       paymentMethodId: paymentMethodId,
-      walletAmountMinor: _int(ride['walletAmountMinor']) ?? 0,
-      maxOfferMinor: _int(ride['maxOfferMinor']),
-      bookedFareMinor: RaiseLimit.bookedFareMinorOf(ride, fare.currency),
+      walletAmountMinor: price.walletMinor ?? 0,
+      maxOfferMinor: price.maxOfferMinor,
+      bookedFareMinor: price.bookedFareMinor,
       driver: rawDriver is Map
           ? MatchedDriver.fromJson(Map<String, dynamic>.from(rawDriver))
           : null,
@@ -132,20 +130,16 @@ abstract final class RideProjection {
       // keeps an older one for it).
       routePolyline: routePolylineOf(ride),
       // v0.18.174: the quote the trip was booked on (TripProjection.quote).
-      quoteId: switch (ride['quote']) {
-        final Map<dynamic, dynamic> quote => _string(quote['quoteId']),
-        _ => null,
-      },
+      quoteId: price.quoteId,
       // PROMOTIONS price (0.18.213): the trip's own Movera-paid discount
       // line; `fare` stays the full fare.
-      cardOffMinor: TripDiscount.cardOffOf(ride),
-      moveraDiscountMinor: TripDiscount.minorOf(
-        ride,
-        currency: fare.currency,
-        fareMinor: fare.amountMinor,
-      ),
+      cardOffMinor: price.cardOffMinor,
+      moveraDiscountMinor: price.discountMinor ?? 0,
       // Fable research M1: what is held on the card now (rider view).
-      cardHold: CardHold.fromWire(ride['cardHold'], currency: fare.currency),
+      cardHold: CardHold.fromWire(
+        ride['cardHold'],
+        currency: price.fare.currency,
+      ),
     );
   }
 
@@ -156,14 +150,6 @@ abstract final class RideProjection {
     if (line == null) return null;
     final points = decodeGooglePolyline(line);
     return points != null && points.length >= 2 ? line : null;
-  }
-
-  /// The built-in catalog's name for [categoryId], or null.
-  static String? builtInCategoryLabel(String categoryId) {
-    for (final item in RideSelectionRepository.builtInRides) {
-      if (CategoryIds.canonical(item.id) == categoryId) return item.name;
-    }
-    return null;
   }
 
   /// rider-u33: the fee the server charged for a cancel (contract §6
@@ -234,26 +220,6 @@ abstract final class RideProjection {
             longitude: (stop['lng'] as num).toDouble(),
           ),
     ];
-  }
-
-  /// The trip's fare with its currency (Q7: the pickup's zone): `fare:
-  /// Money` first, then `totalMinor` + `currency`, then a `total` Money,
-  /// then the legacy whole-unit `price` in the flat `currency` (kronor
-  /// when absent).
-  static Money? _fare(Map<String, dynamic> ride) {
-    // Contract v0.3.0: `fare: Money` is the authoritative fare.
-    final fare = Money.fromWire(ride['fare']);
-    if (fare != null) return fare;
-    final minor = Money.tryMinor(ride['totalMinor'], ride['currency']);
-    if (minor != null) return minor;
-    final total = Money.fromWire(ride['total']);
-    if (total != null) return total;
-    final legacy = ride['price'] ?? ride['bookedPrice'];
-    if (legacy is! num) return null;
-    return Money.fromLegacyMajor(
-      legacy,
-      Money.normalizeCurrency(ride['currency']) ?? Money.defaultCurrency,
-    );
   }
 
   static String? _string(Object? raw) {
