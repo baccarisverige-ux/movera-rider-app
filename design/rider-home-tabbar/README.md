@@ -230,3 +230,22 @@ behind the tab bar; the capsule stays as it is. On 2eeed68a After, nothing else 
 - `mockup/live_sheet_bottom_fade.png` — Före | Efter
 - `mockup/live_sheet_fade_{0,1}_1206x2622.png`
 - Tool: `python3 tool/live_edit.py fade`
+
+## Sheet pulled UP: today vs new
+
+Owner: "show me when the sheet up how it looks like". The expanded layout is
+traced 1:1 from the real app's golden `test/rider_look/goldens/home_full_sv.png`
+(saved places card, plan-ahead card with the app's picture, "Senaste adresser"
+list), drawn crisp at 3x with the app's assets and Swedish words. The golden hides
+texts behind test boxes, so the two recent addresses are SAMPLES. The menu pill,
+search box and tab bar are taken from the live screenshot (Today) and from the
+chosen edits (New).
+
+New = all chosen changes: white box + very light 3D + Senare frame, reference size
+(box 20 px shorter, so the cards move up 20 px; the box is also a little wider than
+the cards now), same-size icons, bottom fade. Straight sheet corners do not show
+when the sheet is up (it fills the screen).
+
+- `mockup/live_sheet_up_today_vs_new.png` — I dag (uppdraget) | Nytt (uppdraget)
+- `mockup/live_up_{0,1}_1206x2622.png`
+- Tool: `python3 tool/live_up.py`
