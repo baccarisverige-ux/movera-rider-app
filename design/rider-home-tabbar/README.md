@@ -113,3 +113,16 @@ no fill. Hem and the plain clock unchanged.
 - `mockup/home_konto_personal_icon_before_after.png` — Före | Efter | Efter, Konto vald
 - `mockup/home_tab_icons_closeup_personal.png` — 4 icons large, ej vald / vald
 - Tools: `python3 tool/mockup_tabbar.py clean_a_clock icons_v3 icons_v3_konto`, `python3 tool/closeup.py v3`
+
+## Best-quality icons (current proposal)
+
+Owner: "Show best version quality of icons". One vector set, all at a 1.5 stroke
+(Hem's outline is already 1.6 x .925 = 1.48), round ends and joins, sized by eye
+so the 4 look the same size and weight. Konto keeps line_user's shape (the
+Personal icon), Betalning and the clock are drawn in its family. #1B1C20 outline;
+picked = blue #0A84FF outline, no fill (Hem keeps today's blue house). Rendered at 3x.
+
+- Icons: `icons/q/q_card.svg`, `icons/q/q_time.svg`, `icons/q/q_person.svg` (Hem = today's file)
+- `mockup/home_icons_q_402x874@3x.png` — home screen After at 3x (Konto picked: `home_icons_q_konto_402x874@3x.png`)
+- `mockup/home_tab_icons_best_quality_closeup@3x.png` — the 4 icons large on white, not picked / picked
+- Tools: `python3 tool/mockup_tabbar.py icons_q icons_q_konto`, `python3 tool/closeup_q.py`
