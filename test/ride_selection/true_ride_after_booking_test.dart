@@ -15,6 +15,7 @@ import 'package:movera_rider/features/booking/application/booking_coordinator.da
 import 'package:movera_rider/features/booking/data/booking_repository.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
+import 'package:movera_rider/features/ride_booking/application/trip_route_line.dart';
 import 'package:movera_rider/features/ride_booking/data/active_trip_repositories.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
@@ -124,9 +125,16 @@ void main() {
       ..authoritativeUpdatedAt = null;
   });
 
+  const going = 'You already have a ride going. Here it is.';
+
+  /// The frames in which those words were on the screen.
+  var heard = 0;
+  setUp(() => heard = 0);
+
   Future<void> settle(WidgetTester tester, [int n = 20]) async {
     for (var i = 0; i < n; i++) {
       await tester.pump(const Duration(milliseconds: 100));
+      heard += find.text(going).evaluate().length;
     }
   }
 
@@ -272,8 +280,6 @@ void main() {
     'GET /api/v1/rider/trips/active',
   });
 
-  const going = 'You already have a ride going. Here it is.';
-
   testWidgets('control: the same trip booked again is this ride, nothing more '
       'is said', (tester) async {
     await bookTwice(tester, 'trp_t1', to: 'Arlanda Airport ', at: arlanda);
@@ -379,6 +385,67 @@ void main() {
       expect(to, arlanda);
     });
   }
+
+  // Booked for later, same route and class: another time than "now".
+  for (final onTheWay in [false, true]) {
+    testWidgets('a ride booked for later, all else the same, '
+        '${onTheWay ? 'driver on the way' : 'searching'}: its page, and the '
+        'rider is told', (tester) async {
+      final pickupAt = DateTime.now().toUtc().add(const Duration(minutes: 20));
+      final server = await bookTwice(
+        tester,
+        'trp_t8_$onTheWay',
+        made: {
+          // Where he books to now, so only the time is another.
+          'dropoff': {
+            'address': 'Uppsala C',
+            'lat': uppsala.latitude,
+            'lng': uppsala.longitude,
+          },
+          'kind': 'scheduled',
+          'scheduledAt': pickupAt.toIso8601String(),
+          if (onTheWay) ...{
+            'status': 'driver_to_pickup',
+            'driver': {'driverId': 'd1', 'firstName': 'Anna'},
+          },
+        },
+      );
+      final pages = (
+        find.byType(FindingDrivers).evaluate().length,
+        find.byType(WaitingForDriver).evaluate().length,
+      );
+      final kept = await RideSnapshotStore.read();
+      await leave(tester);
+      expect(pages, onTheWay ? (0, 1) : (1, 0));
+      expect(heard, greaterThan(0), reason: 'the words of a ride going');
+      expect(
+        DateTime.tryParse(
+          '${kept?.toJson()['scheduledAt']}',
+        )?.difference(pickupAt).inSeconds,
+        0,
+      );
+      onlyAsked(server);
+    });
+  }
+
+  testWidgets('control: a ride kept before its time was kept counts as a ride '
+      'for now', (tester) async {
+    await bookTwice(tester, 'trp_t9', to: 'Arlanda Airport ', at: arlanda);
+    final kept = await RideSnapshotStore.read();
+    await leave(tester);
+    final old = RideSnapshot.fromJson(kept!.toJson()..remove('scheduledAt'));
+    expect(old?.rideId, 'trp_t9');
+    expect(
+      isSavedTripOf(
+        old!,
+        pickup: LatLng(old.pickupLat, old.pickupLng),
+        destination: arlanda,
+        stops: const [],
+        categoryId: old.categoryId!,
+      ),
+      isTrue,
+    );
+  });
 
   testWidgets('the app was closed in between: the server\'s ride is shown', (
     tester,
