@@ -9,6 +9,7 @@ import 'package:movera_rider/features/reservations/application/reservation_contr
 import 'package:movera_rider/features/reservations/data/local_reservation_repository.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/upcoming_reservation.dart';
+import 'package:movera_rider/features/scheduled_rides/application/stockholm_schedule.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -90,6 +91,13 @@ void main() {
 
   for (final seed in seeds(const [1, 2])) {
     testWidgets('tapping machine on a booked ride, seed $seed', (tester) async {
+      // The walk of a seed is the same at every minute of the day: the booking
+      // pages stand at 12:18 UTC of today, the pickup is two days later. At
+      // 12:00 the same seeds walk a much shorter way (half of the lines).
+      final day = DateTime.now().toUtc();
+      final held = DateTime.utc(day.year, day.month, day.day, 12, 18);
+      StockholmSchedule.clock = () => held;
+      addTearDown(() => StockholmSchedule.clock = DateTime.now);
       final c = ReservationController(
         store: LocalReservationRepository(
           storage: MemoryReservationStorage(),
@@ -98,9 +106,7 @@ void main() {
       );
       await c.create(
         ReservationDraft(
-          scheduledPickupAt: DateTime.now().toUtc().add(
-            const Duration(days: 2),
-          ),
+          scheduledPickupAt: held.add(const Duration(days: 2)),
           pickup: const ReservationPlace(label: 'Sveavägen 1'),
           destination: const ReservationPlace(label: 'Arlanda Express'),
           categoryId: 'economy',
