@@ -5,20 +5,25 @@ import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
 import 'package:movera_rider/features/ride_selection/application/ride_selection_controller.dart';
 
 void main() {
-  const visa = SavedCard(
+  // The cards are good next year and in three years, whatever day the tests
+  // run: the selection leaves out a card past its month by the real clock.
+  final year = DateTime.now().year;
+  String two(int y) => '$y'.substring(2);
+
+  final visa = SavedCard(
     id: 'c1',
     brand: 'visa',
     last4: '4242',
     expMonth: 8,
-    expYear: 2028,
+    expYear: year + 1,
     holder: 'Anna Berg',
   );
-  const master = SavedCard(
+  final master = SavedCard(
     id: 'c2',
     brand: 'mastercard',
     last4: '4444',
     expMonth: 1,
-    expYear: 2030,
+    expYear: year + 3,
     holder: 'Anna Berg',
   );
 
@@ -37,9 +42,9 @@ void main() {
     final items = selection.payments();
     expect(items.map((p) => p.brand), ['card:c1', 'card:c2', 'cash']);
     expect(items[0].name, 'Visa •••• 4242');
-    expect(items[0].detail, 'Expires 08/28');
+    expect(items[0].detail, 'Expires 08/${two(year + 1)}');
     expect(items[1].name, 'Mastercard •••• 4444');
-    expect(items[1].detail, 'Expires 01/30');
+    expect(items[1].detail, 'Expires 01/${two(year + 3)}');
     expect(selection.savedCardFor('card:c2')?.brand, 'mastercard');
     expect(selection.savedCardFor('cards'), isNull);
   });
