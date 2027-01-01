@@ -173,3 +173,16 @@ Owner: "Show it like it is": "Senare" stays exactly as today (white) in all vari
 - `mockup/home_search_box_colours.png` — I dag | 1 | 2 | 3 | 4 (402x874 each)
 - `mockup/home_eq_s{1,2,3,4}_402x874@3x.png`
 - Tool: `python3 tool/mockup_tabbar.py eq eq_s1 eq_s2 eq_s3 eq_s4`
+
+## Made on the LIVE screenshot (from now on)
+
+The owner's real screen: `owner/live_home_2027-01-01.jpg` (1206x2622 = 402x874 pt @3x).
+Mockups are now pixel edits of it, so only the asked change differs
+(`tool/live_edit.py`). Base edits on every panel: sheet top corners straight;
+Betalning, Aktivitet and Konto swapped for the same-size q icons (icons/eq,
+larger side 57 px = Hem's height; Hem is picked and stays as in the screenshot).
+The search box is recoloured pixel by pixel (only the box grey changes; the text,
+"Senare" and the edges stay exactly as in the screenshot).
+
+- `mockup/live_search_box_colours.png` — I dag | 1 Vit, 3D-kant | 2 Vit, tunn kant | 3 Ljusgrön #DDF3E2 | 4 Ljusare grå #F6F6F8
+- `mockup/live_search_{0..4}_1206x2622.png` — each screen at full size
