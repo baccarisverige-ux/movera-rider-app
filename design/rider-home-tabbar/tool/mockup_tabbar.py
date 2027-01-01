@@ -39,7 +39,7 @@ def items(bubble):
 
 
 def bar(kind):
-    if kind in ('today', 'square'):
+    if kind in ('today', 'square', 'clean_a', 'clean_b'):
         return f'<div class="cap">{items(True)}</div>'
     # Straight: full width, square corners, one thin top line, no shadow.
     return f'<div class="flat">{items(kind == "a")}</div>'
@@ -53,6 +53,15 @@ def bar(kind):
 # bar, the handle and every shadow stay as today.
 SQUARE = """
 .sheet { border-radius: 0 !important; }
+"""
+
+# Owner: "clean the sheet" (on the straight sheet, ed11b207). A: no shadow
+# on the sheet and the search box. B: A and no handle. Tab bar as today.
+CLEAN_A = """
+.sheet, .field { box-shadow: none !important; }
+"""
+CLEAN_B = """
+.handle { display: none; }
 """
 
 
@@ -82,7 +91,7 @@ body {{ width: 402px; height: 874px; overflow: hidden; position: relative; font-
 .ic {{ position: relative; height: {22*S:.2f}px; display: grid; place-items: center; }}
 .lb {{ position: relative; font-weight: 600; font-size: {9.5*S:.2f}px; line-height: 1; }}
 .indicator {{ position: absolute; left: 134px; bottom: 8px; width: 134px; height: 5px; border-radius: 3px; background: #000; }}
-{SQUARE if kind == 'square' else ''}</style></head><body>
+{SQUARE if kind in ('square', 'clean_a', 'clean_b') else ''}{CLEAN_A if kind in ('clean_a', 'clean_b') else ''}{CLEAN_B if kind == 'clean_b' else ''}</style></head><body>
 <svg class="map" width="402" height="874" viewBox="0 0 402 874">
   <rect width="402" height="874" fill="#EEF0E8"/>
   <path d="M-10 250 C120 270 260 230 420 260" stroke="#fff" stroke-width="14" fill="none"/>
@@ -114,7 +123,10 @@ if __name__ == '__main__':
     from PIL import Image, ImageDraw, ImageFont
     font = ImageFont.truetype(os.path.join(ROOT, 'assets/fonts/inter/Inter-SemiBold.ttf'), 40)
     labels = {'today': 'Före (i dag)', 'a': 'A: rak list', 'b': 'B: rak list, utan grå markering',
-              'square': 'Efter: arket med raka hörn'}
+              'square': 'Efter: arket med raka hörn', 'clean_a': 'A: utan skuggor',
+              'clean_b': 'B: utan skuggor och handtag'}
+    if names == ['square', 'clean_a', 'clean_b']:
+        labels['square'] = 'Före (rakt ark)'
     labels = [labels[n] for n in names]
     ims = [Image.open(os.path.join(OUT, f'home_{n}_402x874@3x.png')) for n in names]
     ims = [im.resize((im.width * 2 // 3, im.height * 2 // 3), Image.LANCZOS) for im in ims]
@@ -128,7 +140,9 @@ if __name__ == '__main__':
         mask = Image.new('L', im.size, 0)
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], 90, fill=255)
         c.paste(im, (x, head), mask)
-    c.save(os.path.join(OUT, 'home_square_before_after.png' if 'square' in names else 'home_tabbar_before_a_b.png'))
+    board = ('home_clean_sheet_before_a_b.png' if 'clean_a' in names else
+             'home_square_before_after.png' if 'square' in names else 'home_tabbar_before_a_b.png')
+    c.save(os.path.join(OUT, board))
     for n in names:
         os.remove(os.path.join(OUT, f'home_{n}.html'))
     print('ok')

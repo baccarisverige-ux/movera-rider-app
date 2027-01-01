@@ -42,3 +42,14 @@ top corners are square (0 radius). The search box, "Senare", the handle, the
 tab bar and its highlight, the shadows, colours, icons, words and the map are
 exactly as today. (The rounded outer corners in the picture are the phone's
 own screen.) All earlier tries in this file are replaced.
+
+## Clean sheet (owner: "clean the sheet. It's feel like it's not clean.")
+
+On the straight sheet (ed11b207, liked so far). `mockup/home_clean_sheet_before_a_b.png`
+(Before | A | B; singles: `mockup/home_square|clean_a|clean_b_402x874@3x.png`).
+
+- A: no shadow on the sheet and none on the "Vart vill du åka?" box.
+- B: A, and no grab handle at the top of the sheet.
+
+Colours, icons, words, sizes, places, the search box fill, "Senare", the
+tab bar and the map are exactly as today.
