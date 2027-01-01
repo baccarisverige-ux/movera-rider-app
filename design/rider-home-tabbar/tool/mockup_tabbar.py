@@ -39,10 +39,18 @@ def items(bubble):
 
 
 def bar(kind):
-    if kind == 'today':
+    if kind in ('today', 'square'):
         return f'<div class="cap">{items(True)}</div>'
     # Straight: full width, square corners, one thin top line, no shadow.
     return f'<div class="flat">{items(kind == "a")}</div>'
+
+
+# Owner 2027-01-01: "straight border" = every rounded corner in the bottom
+# part square (0 radius), no shadows; sizes, places, colours as today.
+SQUARE = """
+.sheet, .field, .later, .cap, .bub, .handle { border-radius: 0 !important; }
+.sheet, .field, .cap { box-shadow: none !important; }
+"""
 
 
 def page(kind):
@@ -71,7 +79,7 @@ body {{ width: 402px; height: 874px; overflow: hidden; position: relative; font-
 .ic {{ position: relative; height: {22*S:.2f}px; display: grid; place-items: center; }}
 .lb {{ position: relative; font-weight: 600; font-size: {9.5*S:.2f}px; line-height: 1; }}
 .indicator {{ position: absolute; left: 134px; bottom: 8px; width: 134px; height: 5px; border-radius: 3px; background: #000; }}
-</style></head><body>
+{SQUARE if kind == 'square' else ''}</style></head><body>
 <svg class="map" width="402" height="874" viewBox="0 0 402 874">
   <rect width="402" height="874" fill="#EEF0E8"/>
   <path d="M-10 250 C120 270 260 230 420 260" stroke="#fff" stroke-width="14" fill="none"/>
@@ -95,18 +103,21 @@ body {{ width: 402px; height: 874px; overflow: hidden; position: relative; font-
 
 
 if __name__ == '__main__':
-    names = ['today', 'a', 'b']
+    import sys
+    names = sys.argv[1:] or ['today', 'a', 'b']
     for n in names:
         open(os.path.join(OUT, f'home_{n}.html'), 'w').write(page(n))
     subprocess.run(['node', os.path.join(os.path.dirname(__file__), 'shot.js'), OUT] + names, check=True)
     from PIL import Image, ImageDraw, ImageFont
     font = ImageFont.truetype(os.path.join(ROOT, 'assets/fonts/inter/Inter-SemiBold.ttf'), 40)
-    labels = ['Före (i dag)', 'A: rak list', 'B: rak list, utan grå markering']
+    labels = {'today': 'Före (i dag)', 'a': 'A: rak list', 'b': 'B: rak list, utan grå markering',
+              'square': 'Efter: raka hörn överallt'}
+    labels = [labels[n] for n in names]
     ims = [Image.open(os.path.join(OUT, f'home_{n}_402x874@3x.png')) for n in names]
     ims = [im.resize((im.width * 2 // 3, im.height * 2 // 3), Image.LANCZOS) for im in ims]
     w, h = ims[0].size
     pad, head = 60, 110
-    c = Image.new('RGB', (w * 3 + pad * 4, h + head + pad), '#EEF0F4')
+    c = Image.new('RGB', (w * len(ims) + pad * (len(ims) + 1), h + head + pad), '#EEF0F4')
     d = ImageDraw.Draw(c)
     for i, (im, lab) in enumerate(zip(ims, labels)):
         x = pad + i * (w + pad)
@@ -114,7 +125,7 @@ if __name__ == '__main__':
         mask = Image.new('L', im.size, 0)
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], 90, fill=255)
         c.paste(im, (x, head), mask)
-    c.save(os.path.join(OUT, 'home_tabbar_before_a_b.png'))
+    c.save(os.path.join(OUT, 'home_square_before_after.png' if 'square' in names else 'home_tabbar_before_a_b.png'))
     for n in names:
         os.remove(os.path.join(OUT, f'home_{n}.html'))
     print('ok')

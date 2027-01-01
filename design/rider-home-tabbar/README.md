@@ -31,3 +31,13 @@ Notes for a later build (not done now):
 Made with `tool/mockup_tabbar.py` (HTML drawn by Chromium / Playwright;
 numbers from `home_tab_bar.dart`, `lens_tab_bar.dart` and the golden
 `test/rider_look/goldens/home_low_sv.png`). Not a Flutter screenshot.
+
+## Straight corners everywhere (owner: "straight border", A/B rejected)
+
+`mockup/home_square_before_after.png` (Before | After; the After page alone:
+`mockup/home_square_402x874@3x.png`). Every rounded corner in the bottom part
+is square (0 radius): the white sheet's top corners, its handle, the
+"Vart vill du åka?" box, the "Senare" button, the tab bar and the grey
+highlight behind Hem. No shadows on the sheet, the box or the bar. Colours,
+icons, words, sizes, places and the map are as today. (The rounded outer
+corners in the picture are the phone's own screen.)
