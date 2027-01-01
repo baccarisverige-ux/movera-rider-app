@@ -1,5 +1,7 @@
-// The stars are on the server but their answer never came: they count as
-// saved, the tip goes out and the page closes as after a normal Done.
+// The stars are on the server but their answer never came. Sent again as they
+// were: they count as saved, the tip goes out and the page closes as after a
+// normal Done. Changed since: the tip goes out once, and the page stays and
+// says that the change is not saved.
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -207,19 +209,79 @@ void main() {
     expect(isOpen(), isFalse);
   });
 
-  page('other stars after the answer was lost: the page closes', (
-    tester,
-  ) async {
+  page('other stars after the answer was lost: the page stays and says so, '
+      'also at the next Done; the first stars again close it', (tester) async {
     final server = await lost(tester);
     await tap(tester, star(4));
+    await tap(tester, done);
+    expect((server.ratings, server.tips), (1, 0));
+    expect(isOpen(), isTrue);
+    expect(told(tester), failed);
+    await tap(tester, done);
+    expect(isOpen(), isTrue);
+    expect(told(tester), failed);
+    await tap(tester, star(5));
     await tap(tester, done);
     expect((server.ratings, server.tips), (1, 0));
     expect(isOpen(), isFalse);
   });
 
-  page('a comment added after the answer was lost: the page closes', (
-    tester,
-  ) async {
+  page('"don\u2019t match again" ticked after the answer was lost: one tip, '
+      'and the page stays and says so', (tester) async {
+    final server = await lost(tester);
+    await tap(tester, star(1));
+    await tap(tester, find.byKey(const ValueKey('dont-match-again')));
+    await tap(tester, tip20);
+    await tap(tester, done);
+    expect(
+      server.log.where((l) => l.contains('"dontMatchAgain":true')),
+      hasLength(1),
+    );
+    expect((server.ratings, server.tips), (1, 1));
+    expect(isOpen(), isTrue);
+    expect(told(tester), failed);
+    await tap(tester, done);
+    expect((server.ratings, server.tips), (1, 1));
+    expect(
+      server.log.where((l) => l.startsWith('POST tip')),
+      hasLength(1),
+      reason: 'the same tip is not sent again',
+    );
+    expect(isOpen(), isTrue);
+    expect(told(tester), failed);
+  });
+
+  page('control: "don\u2019t match again" ticked the first time too: Done '
+      'again with a tip closes', (tester) async {
+    final server = await open(tester);
+    server.loseRating = true;
+    await tap(tester, star(1));
+    await tap(tester, find.byKey(const ValueKey('dont-match-again')));
+    await tap(tester, done);
+    expect(told(tester), failed);
+    await tap(tester, tip20);
+    await tap(tester, done);
+    expect((server.ratings, server.tips), (1, 1));
+    expect(isOpen(), isFalse);
+  });
+
+  page('control: the stars never left the phone, then changed: saved as '
+      'changed', (tester) async {
+    final server = await open(tester);
+    server.offline = true;
+    await tap(tester, star(5));
+    await tap(tester, done);
+    expect(told(tester), failed);
+    server.offline = false;
+    await tap(tester, star(4));
+    await tap(tester, done);
+    expect(server.log.last, contains('"stars":4'));
+    expect(server.ratings, 1);
+    expect(isOpen(), isFalse);
+  });
+
+  page('a comment added after the answer was lost: one tip, and '
+      'the page stays and says so', (tester) async {
     final server = await lost(tester);
     final comment = find.byKey(const ValueKey('rating-comment'));
     await tester.ensureVisible(comment);
@@ -228,7 +290,8 @@ void main() {
     await tap(tester, tip20);
     await tap(tester, done);
     expect((server.ratings, server.tips), (1, 1));
-    expect(isOpen(), isFalse);
+    expect(isOpen(), isTrue);
+    expect(told(tester), failed);
   });
 
   page('the answer to that tip is lost too: Done again is the same '
