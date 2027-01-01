@@ -112,6 +112,9 @@ class _RideCompletedState extends State<RideCompleted>
   /// The rating was saved; only the tip was refused (v0.18.10).
   bool _ratingSaved = false;
 
+  /// What was rated then.
+  String? _savedRating;
+
   /// What was rated, for every time the stars went out and no answer came.
   final Set<String> _unansweredRatings = {};
 
@@ -312,6 +315,7 @@ class _RideCompletedState extends State<RideCompleted>
     // rider-72: a refused feedback and a failed close are told apart. Only
     // the first keeps the rider here to try again; closing tolerates a
     // session the server already ended.
+    final rated = _feedback?.intent ?? '$_rating';
     try {
       if (submitFeedback && (_rating != null || _tipMinor != null)) {
         final id = widget.rideId;
@@ -320,7 +324,6 @@ class _RideCompletedState extends State<RideCompleted>
         }
         final feedbackIntent =
             '$id|${_rating?.toStringAsFixed(1) ?? ''}|${_tipMinor ?? ''}|${_feedback?.intent ?? ''}';
-        final rated = _feedback?.intent ?? '$_rating';
         if (_acceptedFeedbackIntent != feedbackIntent) {
           Future<void> send() => _controller.submitFeedback(
             rideId: id,
@@ -360,15 +363,18 @@ class _RideCompletedState extends State<RideCompleted>
         }
         // Changed since the rating the server has ("Don't match again" too):
         // the change is not saved, and the rider is told so.
-        if (_ratingRefused &&
-            (_unansweredRatings.length != 1 ||
-                !_unansweredRatings.contains(rated))) {
+        final changed = _ratingRefused
+            ? _unansweredRatings.length != 1 ||
+                  !_unansweredRatings.contains(rated)
+            : _savedRating != null && _savedRating != rated;
+        if (changed) {
           _stayWithError();
           return;
         }
       }
     } on TipRefusedAfterRating catch (error) {
       // The rating is kept; the rider is told why the tip was not.
+      if (!_ratingSaved) _savedRating = rated;
       _ratingSaved = true;
       _stayWithError(error.cause);
       return;
