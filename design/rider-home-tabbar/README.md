@@ -168,7 +168,7 @@ and normal edge, one with light green… same color but lighter." Only the
 3. Light green #DDF3E2
 4. Today's grey, lighter: #F6F6F8 (today #EFEEF1)
 
-On the white boxes (1, 2) the white "Senare" chip takes today's box grey so it stays visible.
+Owner: "Show it like it is": "Senare" stays exactly as today (white) in all variants, also on the white boxes 1 and 2.
 
 - `mockup/home_search_box_colours.png` — I dag | 1 | 2 | 3 | 4 (402x874 each)
 - `mockup/home_eq_s{1,2,3,4}_402x874@3x.png`

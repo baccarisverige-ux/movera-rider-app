@@ -135,11 +135,10 @@ CLEAN_B = """
 """
 
 # Owner: "Show me different color" for the search box (base: eq). Only the
-# box changes; on a white box the white "Senare" chip gets today's box grey
-# so it stays visible.
+# box changes; "Senare" stays exactly as today (white) in every variant.
 SEARCH = {
-    'eq_s1': ".field { background: #fff !important; box-shadow: 0 0 0 .5px rgba(50,60,85,.10), 0 1px 1px rgba(50,60,85,.06), 0 3px 9px rgba(50,60,85,.14) !important; } .later { background: #EFEEF1; }",
-    'eq_s2': ".field { background: #fff !important; border: 1px solid #DEE0E6; } .later { background: #EFEEF1; }",
+    'eq_s1': ".field { background: #fff !important; box-shadow: 0 0 0 .5px rgba(50,60,85,.10), 0 1px 1px rgba(50,60,85,.06), 0 3px 9px rgba(50,60,85,.14) !important; }",
+    'eq_s2': ".field { background: #fff !important; border: 1px solid #DEE0E6; }",
     'eq_s3': ".field { background: #DDF3E2 !important; }",
     'eq_s4': ".field { background: #F6F6F8 !important; }",
 }
