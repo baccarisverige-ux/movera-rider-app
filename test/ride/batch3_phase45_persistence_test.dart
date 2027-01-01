@@ -113,10 +113,7 @@ void main() {
       isTrue,
     );
     expect(history.first.scheduledPickupAt.isUtc, isFalse);
-    expect(
-      history.first.scheduledPickupAt,
-      _recent(11).toLocal(),
-    );
+    expect(history.first.scheduledPickupAt, _recent(11).toLocal());
   });
 
   test(

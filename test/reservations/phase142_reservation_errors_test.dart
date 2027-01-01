@@ -163,10 +163,7 @@ void main() {
     await expectLater(c.cancel('rsv_keep'), throwsA(same(_offline)));
     expect(c.byId('rsv_keep')!.status, ReservationStatus.scheduled);
 
-    await expectLater(
-      c.create(draft(_ahead(1))),
-      throwsA(same(_offline)),
-    );
+    await expectLater(c.create(draft(_ahead(1))), throwsA(same(_offline)));
     expect(c.all, hasLength(1), reason: 'an unsaved booking never appears');
   });
 
