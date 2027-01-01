@@ -40,6 +40,15 @@ class _NoNetwork implements Exception {
   String toString() => 'no network';
 }
 
+/// A ride with a driver, as the real server says it: a cancel is free now.
+const _liveFreeToCancel = {
+  'status': 'accepted',
+  'cancelPreview': {
+    'feeNow': {'amountMinor': 0, 'currency': 'SEK'},
+    'kind': 'cancel',
+  },
+};
+
 /// Records every cancel request and answers with [status]. The outbox reads
 /// the trip first (R-O2): a GET answers with the ride still live.
 MockClient _answering(int status, List<http.Request> seen) => MockClient((
@@ -47,7 +56,7 @@ MockClient _answering(int status, List<http.Request> seen) => MockClient((
 ) async {
   if (request.method == 'GET') {
     final id = request.url.pathSegments.last;
-    return http.Response(jsonEncode({'tripId': id, 'status': 'accepted'}), 200);
+    return http.Response(jsonEncode({'tripId': id, ..._liveFreeToCancel}), 200);
   }
   seen.add(request);
   return http.Response(

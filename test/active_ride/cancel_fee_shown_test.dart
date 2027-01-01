@@ -460,6 +460,23 @@ void main() {
     await close(t);
   });
 
+  for (final status in ['requested', 'searching']) {
+    test('control: a ride still $status has no driver and names no fee: the '
+        'kept cancel goes out', () async {
+      server.trip
+        ..status = status
+        ..says = false;
+      await PendingCancelStore.enqueue(rideId: _id, expectedVersion: 4);
+      final results = await FindingDriverController.flushPendingCancels(
+        api: api,
+      );
+      expect(results[_id], PendingCancelResult.sent);
+      expect(server.posts, hasLength(1));
+      expect(server.trip.charged ?? 0, 0);
+      expect(await PendingCancelStore.takeAskAgain(_id), isFalse);
+    });
+  }
+
   test('a cancel kept by an older version counts as shown free', () async {
     SharedPreferences.setMockInitialValues({
       'movera_pending_cancels': [

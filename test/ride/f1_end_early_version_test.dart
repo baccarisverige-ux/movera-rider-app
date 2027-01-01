@@ -819,6 +819,11 @@ void main() {
         final oldKey = (await PendingCancelStore.all()).single.idempotencyKey;
         // Meanwhile a driver accepted (the version moved on).
         await simulate(id, {'status': 'accepted'});
+        // As the real server says for a ride with a driver: free now.
+        server.rides[id]!['cancelPreview'] = {
+          'feeNow': {'amountMinor': 0, 'currency': 'SEK'},
+          'kind': 'cancel',
+        };
 
         final results = await FindingDriverController.flushPendingCancels(
           api: api,
