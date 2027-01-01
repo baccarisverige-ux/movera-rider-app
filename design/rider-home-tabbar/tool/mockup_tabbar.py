@@ -1,0 +1,120 @@
+"""Rider HOME tab bar: today vs A (straight full-width bar) vs B (A without
+the grey highlight). 402 x 874 pt, drawn by Chromium (Playwright).
+
+Today's numbers: home_tab_bar.dart, lens_tab_bar.dart (white capsule,
+#DEE0E6 0.7 pt line, RiderLook.barShadow, grey bubble rgba(60,70,90,.15),
+Hem #0A84FF, others black, labels 9.5 sp semibold, drawn at 0.9), the
+capsule's place measured on test/rider_look/goldens/home_low_sv.png
+(x 50-352, y 781-840). Words from app_sv.arb; icons are the app's files.
+The map is a plain placeholder (no map tiles here); it is the same in all
+three, only the bar changes."""
+import os, subprocess
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..'))
+OUT = os.path.join(ROOT, 'design/rider-home-tabbar/mockup')
+A = 'file://' + ROOT + '/assets'
+S = 0.84 * 1.07  # HomeSheetScroll.barScale
+
+
+def icon(path, size, color=None):
+    s = open(os.path.join(ROOT, path)).read()
+    if color:
+        s = s.replace('currentColor', color)
+    return s.replace('<svg ', f'<svg width="{size}" height="{size}" ', 1)
+
+
+TABS = [('assets/images/rider_look/tab_home_filled.svg', 'Hem', True),
+        ('assets/icons/nav_card_outline.svg', 'Betalning', False),
+        ('assets/images/rider_look/tab_clock_arrow_line.svg', 'Aktivitet', False),
+        ('assets/images/rider_look/tab_person_line.svg', 'Konto', False)]
+
+
+def items(bubble):
+    out = []
+    for i, (p, label, on) in enumerate(TABS):
+        sz = 22 * S * (0.95 if 'clock' in p else 1)
+        bub = '<div class="bub"></div>' if (on and bubble) else ''
+        out.append(f'<div class="it">{bub}<div class="ic">{icon(p, round(sz, 2), "#000000")}</div>'
+                   f'<div class="lb" style="color:{"#0A84FF" if on else "#000"}">{label}</div></div>')
+    return ''.join(out)
+
+
+def bar(kind):
+    if kind == 'today':
+        return f'<div class="cap">{items(True)}</div>'
+    # Straight: full width, square corners, one thin top line, no shadow.
+    return f'<div class="flat">{items(kind == "a")}</div>'
+
+
+def page(kind):
+    return f'''<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face {{ font-family: Inter; src: url({A}/fonts/inter/Inter-Regular.ttf); font-weight: 400; }}
+@font-face {{ font-family: Inter; src: url({A}/fonts/inter/Inter-Medium.ttf); font-weight: 500; }}
+@font-face {{ font-family: Inter; src: url({A}/fonts/inter/Inter-SemiBold.ttf); font-weight: 600; }}
+* {{ box-sizing: border-box; margin: 0; }}
+body {{ width: 402px; height: 874px; overflow: hidden; position: relative; font-family: Inter; color: #1B1C20; background: #EEF0E8; -webkit-font-smoothing: antialiased; }}
+.map {{ position: absolute; inset: 0; }}
+.status {{ position: absolute; top: 18px; left: 0; width: 100%; display: flex; justify-content: space-between; padding: 0 34px 0 52px; font-weight: 600; font-size: 17px; }}
+.island {{ position: absolute; top: 11px; left: 140px; width: 122px; height: 36px; border-radius: 20px; background: #000; }}
+.pill {{ position: absolute; left: 292px; top: 54px; width: 92px; height: 45px; border-radius: 23px; background: #fff; box-shadow: 0 2px 8px rgba(50,60,85,.14); display: flex; align-items: center; justify-content: space-around; padding: 0 8px; }}
+.dot {{ position: absolute; left: 192px; top: 364px; width: 18px; height: 18px; border-radius: 50%; background: #1F6FD6; border: 3px solid #fff; box-shadow: 0 0 0 9px rgba(31,111,214,.14); }}
+.sheet {{ position: absolute; left: 0; top: 683px; width: 402px; height: 300px; background: #fff; border-radius: 22px 22px 0 0; box-shadow: 0 -2px 14px rgba(50,60,85,.06); }}
+.handle {{ position: absolute; left: 179px; top: 8px; width: 44px; height: 4px; border-radius: 2px; background: #DEE0E6; }}
+.field {{ position: absolute; left: 20px; right: 20px; top: 23px; height: 62px; border-radius: 9px; background: #EFEEF1; box-shadow: 0 1.5px 4.5px rgba(50,60,85,.09); display: flex; align-items: center; padding: 0 13px 0 21px; gap: 14px; }}
+.field .q {{ flex: 1; font-weight: 600; font-size: 18px; letter-spacing: -.4px; }}
+.later {{ height: 37px; padding: 0 11px; border-radius: 6.5px; background: #fff; display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 11px; }}
+.cap {{ position: absolute; left: 50px; top: 781px; width: 302px; height: 59px; border-radius: 30px; background: #fff; border: .7px solid #DEE0E6; box-shadow: 0 3px 4.5px -.5px rgba(50,60,85,.09); display: flex; padding: 4px; }}
+.flat {{ position: absolute; left: 0; bottom: 0; width: 402px; height: 83px; background: #fff; border-top: .7px solid #DEE0E6; display: flex; padding: 0 6px 34px; }}
+.it {{ flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: {3*S:.2f}px; }}
+.flat .it {{ padding-top: 2px; }}
+.bub {{ position: absolute; inset: 0; border-radius: 26px; background: rgba(60,70,90,.15); }}
+.flat .bub {{ inset: 4px 8px 2px; border-radius: 22px; }}
+.ic {{ position: relative; height: {22*S:.2f}px; display: grid; place-items: center; }}
+.lb {{ position: relative; font-weight: 600; font-size: {9.5*S:.2f}px; line-height: 1; }}
+.indicator {{ position: absolute; left: 134px; bottom: 8px; width: 134px; height: 5px; border-radius: 3px; background: #000; }}
+</style></head><body>
+<svg class="map" width="402" height="874" viewBox="0 0 402 874">
+  <rect width="402" height="874" fill="#EEF0E8"/>
+  <path d="M-10 250 C120 270 260 230 420 260" stroke="#fff" stroke-width="14" fill="none"/>
+  <path d="M-10 520 C140 500 280 560 420 530" stroke="#fff" stroke-width="10" fill="none"/>
+  <path d="M120 -10 C110 200 150 500 130 900" stroke="#fff" stroke-width="12" fill="none"/>
+  <path d="M300 -10 C320 300 270 600 310 900" stroke="#fff" stroke-width="9" fill="none"/>
+  <path d="M-10 380 L420 420" stroke="#fff" stroke-width="6" fill="none"/>
+  <rect x="160" y="440" width="110" height="60" rx="14" fill="#DCE9D5"/>
+  <path d="M0 640 C100 610 240 660 402 620 L402 700 L0 700Z" fill="#DDE8F2"/>
+</svg>
+<div class="dot"></div>
+<div class="island"></div><div class="status"><span>9:41</span><span>●●●● ▭</span></div>
+<div class="pill"><svg width="18" height="18" viewBox="0 0 24 24" stroke="#1B1C20" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z" fill="#E8553E"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg></div>
+<div class="sheet"><div class="handle"></div>
+  <div class="field"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#1B1C20" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
+  <div class="q">Vart vill du åka?</div><div class="later"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1B1C20" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="17" rx="4"/><path d="M3 10H21M8 2.5V6M16 2.5V6"/></svg>Senare</div></div>
+</div>
+{bar(kind)}
+<div class="indicator"></div>
+</body></html>'''
+
+
+if __name__ == '__main__':
+    names = ['today', 'a', 'b']
+    for n in names:
+        open(os.path.join(OUT, f'home_{n}.html'), 'w').write(page(n))
+    subprocess.run(['node', os.path.join(os.path.dirname(__file__), 'shot.js'), OUT] + names, check=True)
+    from PIL import Image, ImageDraw, ImageFont
+    font = ImageFont.truetype(os.path.join(ROOT, 'assets/fonts/inter/Inter-SemiBold.ttf'), 40)
+    labels = ['Före (i dag)', 'A: rak list', 'B: rak list, utan grå markering']
+    ims = [Image.open(os.path.join(OUT, f'home_{n}_402x874@3x.png')) for n in names]
+    ims = [im.resize((im.width * 2 // 3, im.height * 2 // 3), Image.LANCZOS) for im in ims]
+    w, h = ims[0].size
+    pad, head = 60, 110
+    c = Image.new('RGB', (w * 3 + pad * 4, h + head + pad), '#EEF0F4')
+    d = ImageDraw.Draw(c)
+    for i, (im, lab) in enumerate(zip(ims, labels)):
+        x = pad + i * (w + pad)
+        d.text((x, 40), lab, fill='#1B1C20', font=font)
+        mask = Image.new('L', im.size, 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], 90, fill=255)
+        c.paste(im, (x, head), mask)
+    c.save(os.path.join(OUT, 'home_tabbar_before_a_b.png'))
+    for n in names:
+        os.remove(os.path.join(OUT, f'home_{n}.html'))
+    print('ok')
