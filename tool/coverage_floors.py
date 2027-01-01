@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Coverage floors of the app (TEN-COVERAGE-FLOORS, owner 2027-01-01). Same file in the driver and the rider app.
 
-  coverage_floors.py check LCOV [--table]   red when lines or branches are below a floor in tool/coverage_floors.json;
-                                            --table also lists the folders that have no floor
-  coverage_floors.py update LCOV            writes higher floors; it never lowers one
-  coverage_floors.py not-lowered OLDER      red when a floor is lower than in the older file, or gone
+  coverage_floors.py check LCOV [--table] [--base FLOORS]
+      red when lines or branches are below a floor in tool/coverage_floors.json; --table also lists the folders that
+      have no floor; --base = the floors of the base branch: the higher of the two counts, and a lower one is red
+  coverage_floors.py update LCOV
+      writes higher floors; it never lowers one
+
+On a pull request CI runs the base branch's copy of this file (from .coverage-base/) with the base branch's floors, so a
+pull request cannot weaken the gate by editing this file or the floors. A change here counts from the next one on.
+A floor may have a "why": words only, nothing is measured with it.
 
 Flutter reports only the files that a test loaded. A file that no test loads would vanish from the sum, so deleting a
 test could even RAISE the percentage. Here such a file counts with nothing covered: half of its code lines (Flutter
@@ -95,15 +100,30 @@ def problems(total, floors):
     return out
 
 
-def lowered(older, newer):
-    return [f'{folder}: the floor for {kind} was {floor[kind]} and is {newer.get(folder, {}).get(kind, "gone")}; '
+def left_behind(total, base, floors):
+    """Folders of the base branch's floors that have no source file any more and no floor here: removed or renamed."""
+    return [folder for folder in base if folder != WHOLE and folder not in total and folder not in floors]
+
+
+def lowered(total, base, floors):
+    return [f'{folder}: the floor for {kind} was {floor[kind]} and is {floors.get(folder, {}).get(kind, "gone")}; '
             'a floor is never lowered'
-            for folder, floor in older.items() for kind in KINDS
-            if newer.get(folder, {}).get(kind, -1) < floor[kind]]
+            for folder, floor in base.items() if folder not in left_behind(total, base, floors) for kind in KINDS
+            if floors.get(folder, {}).get(kind, -1) < floor[kind]]
+
+
+def higher(total, base, floors):
+    """For each floor the higher of the base branch and this one."""
+    out = {folder: dict(floor) for folder, floor in floors.items()}
+    for folder, floor in base.items():
+        if folder not in left_behind(total, base, floors):
+            mine = out.setdefault(folder, {})
+            mine.update({kind: max(mine.get(kind, 0), floor[kind]) for kind in KINDS})
+    return out
 
 
 def raised(total, floors):
-    return {folder: {kind: max(floor.get(kind, 0), int(percent(total[folder][kind]))) for kind in KINDS}
+    return {folder: {**floor, **{kind: max(floor.get(kind, 0), int(percent(total[folder][kind]))) for kind in KINDS}}
             for folder, floor in floors.items()}
 
 
@@ -118,32 +138,36 @@ def table(total, floors, everything):
 
 
 def main(args):
-    if len(args) < 2 or args[0] not in ('check', 'update', 'not-lowered'):
+    if len(args) < 2 or args[0] not in ('check', 'update'):
         sys.exit(__doc__)
     floors = json.loads((ROOT / FLOORS).read_text(encoding='utf-8'))
-    if args[0] == 'not-lowered':
-        found, good = lowered(json.loads(Path(args[1]).read_text(encoding='utf-8')), floors), 'No floor was lowered.'
-    else:
-        report = read_lcov(Path(args[1]).read_text(encoding='utf-8'))
-        if args[0] == 'update' and not any(found['branches'][1] for found in report.values()):
-            sys.exit('no branches in this report (flutter test needs --branch-coverage): no floor written')
-        total = sums(report, source_files(),
-                     lambda name: (ROOT / name).read_text(encoding='utf-8'))
-        if args[0] == 'update':
-            rows = [f'  {json.dumps(k)}: {json.dumps(v)}' for k, v in raised(total, floors).items()]
-            (ROOT / FLOORS).write_text('{\n' + ',\n'.join(rows) + '\n}\n', encoding='utf-8')
-            print(f'{FLOORS} written: floors only went up.')
-            return 0
-        text = table(total, floors, '--table' in args)
-        print(text)
-        if os.environ.get('GITHUB_STEP_SUMMARY'):
-            with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
-                summary.write(f'### Coverage of the app\n\n{text}\n')
-        found, good = problems(total, floors), 'Coverage: every floor holds.'
+    report = read_lcov(Path(args[1]).read_text(encoding='utf-8'))
+    if args[0] == 'update' and not any(found['branches'][1] for found in report.values()):
+        sys.exit('no branches in this report (flutter test needs --branch-coverage): no floor written')
+    total = sums(report, source_files(), lambda name: (ROOT / name).read_text(encoding='utf-8'))
+    if args[0] == 'update':
+        rows = [f'  {json.dumps(k)}: {json.dumps(v)}' for k, v in raised(total, floors).items()]
+        (ROOT / FLOORS).write_text('{\n' + ',\n'.join(rows) + '\n}\n', encoding='utf-8')
+        print(f'{FLOORS} written: floors only went up.')
+        return 0
+    found = []
+    if '--base' in args:
+        base = json.loads(Path(args[args.index('--base') + 1]).read_text(encoding='utf-8'))
+        for folder in left_behind(total, base, floors):
+            print(f'::warning::coverage: {folder} has no source file any more, its floor is gone. '
+                  'Renamed? Then give the new folder the same floor.')
+        found = lowered(total, base, floors)
+        floors = higher(total, base, floors)
+    text = table(total, floors, '--table' in args)
+    print(text)
+    if os.environ.get('GITHUB_STEP_SUMMARY'):
+        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+            summary.write(f'### Coverage of the app\n\n{text}\n')
+    found += problems(total, floors)
     for problem in found:
         print(f'::error::coverage: {problem}')
     if not found:
-        print(good)
+        print('Coverage: every floor holds.')
     return 1 if found else 0
 
 
