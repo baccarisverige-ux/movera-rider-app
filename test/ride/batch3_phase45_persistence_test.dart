@@ -22,6 +22,13 @@ RideSnapshot _snapshot(String id, {DateTime? createdAt}) => RideSnapshot(
   rideId: id,
 );
 
+/// [hour] o'clock UTC two days ago: History keeps rides for 180 days from
+/// the real clock, so the archive tests use a recent day, not a fixed date.
+DateTime _recent(int hour) {
+  final day = DateTime.now().toUtc().subtract(const Duration(days: 2));
+  return DateTime.utc(day.year, day.month, day.day, hour);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -80,17 +87,17 @@ void main() {
   });
 
   test('concurrent history archives retain every ride exactly once', () async {
-    final created = DateTime.utc(2026, 9, 24, 9);
+    final created = _recent(9);
     await Future.wait(<Future<void>>[
       OnDemandRideHistoryStore.archive(
         _snapshot('a', createdAt: created),
         terminalStatus: RideStatus.tripCompleted,
-        endedAt: DateTime.utc(2026, 9, 24, 10),
+        endedAt: _recent(10),
       ),
       OnDemandRideHistoryStore.archive(
         _snapshot('b', createdAt: created.add(const Duration(minutes: 1))),
         terminalStatus: RideStatus.cancelledByRider,
-        endedAt: DateTime.utc(2026, 9, 24, 11),
+        endedAt: _recent(11),
       ),
     ]);
     final history = await OnDemandRideHistoryStore.read();
@@ -106,24 +113,21 @@ void main() {
       isTrue,
     );
     expect(history.first.scheduledPickupAt.isUtc, isFalse);
-    expect(
-      history.first.scheduledPickupAt,
-      DateTime.utc(2026, 9, 24, 11).toLocal(),
-    );
+    expect(history.first.scheduledPickupAt, _recent(11).toLocal());
   });
 
   test(
     'history preserves original creation time instead of latest save time',
     () async {
-      final created = DateTime.utc(2026, 9, 24, 8);
+      final created = _recent(8);
       final ride = _snapshot(
         'created-at',
         createdAt: created,
-      ).copyWith(savedAt: DateTime.utc(2026, 9, 24, 12));
+      ).copyWith(savedAt: _recent(12));
       await OnDemandRideHistoryStore.archive(
         ride,
         terminalStatus: RideStatus.tripCompleted,
-        endedAt: DateTime.utc(2026, 9, 24, 13),
+        endedAt: _recent(13),
       );
       final history = await OnDemandRideHistoryStore.read();
       expect(history.single.createdAt, created);

@@ -199,6 +199,10 @@ void main() {
   // (flag on, 0 and 3 recent places) with its own goldens.
   final recentWas = HomeRecentPlaces.enabled;
   setUp(() => HomeRecentPlaces.enabled = false);
+  // The "Your month" card names the month and draws its weeks: the
+  // goldens are December 2026, not the month the tests run in.
+  setUp(() => HomeJourneySection.debugClock = () => DateTime(2026, 12, 12));
+  tearDown(() => HomeJourneySection.debugClock = null);
   tearDown(() => HomeRecentPlaces.enabled = recentWas);
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() {

@@ -189,7 +189,10 @@ void main() {
         CardRenewalNote(
           renewal: CardRenewal(
             state: CardRenewal.refused,
-            payInCarAt: DateTime(2027, 1, 4, 11),
+            // A Monday 4 January that is never today or tomorrow (the note
+            // reads the real clock): the picture says "Mon, 4 Jan, 11:00"
+            // on every day the tests run.
+            payInCarAt: DateTime(2021, 1, 4, 11),
           ),
           onChange: () {},
         ),

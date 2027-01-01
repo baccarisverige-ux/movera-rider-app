@@ -16,6 +16,7 @@ import 'package:movera_rider/features/reservations/domain/card_renewal.dart';
 import 'package:movera_rider/core/realtime/realtime_gate.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/active_ride/presentation/driver_arrived_sheet.dart';
+import 'package:movera_rider/features/active_ride/presentation/driver_here_parts.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
@@ -49,6 +50,9 @@ const hereDriver = MatchedDriver(
   vehicleColor: 'White',
   plate: 'ABC 123',
 );
+
+/// The day the pictures were approved (owner 2026-12-25).
+final hereApprovedDay = DateTime(2026, 12, 25);
 
 /// The iPhone of the approved picture.
 const hereIphone = (Size(402, 874), 59.0, 34.0);
@@ -274,6 +278,10 @@ class HereStand {
         }
       }
       CustomGoogleMap.debugWaitForMaps = false;
+      // The pictures say "Since 2023" for [hereDriver]'s 3 years: counted
+      // from the day they were approved, not from the machine's clock.
+      HereDriverCard.debugNow = hereApprovedDay;
+      addTearDown(() => HereDriverCard.debugNow = null);
       final old = GoogleMapsFlutterPlatform.instance;
       GoogleMapsFlutterPlatform.instance = DrawingMaps();
       addTearDown(() {

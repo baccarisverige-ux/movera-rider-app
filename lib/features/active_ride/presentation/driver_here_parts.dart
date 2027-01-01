@@ -391,13 +391,20 @@ class HereDriverCard extends StatelessWidget {
   final VoidCallback onTap;
   final DateTime? now;
 
+  /// Tests only: the day the "Since" year counts from when [now] is not
+  /// given (the pages do not pass one). Null = the real clock.
+  @visibleForTesting
+  static DateTime? debugNow;
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final d = driver;
     final tight = HereLook.tight(context);
     final years = d.yearsOnMovera;
-    final since = years == null ? null : (now ?? DateTime.now()).year - years;
+    final since = years == null
+        ? null
+        : (now ?? debugNow ?? DateTime.now()).year - years;
     final trips = d.tripCount == null
         ? null
         : since != null
