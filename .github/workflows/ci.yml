@@ -268,7 +268,7 @@ jobs:
           python3 tool/test_parts.py list ${{ matrix.part }} > "$RUNNER_TEMP/files.txt"
           mapfile -t files < "$RUNNER_TEMP/files.txt"
           echo "${#files[@]} test files in this part"
-          flutter test --coverage --file-reporter json:coverage/report.json "${files[@]}"
+          flutter test --coverage --branch-coverage --file-reporter json:coverage/report.json "${files[@]}"
       - name: Hand over this part's results
         if: "!cancelled()"
         uses: actions/upload-artifact@v4
@@ -330,6 +330,22 @@ jobs:
           if pct < floor:
               sys.exit(f'::error::lib/core coverage {pct:.2f}% is below the floor {floor}%')
           PY
+      # TEN-COVERAGE-FLOORS (owner 2027-01-01): the whole app and the folders with money, payment, sign-in or safety code.
+      - name: Coverage floors (tool/coverage_floors.json)
+        if: "!cancelled()"
+        run: python3 tool/coverage_floors.py check coverage/lcov.info --table
+      - name: No coverage floor is lower than on the base branch
+        if: "!cancelled() && github.event_name == 'pull_request'"
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          git fetch -q --depth=1 origin "refs/heads/$BASE"
+          if git cat-file -e FETCH_HEAD:tool/coverage_floors.json 2>/dev/null; then
+            git show FETCH_HEAD:tool/coverage_floors.json > "$RUNNER_TEMP/floors-base.json"
+            python3 tool/coverage_floors.py not-lowered "$RUNNER_TEMP/floors-base.json"
+          else
+            echo "The base branch has no floors yet."
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
