@@ -53,3 +53,17 @@ On the straight sheet (ed11b207, liked so far). `mockup/home_clean_sheet_before_
 
 Colours, icons, words, sizes, places, the search box fill, "Senare", the
 tab bar and the map are exactly as today.
+
+## Aktivitet icon without the small arrow
+
+Owner: the Aktivitet icon like the icon of the addresses, without the small
+black arrow ("flèche"). `mockup/home_activity_icon_before_after.png`
+(Before = clean sheet A | After; After alone: `mockup/home_clean_a_clock_402x874@3x.png`).
+
+- After: Aktivitet not chosen = `assets/images/rider_look/tab_clock_line.svg`,
+  the app's plain clock, the same drawing as `clock_line.svg` on Home's Recent
+  addresses, already fitted to a tab icon's box. Same size and black as the
+  other tab icons. Nothing else changes.
+- For a build: when Aktivitet is chosen it shows a blue filled clock with the
+  arrow (`tab_clock_arrow_filled.svg`); the app already has a plain blue one
+  without the arrow (`tab_clock_selected.svg`) to use instead.
