@@ -54,6 +54,7 @@ class _Server {
   bool online = true;
   int? charged;
   int posts = 0;
+  final shownFees = <Object?>[];
 
   /// Called when a cancel arrives, before it is answered.
   void Function()? onPost;
@@ -101,11 +102,26 @@ class _Server {
     if (r.method == 'POST' && path.endsWith('/cancel')) {
       posts++;
       onPost?.call();
+      final shown = (jsonDecode(r.body) as Map)['shownFee'] as Map?;
+      shownFees.add(shown);
       if (jsonDecode(r.body)['expectedVersion'] != version) {
         return _json({
           'code': 'version_mismatch',
           'message': '',
           'projection': trip,
+        }, 409);
+      }
+      if (shown != null &&
+          fee > 0 &&
+          (shown['currency'] != 'SEK' || fee > (shown['amountMinor'] as int))) {
+        return _json({
+          'code': 'conflict',
+          'message': '',
+          'reason': 'cancel_fee_changed',
+          'projection': {
+            ...trip,
+            'cancelPreview': {'feeNow': money(fee), 'kind': 'cancel'},
+          },
         }, 409);
       }
       charged = fee;
@@ -290,6 +306,21 @@ void main() {
       expect(sure, findsOneWidget);
       await answer(t);
       expect(server.charged, 5000);
+      await close(t);
+    });
+
+    testWidgets('the fee starts after the ride was read: refused, asked again '
+        'with it; confirmed: one cancel', (t) async {
+      await ask(t);
+      server.onPost = () => server.fee = 5000;
+      await answer(t);
+      expect(server.charged, isNull, reason: unseen);
+      expect(server.shownFees, [server.money(0)]);
+      expect(sure, findsOneWidget);
+      expect(find.textContaining('50'), findsWidgets);
+      await answer(t);
+      expect((server.posts, server.charged), (2, 5000));
+      expect(server.shownFees.last, server.money(5000));
       await close(t);
     });
 
@@ -515,6 +546,18 @@ void main() {
       expect(find.textContaining('Cancelling now costs'), findsOneWidget);
       await press(t);
       expect((server.posts, server.charged), (1, 5000));
+      await close(t);
+    });
+
+    testWidgets('the fee starts after the ride was read: refused, asked again '
+        'with it', (t) async {
+      await ask(t);
+      server.onPost = () => server.fee = 5000;
+      await press(t);
+      expect(server.charged, isNull, reason: unseen);
+      expect(find.textContaining('Cancelling now costs'), findsOneWidget);
+      await press(t);
+      expect((server.posts, server.charged), (2, 5000));
       await close(t);
     });
 

@@ -52,6 +52,12 @@ class _Server {
   Future<void> Function()? hold;
   final trips = {_id: _Trip()};
   final posts = <String>[];
+
+  /// The `shownFee` of every cancel that arrived (contract v0.18.370).
+  final shown = <Object?>[];
+
+  /// What a cancel costs when the trip itself says less, or nothing.
+  int? chargedNow;
   _Trip get trip => trips[_id]!;
 
   Map<String, Object?> json(String id) {
@@ -99,6 +105,8 @@ class _Server {
     final t = trips[id]!;
     if (cancel) {
       posts.add(id);
+      final sent = (jsonDecode(r.body) as Map)['shownFee'] as Map?;
+      shown.add(sent);
       if (t.status.startsWith('cancelled') ||
           jsonDecode(r.body)['expectedVersion'] != t.version) {
         return http.Response(
@@ -106,8 +114,27 @@ class _Server {
           409,
         );
       }
+      final fee = chargedNow ?? t.fee;
+      if (sent != null &&
+          fee > 0 &&
+          (sent['currency'] != 'SEK' || fee > (sent['amountMinor'] as int))) {
+        final now = json(id)
+          ..['cancelPreview'] = {
+            'feeNow': {'amountMinor': fee, 'currency': 'SEK'},
+            'kind': 'cancel',
+          };
+        return http.Response(
+          jsonEncode({
+            'code': 'conflict',
+            'message': '',
+            'reason': 'cancel_fee_changed',
+            'projection': now,
+          }),
+          409,
+        );
+      }
       t
-        ..charged = t.fee
+        ..charged = fee
         ..status = 'cancelled_by_rider'
         ..version += 1;
     }
@@ -454,6 +481,77 @@ void main() {
       await close(t);
     });
   }
+
+  group('the fee starts after the ride was read (shownFee)', () {
+    for (final (before, after) in [(0, 5000), (5000, 12900)]) {
+      testWidgets('${before ~/ 100} kr shown, ${after ~/ 100} kr when it '
+          'arrives: refused, asked again with it; confirmed: one cancel', (
+        t,
+      ) async {
+        server.trip.fee = before;
+        await open(t);
+        await openCancelViaMenu(t);
+        await settle(t, 10);
+        server.onPost = () => server.trip.fee = after;
+        await confirm(t);
+        expect(server.trip.charged, isNull, reason: unseen);
+        expect(server.shown, [
+          {'amountMinor': before, 'currency': 'SEK'},
+        ]);
+        expect(submit, findsOneWidget);
+        expect(find.textContaining('${after ~/ 100}'), findsWidgets);
+        expect(await PendingCancelStore.all(), isEmpty);
+        await confirm(t);
+        expect(server.trip.charged, after);
+        expect(server.shown.last, {'amountMinor': after, 'currency': 'SEK'});
+        expect(server.posts, hasLength(2));
+        await close(t);
+      });
+    }
+
+    testWidgets('the trip itself still says free: the question names the fee '
+        'of the refusal, never "no fee"', (t) async {
+      await open(t);
+      await openCancelViaMenu(t);
+      await settle(t, 10);
+      server.chargedNow = 5000;
+      await confirm(t);
+      expect(server.trip.charged, isNull, reason: unseen);
+      expect(find.textContaining('Cancelling now costs'), findsOneWidget);
+      expect(find.textContaining('No fee'), findsNothing);
+      await confirm(t);
+      expect(server.trip.charged, 5000);
+      await close(t);
+    });
+
+    testWidgets('the kept cancel: refused, asked again, not sent again by '
+        'itself', (t) async {
+      await open(t);
+      await cancelOffline(t);
+      server.chargedNow = 5000;
+      await back(t);
+      expect(server.trip.charged, isNull, reason: unseen);
+      expect(server.shown, [
+        {'amountMinor': 0, 'currency': 'SEK'},
+      ]);
+      expect(find.textContaining('Cancelling now costs'), findsOneWidget);
+      expect(await PendingCancelStore.all(), isEmpty);
+      await back(t);
+      expect(server.posts, hasLength(1));
+      await close(t);
+    });
+
+    testWidgets('control: a lower fee when it arrives: cancelled', (t) async {
+      server.trip.fee = 5000;
+      await open(t);
+      await openCancelViaMenu(t);
+      await settle(t, 10);
+      server.onPost = () => server.trip.fee = 3000;
+      await confirm(t);
+      expect((server.posts.length, server.trip.charged), (1, 3000));
+      await close(t);
+    });
+  });
 
   testWidgets('the phone sends what it kept while his own first try is out: '
       'that try is not forgotten, and he is asked when the line is back', (
