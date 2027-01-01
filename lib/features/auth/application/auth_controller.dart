@@ -9,6 +9,7 @@ import 'package:movera_rider/features/auth/application/pending_rider_name.dart';
 import 'package:movera_rider/features/auth/application/user_data_wipe.dart';
 import 'package:movera_rider/features/safety/data/sos_sender.dart';
 import 'package:movera_rider/core/notifications/push_permission_gate.dart';
+import 'package:movera_rider/core/notifications/push_service.dart';
 import 'package:movera_rider/core/auth/signed_out_notice.dart';
 import 'package:movera_rider/core/auth/biometric/biometric_sign_in.dart';
 import 'package:movera_rider/features/auth/data/auth_repository.dart';
@@ -20,7 +21,9 @@ class AuthController {
     AuthRepository? auth,
     PushPermissionGate? pushPermission,
     ProviderTokenSource? providerTokens,
-  }) : _auth = auth ?? AuthRepository(),
+    PushService? push,
+  }) : _push = push,
+       _auth = auth ?? AuthRepository(),
        _pushPermission = pushPermission,
        _providerTokens = providerTokens ?? defaultProviderTokens;
 
@@ -32,6 +35,7 @@ class AuthController {
   static int get signInCount => AuthRepository.signInCount;
 
   final AuthRepository _auth;
+  final PushService? _push;
   final ProviderTokenSource _providerTokens;
   final PushPermissionGate? _pushPermission;
   OtpChallenge? lastChallenge;
@@ -257,7 +261,7 @@ class AuthController {
     // backend is unreachable, FirebasePushService deletes the local token so a
     // signed-out Rider cannot keep receiving notifications for that session.
     try {
-      await AppScope.instance.push.unregister();
+      await (_push ?? AppScope.instance.push).unregister();
     } catch (error) {
       AppLog.warning(
         'auth.push_unregister_deferred',
