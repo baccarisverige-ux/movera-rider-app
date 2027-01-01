@@ -312,7 +312,7 @@ class _RideCompletedState extends State<RideCompleted>
         final feedbackIntent =
             '$id|${_rating?.toStringAsFixed(1) ?? ''}|${_tipMinor ?? ''}|${_feedback?.intent ?? ''}';
         if (_acceptedFeedbackIntent != feedbackIntent) {
-          await _controller.submitFeedback(
+          Future<void> send() => _controller.submitFeedback(
             rideId: id,
             // G8: a rating already saved is not sent again with a retried
             // tip.
@@ -327,6 +327,15 @@ class _RideCompletedState extends State<RideCompleted>
                 !_ratingSaved && (_feedback?.dontMatchAgain ?? false),
             idempotencyKey: _feedbackMutation.keyFor(feedbackIntent),
           );
+          try {
+            await send();
+          } on ApiError catch (error) {
+            // The answer to the stars was lost and they were sent again
+            // with a change: the server has them, so only the tip goes.
+            if (_ratingSaved || error.detail != 'already_rated') rethrow;
+            _ratingSaved = true;
+            await send();
+          }
           _acceptedFeedbackIntent = feedbackIntent;
           _feedbackMutation.succeeded(feedbackIntent);
         }
