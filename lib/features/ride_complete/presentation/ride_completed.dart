@@ -111,6 +111,15 @@ class _RideCompletedState extends State<RideCompleted>
 
   /// The rating was saved; only the tip was refused (v0.18.10).
   bool _ratingSaved = false;
+
+  /// What was rated, for every time the stars went out and no answer came.
+  final Set<String> _unansweredRatings = {};
+
+  /// The server kept an earlier rating and refused the one sent after it.
+  bool _ratingRefused = false;
+
+  /// The tip that went out after that refusal; the same one goes once.
+  int? _sentTip;
   String? _submitError;
   final MutationAttempt _feedbackMutation = MutationAttempt('ride-feedback');
   String? _acceptedFeedbackIntent;
@@ -311,13 +320,14 @@ class _RideCompletedState extends State<RideCompleted>
         }
         final feedbackIntent =
             '$id|${_rating?.toStringAsFixed(1) ?? ''}|${_tipMinor ?? ''}|${_feedback?.intent ?? ''}';
+        final rated = _feedback?.intent ?? '$_rating';
         if (_acceptedFeedbackIntent != feedbackIntent) {
           Future<void> send() => _controller.submitFeedback(
             rideId: id,
             // G8: a rating already saved is not sent again with a retried
             // tip.
             rating: _ratingSaved ? null : _rating,
-            tipMinor: _tipMinor,
+            tipMinor: _tipMinor == _sentTip ? null : _tipMinor,
             tags: _feedback?.tags ?? const <String>[],
             comment: _feedback?.sentComment,
             // v0.18.155: the short review, with the name choice.
@@ -329,15 +339,32 @@ class _RideCompletedState extends State<RideCompleted>
           );
           try {
             await send();
-          } on ApiError catch (error) {
-            // The answer to the stars was lost and they were sent again
-            // with a change: the server has them, so only the tip goes.
-            if (_ratingSaved || error.detail != 'already_rated') rethrow;
-            _ratingSaved = true;
+          } on TipRefusedAfterRating {
+            rethrow;
+          } catch (error) {
+            // The answer to the stars was lost and they were sent again:
+            // the server has them, so only the tip goes.
+            if (_ratingSaved) rethrow;
+            if (error is! ApiError || error.detail != 'already_rated') {
+              if (_rating != null && _unanswered(error)) {
+                _unansweredRatings.add(rated);
+              }
+              rethrow;
+            }
+            _ratingSaved = _ratingRefused = true;
             await send();
           }
+          if (_ratingRefused) _sentTip = _tipMinor ?? _sentTip;
           _acceptedFeedbackIntent = feedbackIntent;
           _feedbackMutation.succeeded(feedbackIntent);
+        }
+        // Changed since the rating the server has ("Don't match again" too):
+        // the change is not saved, and the rider is told so.
+        if (_ratingRefused &&
+            (_unansweredRatings.length != 1 ||
+                !_unansweredRatings.contains(rated))) {
+          _stayWithError();
+          return;
         }
       }
     } on TipRefusedAfterRating catch (error) {
@@ -376,6 +403,12 @@ class _RideCompletedState extends State<RideCompleted>
       status: RideStatus.closed,
       openActiveTrip: true,
     );
+  }
+
+  /// Whether [error] leaves open if the server took what was sent.
+  static bool _unanswered(Object error) {
+    final status = error is ApiError ? error.statusCode : null;
+    return status == null || status == 408 || status >= 500;
   }
 
   void _stayWithError([Object? error]) {
