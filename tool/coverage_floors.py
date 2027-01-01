@@ -124,7 +124,10 @@ def main(args):
     if args[0] == 'not-lowered':
         found, good = lowered(json.loads(Path(args[1]).read_text(encoding='utf-8')), floors), 'No floor was lowered.'
     else:
-        total = sums(read_lcov(Path(args[1]).read_text(encoding='utf-8')), source_files(),
+        report = read_lcov(Path(args[1]).read_text(encoding='utf-8'))
+        if args[0] == 'update' and not any(found['branches'][1] for found in report.values()):
+            sys.exit('no branches in this report (flutter test needs --branch-coverage): no floor written')
+        total = sums(report, source_files(),
                      lambda name: (ROOT / name).read_text(encoding='utf-8'))
         if args[0] == 'update':
             rows = [f'  {json.dumps(k)}: {json.dumps(v)}' for k, v in raised(total, floors).items()]

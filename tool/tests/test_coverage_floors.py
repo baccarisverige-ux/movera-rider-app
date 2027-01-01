@@ -1,6 +1,7 @@
 """The coverage floors (tool/coverage_floors.py): a fall, a deleted test and a lowered floor are red."""
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -65,6 +66,15 @@ class Floors(unittest.TestCase):
         joined = cf.read_lcov(tp.join_lcov([A, A.replace('0,0,1', '0,0,0') + B, 'SF:lib/core/pay/b.dart\nBRDA:3,0,1,-\n']))
         self.assertEqual({k: v['branches'] for k, v in joined.items()},
                          {'lib/core/pay/a.dart': [1, 1], 'lib/core/pay/b.dart': [1, 2]})
+
+    def test_no_floor_is_written_from_a_report_without_branches(self):
+        before = (ROOT / cf.FLOORS).read_bytes()
+        with tempfile.NamedTemporaryFile('w', suffix='.info') as report:
+            report.write('SF:lib/main.dart\nDA:1,1\nend_of_record\n')
+            report.flush()
+            with self.assertRaises(SystemExit):
+                cf.main(['update', report.name])
+        self.assertEqual((ROOT / cf.FLOORS).read_bytes(), before)
 
     def test_generated_files_are_left_out(self):
         self.assertFalse([f for f in cf.source_files() if f.endswith('.g.dart') or 'app_localizations' in f])
