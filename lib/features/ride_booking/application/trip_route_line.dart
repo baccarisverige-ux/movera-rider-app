@@ -102,8 +102,9 @@ Future<SavedTrip?> savedTrip(String rideId) async {
   return saved?.rideId == rideId ? saved : null;
 }
 
-/// Whether [trip] has the route and the car class chosen for a booking, its
-/// points compared as the booking compares them (about ten metres).
+/// Whether [trip] is a ride for now with the route and the car class chosen
+/// for a booking, its points compared as the booking compares them (about ten
+/// metres). One booked for later is another ride.
 bool isSavedTripOf(
   SavedTrip trip, {
   required LatLng pickup,
@@ -114,7 +115,8 @@ bool isSavedTripOf(
   bool same(double lat, double lng, LatLng chosen) =>
       (lat * 1e4).round() == (chosen.latitude * 1e4).round() &&
       (lng * 1e4).round() == (chosen.longitude * 1e4).round();
-  return same(trip.pickupLat, trip.pickupLng, pickup) &&
+  return trip.scheduledAt == null &&
+      same(trip.pickupLat, trip.pickupLng, pickup) &&
       same(trip.destinationLat, trip.destinationLng, destination) &&
       (trip.categoryId == null || trip.categoryId == categoryId) &&
       trip.stops.length == stops.length &&

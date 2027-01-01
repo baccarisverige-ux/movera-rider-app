@@ -124,6 +124,7 @@ abstract final class RideProjection {
       version: _int(ride['version']),
       serverUpdatedAt: updatedAt,
       searchStartedAt: WireTime.tryParse(ride['searchStartedAt']),
+      scheduledAt: WireTime.tryParse(ride['scheduledAt']),
       cancellationReason: _string(ride['cancellationReason']),
       // v0.18.169 (contract.json#riderTripRouteLine): the trip's stored
       // Google line; one that does not decode is no line (the map never
