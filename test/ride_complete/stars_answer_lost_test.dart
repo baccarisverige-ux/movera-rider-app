@@ -33,6 +33,9 @@ class Server {
 
   /// A reason to refuse the stars with.
   String? refuse;
+
+  /// A reason to refuse the tip with.
+  String? refuseTip;
   int ratings = 0;
   int tips = 0;
   final kept = <String, (String, String)>{};
@@ -70,6 +73,12 @@ class Server {
       }
       ratings++;
     } else if (name == 'tip') {
+      if (refuseTip != null) {
+        return http.Response(
+          jsonEncode({'code': 'conflict', 'reason': refuseTip}),
+          409,
+        );
+      }
       if (tips > 0) {
         return http.Response(
           jsonEncode({'code': 'conflict', 'reason': 'tip_already_given'}),
@@ -325,6 +334,62 @@ void main() {
     await tester.pumpAndSettle();
     expect((server.ratings, server.tips), (1, 1));
     expect(server.log.where((l) => l.startsWith('POST')), hasLength(2));
+    expect(isOpen(), isFalse);
+  });
+
+  final tick = find.byKey(const ValueKey('dont-match-again'));
+
+  for (final code in ['tips_not_available', 'tip_above_max']) {
+    page('stars saved, the tip refused ($code), then "don\u2019t match again" '
+        'ticked: the page stays and says it is not saved', (tester) async {
+      final server = await open(tester);
+      server.refuseTip = code;
+      await tap(tester, star(1));
+      await tap(tester, tip20);
+      await tap(tester, done);
+      expect((server.ratings, server.tips), (1, 0));
+      expect(isOpen(), isTrue);
+      await tap(tester, tip20);
+      await tap(tester, tick);
+      for (var i = 0; i < 2; i++) {
+        await tap(tester, done);
+        expect(isOpen(), isTrue, reason: 'the tick never left the phone');
+        expect(told(tester), failed);
+      }
+      expect((server.ratings, server.tips), (1, 0));
+      await tap(tester, tick);
+      await tap(tester, done);
+      expect(isOpen(), isFalse, reason: 'the tick is off again');
+    });
+  }
+
+  page('control: ticked with the stars, the tip refused and taken off: the '
+      'page closes', (tester) async {
+    final server = await open(tester);
+    server.refuseTip = 'tips_not_available';
+    await tap(tester, star(1));
+    await tap(tester, tick);
+    await tap(tester, tip20);
+    await tap(tester, done);
+    expect(server.log.where((l) => l.contains('dontMatchAgain')), hasLength(1));
+    expect(isOpen(), isTrue);
+    await tap(tester, tip20);
+    await tap(tester, done);
+    expect((server.ratings, server.tips), (1, 0));
+    expect(isOpen(), isFalse);
+  });
+
+  page('control: stars saved, the tip refused and taken off: the page '
+      'closes', (tester) async {
+    final server = await open(tester);
+    server.refuseTip = 'tips_not_available';
+    await tap(tester, star(1));
+    await tap(tester, tip20);
+    await tap(tester, done);
+    expect(isOpen(), isTrue);
+    await tap(tester, tip20);
+    await tap(tester, done);
+    expect((server.ratings, server.tips), (1, 0));
     expect(isOpen(), isFalse);
   });
 
