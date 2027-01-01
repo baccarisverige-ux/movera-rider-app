@@ -364,6 +364,7 @@ extension _WaitingStages on _WaitingForDriverState {
   /// applies.
   Future<String?> _cancelFeeNote() async {
     _cancelFeeChargedNow = false;
+    _cancelFeeShown = null;
     if (_isInTrip) {
       // UI-01: end-early. The amount is the server's (the trip's `fare`
       // once it ends); the receipt that follows shows it.
@@ -419,7 +420,10 @@ extension _WaitingStages on _WaitingForDriverState {
       // an earlier one still names a fee the server no longer charges.
       if (_tracking.chainCancelFree(now)) return L10n.current.noFeeToCancel;
       final note = cancelPreviewNote(preview, now);
-      if (note.charged) _cancelFeeChargedNow = true;
+      if (note.charged) {
+        _cancelFeeChargedNow = true;
+        _cancelFeeShown = preview.at(now).fee;
+      }
       return note.text;
     }
     // Supervisor MF1 (contract priceDisplay.cancelPreview.apps: "Absent → no
@@ -465,6 +469,7 @@ extension _WaitingStages on _WaitingForDriverState {
       if (preview == null) return null;
       if (preview.fee.isPositive) {
         _cancelFeeChargedNow = true;
+        _cancelFeeShown = preview.fee;
         return L10n.current.cancelCostsNow(formatMoney(preview.fee));
       }
       final left = preview.freeMinutesLeft;
@@ -519,6 +524,7 @@ extension _WaitingStages on _WaitingForDriverState {
     }
     if (fee.isPositive) {
       _cancelFeeChargedNow = true;
+      _cancelFeeShown = fee;
       return L10n.current.cancelCostsNow(formatMoney(fee));
     }
     return L10n.current.noFeeToCancel;
@@ -542,6 +548,7 @@ extension _WaitingStages on _WaitingForDriverState {
     );
     if (fee.isPositive) {
       _cancelFeeChargedNow = true;
+      _cancelFeeShown = fee;
       return L10n.current.cancelCostsNow(formatMoney(fee));
     }
     return L10n.current.noFeeToCancel;

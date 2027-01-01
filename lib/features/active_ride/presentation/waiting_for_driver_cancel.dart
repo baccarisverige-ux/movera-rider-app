@@ -21,11 +21,36 @@ extension _WaitingCancel on _WaitingForDriverState {
     }
   }
 
-  Future<void> _confirmCancel() async {
+  /// A kept cancel was not sent because it costs more than the rider was
+  /// shown: the cancel question again, with the fee of now. Only on the
+  /// open app; what happened in the background is asked on the return.
+  Future<void> _askCancelAgain() async {
+    final rideId = _rideId?.trim();
+    if (rideId == null || rideId.isEmpty || !ActiveRideController.appIsOpen) {
+      return;
+    }
     if (_leaving) return;
-    final feeNote = await _cancelFeeNote();
+    final ask = await _ride.askCancelAgain(rideId);
+    if (!mounted || ask == null || _isInTrip) return;
+    if (ask.preview case final preview?) _tracking.cancelPreview = preview;
+    // The question is open already: its answer is checked against this fee.
+    if (_cancelSheetOpen) return;
+    await _confirmCancel(ask: ask.preview);
+  }
+
+  /// [ask]: the server's fee of this moment, read for [_askCancelAgain]; a
+  /// fee in it is the one shown.
+  Future<void> _confirmCancel({CancelPreview? ask}) async {
+    if (_leaving) return;
+    var feeNote = await _cancelFeeNote();
     if (!mounted || _leaving) return;
+    final asked = ask?.at(WaitingForDriver.cancelFeeClock());
+    if (ask != null && asked != null && asked.fee.isPositive) {
+      feeNote = cancelPreviewNote(ask, WaitingForDriver.cancelFeeClock()).text;
+      _cancelFeeShown = asked.fee;
+    }
     final inTripAtOpen = _isInTrip;
+    _cancelSheetOpen = true;
     final outcome = await showCancelRideSheet(
       context,
       takingLonger: false,
@@ -36,7 +61,7 @@ extension _WaitingCancel on _WaitingForDriverState {
       // pickup"): the same box for "Pickup point is incorrect", into the
       // existing pickup move (only where the three dots offer it).
       offerPickupAdjust: !inTripAtOpen && _serverPickupMove && _pickupEditable,
-    );
+    ).whenComplete(() => _cancelSheetOpen = false);
     if (!mounted) return;
     if (outcome.adjustPickup) {
       await _movePickup();
@@ -66,12 +91,14 @@ extension _WaitingCancel on _WaitingForDriverState {
       // rider-r5-11: the sheets wait on the rider with no time limit, and
       // the server prices the cancel when it gets it. When the free window
       // closed meanwhile (or the fee changed), show the fee and ask again.
+      final shown = _cancelFeeShown;
       final noteNow = await _cancelFeeNote();
       if (!mounted || _leaving) return;
       if (noteNow != feeNote && _cancelFeeChargedNow) {
         if (_tracking.status.isTerminal) return;
         return _confirmCancel();
       }
+      if (!_cancelFeeChargedNow) _cancelFeeShown = shown;
     }
     _leaving = true;
     _cancelInFlight = true;
@@ -100,6 +127,9 @@ extension _WaitingCancel on _WaitingForDriverState {
       final appMessenger = ScaffoldMessenger.maybeOf(context);
       final result = await _ride.markCancelled(
         reasonId: outcome.reasonId,
+        feeShown: _isInTrip ? null : _cancelFeeShown,
+        feeNow: () =>
+            _tracking.cancelPreview?.at(WaitingForDriver.cancelFeeClock()).fee,
         // R-O1: nothing tracked (for example right after a reload) is
         // shown as the rule, not as "0.0 km".
         drivenMeters: _isInTrip && _tracking.drivenMeters > 0
@@ -143,6 +173,14 @@ extension _WaitingCancel on _WaitingForDriverState {
       final messenger = ScaffoldMessenger.maybeOf(context) ?? appMessenger;
       RideNavigator.home(context);
       _showCancelFee(messenger, feeText);
+    } on ReservationCancelKept {
+      // The booked ride's fee rose; asked again, the rider kept the ride.
+      if (!mounted) return;
+      setState(() {
+        _cancelInFlight = false;
+        _leaving = false;
+      });
+      _replayLiveStatus();
     } catch (error, stack) {
       final scheduled = widget.onCancel != null;
       AppScope.instance.crashes.record(

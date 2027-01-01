@@ -420,14 +420,23 @@ class ReservationController extends ChangeNotifier {
 
   /// Cancels for the rider. [fee] is the late-cancel fee the rider was
   /// shown and agreed to ([cancelTermsFor]); null when it was free.
+  /// [shown]: those terms. The server takes the fee of the moment the
+  /// cancel arrives, so the ride is read just before: a higher fee sends
+  /// nothing and throws [ReservationCancelFeeRose].
   Future<Reservation> cancel(
     String reservationId, {
     String? reason,
     Money? fee,
+    ReservationCancelTerms? shown,
   }) {
     final pending = _pendingCancelByReservationId[reservationId];
     if (pending != null) return pending;
-    final future = _cancelNow(reservationId, reason: reason, fee: fee);
+    final future = _cancelNow(
+      reservationId,
+      reason: reason,
+      fee: fee,
+      shown: shown,
+    );
     _pendingCancelByReservationId[reservationId] = future;
     future
         .whenComplete(() => _pendingCancelByReservationId.remove(reservationId))
@@ -439,7 +448,18 @@ class ReservationController extends ChangeNotifier {
     String reservationId, {
     String? reason,
     Money? fee,
+    ReservationCancelTerms? shown,
   }) async {
+    if (shown != null && serverBacked) {
+      final ride = await _store.getReservation(reservationId);
+      if (ride != null && ride.status.canCancel) {
+        final now = cancelTermsFor(ride);
+        if (now.mustAskAgainAfter(shown)) {
+          notifyListeners();
+          throw ReservationCancelFeeRose(now);
+        }
+      }
+    }
     final updated = await _store.cancelReservation(
       reservationId,
       reason: reason,

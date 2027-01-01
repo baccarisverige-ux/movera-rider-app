@@ -14,6 +14,7 @@ import 'package:movera_rider/features/reservations/application/reservation_contr
 import 'package:movera_rider/features/reservations/application/reservation_ride_realtime.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/scheduled_ride_rules.dart';
+import 'package:movera_rider/features/reservations/presentation/reservation_cancel_asked.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
@@ -149,12 +150,15 @@ abstract final class ReservationLiveRide {
           return ReservationFormat.cancelTermsTitle(terms);
         },
         onCancel: (context, reasonId) async {
-          final terms = shownTerms ?? termsNow();
+          // No terms shown: the page's own line said "no fee".
+          final terms = shownTerms ?? termsNow().asFree();
           shownTerms = null;
-          await reservations.cancel(
-            ride.reservationId,
-            reason: reasonId ?? 'rider_cancelled_live',
-            fee: terms.fee,
+          await cancelReservationAsShown(
+            context,
+            reservations,
+            reservations.byId(ride.reservationId) ?? ride,
+            shown: terms,
+            reasonId: reasonId ?? 'rider_cancelled_live',
           );
           if (!context.mounted) return;
           Navigator.of(context).popUntil(AppRoutes.isHomeRoute);

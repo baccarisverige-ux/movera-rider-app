@@ -139,6 +139,21 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     }
   }
 
+  /// A kept cancel was not sent because it costs more than the rider was
+  /// shown: the cancel question again, with the fee of now. Only on the
+  /// open app; what happened in the background is asked on the return.
+  Future<void> _askCancelAgain() async {
+    final id = (_match.ownedRideId ?? AppScope.instance.ride.rideId)?.trim();
+    if (id == null || id.isEmpty || !ActiveRideController.appIsOpen) return;
+    if (_leaving) return;
+    final ask = await ActiveRideController(api: _match.api).askCancelAgain(id);
+    if (!mounted || ask == null) return;
+    if (ask.preview case final preview?) _match.cancelPreview = preview;
+    // The question is open already: its answer is checked against this fee.
+    if (_cancelSheetOpen) return;
+    await _confirmCancel();
+  }
+
   /// Cancel-first (CODE-3): Cancel request commits the cancel once the
   /// server confirms it — History archived, snapshot cleared. The optional
   /// reason picked on the sheet goes with the cancel (A 6b). Offline the
@@ -164,14 +179,27 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     }
     if (late) _cancelReason.value = null;
     RouteChangeEntry? change;
+    final feeShown = _bookedCancelFee();
+    var feeRose = false;
     final upgrade = _upgrade?.paying(_match.moveraDiscountMinor);
     Future<bool> commit() async {
+      // The free time ended while the sheet was open: nothing is sent, the
+      // question comes again with the fee of now.
+      final now = _bookedCancelFee();
+      if (request == null &&
+          now != null &&
+          now.isPositive &&
+          (feeShown == null || now.amountMinor > feeShown.amountMinor)) {
+        feeRose = true;
+        return false;
+      }
       // A long search's cancel says "waited too long", as the step's "stop"
       // did on the server (owner decision 24).
       final result = await (request ??= _match.cancelSearch(
         reasonId: late
             ? CancellationReason.waitTooLong.id
             : _cancelReason.value,
+        feeShown: feeShown,
       ));
       return _isCommitted(result);
     }
@@ -246,6 +274,10 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
       await _changeRoute(null, entry);
       return;
     }
+    if (feeRose && request == null && mounted) {
+      _cancelSheetOpen = false;
+      return _confirmCancel(late: late);
+    }
     // A system back can close the sheet while the request is still out;
     // the server's answer decides, not the sheet.
     SearchCancelResult? result;
@@ -295,6 +327,11 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     if (preview == null) return null;
     return cancelPreviewNote(preview, FindingDrivers.cancelFeeClock()).text;
   }
+
+  /// The fee [_bookedCancelNote] names, by the server's preview.
+  Money? _bookedCancelFee() => _match.booked
+      ? _match.cancelPreview?.at(FindingDrivers.cancelFeeClock()).fee
+      : null;
 
   /// The end sheet's line: what the server charged, else what it said a
   /// booked ride's cancel costs. A live search is free.

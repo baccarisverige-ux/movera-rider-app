@@ -4,6 +4,7 @@ extension _FindingDriverCancel on FindingDriverController {
   Future<SearchCancelResult> _requestServerCancel(
     String id, {
     String? reasonId,
+    Money? feeShown,
   }) async {
     // R-O2: the trip version this search last saw, kept with the entry so
     // a retry is the same request (same key, same body).
@@ -15,6 +16,7 @@ extension _FindingDriverCancel on FindingDriverController {
         reasonId: reasonId,
         expectedVersion: ride.projectionVersionOf(id),
         whileSearching: true,
+        feeShown: feeShown,
       );
     } catch (error) {
       // rider-u98: storage refused the entry (e.g. a full web
@@ -31,11 +33,15 @@ extension _FindingDriverCancel on FindingDriverController {
         idempotencyKey: newIdempotencyKey('ride-cancel'),
         expectedVersion: ride.projectionVersionOf(id),
         whileSearching: true,
+        feeShown: feeShown,
       );
     }
     // One in-session retry, only for an unreachable server: a refusal is
     // final and is never sent again.
     for (var attempt = 1; attempt <= 2; attempt += 1) {
+      // The fee rose while the first try was out: the outbox asks again.
+      final now = cancelPreview?.at(DateTime.now()).fee;
+      if (attempt > 1 && now != null && entry.costsMoreThanShown(now)) break;
       try {
         final response = await api.post(
           '/api/v1/rides/$id/cancel',

@@ -89,6 +89,7 @@ import 'package:movera_rider/features/pickup/presentation/confirm_pickup_spot.da
 import 'package:movera_rider/core/realtime/api_ride_realtime.dart';
 import 'package:movera_rider/core/realtime/leg_route_hub.dart';
 import 'package:movera_rider/core/contracts/cancel_fee.dart';
+import 'package:movera_rider/core/contracts/cancel_preview.dart';
 import 'package:movera_rider/core/contracts/trip_terms.dart';
 import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
@@ -106,6 +107,7 @@ import 'package:movera_rider/features/active_ride/presentation/ride_terminal_sta
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
 import 'package:movera_rider/features/reservations/application/reservation_error_message.dart';
 import 'package:movera_rider/features/reservations/domain/card_renewal.dart';
+import 'package:movera_rider/features/reservations/domain/scheduled_ride_rules.dart';
 import 'package:movera_rider/features/reservations/presentation/card_renewal_note.dart';
 import 'package:movera_rider/features/payments/application/card_renewal_confirm.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
@@ -458,6 +460,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _alertResume = AppLifecycleListener(
       onResume: () {
         _pumpWaitingAlerts();
+        unawaited(_askCancelAgain());
         // No network when the page opened: the zone is read again.
         if (_liveLocation == null) unawaited(_loadRouteChangeRules());
       },
@@ -484,6 +487,9 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _outboxSub = ActiveRideController.queuedCancelNotices.listen(
       _onQueuedCancelNotice,
     );
+    _cancelAskSub = ActiveRideController.queuedCancelAsks.listen((rideId) {
+      if (rideId == _rideId?.trim()) unawaited(_askCancelAgain());
+    });
     final rideId = _rideId;
     if (rideId != null && rideId.trim().isNotEmpty) {
       // R-O2: a queued cancel the launch flush refused or dropped before
@@ -493,6 +499,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
           rideId.trim(),
         );
         if (stale != null) _showQueuedCancelNotice(stale: stale);
+        unawaited(_askCancelAgain());
       });
     }
     if (rideId != null && rideId.trim().isNotEmpty) {
@@ -560,6 +567,12 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   /// server stamped it (`TripProjection.acceptedAt`), else from [_shownAt].
   /// Whether the last live preview of [_cancelFeeNote] was a fee.
   bool _cancelFeeChargedNow = false;
+
+  /// The fee the last line of [_cancelFeeNote] named; null when it named
+  /// none. What the rider agrees to when they confirm the cancel.
+  Money? _cancelFeeShown;
+  bool _cancelSheetOpen = false;
+  StreamSubscription<String>? _cancelAskSub;
 
   double? _changedPrice;
 
@@ -631,6 +644,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     GuestNames.instance.removeListener(_onGuestNames);
     _topRowHeight.dispose();
     unawaited(_outboxSub?.cancel());
+    unawaited(_cancelAskSub?.cancel());
     _alertTimer?.cancel();
     _alertResume.dispose();
     _dropWaitingAlert();

@@ -168,6 +168,11 @@ class FindingDriverController {
   /// because the trip changed first, not a server refusal.
   bool get lastRefusalWasStale => _lastRefusalStale;
   bool _lastRefusalStale = false;
+
+  /// The queued cancel was not sent: it costs more than the rider was shown,
+  /// so the screen asks again.
+  bool get lastRefusalAsksAgain => _lastRefusalAsksAgain;
+  bool _lastRefusalAsksAgain = false;
   bool _terminated = false;
   bool _disposed = false;
 
@@ -992,7 +997,12 @@ class FindingDriverController {
   ///
   /// [reasonId], picked before the cancel, goes in its body; one picked
   /// afterwards is sent with [sendCancelReason].
-  Future<SearchCancelResult> cancelSearch({String? reasonId}) async {
+  ///
+  /// [feeShown]: the fee the rider was shown (a booked ride's); null = free.
+  Future<SearchCancelResult> cancelSearch({
+    String? reasonId,
+    Money? feeShown,
+  }) async {
     if (_cancelled ||
         _cancelInFlight ||
         _terminated ||
@@ -1017,7 +1027,11 @@ class FindingDriverController {
       );
       result = SearchCancelResult.confirmed;
     } else {
-      result = await _requestServerCancel(id, reasonId: reasonId);
+      result = await _requestServerCancel(
+        id,
+        reasonId: reasonId,
+        feeShown: feeShown,
+      );
     }
     if (result == SearchCancelResult.confirmed) {
       await _commitCancelled(reasonId: reasonId);
@@ -1128,11 +1142,13 @@ class FindingDriverController {
         }
       case PendingCancelResult.refused:
       case PendingCancelResult.stale:
+      case PendingCancelResult.askAgain:
         // The server kept the ride (a driver accepted first), or the trip
         // moved on before the queued cancel could be sent (R-O2). Pick the
         // search back up; the match arrives on realtime.
         _cancelQueued = false;
         _lastRefusalStale = outcome.result == PendingCancelResult.stale;
+        _lastRefusalAsksAgain = outcome.result == PendingCancelResult.askAgain;
         _onCancelRefused?.call();
         final id = ownedRideId;
         if (_assignmentPending && !_editInFlight) {
