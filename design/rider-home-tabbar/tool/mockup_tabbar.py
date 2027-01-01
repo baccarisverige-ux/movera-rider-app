@@ -96,7 +96,7 @@ def items(bubble, plain_clock=False, new_card=False, chosen=0, v2=False):
 def bar(kind):
     if kind == 'clean_a_clock':
         return f'<div class="cap">{items(True, plain_clock=True)}</div>'
-    if kind == 'eq':
+    if kind.startswith('eq'):
         return f'<div class="cap">{items(True, True, False, 0, v2="eq")}</div>'
     if kind.startswith('qf_'):
         n = ['hem', 'betalning', 'aktivitet', 'konto'].index(kind[3:])
@@ -134,6 +134,16 @@ CLEAN_B = """
 .handle { display: none; }
 """
 
+# Owner: "Show me different color" for the search box (base: eq). Only the
+# box changes; on a white box the white "Senare" chip gets today's box grey
+# so it stays visible.
+SEARCH = {
+    'eq_s1': ".field { background: #fff !important; box-shadow: 0 0 0 .5px rgba(50,60,85,.10), 0 1px 1px rgba(50,60,85,.06), 0 3px 9px rgba(50,60,85,.14) !important; } .later { background: #EFEEF1; }",
+    'eq_s2': ".field { background: #fff !important; border: 1px solid #DEE0E6; } .later { background: #EFEEF1; }",
+    'eq_s3': ".field { background: #DDF3E2 !important; }",
+    'eq_s4': ".field { background: #F6F6F8 !important; }",
+}
+
 
 def page(kind):
     return f'''<!DOCTYPE html><html><head><meta charset="utf-8"><style>
@@ -161,7 +171,7 @@ body {{ width: 402px; height: 874px; overflow: hidden; position: relative; font-
 .ic {{ position: relative; height: {22*S:.2f}px; display: grid; place-items: center; }}
 .lb {{ position: relative; font-weight: 600; font-size: {9.5*S:.2f}px; line-height: 1; }}
 .indicator {{ position: absolute; left: 134px; bottom: 8px; width: 134px; height: 5px; border-radius: 3px; background: #000; }}
-{SQUARE if kind in ('square', 'clean_a', 'clean_b', 'clean_a_clock', 'card_line', 'card_line_on', 'icons_v2', 'icons_v2_konto', 'icons_v3', 'icons_v3_konto', 'icons_q', 'icons_q_konto') or kind.startswith('qf_') or kind == 'eq' else ''}{CLEAN_A if kind in ('clean_a', 'clean_b', 'clean_a_clock', 'card_line', 'card_line_on', 'icons_v2', 'icons_v2_konto', 'icons_v3', 'icons_v3_konto', 'icons_q', 'icons_q_konto') or kind.startswith('qf_') or kind == 'eq' else ''}{CLEAN_B if kind == 'clean_b' else ''}</style></head><body>
+{SQUARE if kind in ('square', 'clean_a', 'clean_b', 'clean_a_clock', 'card_line', 'card_line_on', 'icons_v2', 'icons_v2_konto', 'icons_v3', 'icons_v3_konto', 'icons_q', 'icons_q_konto') or kind.startswith('qf_') or kind.startswith('eq') else ''}{CLEAN_A if kind in ('clean_a', 'clean_b', 'clean_a_clock', 'card_line', 'card_line_on', 'icons_v2', 'icons_v2_konto', 'icons_v3', 'icons_v3_konto', 'icons_q', 'icons_q_konto') or kind.startswith('qf_') or kind.startswith('eq') else ''}{CLEAN_B if kind == 'clean_b' else ''}{SEARCH.get(kind, '')}</style></head><body>
 <svg class="map" width="402" height="874" viewBox="0 0 402 874">
   <rect width="402" height="874" fill="#EEF0E8"/>
   <path d="M-10 250 C120 270 260 230 420 260" stroke="#fff" stroke-width="14" fill="none"/>
@@ -200,7 +210,11 @@ if __name__ == '__main__':
               'icons_v3': 'Efter: Personlig-ikonen', 'icons_v3_konto': 'Efter: Konto vald',
               'icons_q': 'Efter (bästa kvalitet)', 'icons_q_konto': 'Efter: Konto vald',
               'qf_hem': 'Hem vald', 'qf_betalning': 'Betalning vald',
-              'qf_aktivitet': 'Aktivitet vald', 'qf_konto': 'Konto vald', 'eq': 'Efter: alla ikoner lika stora'}
+              'qf_aktivitet': 'Aktivitet vald', 'qf_konto': 'Konto vald', 'eq': 'Efter: alla ikoner lika stora',
+              'eq_s1': '1  Vit, 3D-kant', 'eq_s2': '2  Vit, tunn kant', 'eq_s3': '3  Ljusgrön',
+              'eq_s4': '4  Ljusare grå'}
+    if 'eq_s1' in names:
+        labels['eq'] = 'I dag'
     if 'icons_v2' in names or 'icons_v3' in names:
         labels['clean_a_clock'] = 'Före'
     if names == ['clean_a_clock', 'card_line', 'card_line_on']:
@@ -222,7 +236,8 @@ if __name__ == '__main__':
         mask = Image.new('L', im.size, 0)
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], 90, fill=255)
         c.paste(im, (x, head), mask)
-    board = ('home_picked_filled_4_tabs.png' if 'qf_hem' in names else
+    board = ('home_search_box_colours.png' if 'eq_s1' in names else
+             'home_picked_filled_4_tabs.png' if 'qf_hem' in names else
              'home_icons_best_quality.png' if 'icons_q' in names else
              'home_konto_personal_icon_before_after.png' if 'icons_v3' in names else
              'home_card_person_before_after.png' if 'icons_v2' in names else

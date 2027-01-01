@@ -156,3 +156,20 @@ are each fitted so the larger side fills 19 of the 24 box, centred, same 1.5 lin
 - `mockup/home_eq_402x874@3x.png` — home screen at 3x (Hem picked as today)
 - `mockup/home_tab_icons_same_size_closeup@3x.png` — the 4 side by side with guide boxes
 - Tools: `python3 tool/mockup_tabbar.py eq`, `python3 tool/closeup_eq.py`
+
+## Search box colours (on a7af6ef9)
+
+Owner: "Show me different color… one with white and like a 3D edge, one with white
+and normal edge, one with light green… same color but lighter." Only the
+"Vart vill du åka?" box changes; everything else is a7af6ef9.
+
+1. White, soft 3D edge (hairline + small raised shadow)
+2. White, flat, thin grey border #DEE0E6
+3. Light green #DDF3E2
+4. Today's grey, lighter: #F6F6F8 (today #EFEEF1)
+
+On the white boxes (1, 2) the white "Senare" chip takes today's box grey so it stays visible.
+
+- `mockup/home_search_box_colours.png` — I dag | 1 | 2 | 3 | 4 (402x874 each)
+- `mockup/home_eq_s{1,2,3,4}_402x874@3x.png`
+- Tool: `python3 tool/mockup_tabbar.py eq eq_s1 eq_s2 eq_s3 eq_s4`
