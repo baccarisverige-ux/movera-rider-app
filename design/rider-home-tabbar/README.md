@@ -29,9 +29,9 @@ the rest of the home screen stays as today.
    white cards with the same very light 3D edge as the search box, no grey fill.
    Texts, icons, picture, sizes and positions as today.
 
-Pictures: low sheet `mockup/live_sheet_fade_1_1206x2622.png` (box at reference width;
-chosen width = cards), sheet up `mockup/live_up_clean_2_1206x2622.png` (all chosen
-changes). Tools: `tool/live_edit.py`, `tool/live_up.py`.
+Pictures of the full chosen set: `mockup/chosen_down_up.png` (DOWN | UP, 402x874 each),
+singles `mockup/chosen_down_1206x2622.png` and `mockup/chosen_up_1206x2622.png`.
+Tools: `tool/chosen.py` (uses `tool/live_edit.py`; UP comes from `tool/live_up.py clean`).
 
 `mockup/home_tabbar_before_a_b.png`: today, A and B side by side (each also
 alone at 402 x 874 pt, 3x: `mockup/home_today|a|b_402x874@3x.png`).
