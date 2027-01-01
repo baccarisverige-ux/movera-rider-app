@@ -74,18 +74,24 @@ def problems(files, reports):
 
 def join_lcov(texts):
     hits = defaultdict(lambda: defaultdict(int))
+    branches = defaultdict(lambda: defaultdict(int))  # flutter test --branch-coverage
     for text in texts:
         source = None
         for line in text.splitlines():
             if line.startswith('SF:'):
-                source = hits[line[3:].replace('\\', '/')]
+                name = line[3:].replace('\\', '/')
+                source, taken = hits[name], branches[name]
             elif line.startswith('DA:'):
                 number, count = line[3:].split(',')[:2]
                 source[int(number)] += int(count)
+            elif line.startswith('BRDA:'):
+                number, block, branch, count = line[5:].split(',')
+                taken[int(number), int(block), int(branch)] += 0 if count == '-' else int(count)
     out = []
     for name, lines in sorted(hits.items()):
         out += [f'SF:{name}', *(f'DA:{n},{c}' for n, c in sorted(lines.items())),
-                f'LF:{len(lines)}', f'LH:{sum(c > 0 for c in lines.values())}', 'end_of_record']
+                f'LF:{len(lines)}', f'LH:{sum(c > 0 for c in lines.values())}',
+                *(f'BRDA:{n},{k},{b},{c}' for (n, k, b), c in sorted(branches[name].items())), 'end_of_record']
     return '\n'.join(out) + '\n'
 
 
