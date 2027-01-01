@@ -83,3 +83,19 @@ Betalning chosen; singles `home_card_line_402x874@3x.png`,
   (today the chosen card is filled blue, `nav_card_filled.svg`).
 - In the chosen picture Hem shows today's not-chosen outline. Nothing else
   changes.
+
+## Betalning + Konto redrawn (current proposal)
+
+Owner: "No, it still looks bad" and "You make the conto icon… the profile icon."
+Both redrawn in one SF-Symbols-like line: 1.4 stroke (the plain clock's weight),
+round ends and corners, near-black #1B1C20 outline, no fill. Picked = the same
+outline in blue #0A84FF, no fill (the clock turns blue the same way). Hem and
+everything else unchanged.
+
+- Icons: `icons/nav_card_v2.svg`, `icons/person_v2.svg`
+- `mockup/home_card_person_before_after.png` — Före | Efter | Efter, Konto vald (402x874 each)
+- `mockup/home_tab_icons_closeup.png` — the 4 icons large; Före/Efter, ej vald/vald
+- Tools: `python3 tool/mockup_tabbar.py clean_a_clock icons_v2 icons_v2_konto`, `python3 tool/closeup.py`
+
+HTML copy drawn by Chromium, not a Flutter screenshot (no Flutter SDK here).
+Nothing in lib/ changed.
