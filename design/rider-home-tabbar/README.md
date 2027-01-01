@@ -143,3 +143,16 @@ rounded highlight. Not picked = the q outlines.
 
 Fix: the earlier `home_icons_q*` screens showed the older v2 person on Konto
 (a name clash in the tool); they are re-rendered with q_person.
+
+## All 4 icons the same size (current proposal, on dd183d33)
+
+Owner: "Don't add nothing. You keep it like today" (picked state stays as the app
+does today; the filled-picked try above is cancelled) and "I want all the icons
+have the same size." The not-picked Hem outline and the q card, clock and person
+are each fitted so the larger side fills 19 of the 24 box, centred, same 1.5 line
+(measured by pixel scan: Hem 17.5x19, card 19x14.3, clock 19x19, person 15.2x19).
+
+- Icons: `icons/eq/eq_home.svg`, `eq_card.svg`, `eq_time.svg`, `eq_person.svg`
+- `mockup/home_eq_402x874@3x.png` — home screen at 3x (Hem picked as today)
+- `mockup/home_tab_icons_same_size_closeup@3x.png` — the 4 side by side with guide boxes
+- Tools: `python3 tool/mockup_tabbar.py eq`, `python3 tool/closeup_eq.py`
