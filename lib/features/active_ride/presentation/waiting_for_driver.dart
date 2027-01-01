@@ -262,6 +262,11 @@ class _WaitingForDriverState extends State<WaitingForDriver>
 
   /// T20: the code the "is here" pop-up shows while it is open.
   final ValueNotifier<String?> _arrivedPin = ValueNotifier<String?>(null);
+
+  /// [_price] now, for an open Ride details sheet.
+  late final ValueNotifier<Money> _detailsPrice = ValueNotifier<Money>(
+    _priceMoney,
+  );
   String? get _shownPin => _tracking.showPin ? _tracking.pickupPin : null;
   bool _hereProfileOpening = false;
   ScrollController? _hereScroll;
@@ -644,6 +649,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _compactOn.dispose();
     _compactTappable.dispose();
     _arrivedPin.dispose();
+    _detailsPrice.dispose();
     _rideCheckStillTimer?.cancel();
     _longRide?.dispose();
     _messages?.removeListener(_onTripChatChanged);

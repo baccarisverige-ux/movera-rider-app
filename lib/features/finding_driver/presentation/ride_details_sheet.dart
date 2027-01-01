@@ -41,6 +41,7 @@ class RideDetailsSheet extends StatelessWidget {
     this.onChangePayment,
     this.onFasterPickup,
     this.fasterPickupOn,
+    this.priceListenable,
     this.paymentListenable,
     this.paymentOpening,
   });
@@ -55,6 +56,10 @@ class RideDetailsSheet extends StatelessWidget {
   /// Whether that row stands there now, while the sheet is open (a raise
   /// ends when a driver is found); null = as long as [onFasterPickup].
   final ValueListenable<bool>? fasterPickupOn;
+
+  /// The ride's price while the sheet is open (the server may change it);
+  /// null = [price] in [currency].
+  final ValueListenable<Money>? priceListenable;
 
   /// The ride's current method while the sheet is open (after a switch);
   /// null = [paymentMethod].
@@ -120,6 +125,7 @@ class RideDetailsSheet extends StatelessWidget {
     String? rideId,
     void Function(BuildContext sheet)? onChangePayment,
     void Function(BuildContext sheet)? onFasterPickup,
+    ValueListenable<Money>? priceListenable,
     ValueListenable<String>? paymentListenable,
     ValueListenable<bool>? paymentOpening,
   }) => MoveraSheet.show<void>(
@@ -149,6 +155,7 @@ class RideDetailsSheet extends StatelessWidget {
       onFasterPickup: onFasterPickup == null
           ? null
           : () => onFasterPickup(sheet),
+      priceListenable: priceListenable,
       paymentListenable: paymentListenable,
       paymentOpening: paymentOpening,
     ),
@@ -219,11 +226,7 @@ class RideDetailsSheet extends StatelessWidget {
                   value: '',
                   onTap: onMovePickup,
                 ),
-              RideDetailsRow(
-                key: const ValueKey('ride-details-price'),
-                label: l10n.rideDetailsPrice,
-                value: formatMajor(price, currency),
-              ),
+              _price(),
               _payment(context),
               if (onFasterPickup != null)
                 ListenableBuilder(
@@ -287,6 +290,18 @@ class RideDetailsSheet extends StatelessWidget {
     );
   }
 
+  Widget _price() => ListenableBuilder(
+    listenable: Listenable.merge([priceListenable]),
+    builder: (context, _) => RideDetailsRow(
+      key: const ValueKey('ride-details-price'),
+      label: context.l10n.rideDetailsPrice,
+      value: switch (priceListenable?.value) {
+        final now? => formatMajor(now.major, now.currency),
+        null => formatMajor(price, currency),
+      },
+    ),
+  );
+
   Widget _payment(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([paymentListenable, paymentOpening]),
     builder: (context, _) => RideDetailsRow(
@@ -329,4 +344,22 @@ class RideDetailsSheet extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// A value the page behind owns, for the open sheet: read new at every sign
+/// of [_signs], never kept as a copy.
+class RideDetailsValue<T> implements ValueListenable<T> {
+  const RideDetailsValue(this._read, this._signs);
+
+  final T Function() _read;
+  final Listenable _signs;
+
+  @override
+  T get value => _read();
+
+  @override
+  void addListener(VoidCallback listener) => _signs.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) => _signs.removeListener(listener);
 }
