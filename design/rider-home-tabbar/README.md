@@ -205,3 +205,17 @@ the box (hairline 4.5 %, shadow 2 px down, blur 5, 5 %). Nothing else changes.
 - `mockup/live_search_box_1_senare_frame.png` — I dag | 1 very light | 1 very light + Senare frame
 - `mockup/live_search_frame_{0,1,2}_1206x2622.png`
 - Tool: `python3 tool/live_edit.py frame`
+
+## Only the size of the search box, like the reference (live screenshot)
+
+Owner: "only the size of where to, like in the picture" (`owner/size_reference_where_to.jpg`).
+On panel 3 of 53ea933d (1 very light + Senare frame), only sizes change, measured
+on the reference (same 1206 px width):
+- box 47-1157 px wide (was 57-1147), 168 px tall (was 188); top kept under the handle
+- text "Vart vill du åka?" cap height 38 px (was 37), starts at 194 px; glass 54 px in
+- Senare chip 201 x 95 px (was 240 x 111), 36 px from the box's right end, contents same size
+Colours, frame, 3D, radius, icons and the rest unchanged.
+
+- `mockup/live_search_box_size_like_reference.png` — Före | Efter
+- `mockup/live_search_size_{0,1}_1206x2622.png`
+- Tool: `python3 tool/live_edit.py size`

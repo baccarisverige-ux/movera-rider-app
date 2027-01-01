@@ -129,6 +129,57 @@ def senare_frame(im):
     return Image.fromarray(np.clip(a, 0, 255).round().astype(np.uint8))
 
 
+# Owner: "only the size of where to, like in the picture"
+# (owner/size_reference_where_to.jpg, same 1206 px width). Measured there:
+# box 47-1157 x 168 px tall, text cap height 38 px (ours 37), Later chip
+# 201 x 95 px, 36 px from the box's right end; glass 54 px in, text at 194 px.
+# The box keeps its top (same gap under the handle); colours, frame, 3D,
+# radius, glass and chip contents are the picked ones, only sizes change.
+NEW_BOX = (47, 2060, 1158, 2228)
+NEW_CHIP_W, NEW_CHIP_H, CHIP_RIGHT = 201, 95, 36
+TEXT_SCALE = 38 / 37
+
+
+def soft_edge(a, rect, r, dy=2, blur=5, so=.05, ho=.045):
+    size = (a.shape[1], a.shape[0])
+    x0, y0, x1, y1 = rect
+    m = rr_mask(size, rect, r)
+    sh = Image.new('L', size, 0)
+    ImageDraw.Draw(sh).rounded_rectangle([x0, y0 + dy, x1 - 1, y1 + dy - 1], r, fill=255)
+    sh = np.asarray(sh.filter(ImageFilter.GaussianBlur(blur))).astype(float)[..., None] / 255
+    hair = rr_mask(size, rect, r, 1.5)
+    around = a * (1 - sh * so) * (1 - hair * ho)
+    return a * m + around * (1 - m)
+
+
+def resized(src):
+    # src = panel 3 (white box, very light 3D, Senare frame)
+    a = np.asarray(src).astype(float).copy()
+    glass = src.crop((122, 2120, 191, 2188))
+    text = src.crop((236, 2122, 656, 2186))
+    chipc = src.crop((900, 2128, 1073, 2180))
+    a[2045:2276, 20:1186] = 255  # clear today's box (below the handle, above the bar)
+    a = soft_edge(a, NEW_BOX, BOX_R)
+    x0, y0, x1, y1 = NEW_BOX
+    cy = (y0 + y1) / 2
+    cx1 = x1 - CHIP_RIGHT
+    chip = (cx1 - NEW_CHIP_W, round(cy - NEW_CHIP_H / 2), cx1, round(cy - NEW_CHIP_H / 2) + NEW_CHIP_H)
+    a = soft_edge(a, chip, SENARE_R)
+    im = Image.fromarray(np.clip(a, 0, 255).round().astype(np.uint8))
+    from PIL import ImageChops
+    def put(piece, x, y):
+        box = (round(x), round(y), round(x) + piece.width, round(y) + piece.height)
+        im.paste(ImageChops.darker(im.crop(box), piece), box[:2])
+    # glass: same size, 54 px in, centred (its ink is 128-185 x 2126-2182 in the crop's frame)
+    put(glass, x0 + 54 - (128 - 122), cy - (2154 - 2120))
+    # text: 38/37, starts at 194 px, cap centre on the box centre (cap 2136-2173)
+    t = text.resize((round(text.width * TEXT_SCALE), round(text.height * TEXT_SCALE)), Image.LANCZOS)
+    put(t, 194 - (240 - 236) * TEXT_SCALE, cy - (2154.5 - 2122) * TEXT_SCALE)
+    # Senare contents, same size, centred in the new chip (ink 905-1068 x 2133-2175)
+    put(chipc, (chip[0] + chip[2]) / 2 - (986.5 - 900), (chip[1] + chip[3]) / 2 - (2154 - 2128))
+    return im
+
+
 VARIANTS = [
     ('I dag', None, None),
     ('1  Vit, 3D-kant', (255, 255, 255), '3d'),
@@ -149,16 +200,25 @@ if __name__ == '__main__':
         VARIANTS = LIGHT
     if frame:
         VARIANTS = FRAME
-    tag = 'search_frame' if frame else 'search_light' if light else 'search'
-    render_icons()
-    b = base()
-    shots = []
+    size = 'size' in sys.argv
+    if size:
+        render_icons()
+        b = base()
+        before = senare_frame(recolour(b, (255, 255, 255), '3dlight'))
+        VARIANTS = []
+        shots = [('Före (1 mycket lätt + ram)', before), ('Efter: storlek som bilden', resized(before))]
+    tag = 'search_size' if size else 'search_frame' if frame else 'search_light' if light else 'search'
+    if not size:
+        render_icons()
+        b = base()
+        shots = []
     for i, (lab, col, edge) in enumerate(VARIANTS):
         im = b if col is None else recolour(b, col, edge.replace('+senare', '') if edge else edge)
         if edge and edge.endswith('+senare'):
             im = senare_frame(im)
-        im.save(os.path.join(OUT, f'live_{tag}_{i}_1206x2622.png'))
         shots.append((lab, im))
+    for i, (lab, im) in enumerate(shots):
+        im.save(os.path.join(OUT, f'live_{tag}_{i}_1206x2622.png'))
     font = ImageFont.truetype(os.path.join(ROOT, 'assets/fonts/inter/Inter-SemiBold.ttf'), 40)
     w, h = 804, 1748
     pad, head = 60, 110
@@ -171,7 +231,7 @@ if __name__ == '__main__':
         mask = Image.new('L', (w, h), 0)
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], 90, fill=255)
         c.paste(im.resize((w, h), Image.LANCZOS), (x, head), mask)
-    c.save(os.path.join(OUT, 'live_search_box_1_senare_frame.png' if frame else 'live_search_box_1_very_light.png' if light else 'live_search_box_colours.png'))
+    c.save(os.path.join(OUT, 'live_search_box_size_like_reference.png' if size else 'live_search_box_1_senare_frame.png' if frame else 'live_search_box_1_very_light.png' if light else 'live_search_box_colours.png'))
     for f in os.listdir(TMP):
         os.remove(os.path.join(TMP, f))
     os.rmdir(TMP)
