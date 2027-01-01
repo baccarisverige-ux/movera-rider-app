@@ -15,6 +15,8 @@ void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   Future<ReservationController> seeded() async {
+    // A month from today: a booking is always in the future.
+    final today = DateTime.now();
     final c = ReservationController(
       store: LocalReservationRepository(
         storage: MemoryReservationStorage(),
@@ -23,7 +25,13 @@ void main() {
     );
     await c.create(
       ReservationDraft(
-        scheduledPickupAt: DateTime(2027, 9, 23, 6, 55),
+        scheduledPickupAt: DateTime(
+          today.year,
+          today.month,
+          today.day + 30,
+          6,
+          55,
+        ),
         pickup: const ReservationPlace(label: 'Klockarvägen 37'),
         destination: const ReservationPlace(label: 'Arlanda Express'),
         categoryId: 'economy',

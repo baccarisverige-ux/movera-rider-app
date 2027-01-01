@@ -41,6 +41,13 @@ const _offline = ApiError(code: 'NETWORK', message: 'no route to host');
 /// Phase 142: a failed cancel, booking or edit of a scheduled ride used to
 /// be silent — the button stopped spinning and nothing said whether the ride
 /// was booked, changed or still on.
+/// 06:55, a month and [extra] days from today: a booking is always in the
+/// future, whatever day the tests run.
+DateTime _ahead(int extra) {
+  final today = DateTime.now();
+  return DateTime(today.year, today.month, today.day + 30 + extra, 6, 55);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -150,14 +157,14 @@ void main() {
         nextId: () => 'rsv_keep',
       ),
     );
-    await c.create(draft(DateTime(2027, 9, 23, 6, 55)));
+    await c.create(draft(_ahead(0)));
     storage.failWith = _offline;
 
     await expectLater(c.cancel('rsv_keep'), throwsA(same(_offline)));
     expect(c.byId('rsv_keep')!.status, ReservationStatus.scheduled);
 
     await expectLater(
-      c.create(draft(DateTime(2027, 9, 24, 6, 55))),
+      c.create(draft(_ahead(1))),
       throwsA(same(_offline)),
     );
     expect(c.all, hasLength(1), reason: 'an unsaved booking never appears');
@@ -170,10 +177,10 @@ void main() {
       storage: storage,
       nextId: () => 'rsv_${++n}',
     );
-    await repo.createReservation(draft(DateTime(2027, 9, 23, 6, 55)));
+    await repo.createReservation(draft(_ahead(0)));
 
     await Future.wait([
-      repo.createReservation(draft(DateTime(2027, 9, 24, 6, 55))),
+      repo.createReservation(draft(_ahead(1))),
       repo.cancelReservation('rsv_1'),
     ]);
 
@@ -203,7 +210,7 @@ void main() {
         nextId: () => 'rsv_cancel',
       ),
     );
-    await c.create(draft(DateTime(2027, 9, 23, 6, 55)));
+    await c.create(draft(_ahead(0)));
     await pumpPhone(
       tester,
       UpcomingReservationPage(reservationId: 'rsv_cancel', controller: c),

@@ -107,7 +107,9 @@ void main() {
     });
 
     test('archive stores UTC and reads back local time', () async {
-      final endedUtc = DateTime.utc(2026, 10, 14, 12, 30);
+      // A recent day: History keeps rides for 180 days from the real clock.
+      final day = DateTime.now().toUtc().subtract(const Duration(days: 2));
+      final endedUtc = DateTime.utc(day.year, day.month, day.day, 12, 30);
       final ride = snapshot('ride-roundtrip');
       await OnDemandRideHistoryStore.archive(
         ride,
