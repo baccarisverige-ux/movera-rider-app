@@ -365,6 +365,7 @@ class _FindingDriversState extends State<FindingDrivers>
   /// second); the progress line alone follows [_tick].
   final ValueNotifier<int> _panelRev = ValueNotifier<int>(0);
   Object? _panelShape;
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _raiseFailedBar;
 
   /// job-rider-sheet-drag: the map's markers/lines changed (the 400 ms
   /// rider pulse, nearby cars); only the map listens.
@@ -480,6 +481,7 @@ class _FindingDriversState extends State<FindingDrivers>
     RiderModeration.current.addListener(_onBlockChanged);
     setWebOverlayOpen(false);
     _match.onPayment = _payment.observeLive;
+    _match.onLostRaiseMade = _onLostRaiseMade;
     _payment.addListener(_onPaymentChanged);
     _loadMapBits();
     unawaited(_prepareMapVisuals());
@@ -522,6 +524,7 @@ class _FindingDriversState extends State<FindingDrivers>
     int? maxOfferMinor,
     int? bookedFareMinor,
     int? discountMinor,
+    RideSnapshot? saved,
   }) {
     final effectivePrice =
         price ?? (_match.currentPrice > 0 ? _match.currentPrice : widget.price);
@@ -538,11 +541,11 @@ class _FindingDriversState extends State<FindingDrivers>
       pickupLng: _pickupPosition.longitude,
       destinationLat: _destinationPosition.latitude,
       destinationLng: _destinationPosition.longitude,
-      rideType: widget.rideType,
+      rideType: saved?.rideType ?? _rideType,
       price: effectivePrice,
       currency: _currency,
       paymentMethod: _payment.label,
-      walletAmountMinor: widget.walletAmountMinor,
+      walletAmountMinor: saved?.walletAmountMinor ?? _walletMinor,
       notes: widget.notes,
       stops: _stops,
       searchStartedAt: searchStartedAt,
@@ -581,6 +584,7 @@ class _FindingDriversState extends State<FindingDrivers>
             _match.offerConfirmation,
             _match.showRaiseEntry,
             _match.currentPrice,
+            _rideType,
             _match.moveraDiscountMinor,
             _match.maxOfferPrice,
             _match.editInFlight,
@@ -722,6 +726,7 @@ class _FindingDriversState extends State<FindingDrivers>
       searchStartedAt: DateTime.now(),
       maxOfferMinor: maxOfferMinor,
       bookedFareMinor: bookedFareMinor,
+      saved: current,
     );
     _loadMapBits();
   }
@@ -890,12 +895,12 @@ class _FindingDriversState extends State<FindingDrivers>
             destinationAddress: _destinationAddress,
             pickupPosition: _pickupPosition,
             destinationPosition: _destinationPosition,
-            rideType: widget.rideType,
+            rideType: _rideType,
             price: _match.currentPrice,
             moveraDiscountMinor: _match.moveraDiscountMinor,
             currency: _match.currency,
             paymentMethod: _payment.label,
-            walletAmountMinor: widget.walletAmountMinor,
+            walletAmountMinor: _walletMinor,
             notes: widget.notes,
             stops: _stops,
             driver: _match.matchedDriver,
@@ -962,22 +967,6 @@ class _FindingDriversState extends State<FindingDrivers>
     _drainDeferredNavigation();
   }
 
-  void _applyRouteChange(RideSnapshot? updated) {
-    if (updated == null) return;
-    _match.adoptRouteChange(updated);
-    _pickupAddress = updated.pickupAddress;
-    _pickupPosition = LatLng(updated.pickupLat, updated.pickupLng);
-    _destinationAddress = updated.destinationAddress;
-    _destinationPosition = LatLng(
-      updated.destinationLat,
-      updated.destinationLng,
-    );
-    _stops = List<RouteStop>.from(updated.stops);
-    _roadRoutePoints = null;
-    _loadMapBits();
-    if (_mapReady) unawaited(_refreshRoadRoute());
-  }
-
   /// The owned ride with the CURRENT method (a route change after a switch
   /// prices and words it with the new one).
   RideSnapshot? get _ownedRide => _match.ownershipSnapshot?.copyWith(
@@ -1014,7 +1003,7 @@ class _FindingDriversState extends State<FindingDrivers>
               ),
         _match.currency,
       ),
-      walletAmountMinor: widget.walletAmountMinor,
+      walletAmountMinor: _walletMinor,
       pickupLat: _pickupPosition.latitude,
       pickupLng: _pickupPosition.longitude,
       ended: () => _searchEnded,
@@ -1031,6 +1020,7 @@ class _FindingDriversState extends State<FindingDrivers>
   @override
   void dispose() {
     _match.onPayment = null;
+    _match.onLostRaiseMade = null;
     _payName.dispose();
     _payment.dispose();
     _searchFleet.dispose();

@@ -83,8 +83,10 @@ extension _WaitingLive on _WaitingForDriverState {
         // The wait paused or went on: the clock's line is drawn again.
         '|${_tracking.waitingAwaySince}|${_tracking.waitingFreeUntil}'
         '|${_tracking.stopAway}'
-        // On board: a new fare or promotion is shown at once.
-        '|${DriverEta.isInTrip(status) ? _price : ''}'
+        // A new fare, promotion, credit, class or wallet part shows at once.
+        '|$_price|$_rideType|$_walletMinor'
+        '|${_tracking.moveraCredit?.amountMinor}'
+        '|${_tracking.payInCar?.amountMinor}'
         // 0.18.252 callsOn: the call button comes or goes at once.
         '|${TripCallsOn.isOn(_rideId)}';
   }

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/trip_eta.dart';
@@ -15,6 +14,7 @@ import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/finding_driver/domain/driver_eta.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
+import 'package:movera_rider/features/ride_booking/data/trip_price.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
@@ -61,6 +61,28 @@ class DriverTrackingController {
   /// the same projection ([TripDiscount.cardOffOf]). Null until the wire
   /// says a fare.
   int? cardOffMinor;
+
+  /// Before boarding: the server's fare, and its Movera discount, of the
+  /// newest trip without the waiting in it (`TripPrice.shownAt`); null until
+  /// one came. The waiting has its own counter until then (owner Q5).
+  Money? fareBeforeBoarding;
+  int? discountBeforeBoarding;
+
+  /// The trip's car class and wallet part, as the newest trip says them.
+  String? categoryId;
+  int? walletMinor;
+
+  /// [categoryId]'s name as the app shows it.
+  String? get categoryName => switch (categoryId) {
+    final String id => TripPrice.categoryName(id),
+    null => null,
+  };
+
+  /// The newest trip version whose price was taken.
+  int? _priceVersion;
+
+  /// Its price is not in the saved ride yet.
+  TripPrice? _unsavedPrice;
 
   /// G33: the projection's `finish.cashToCollect` (what the rider pays the
   /// driver in the car), and whether `finish.endedEarly` was set.
@@ -400,6 +422,48 @@ class DriverTrackingController {
     onPayment?.call(payment);
   }
 
+  /// The price, the car class and what belongs to them, of every trip that
+  /// is not older than what this phone knows: a repeat of the version after
+  /// a reopen counts too. Called before the session hears of the event.
+  void _takePrice(RideRealtimeEvent event) {
+    final session = _ride ?? AppScope.instance.ride;
+    final version = event.version ?? event.sequence;
+    final known = _priceVersion;
+    if ((known != null && version < known) ||
+        session.isOlderTrip(event.tripId, event.version) ||
+        (persistRideSnapshot && session.isOlderTrip(event.tripId, version))) {
+      return;
+    }
+    _priceVersion = version;
+    // Lane B job 1 (owner D6): every whole projection says the credit and
+    // the pay-in-car amount again; absent = none.
+    if (event.payload[wholeProjectionKey] == true) {
+      moveraCredit = event.moveraCredit;
+      payInCar = event.tripCashToCollect;
+    }
+    final price = TripPrice.ofEvent(event);
+    if (price == null) return;
+    fare = price.fare;
+    cardOffMinor = price.cardOffMinor;
+    categoryId = price.categoryId ?? categoryId;
+    walletMinor = price.walletMinor ?? walletMinor;
+    if (!price.shownAt(event.status)) return;
+    if (TripPrice.beforeBoarding(event.status)) {
+      fareBeforeBoarding = price.fare;
+      discountBeforeBoarding = price.discountMinor ?? discountBeforeBoarding;
+    }
+    if (!persistRideSnapshot) return;
+    session.observeTripPrice(price);
+    _unsavedPrice = price;
+  }
+
+  /// The price of a route change the server made: shown until a trip says
+  /// it again.
+  void routeChanged(Money fare, int discountMinor) {
+    fareBeforeBoarding = fare;
+    discountBeforeBoarding = discountMinor;
+  }
+
   void _takeServerFacts(RideRealtimeEvent event) {
     terms = event.terms ?? terms;
     // A whole projection says whether a preview applies.
@@ -570,6 +634,7 @@ class DriverTrackingController {
             // side when the event is rejected; the position always applies if it
             // is not itself older than what is already tracked.
             final eventVersion = event.version ?? event.sequence;
+            _takePrice(event);
             final accepted =
                 !persistRideSnapshot ||
                 (_ride ?? AppScope.instance.ride).backendReconcile(
@@ -611,21 +676,6 @@ class DriverTrackingController {
                 acceptedAt = null;
                 waitingSince = null;
                 _clearWaitingDeadlines();
-              }
-              fare = event.fare ?? fare;
-              if (event.fare != null) {
-                cardOffMinor = switch (event.payload[cardPriceKey]) {
-                  final Map<dynamic, dynamic> trip => TripDiscount.cardOffOf(
-                    trip,
-                  ),
-                  _ => 0,
-                };
-              }
-              // Lane B job 1 (owner D6): every whole projection says the
-              // credit and the pay-in-car amount again; absent = none.
-              if (event.payload[wholeProjectionKey] == true) {
-                moveraCredit = event.moveraCredit;
-                payInCar = event.tripCashToCollect;
               }
               if (event.cashToCollect case final cash?) {
                 cashToCollect = cash;
@@ -743,7 +793,9 @@ class DriverTrackingController {
             // Also persist an accepted event that confirms the current stage
             // when that stage is not stored yet (start never stores a stage it
             // could not prove, RIDE-7).
-            if (statusChanged || (accepted && _lastPersistedStatus != status)) {
+            if (statusChanged ||
+                _unsavedPrice != null ||
+                (accepted && _lastPersistedStatus != status)) {
               unawaited(_persistLiveStatus());
             }
             this.onChange?.call();
@@ -821,25 +873,32 @@ class DriverTrackingController {
   /// dead feed no longer looks like a stationary driver.
   bool connectionDegraded = false;
 
+  /// Saves what changed: the stage, and the price a trip brought.
   Future<void> _persistLiveStatus() async {
     if (!persistRideSnapshot || status.isTerminal) return;
-    if (_lastPersistedStatus == status) return;
-    final stored = await RideSnapshotStore.read();
-    if (stored == null) return;
-    // RIDE-7: never move the stored ride backwards. A later stage stored
-    // with the same or a newer server version stays; only a newer version
-    // (for example a fresh match after a driver drop) may replace it.
-    if (_wouldRegress(stored)) return;
-    _lastPersistedStatus = status;
-    await RideSnapshotStore.save(
-      stored.copyWith(
+    if (_lastPersistedStatus == status && _unsavedPrice == null) return;
+    await RideSnapshotStore.edit((stored) {
+      if (status.isTerminal) return null;
+      final price = _unsavedPrice;
+      _unsavedPrice = null;
+      final priced = price != null && stored.rideId?.trim() == price.tripId
+          ? price.onto(stored)
+          : stored;
+      // RIDE-7: never move the stored ride backwards. A later stage stored
+      // with the same or a newer server version stays; only a newer version
+      // (for example a fresh match after a driver drop) may replace it.
+      if (_lastPersistedStatus == status || _wouldRegress(stored)) {
+        return TripPrice.same(priced, stored) ? null : priced;
+      }
+      _lastPersistedStatus = status;
+      return priced.copyWith(
         status: status,
         savedAt: DateTime.now(),
         driver: driver ?? stored.driver,
         version: _lastVersion,
         serverUpdatedAt: _lastServerTime?.toUtc(),
-      ),
-    );
+      );
+    });
   }
 
   bool _wouldRegress(RideSnapshot stored) {
