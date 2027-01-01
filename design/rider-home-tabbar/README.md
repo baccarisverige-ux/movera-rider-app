@@ -126,3 +126,20 @@ picked = blue #0A84FF outline, no fill (Hem keeps today's blue house). Rendered 
 - `mockup/home_icons_q_402x874@3x.png` — home screen After at 3x (Konto picked: `home_icons_q_konto_402x874@3x.png`)
 - `mockup/home_tab_icons_best_quality_closeup@3x.png` — the 4 icons large on white, not picked / picked
 - Tools: `python3 tool/mockup_tabbar.py icons_q icons_q_konto`, `python3 tool/closeup_q.py`
+
+## Picked = filled blue, like Hem (current proposal)
+
+Owner: "when you click it become like the first icon… with Apple colors." Picked
+Betalning, Aktivitet and Konto now look like Hem picked today: the icon filled
+blue #0A84FF (same shape as its q outline: filled card with the stripe cut out,
+filled clock with the hands cut out, filled person), blue label, same grey
+rounded highlight. Not picked = the q outlines.
+
+- Icons: `icons/q/q_card_filled.svg`, `q_time_filled.svg`, `q_person_filled.svg`
+- `mockup/home_qf_{hem,betalning,aktivitet,konto}_402x874@3x.png` — one home screen per picked tab, 3x
+- `mockup/home_picked_filled_4_tabs.png` — the 4 side by side
+- `mockup/home_tab_icons_picked_filled_closeup@3x.png` — not picked row + picked row
+- Tools: `python3 tool/mockup_tabbar.py qf_hem qf_betalning qf_aktivitet qf_konto`, `python3 tool/closeup_q.py filled`
+
+Fix: the earlier `home_icons_q*` screens showed the older v2 person on Konto
+(a name clash in the tool); they are re-rendered with q_person.
