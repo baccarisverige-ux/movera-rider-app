@@ -28,6 +28,9 @@ class AuthController {
   static final ProviderTokenSource defaultProviderTokens =
       PlatformProviderTokenSource();
 
+  /// How many sign-ins this phone saved in this app run.
+  static int get signInCount => AuthRepository.signInCount;
+
   final AuthRepository _auth;
   final ProviderTokenSource _providerTokens;
   final PushPermissionGate? _pushPermission;
@@ -231,8 +234,12 @@ class AuthController {
   }
 
   /// Ends the session and removes everything the rider left on this device
-  /// (UserDataWipe), even when the backend cannot be reached.
+  /// (UserDataWipe), even when the backend cannot be reached. Overtaken by
+  /// a newer sign-in it stops: what is on the phone is that one's (another
+  /// rider's sign-in already wiped the last rider's data).
   Future<void> signOut() async {
+    final signIns = signInCount;
+    bool overtaken() => signInCount != signIns;
     // v0.18.5 auth.signedOut.ownSignOut: no message after the rider's own
     // Sign out. Fable round 1 (v0.18.199): marked before the server is
     // called, so a background 401 is never read as "ended by Movera".
@@ -241,9 +248,11 @@ class AuthController {
     _legalSignedOut();
     // Queued cancels still go out with this rider's own session.
     await UserDataWipe.flushPendingCancels();
+    if (overtaken()) return;
     // Contract v0.18.148: a kept SOS stops here (the wipe removes it) and
     // is told as not sent.
     await SosSender.signedOut();
+    if (overtaken()) return;
     // Unregister while the access token is still available. Even when the
     // backend is unreachable, FirebasePushService deletes the local token so a
     // signed-out Rider cannot keep receiving notifications for that session.
@@ -255,16 +264,17 @@ class AuthController {
         extra: {'error': error.toString()},
       );
     }
+    if (overtaken()) return;
     try {
       await _auth.signOut();
     } finally {
       // Local wipe even when the backend sign-out fails (tokens are cleared
       // the same way in AuthRepository.signOut).
-      await UserDataWipe.run();
+      if (!overtaken()) await UserDataWipe.run();
       // v0.18.199 (contract.json#biometricSignIn.apps.signedOut): the token
       // stays while the country keeps Face ID after a sign-out (default on);
       // off, the server ended this phone's Face ID and the token goes too.
-      await BiometricSignIn.instance?.afterSignOut();
+      if (!overtaken()) await BiometricSignIn.instance?.afterSignOut();
     }
   }
 

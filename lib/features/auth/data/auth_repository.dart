@@ -195,8 +195,15 @@ class AuthRepository {
         refresh.isEmpty) {
       throw StateError('Authentication response did not contain valid tokens.');
     }
+    // Counted before the save, so a late sign-out never clears it mid-save.
+    signInCount++;
     await _tokens.save(access: access, refresh: refresh);
   }
+
+  /// How many sign-ins this phone saved in this app run. A sign-out that
+  /// finds another number than it began with was overtaken by a newer
+  /// sign-in and leaves that one alone (the driver app's rule).
+  static int signInCount = 0;
 
   Future<String?> readAccessToken() => _tokens.readAccess();
 
@@ -222,10 +229,12 @@ class AuthRepository {
   }
 
   Future<void> signOut() async {
+    final signIns = signInCount;
+    bool own() => signInCount == signIns;
     try {
-      await _api.post('/api/v1/auth/sign-out');
+      await _api.post('/api/v1/auth/sign-out', mayResend: own);
     } finally {
-      await _tokens.clear();
+      if (own()) await _tokens.clear();
     }
   }
 }
