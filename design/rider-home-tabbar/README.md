@@ -67,3 +67,19 @@ black arrow ("flèche"). `mockup/home_activity_icon_before_after.png`
 - For a build: when Aktivitet is chosen it shows a blue filled clock with the
   arrow (`tab_clock_arrow_filled.svg`); the app already has a plain blue one
   without the arrow (`tab_clock_selected.svg`) to use instead.
+
+## Betalning icon in the Konto line style
+
+Owner: make the Betalning icon look better, "Make it like personal icon. The
+same style only, but not blue from inside. Blue only when someone pick it."
+`mockup/home_payment_icon_before_after.png` (Before | After | After with
+Betalning chosen; singles `home_card_line_402x874@3x.png`,
+`home_card_line_on_402x874@3x.png`). On top of the plain Aktivitet clock.
+
+- New icon: `icons/nav_card_line.svg`, drawn in the Konto person icon's line:
+  stroke 1.35, round ends and round joins, rounder corners (3.4), the same
+  near-black #1B1C20; outline only, nothing filled.
+- Chosen: the same outline in the tab blue #0A84FF, still not filled inside
+  (today the chosen card is filled blue, `nav_card_filled.svg`).
+- In the chosen picture Hem shows today's not-chosen outline. Nothing else
+  changes.

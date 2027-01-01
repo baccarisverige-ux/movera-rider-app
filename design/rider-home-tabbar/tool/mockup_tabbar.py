@@ -28,9 +28,19 @@ TABS = [('assets/images/rider_look/tab_home_filled.svg', 'Hem', True),
         ('assets/images/rider_look/tab_person_line.svg', 'Konto', False)]
 
 
-def items(bubble, plain_clock=False):
+NEW_CARD = 'design/rider-home-tabbar/icons/nav_card_line.svg'
+
+
+def items(bubble, plain_clock=False, new_card=False, chosen=0):
     out = []
-    for i, (p, label, on) in enumerate(TABS):
+    for i, (p, label, _) in enumerate(TABS):
+        on = i == chosen
+        if i == 0 and not on:
+            p = 'assets/images/rider_look/tab_home_outline.svg'
+        if new_card and 'nav_card' in p:
+            # Owner: Betalning in the same line as Konto (1.35 stroke, round
+            # ends and corners), black outline; chosen: the same line in blue.
+            p = NEW_CARD
         if plain_clock and 'clock_arrow' in p:
             # Owner: Aktivitet as the clock of the recent addresses, no small
             # black arrow: the app's tab_clock_line.svg (the same drawing as
@@ -38,7 +48,8 @@ def items(bubble, plain_clock=False):
             p = 'assets/images/rider_look/tab_clock_line.svg'
         sz = 22 * S * (0.95 if 'clock' in p else 1)
         bub = '<div class="bub"></div>' if (on and bubble) else ''
-        out.append(f'<div class="it">{bub}<div class="ic">{icon(p, round(sz, 2), "#000000")}</div>'
+        ink = '#0A84FF' if (on and p == NEW_CARD) else ('#1B1C20' if p == NEW_CARD else '#000000')
+        out.append(f'<div class="it">{bub}<div class="ic">{icon(p, round(sz, 2), ink)}</div>'
                    f'<div class="lb" style="color:{"#0A84FF" if on else "#000"}">{label}</div></div>')
     return ''.join(out)
 
@@ -46,6 +57,8 @@ def items(bubble, plain_clock=False):
 def bar(kind):
     if kind == 'clean_a_clock':
         return f'<div class="cap">{items(True, plain_clock=True)}</div>'
+    if kind in ('card_line', 'card_line_on'):
+        return f'<div class="cap">{items(True, True, True, 1 if kind == "card_line_on" else 0)}</div>'
     if kind in ('today', 'square', 'clean_a', 'clean_b'):
         return f'<div class="cap">{items(True)}</div>'
     # Straight: full width, square corners, one thin top line, no shadow.
@@ -98,7 +111,7 @@ body {{ width: 402px; height: 874px; overflow: hidden; position: relative; font-
 .ic {{ position: relative; height: {22*S:.2f}px; display: grid; place-items: center; }}
 .lb {{ position: relative; font-weight: 600; font-size: {9.5*S:.2f}px; line-height: 1; }}
 .indicator {{ position: absolute; left: 134px; bottom: 8px; width: 134px; height: 5px; border-radius: 3px; background: #000; }}
-{SQUARE if kind in ('square', 'clean_a', 'clean_b', 'clean_a_clock') else ''}{CLEAN_A if kind in ('clean_a', 'clean_b', 'clean_a_clock') else ''}{CLEAN_B if kind == 'clean_b' else ''}</style></head><body>
+{SQUARE if kind in ('square', 'clean_a', 'clean_b', 'clean_a_clock', 'card_line', 'card_line_on') else ''}{CLEAN_A if kind in ('clean_a', 'clean_b', 'clean_a_clock', 'card_line', 'card_line_on') else ''}{CLEAN_B if kind == 'clean_b' else ''}</style></head><body>
 <svg class="map" width="402" height="874" viewBox="0 0 402 874">
   <rect width="402" height="874" fill="#EEF0E8"/>
   <path d="M-10 250 C120 270 260 230 420 260" stroke="#fff" stroke-width="14" fill="none"/>
@@ -131,7 +144,10 @@ if __name__ == '__main__':
     font = ImageFont.truetype(os.path.join(ROOT, 'assets/fonts/inter/Inter-SemiBold.ttf'), 40)
     labels = {'today': 'Före (i dag)', 'a': 'A: rak list', 'b': 'B: rak list, utan grå markering',
               'square': 'Efter: arket med raka hörn', 'clean_a': 'A: utan skuggor',
-              'clean_b': 'B: utan skuggor och handtag', 'clean_a_clock': 'Efter: Aktivitet utan pil'}
+              'clean_b': 'B: utan skuggor och handtag', 'clean_a_clock': 'Efter: Aktivitet utan pil',
+              'card_line': 'Efter: ny Betalning', 'card_line_on': 'Efter: Betalning vald'}
+    if names == ['clean_a_clock', 'card_line', 'card_line_on']:
+        labels['clean_a_clock'] = 'Före'
     if names == ['clean_a', 'clean_a_clock']:
         labels['clean_a'] = 'Före (rent ark A)'
     if names == ['square', 'clean_a', 'clean_b']:
@@ -149,7 +165,8 @@ if __name__ == '__main__':
         mask = Image.new('L', im.size, 0)
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], 90, fill=255)
         c.paste(im, (x, head), mask)
-    board = ('home_activity_icon_before_after.png' if 'clean_a_clock' in names else
+    board = ('home_payment_icon_before_after.png' if 'card_line' in names else
+             'home_activity_icon_before_after.png' if 'clean_a_clock' in names else
              'home_clean_sheet_before_a_b.png' if 'clean_a' in names else
              'home_square_before_after.png' if 'square' in names else 'home_tabbar_before_a_b.png')
     c.save(os.path.join(OUT, board))
