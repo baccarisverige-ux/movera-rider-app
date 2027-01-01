@@ -301,11 +301,20 @@ extension _SelectRideBookingHelpers on _SelectRideState {
       unawaited(_loadQuotes());
       return;
     }
+    await _openGoingRide(trip);
+  }
+
+  /// Opens the page of [trip], the ride the server has. [told]: the rider
+  /// reads that it is the ride already going.
+  Future<void> _openGoingRide(SavedTrip trip, {bool told = true}) async {
+    final coordinator = RideRestoreCoordinator.instance;
     AppLog.info('booking.opened_active_trip', extra: {'rideId': trip.rideId});
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(context.l10n.rideAlreadyGoingOpened)),
-    );
-    final finding = surface == RestoredSurface.finding;
+    if (told) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.rideAlreadyGoingOpened)),
+      );
+    }
+    final finding = coordinator.surfaceFor(trip) == RestoredSurface.finding;
     if (finding) SheetCoordinator.instance.open(RideSheet.finding);
     try {
       await Navigator.push(

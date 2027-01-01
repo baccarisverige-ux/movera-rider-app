@@ -4,6 +4,8 @@
 part of 'waiting_for_driver.dart';
 
 extension _WaitingDetails on _WaitingForDriverState {
+  Money get _priceMoney => Money.fromLegacyMajor(_price, widget.currency);
+
   void _openProfile() {
     final driver = _tracking.driver ?? widget.driver;
     if (driver == null) return;
@@ -43,6 +45,8 @@ extension _WaitingDetails on _WaitingForDriverState {
       rideType: _rideType,
       price: _price,
       currency: widget.currency,
+      // The price follows the trip while the sheet is open.
+      priceListenable: _detailsPrice..value = _priceMoney,
       paymentMethod: _payment.label,
       notes: widget.notes,
       // Owner 2026-11-23 (screen 3): on board the menu's last row ends the
