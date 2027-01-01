@@ -45,12 +45,18 @@ const _id = 'trp_booked_01';
 
 class _Server {
   String status = 'requested';
-  int version = 2;
+
+  /// The app's ride session lives on between the tests: each ride is newer.
+  static int last = 0;
+  int version = last += 10;
   int fee = 0;
   bool says = true;
   bool online = true;
   int? charged;
   int posts = 0;
+
+  /// Called when a cancel arrives, before it is answered.
+  void Function()? onPost;
   final at = DateTime.now().toUtc().add(const Duration(minutes: 62));
 
   Map<String, Object?> money(int minor) => {
@@ -94,6 +100,7 @@ class _Server {
     final path = r.url.path;
     if (r.method == 'POST' && path.endsWith('/cancel')) {
       posts++;
+      onPost?.call();
       if (jsonDecode(r.body)['expectedVersion'] != version) {
         return _json({
           'code': 'version_mismatch',
@@ -252,9 +259,8 @@ void main() {
       await close(t);
     });
 
-    testWidgets('the ride no longer says its fee: asked again, once', (
-      t,
-    ) async {
+    testWidgets('the ride no longer says its fee: nothing is sent, the page '
+        'says it is still booked', (t) async {
       await ask(t);
       server
         ..fee = 5000
@@ -262,11 +268,41 @@ void main() {
       await answer(t);
       expect(server.posts, 0, reason: unseen);
       expect(
-        find.text("The cancellation fee can't be shown right now."),
-        findsWidgets,
+        find.text("Couldn't cancel. Your ride is still booked — try again."),
+        findsOneWidget,
       );
+      expect(server.status, 'requested');
+      await close(t);
+    });
+
+    testWidgets('the ride changes while the cancel is on its way and costs '
+        'more: not sent again, asked again', (t) async {
+      await ask(t);
+      server.onPost = () {
+        server
+          ..onPost = null
+          ..version += 1
+          ..fee = 5000;
+      };
       await answer(t);
+      expect(server.charged, isNull, reason: unseen);
       expect(server.posts, 1);
+      expect(sure, findsOneWidget);
+      await answer(t);
+      expect(server.charged, 5000);
+      await close(t);
+    });
+
+    testWidgets('control: it changes on its way at the same fee: sent once '
+        'more, cancelled', (t) async {
+      await ask(t);
+      server.onPost = () {
+        server
+          ..onPost = null
+          ..version += 1;
+      };
+      await answer(t);
+      expect((server.posts, server.charged), (2, 0));
       await close(t);
     });
 
@@ -466,6 +502,38 @@ void main() {
       expect(find.textContaining('Cancelling now costs'), findsOneWidget);
       await press(t);
       expect((server.posts, server.charged), (1, 5000));
+      await close(t);
+    });
+
+    testWidgets('the fee started and the phone was not told: asked again', (
+      t,
+    ) async {
+      await ask(t);
+      server.fee = 5000;
+      await press(t);
+      expect(server.posts, 0, reason: unseen);
+      expect(find.textContaining('Cancelling now costs'), findsOneWidget);
+      await press(t);
+      expect((server.posts, server.charged), (1, 5000));
+      await close(t);
+    });
+
+    testWidgets('the ride does not say its fee: no "no fee", nothing is sent', (
+      t,
+    ) async {
+      server.says = false;
+      await ask(t);
+      expect(find.textContaining('No fee'), findsNothing);
+      server.fee = 5000;
+      await press(t);
+      expect(server.posts, 0, reason: unseen);
+      expect(
+        find.text(
+          "Couldn't reach Movera. Check your connection and try again.",
+        ),
+        findsOneWidget,
+      );
+      expect(await PendingCancelStore.all(), isEmpty);
       await close(t);
     });
 

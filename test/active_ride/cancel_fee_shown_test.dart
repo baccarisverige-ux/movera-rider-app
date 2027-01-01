@@ -32,7 +32,10 @@ const _other = 'trp_fee_0002';
 
 class _Trip {
   String status = 'accepted';
-  int version = 4;
+
+  /// The app's ride session lives on between the tests: each trip is newer.
+  static int last = 0;
+  int version = last += 10;
   int fee = 0;
   bool says = true;
   int? charged;
@@ -41,6 +44,12 @@ class _Trip {
 class _Server {
   bool online = true;
   void Function()? onPost;
+
+  /// Called on every read of the trip; true: that read has no line.
+  bool Function()? readFails;
+
+  /// The next cancel waits here on its way to the server.
+  Future<void> Function()? hold;
   final trips = {_id: _Trip()};
   final posts = <String>[];
   _Trip get trip => trips[_id]!;
@@ -73,7 +82,14 @@ class _Server {
 
   Future<http.Response> call(http.Request r) async {
     final cancel = r.method == 'POST' && r.url.path.endsWith('/cancel');
+    if (hold case final wait? when cancel) {
+      hold = null;
+      await wait();
+    }
     if (cancel) onPost?.call();
+    if (r.method == 'GET' && (readFails?.call() ?? false)) {
+      throw http.ClientException('no line');
+    }
     if (!online) throw http.ClientException('no line');
     final id = r.url.pathSegments.firstWhere(
       trips.containsKey,
@@ -108,7 +124,7 @@ class _Feed implements RideRealtime {
       tripId: _id,
       status: status,
       sequence: ++_n,
-      version: 4,
+      version: _Trip.last,
       driver: const MatchedDriver(id: 'd1', firstName: 'Anna'),
       payload: payload,
     ),
@@ -332,9 +348,13 @@ void main() {
     });
   }
 
-  testWidgets('the trip does not say the fee: not sent, asked again', (
-    t,
-  ) async {
+  const notSent = "Couldn't cancel. Your ride is still on — try again.";
+  const notShown = "The cancellation fee can't be shown right now.";
+  final keptNotice = find.textContaining("we'll retry automatically");
+  final free = find.textContaining('No fee');
+
+  testWidgets('the trip does not say the fee: not sent, the page says it is '
+      'not cancelled, never "no fee"', (t) async {
     await open(t);
     await cancelOffline(t);
     server.trip
@@ -342,8 +362,198 @@ void main() {
       ..says = false;
     await back(t);
     expect(server.posts, isEmpty, reason: unseen);
-    expect(submit, findsOneWidget);
+    expect(free, findsNothing);
+    expect(submit, findsNothing);
+    expect(find.text(notSent), findsOneWidget);
+    expect(keptNotice, findsNothing);
+    expect(await PendingCancelStore.all(), isEmpty);
     await close(t);
+  });
+
+  testWidgets('the fee cannot be read for the new question: nothing is sent, '
+      'the page says it is not cancelled', (t) async {
+    await open(t);
+    await cancelOffline(t);
+    server.trip.fee = 5000;
+    var reads = 0;
+    server.readFails = () => ++reads > 1;
+    await back(t);
+    expect(reads, greaterThan(1));
+    expect(free, findsNothing);
+    expect(submit, findsNothing);
+    expect(find.text(notSent), findsOneWidget);
+    expect(server.posts, isEmpty);
+    await close(t);
+  });
+
+  testWidgets('the question opens without a line: no "no fee"; his yes is '
+      'kept, and asked again when the fee started', (t) async {
+    await open(t);
+    server.online = false;
+    await openCancelViaMenu(t);
+    await settle(t, 10);
+    expect(free, findsNothing);
+    expect(find.text(notShown), findsOneWidget);
+    await confirm(t);
+    expect(await PendingCancelStore.all(), hasLength(1));
+    server.trip.fee = 5000;
+    await back(t);
+    expect(server.posts, isEmpty, reason: unseen);
+    expect(find.textContaining('Cancelling now costs'), findsOneWidget);
+    await close(t);
+  });
+
+  testWidgets('the trip says no fee on a good line: nothing is sent or kept', (
+    t,
+  ) async {
+    await open(t);
+    server.trip
+      ..fee = 5000
+      ..says = false;
+    await openCancelViaMenu(t);
+    await settle(t, 10);
+    expect(free, findsNothing);
+    expect(find.text(notShown), findsOneWidget);
+    await confirm(t);
+    expect(server.posts, isEmpty, reason: unseen);
+    expect(find.text(notSent), findsOneWidget);
+    expect(await PendingCancelStore.all(), isEmpty);
+    await close(t);
+  });
+
+  for (final (shown, now) in [(0, 5000), (5000, 12900)]) {
+    testWidgets('a good line, ${shown ~/ 100} kr shown, ${now ~/ 100} kr now, '
+        'the phone was not told: asked again; confirmed: one cancel', (
+      t,
+    ) async {
+      server.trip.fee = shown;
+      await open(t);
+      await openCancelViaMenu(t);
+      await settle(t, 10);
+      server.trip.fee = now;
+      await confirm(t);
+      expect(server.posts, isEmpty, reason: unseen);
+      expect(find.textContaining('${now ~/ 100}'), findsWidgets);
+      expect(submit, findsOneWidget);
+      expect(await PendingCancelStore.all(), isEmpty);
+      await confirm(t);
+      expect(server.posts, hasLength(1));
+      expect(server.trip.charged, now);
+      await close(t);
+    });
+
+    testWidgets('control: a good line, $now shown and still $now: one cancel', (
+      t,
+    ) async {
+      server.trip.fee = now;
+      await open(t);
+      await openCancelViaMenu(t);
+      await settle(t, 10);
+      await confirm(t);
+      expect((server.posts.length, server.trip.charged), (1, now));
+      await close(t);
+    });
+  }
+
+  testWidgets('the phone sends what it kept while his own first try is out: '
+      'that try is not forgotten, and he is asked when the line is back', (
+    t,
+  ) async {
+    await open(t);
+    await openCancelViaMenu(t);
+    await settle(t, 10);
+    final gate = Completer<void>();
+    server.hold = () async {
+      await gate.future;
+      server.online = false;
+    };
+    await confirm(t);
+    server.trip.fee = 5000;
+    await t.runAsync(
+      () => FindingDriverController.flushPendingCancels(api: api),
+    );
+    gate.complete();
+    await settle(t, 40);
+    expect(await PendingCancelStore.all(), hasLength(1));
+    expect(keptNotice, findsOneWidget);
+    await back(t);
+    expect(server.posts, isEmpty, reason: unseen);
+    expect(find.textContaining('Cancelling now costs'), findsOneWidget);
+    expect(keptNotice, findsNothing);
+    await close(t);
+  });
+
+  testWidgets('the same, and the second try finds a line: not sent, asked', (
+    t,
+  ) async {
+    await open(t);
+    await openCancelViaMenu(t);
+    await settle(t, 10);
+    final gate = Completer<void>();
+    server.hold = () async {
+      await gate.future;
+      throw http.ClientException('closed');
+    };
+    await confirm(t);
+    server.trip.fee = 5000;
+    await t.runAsync(
+      () => FindingDriverController.flushPendingCancels(api: api),
+    );
+    gate.complete();
+    await settle(t, 40);
+    expect(server.posts, isEmpty, reason: unseen);
+    expect(find.textContaining('Cancelling now costs'), findsOneWidget);
+    await close(t);
+  });
+
+  testWidgets('the app is open but not in focus (a browser window): asked', (
+    t,
+  ) async {
+    await open(t);
+    await cancelOffline(t);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    addTearDown(
+      () => t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed),
+    );
+    server.trip.fee = 5000;
+    await back(t);
+    expect(server.posts, isEmpty, reason: unseen);
+    expect(find.textContaining('Cancelling now costs'), findsOneWidget);
+    expect(keptNotice, findsNothing);
+    await close(t);
+  });
+
+  testWidgets('shown again without getting the focus: asked; the kept '
+      'notice had gone with the kept cancel', (t) async {
+    await open(t);
+    await cancelOffline(t);
+    for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden]) {
+      t.binding.handleAppLifecycleStateChanged(s);
+    }
+    addTearDown(
+      () => t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed),
+    );
+    server.trip.fee = 5000;
+    await back(t);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await settle(t);
+    expect(server.posts, isEmpty, reason: unseen);
+    expect(find.textContaining('Cancelling now costs'), findsOneWidget);
+    expect(keptNotice, findsNothing);
+    await close(t);
+  });
+
+  test('a ride the app lost track of: not cancelled for a fee nobody was '
+      'shown, the question waits for its page', () async {
+    server.trip.fee = 5000;
+    final c = ActiveRideController(api: api);
+    expect(
+      await c.cancelUntrackedRide(rideId: _id),
+      isNot(RideCancelOutcome.confirmed),
+    );
+    expect(server.posts, isEmpty, reason: unseen);
+    expect(await PendingCancelStore.all(), isEmpty);
+    expect(await PendingCancelStore.takeAskAgain(_id), isTrue);
   });
 
   testWidgets('the app is in the background: nothing is sent, he is asked '
@@ -410,16 +620,17 @@ void main() {
     await openCancelViaMenu(t);
     await settle(t, 10);
     var tries = 0;
-    server
-      ..online = false
-      ..onPost = () {
-        tries++;
-        now = now.add(const Duration(minutes: 2));
-        server.trip.fee = 5000;
-      };
+    server.onPost = () {
+      tries++;
+      now = now.add(const Duration(minutes: 2));
+      server.trip.fee = 5000;
+      throw http.ClientException('no line');
+    };
     await confirm(t);
     expect(tries, 1, reason: unseen);
-    expect(await PendingCancelStore.all(), hasLength(1));
+    expect(server.posts, isEmpty);
+    expect(submit, findsOneWidget);
+    expect(find.textContaining('Cancelling now costs'), findsOneWidget);
     await close(t);
   });
 
@@ -430,7 +641,7 @@ void main() {
     server.trip
       ..fee = 5000
       ..status = 'cancelled_by_driver'
-      ..version = 5;
+      ..version += 1;
     await back(t);
     expect(server.posts, isEmpty);
     expect(submit, findsNothing);
