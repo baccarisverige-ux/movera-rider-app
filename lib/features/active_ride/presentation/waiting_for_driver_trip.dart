@@ -67,7 +67,7 @@ extension _WaitingTrip on _WaitingForDriverState {
         ),
       ),
       stops: _rideCheckStops(),
-      rideType: widget.rideType,
+      rideType: _rideType,
       status: _tracking.status.name,
     );
   }
@@ -84,6 +84,7 @@ extension _WaitingTrip on _WaitingForDriverState {
     _changedPrice = updated.price;
     _changedDiscountMinor = updated.moveraDiscountMinor;
     _tracking
+      ..routeChanged(updated.fare, updated.moveraDiscountMinor)
       ..pickupLat = _pickupPosition.latitude
       ..pickupLng = _pickupPosition.longitude
       ..destinationLat = _destinationPosition.latitude

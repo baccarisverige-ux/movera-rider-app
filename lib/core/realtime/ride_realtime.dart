@@ -33,6 +33,24 @@ const String acceptedAtKey = 'acceptedAt';
 /// N9: the projection's `fare` (Money) on a realtime event.
 const String fareKey = 'fare';
 
+/// What the trip says about its price and its car class, as the server sent
+/// it: read by `TripPrice` only.
+const String tripPriceKey = 'tripPrice';
+const List<String> tripPriceFields = [
+  'fare',
+  'fareLines',
+  'categoryId',
+  'quote',
+  'maxOfferMinor',
+  'walletApplied',
+  'walletAmountMinor',
+  'walletPaid',
+  'cardPart',
+  'paymentMethod',
+  'appPaymentMethod',
+  'total',
+];
+
 /// Plan job 3: the projection's own fields that say what the card pays
 /// (`TripDiscount.cardOffOf` reads them), only when it has a `cardPart`.
 const String cardPriceKey = 'cardPrice';

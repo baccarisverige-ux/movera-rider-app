@@ -467,6 +467,10 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     moveraNavigationEpoch.addListener(_onNavigationChanged);
     RiderModeration.current.addListener(_onBlockChanged);
     setWebOverlayOpen(false);
+    final session = AppScope.instance.ride;
+    _shownCategoryId =
+        widget.categoryId ??
+        (session.rideId == _rideId ? session.bookedCategoryId : null);
     _tracking.driver = widget.driver;
     _tracking.onPayment = _observePayment;
     widget.cardRenewalChanges?.addListener(_onRenewalChanged);
@@ -559,13 +563,19 @@ class _WaitingForDriverState extends State<WaitingForDriver>
 
   double? _changedPrice;
 
+  /// The car class [WaitingForDriver.rideType] names.
+  String? _shownCategoryId;
+
   /// PROMOTIONS price (0.18.213): the trip's Movera discount after a route
   /// change, read again with the new price (0 when the fresh trip has no
   /// discount line); null until a change: the screen's own then.
   int? _changedDiscountMinor;
 
   /// The Movera discount shown before boarding, in minor units.
-  int get _discountMinor => _changedDiscountMinor ?? widget.moveraDiscountMinor;
+  int get _discountMinor =>
+      _tracking.discountBeforeBoarding ??
+      _changedDiscountMinor ??
+      widget.moveraDiscountMinor;
 
   bool _pickupMoveOpen = false;
 

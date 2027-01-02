@@ -35,6 +35,7 @@ extension _FindingDriverRaise on FindingDriverController {
       return false;
     }
     editFeedback = null;
+    _lostRaiseMinor = null;
     _onTick?.call(elapsedSeconds);
     // D-012: send only the rider's intent — how much to raise the offer by.
     // The client-computed total is a preview for the button label, never a
@@ -148,8 +149,10 @@ extension _FindingDriverRaise on FindingDriverController {
       if (_appliedEditDropped(editToken)) return false;
       _bumpDismissed = true;
       _bumpOpened = false;
-      final serverPrice = _serverPrice(response);
-      if (serverPrice == null) {
+      final raised = response['ride'];
+      final answered = raised is Map ? raised : response;
+      final price = TripPrice.read(answered, currency: currency);
+      if (price == null || !price.fare.isPositive) {
         // Accepted, but the response did not say what the fare now is.
         // Keep showing the last fare the server confirmed rather than
         // assuming the preview total is what happened.
@@ -168,35 +171,21 @@ extension _FindingDriverRaise on FindingDriverController {
       // new fare less the trip's Movera discount: the answer's own
       // discount line, else the trip read again at once; none when the
       // fresh trip has no discount line (never an old one).
-      final answered = response['ride'];
       final discountMinor = await TripDiscountRefresh.after(
         lastMinor: snapshot.moveraDiscountMinor,
         tripId: id,
         currency: currency,
-        fareMajor: serverPrice,
-        answer: answered is Map ? answered : response,
+        fareMajor: price.fare.major,
+        answer: answered,
         api: api,
       );
       if (_appliedEditDropped(editToken)) return false;
-      offerConfirmation = L10n.current.offerUpdatedTo(
-        formatMoney(
-          Money.fromLegacyMajor(
-            TripDiscount.payMajor(serverPrice, discountMinor, currency),
-            currency,
-          ),
-        ),
-      );
-      editFeedback = offerConfirmation;
-      _snapshot = snapshot.copyWith(
-        status: ride.status,
-        price: serverPrice,
-        moveraDiscountMinor: discountMinor,
-        savedAt: DateTime.now(),
-        maxOfferMinor: FindingDriverController._serverMaxOfferMinor(response),
-        bookedFareMinor: _serverBookedFareMinor(response),
-      );
-      await _store.save(_snapshot!);
+      _lostRaiseMinor = null;
+      await _takePrice(price, discountMinor: discountMinor);
       if (_appliedEditDropped(editToken)) return false;
+      // What the rider pays now: a newer trip than this answer stays.
+      final serverPrice = currentPrice;
+      _sayOfferUpdated();
       AppLog.info(
         'ride.offer.updated',
         extra: {
@@ -240,6 +229,19 @@ extension _FindingDriverRaise on FindingDriverController {
         _onTick?.call(elapsedSeconds);
         _reportQa();
         return false;
+      }
+      if (error is! ApiError || error.isRetryable) {
+        // No answer: the raise may be made. The trip then says so, before
+        // this moment or after it, and its price is the one shown.
+        final made = snapshot.fare.amountMinor + increase.amountMinor;
+        if ((_snapshot?.fare.amountMinor ?? 0) >= made) {
+          _priceMutation.succeeded(intent);
+          _sayOfferUpdated();
+          _onTick?.call(elapsedSeconds);
+          _reportQa();
+          return true;
+        }
+        _lostRaiseMinor = made;
       }
       editFeedback = _staleEdit(error, _priceMutation)
           ? rideJustChangedMessage

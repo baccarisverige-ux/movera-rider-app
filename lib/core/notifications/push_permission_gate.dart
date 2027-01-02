@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/notifications/firebase_push_service.dart';
 import 'package:movera_rider/core/notifications/push_service.dart';
@@ -27,11 +31,23 @@ enum PushOptInResult { registered, blockedBySystem, failed }
 /// shows the OS prompt to a rider who has not accepted the explanation.
 /// [accept] runs from the explanation's "Turn on" button and records a
 /// system refusal so the app can offer Settings instead of asking again.
+///
+/// A registration that failed without a no (no network) is done once more
+/// each time the app comes back to the front, while signed in.
 class PushPermissionGate {
-  PushPermissionGate({required PushService push, required this.enabled})
-    : _push = push;
+  PushPermissionGate({
+    required PushService push,
+    required this.enabled,
+    Future<bool> Function()? signedIn,
+  }) : _push = push,
+       _signedIn = signedIn;
 
   final PushService _push;
+  final Future<bool> Function()? _signedIn;
+
+  /// The last registration failed without a no.
+  bool _owed = false;
+  AppLifecycleListener? _resumed;
 
   /// False where push is a mock (demo/dev/test): nothing is offered.
   final bool enabled;
@@ -85,7 +101,33 @@ class PushPermissionGate {
     await _register(logEvent);
   }
 
+  void _againOnResume() {
+    _owed = true;
+    _resumed ??= AppLifecycleListener(
+      onResume: () {
+        _resumed?.dispose();
+        _resumed = null;
+        unawaited(_again());
+      },
+    );
+  }
+
+  Future<void> _again() async {
+    if (!_owed || await _signedIn?.call() == false) return;
+    if (!_owed) return;
+    await registerIfConsented(logEvent: 'push.again_deferred');
+  }
+
+  /// Denied, off on the server, not in this build, or refused.
+  static bool _isNo(Object error) => switch (error) {
+    PushConfigurationException(:final unread) => !unread,
+    PushUnavailableException() => true,
+    ApiError(:final isRetryable) => !isRetryable,
+    _ => false,
+  };
+
   Future<PushOptInResult> _register(String logEvent) async {
+    _owed = false;
     try {
       await _push.register();
       if (enabled && await consent() == PushConsent.blockedBySystem) {
@@ -98,6 +140,7 @@ class PushPermissionGate {
       return PushOptInResult.blockedBySystem;
     } catch (error) {
       AppLog.warning(logEvent, extra: {'error': error.runtimeType.toString()});
+      if (!_isNo(error)) _againOnResume();
       return PushOptInResult.failed;
     }
   }
