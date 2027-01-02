@@ -145,7 +145,7 @@ class PlacesPopup extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 16.7, 16.3, 6.3),
+                        padding: const EdgeInsets.fromLTRB(20, 15.7, 16.3, 5.3),
                         child: Row(
                           children: [
                             Expanded(
@@ -155,7 +155,7 @@ class PlacesPopup extends StatelessWidget {
                                 textScaler: MediaQuery.textScalerOf(
                                   context,
                                 ).clamp(maxScaleFactor: 1.6),
-                                style: moveraDisplayFont(
+                                style: _display(
                                   fontSize: 26,
                                   line: 34,
                                   fontWeight: FontWeight.w600,
@@ -207,7 +207,7 @@ class PlacesPopup extends StatelessWidget {
                                 ),
                                 child: Text(
                                   l10n.recentAddresses,
-                                  style: moveraDisplayFont(
+                                  style: _display(
                                     fontSize: 13.5,
                                     line: 17,
                                     fontWeight: FontWeight.w600,
@@ -319,7 +319,7 @@ class PlacesPopup extends StatelessWidget {
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: moveraDisplayFont(
+                          style: _display(
                             fontSize: 16,
                             line: 20,
                             fontWeight: FontWeight.w600,
@@ -332,7 +332,7 @@ class PlacesPopup extends StatelessWidget {
                             subtitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: moveraDisplayFont(
+                            style: _display(
                               fontSize: 13.5,
                               line: 17,
                               letterSpacing: -.1,
@@ -477,7 +477,7 @@ class _AddLocation extends StatelessWidget {
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: moveraDisplayFont(
+                        style: _display(
                           fontSize: 15.5,
                           line: 20,
                           fontWeight: FontWeight.w600,
@@ -515,3 +515,23 @@ class _PlainPlus extends CustomPainter {
   @override
   bool shouldRepaint(_PlainPlus old) => false;
 }
+
+/// Inter's display cut, narrower for larger words (owner 2027-01-02, "New
+/// rider design", Saved Places). A letter it does not
+/// have comes from Inter.
+TextStyle _display({
+  required double fontSize,
+  required double line,
+  required Color color,
+  FontWeight fontWeight = FontWeight.w400,
+  double letterSpacing = 0,
+}) => TextStyle(
+  fontFamily: 'Inter Display',
+  fontFamilyFallback: const [moveraFontFamily],
+  fontSize: fontSize,
+  height: line / fontSize,
+  leadingDistribution: TextLeadingDistribution.even,
+  fontWeight: fontWeight,
+  letterSpacing: letterSpacing,
+  color: color,
+);

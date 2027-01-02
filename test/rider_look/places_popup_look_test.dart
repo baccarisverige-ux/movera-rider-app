@@ -143,7 +143,7 @@ void main() {
         final chip = t.getRect(find.byKey(const ValueKey('home-places')));
         final at = await paintedPixels(t);
         expect(
-          at(chip.right - 3, chip.center.dy),
+          at(chip.right - 8, chip.center.dy),
           isPaint(const Color(0xFFF3F4F6)),
         );
         final arrow = t.widget<HomeGlyphIcon>(

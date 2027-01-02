@@ -183,13 +183,13 @@ void main() {
     });
   });
 
-  testWidgets('Home opens at the owner\'s street zoom on the rider, flat, with '
+  testWidgets('Home opens at the owner\'s zoom on the rider, flat, with '
       'no position button', (t) async {
     await home(t, () async {
       final born = t
           .widget<CustomGoogleMap>(find.byType(CustomGoogleMap))
           .initialPosition!;
-      expect(born.zoom, 16.37);
+      expect(born.zoom, 13.77);
       expect(born.target, LatLng(gps.lat, gps.lng));
       expect(tiltForZoom(born.zoom), 0);
       expect(button, findsNothing);
@@ -217,6 +217,49 @@ void main() {
       // And a finger brings it again.
       await drag(t);
       expect(button, findsOneWidget);
+    });
+  });
+
+  // "New rider design" (film hem-sheet): it goes away with the map.
+  testWidgets('the sheet up to full: the button fades away and takes no tap; '
+      'down again it is back', (t) async {
+    await home(t, () async {
+      await drag(t);
+      expect(button.hitTestable(), findsOneWidget);
+      double seen() => button.evaluate().isEmpty
+          ? 0
+          : t
+                .widget<Opacity>(
+                  find
+                      .ancestor(of: button, matching: find.byType(Opacity))
+                      .first,
+                )
+                .opacity;
+      expect(seen(), 1);
+      final on = <double>[];
+      final top = t
+          .getRect(find.byKey(const ValueKey('home-sheet-surface')))
+          .top;
+      final g = await t.startGesture(Offset(200, top + 12));
+      for (var y = top; y > 20; y -= 12) {
+        await g.moveBy(const Offset(0, -12));
+        await t.pump(const Duration(milliseconds: 16));
+        on.add(seen());
+      }
+      await g.up();
+      await frames(t, 20);
+      on.add(seen());
+      expect(on.where((o) => o > 0 && o < 1), isNotEmpty, reason: '$on');
+      expect(on.last, 0);
+      expect(button, findsNothing);
+      await t.timedDragFrom(
+        const Offset(200, 20),
+        const Offset(0, 500),
+        const Duration(milliseconds: 300),
+      );
+      await frames(t, 30);
+      expect(seen(), 1);
+      expect(button.hitTestable(), findsOneWidget);
     });
   });
 

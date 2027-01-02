@@ -13,8 +13,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Owner round 4: the Home sheet is raised over the map by an upward shadow,
 /// the same edge as the sign-in card. Home sheet v3e (owner-approved
-/// 2026-12-04): its top corners are now rounded (22 pt) below the high
-/// stop, and it is a plain page at full.
+/// 2026-12-04): a plain page at full. New rider design (2027-01-02): straight
+/// corners and one very soft shadow.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -27,24 +27,18 @@ void main() {
       ..suppressRestore = false;
   });
 
-  test('the edge is white, rounded 22 pt and cast upward', () {
+  test('the edge is white, straight and cast upward', () {
     final d = HomeSheetEdge.decorationFor(0);
     expect(d.color, Colors.white);
-    expect(
-      d.borderRadius,
-      const BorderRadius.vertical(top: Radius.circular(22)),
-    );
+    expect(d.borderRadius, isNull);
     expect(d.border, isNull);
-    expect(d.boxShadow, hasLength(2));
+    expect(d.boxShadow, hasLength(1));
     for (final shadow in d.boxShadow!) {
       expect(shadow.offset.dx, 0);
       expect(shadow.offset.dy, lessThan(0), reason: 'raised over the map');
       expect(shadow.color.a, lessThan(0.2), reason: 'soft, not a dark bar');
     }
-    expect(
-      d.boxShadow!.first.blurRadius,
-      greaterThan(d.boxShadow!.last.blurRadius),
-    );
+    expect(d.boxShadow!.first.blurRadius, greaterThan(12));
     final full = HomeSheetEdge.decorationFor(1);
     expect(full.borderRadius, isNull, reason: 'square at full');
     expect(full.boxShadow, isNull, reason: 'no shadow at full');

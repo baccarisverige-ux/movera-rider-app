@@ -48,7 +48,10 @@ void main() {
     await frames(tester, 8);
     await tester.drag(find.byType(WhereToCard), const Offset(0, -400));
     await frames(tester, 10);
-    await tester.tap(find.text('Set Work'));
+    // Work first in the top row; its address is set in the card under it.
+    await tester.tap(find.byKey(const ValueKey('home-place-tab-work')));
+    await frames(tester, 6);
+    await tester.tap(find.text('Set Work').last);
     await frames(tester, 6);
 
     await tester.enterText(find.byType(TextField).last, 'Friend');

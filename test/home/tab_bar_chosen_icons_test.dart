@@ -15,10 +15,10 @@ import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
-import 'package:movera_rider/features/home/presentation/widgets/premium_bottom_nav_item.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
-import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_design.dart';
+import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The bottom bar's icons (owner 2026-12-26), chosen and not, on the real
@@ -36,6 +36,14 @@ const _chosen = [
   AppAssets.navCardFilled,
   AppAssets.tabClockArrowFilled,
   AppAssets.tabPersonFilled,
+];
+
+/// Our own bar's icons in the new rider design (2027-01-02).
+const _glyphs = [
+  HomeGlyph.tabHouse,
+  HomeGlyph.tabCard,
+  HomeGlyph.tabClock,
+  HomeGlyph.tabPerson,
 ];
 
 void main() {
@@ -83,8 +91,8 @@ void main() {
   }
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    testWidgets('today\'s bar, ${platform.name}: only the chosen tab has its '
-        'chosen icon; the lines are the words\' black', (t) async {
+    testWidgets('today\'s bar, ${platform.name}: only the chosen tab is '
+        'blue; the others have the line icons\' own colour', (t) async {
       await pumpHome(t, platform);
       for (final chosen in [0, 1, 2, 3, 0]) {
         await t.tap(find.text(_names[chosen]).last);
@@ -92,21 +100,20 @@ void main() {
           await t.pump(const Duration(milliseconds: 16));
         }
         for (var tab = 0; tab < 4; tab++) {
-          final item = find.byWidgetPredicate(
-            (w) => w is PremiumBottomNavItem && w.label == _names[tab],
+          final item = find.descendant(
+            of: find.byKey(const ValueKey('home-tab-bar-surface')),
+            matching: find.byWidgetPredicate(
+              (w) => w is MoveraHitArea && w.label == _names[tab],
+            ),
           );
-          final icon = t.widget<AppIconAsset>(
-            find.descendant(of: item, matching: find.byType(AppIconAsset)),
+          final icon = t.widget<HomeGlyphIcon>(
+            find.descendant(of: item, matching: find.byType(HomeGlyphIcon)),
           );
           final reason = '${_names[tab]} with ${_names[chosen]} chosen';
-          expect(
-            icon.asset,
-            tab == chosen ? _chosen[tab] : _plain[tab],
-            reason: reason,
-          );
+          expect(icon.glyph, _glyphs[tab], reason: reason);
           expect(
             icon.color,
-            tab < 2 && tab != chosen ? NativeGlassTabBar.tabBlack : null,
+            tab == chosen ? HomeDesign.blue : HomeDesign.icon,
             reason: reason,
           );
         }
@@ -124,6 +131,7 @@ void main() {
           ? Completer<Object?>().future
           : Future<Object?>.value(),
     );
+    NativeGlassTabBar.enabled = true;
     NativeGlassTabBar.debugSupported = true;
     await pumpHome(t, TargetPlatform.iOS);
     final view = find.descendant(

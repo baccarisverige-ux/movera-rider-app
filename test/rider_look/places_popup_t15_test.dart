@@ -126,7 +126,7 @@ void main() {
         expect(at(r.center.dx, r.top + 3), isPaint(Colors.white));
         final chip = t.getRect(find.byKey(const ValueKey('home-places')));
         expect(
-          at(chip.right - 3, chip.center.dy),
+          at(chip.right - 8, chip.center.dy),
           isPaint(const Color(0xFFF3F4F6)),
         );
         // The shadow under it.

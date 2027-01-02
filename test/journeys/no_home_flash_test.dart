@@ -150,7 +150,7 @@ void main() {
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    await tester.tap(find.text('Later'));
+    await tester.tap(find.byKey(const ValueKey('home-schedule-later')));
     for (
       var i = 0;
       i < 40 && find.byType(TextField).evaluate().length < 2;

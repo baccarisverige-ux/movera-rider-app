@@ -38,7 +38,10 @@ void main() {
       ..status = RideStatus.idle
       ..suppressRestore = false;
   });
-  tearDown(() => NativeGlassTabBar.debugSupported = null);
+  tearDown(() {
+    NativeGlassTabBar.debugSupported = null;
+    NativeGlassTabBar.enabled = false;
+  });
 
   Future<void> scale(WidgetTester t, Size size) async {
     t.view.physicalSize = size;
@@ -238,16 +241,16 @@ void main() {
           }
           expect(find.byKey(const ValueKey('home-bar-white')), findsNothing);
           // The bar's own place (with a system bar: where its glass is).
-        final drawn = t.getRect(
-          find.byKey(const ValueKey('home-tab-bar-surface')),
-        );
-        final bar = Rect.fromLTWH(
-          drawn.left,
-          size.height - HomeSheetScroll.barTopFromBottom(inset),
-          drawn.width,
-          drawn.height,
-        );
-        final page = t.renderObject(
+          final drawn = t.getRect(
+            find.byKey(const ValueKey('home-tab-bar-surface')),
+          );
+          final bar = Rect.fromLTWH(
+            drawn.left,
+            size.height - HomeSheetScroll.barTopFromBottom(inset),
+            drawn.width,
+            drawn.height,
+          );
+          final page = t.renderObject(
             find.byKey(const ValueKey('home-sheet-content-clip')),
           );
           final inPage = <RenderObject>{};
@@ -324,6 +327,7 @@ void main() {
           t.view.padding = FakeViewPadding(top: top, bottom: bottom);
           t.view.viewPadding = FakeViewPadding(top: top, bottom: bottom);
           addTearDown(t.view.reset);
+          NativeGlassTabBar.enabled = true;
           NativeGlassTabBar.debugSupported = inBox;
           if (inBox) {
             // The view is never made: today's bar stays in the box.
@@ -395,6 +399,7 @@ void main() {
       'template (grey), selected = baked (locked to light), systemBlue '
       'title; a new language re-sends the items', (t) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    NativeGlassTabBar.enabled = true;
     NativeGlassTabBar.debugSupported = true;
     final sent = <MethodCall>[];
     for (var i = 0; i < 200; i++) {
@@ -503,6 +508,7 @@ void main() {
     t,
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    NativeGlassTabBar.enabled = true;
     NativeGlassTabBar.debugSupported = true;
     await t.pumpWidget(
       MaterialApp(
@@ -547,6 +553,7 @@ void main() {
     t,
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    NativeGlassTabBar.enabled = true;
     NativeGlassTabBar.debugSupported = true;
     // The view is never made: only what it would be given counts.
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(

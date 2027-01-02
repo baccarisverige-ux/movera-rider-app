@@ -266,6 +266,7 @@ void main() {
 
     testWidgets('the force flag picks the Flutter bar on iOS 26', (t) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      NativeGlassTabBar.enabled = true;
       NativeGlassTabBar.debugSupported = true;
       expect(NativeGlassTabBar.forceFallbackDefine, isFalse);
       await pumpAdaptive(t);
@@ -282,6 +283,7 @@ void main() {
 
     testWidgets('a failed system bar falls back to the Flutter bar', (t) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      NativeGlassTabBar.enabled = true;
       NativeGlassTabBar.debugSupported = true;
       NativeGlassTabBar.debugMarkFailed();
       expect(NativeGlassTabBar.inUse, isFalse);

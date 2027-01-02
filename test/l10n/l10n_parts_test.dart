@@ -379,18 +379,21 @@ void main() {
     // Train C join 2026-12-30: rider main b617097b (contract 0.18.293, a
     // refund given back by hand, + 2 texts) merged in: en 3399 -> 3403, fr
     // and sv 2360 -> 2362; hashes recomputed on the merged files.
+    // New rider design, Home (2027-01-02): + the 18 home_new texts; nothing
+    // before them lost or changed: en 3403 -> 3436 with their @ notes, fr and
+    // sv 2362 -> 2380; hashes recomputed.
     const before = {
       'en': (
-        '96f40291db1eddb412d5e8d17748ac35d457e0edf8aa6dcb7160956054bca1d8',
-        3403,
+        'd9ba6ca674f0ff3418f699ffafbaee3408f2a1e41ab5a396e70f64d9eb80e732',
+        3436,
       ),
       'fr': (
-        '1aaa27aaf72f945cd0ff54a801680117bcf37f1fe281de07603c21de6e4c3a22',
-        2362,
+        '1392fb52f145168fe2ac1f11f0290793cc14c9bbd388a28695ea8f7faba858af',
+        2380,
       ),
       'sv': (
-        '19865dbe05438b94e444cd53c65f8bc90a69a7410b628c6883995f35597bcafa',
-        2362,
+        '7497f33060bef662ce140b43ab4b9880c1b82245731ccde6c3501dfdb592126f',
+        2380,
       ),
     };
     for (final lang in _langs) {

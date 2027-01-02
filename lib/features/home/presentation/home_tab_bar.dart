@@ -176,7 +176,7 @@ extension _HomeTabBar on _HomeState {
       top: viewportHeight - gap - slot,
       child: AnimatedOpacity(
         opacity: keyboard ? 0 : 1,
-        duration: reduced ? Duration.zero : HomeTabLayer.fade,
+        duration: reduced ? Duration.zero : const Duration(milliseconds: 120),
         child: IgnorePointer(
           ignoring: keyboard,
           child: ExcludeSemantics(

@@ -845,6 +845,9 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'homeRideXlBody': l.homeRideXlBody,
   'homeRidePremiumBody': l.homeRidePremiumBody,
   'homeChoose': l.homeChoose,
+  'homeGiftCard': l.homeGiftCard,
+  'homeBookForSomeone': l.homeBookForSomeone,
+  'homeAirport': l.homeAirport,
   'termRequestEnded': l.termRequestEnded,
   'termNoDriverFound': l.termNoDriverFound,
   'termNoDriverFoundBody': l.termNoDriverFoundBody,
@@ -4467,6 +4470,12 @@ class _Exhaustive implements AppLocalizations {
   String get homeRidePremiumBody => '';
   @override
   String get homeChoose => '';
+  @override
+  String get homeGiftCard => '';
+  @override
+  String get homeBookForSomeone => '';
+  @override
+  String get homeAirport => '';
   @override
   String get termRequestEnded => '';
   @override

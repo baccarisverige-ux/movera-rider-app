@@ -18,7 +18,6 @@ import 'package:movera_rider/features/finding_driver/application/finding_driver_
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_map_layer.dart';
-import 'package:movera_rider/features/home/presentation/widgets/home_tab_page.dart';
 import 'package:movera_rider/features/notifications/application/notification_navigation.dart';
 import 'package:movera_rider/features/profile/presentation/account_home.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -96,12 +95,9 @@ void main() {
 
   /// The tab layer's opacity (0 when it shows nothing).
   double layer(WidgetTester tester) {
-    final fade = find.descendant(
-      of: find.byType(HomeTabLayer),
-      matching: find.byType(FadeTransition),
-    );
+    final fade = find.byKey(const ValueKey('home-tab-layer-fade'));
     if (fade.evaluate().isEmpty) return 0;
-    return tester.widget<FadeTransition>(fade.first).opacity.value;
+    return tester.widget<Opacity>(fade).opacity;
   }
 
   bool mapParked(WidgetTester tester) => tester
@@ -181,6 +177,39 @@ void main() {
       await frames(tester, 30, (i) {
         expect(layer(tester), 1, reason: '$label frame $i');
       });
+    }
+    await done(tester);
+  });
+
+  // "New rider design" (film hem-jobb-and-tab): the new page comes out of a
+  // soft blur, .34 s, and nothing is blurred once it is there.
+  testWidgets('a page comes out of a soft blur: from Home and from another '
+      'tab', (tester) async {
+    (double, bool) soft(String name) {
+      final fade = find.byKey(ValueKey('home-tab-layer-$name'));
+      final blur = find.descendant(
+        of: fade,
+        matching: find.byType(ImageFiltered),
+      );
+      return (
+        tester.widget<Opacity>(fade).opacity,
+        tester.widget<ImageFiltered>(blur.first).enabled,
+      );
+    }
+
+    await pumpHome(tester);
+    for (final (label, name) in [('Payment', 'fade'), ('Account', 'turn')]) {
+      await tapTab(tester, label);
+      await tester.pump();
+      var last = 0.0;
+      await frames(tester, 20, (i) {
+        final (seen, blurred) = soft(name);
+        expect(seen, greaterThan(last), reason: '$label $i');
+        expect(blurred, isTrue, reason: '$label $i');
+        last = seen;
+      });
+      await frames(tester, 3);
+      expect(soft(name), (1.0, false), reason: label);
     }
     await done(tester);
   });
