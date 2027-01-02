@@ -186,22 +186,13 @@ extension _RoutePickerFields on _RoutePickerPageState {
             : widget.here != null
             ? context.l10n.yourCurrentLocation
             : context.l10n.findingYourAddress,
+        // Flat, as large as the drop-off's (owner 2027-01-02, 05-search).
         leading: Container(
-          width: 18,
-          height: 18,
+          width: 11,
+          height: 11,
           decoration: const BoxDecoration(
-            color: Color(0xFFDCEFE6),
+            color: _RoutePickerPageState._pickupGreen,
             shape: BoxShape.circle,
-          ),
-          child: Center(
-            child: Container(
-              width: 11,
-              height: 11,
-              decoration: const BoxDecoration(
-                color: _RoutePickerPageState._pickupGreen,
-                shape: BoxShape.circle,
-              ),
-            ),
           ),
         ),
       ),

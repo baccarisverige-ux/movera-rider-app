@@ -100,6 +100,9 @@ class AppAssets {
   static const String tabPersonFilled =
       'assets/images/rider_look/tab_person_filled.svg';
   static const String clockLine = 'assets/images/rider_look/clock_line.svg';
+
+  /// "Choose on map" in Plan your ride (owner 2027-01-02, 05-search.png).
+  static const String pinBlack = 'assets/images/rider_look/pin_black.svg';
   static const String workLine = 'assets/images/rider_look/work_line.svg';
 
   /// Plan your ride chips (owner 2026-12-27, APPROVED-plan-your-ride): the

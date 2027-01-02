@@ -1,5 +1,6 @@
 // Rects of main's code at 402x874 (PLANRIDE-DEST-TEXT baseline, taken
-// before the fix).
+// before the fix). Owner 2027-01-02 (05-search.png): the pickup dot is flat, 11
+// points like the drop-off's, on the same centre (it was 18 with its ring).
 
 const Map<String, Map<String, String>> planRideRectsMain = {
   'hint': {
@@ -7,7 +8,7 @@ const Map<String, Map<String, String>> planRideRectsMain = {
     'route-picker-box': '14.0,62.0,326.0,100.2',
     'route-picker-dot-line': '31.8,87.6,1.6,49.0',
     'route-picker-row-pickup': '15.6,63.6,322.8,48.0',
-    'route-picker-dot-pickup': '23.6,78.6,18.0,18.0',
+    'route-picker-dot-pickup': '27.1,82.1,11.0,11.0',
     'route-picker-field-pickup': '53.6,63.6,278.8,48.0',
     'route-picker-row-destination': '15.6,112.6,322.8,48.0',
     'route-picker-dot-destination': '27.1,131.1,11.0,11.0',
@@ -23,7 +24,7 @@ const Map<String, Map<String, String>> planRideRectsMain = {
     'route-picker-box': '14.0,62.0,326.0,100.2',
     'route-picker-dot-line': '31.8,87.6,1.6,49.0',
     'route-picker-row-pickup': '15.6,63.6,322.8,48.0',
-    'route-picker-dot-pickup': '23.6,78.6,18.0,18.0',
+    'route-picker-dot-pickup': '27.1,82.1,11.0,11.0',
     'route-picker-field-pickup': '53.6,63.6,278.8,48.0',
     'route-picker-row-destination': '15.6,112.6,322.8,48.0',
     'route-picker-dot-destination': '27.1,131.1,11.0,11.0',
@@ -39,7 +40,7 @@ const Map<String, Map<String, String>> planRideRectsMain = {
     'route-picker-box': '14.0,62.0,326.0,198.2',
     'route-picker-dot-line': '31.8,87.6,1.6,147.0',
     'route-picker-row-pickup': '15.6,63.6,322.8,48.0',
-    'route-picker-dot-pickup': '23.6,78.6,18.0,18.0',
+    'route-picker-dot-pickup': '27.1,82.1,11.0,11.0',
     'route-picker-field-pickup': '53.6,63.6,278.8,48.0',
     'route-picker-row-stop-0': '15.6,112.6,322.8,48.0',
     'route-picker-dot-stop-0': '27.1,131.1,11.0,11.0',
@@ -63,7 +64,7 @@ const Map<String, Map<String, String>> planRideRectsMain = {
     'route-picker-box': '14.0,62.0,326.0,100.2',
     'route-picker-dot-line': '31.8,87.6,1.6,49.0',
     'route-picker-row-pickup': '15.6,63.6,322.8,48.0',
-    'route-picker-dot-pickup': '23.6,78.6,18.0,18.0',
+    'route-picker-dot-pickup': '27.1,82.1,11.0,11.0',
     'route-picker-field-pickup': '53.6,63.6,252.8,48.0',
     'route-picker-pickup-locked': '306.4,78.6,18.0,18.0',
     'route-picker-row-destination': '15.6,112.6,322.8,48.0',
