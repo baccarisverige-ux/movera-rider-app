@@ -63,6 +63,7 @@ void main() {
       expect(const PendingCancel(rideId: 'r1', expectedVersion: 3).body(), {
         'reasonCode': 'something_else',
         'expectedVersion': 3,
+        'shownFee': {'amountMinor': 0, 'currency': 'SEK'},
       });
     });
 

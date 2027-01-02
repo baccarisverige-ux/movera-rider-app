@@ -119,11 +119,16 @@ class _Server {
       if (sent != null &&
           fee > 0 &&
           (sent['currency'] != 'SEK' || fee > (sent['amountMinor'] as int))) {
-        final now = json(id)
-          ..['cancelPreview'] = {
+        // Not the whole ride: only the fee and the version are for the app.
+        final now = {
+          'tripId': id,
+          'status': t.status,
+          'version': t.version,
+          'cancelPreview': {
             'feeNow': {'amountMinor': fee, 'currency': 'SEK'},
             'kind': 'cancel',
-          };
+          },
+        };
         return http.Response(
           jsonEncode({
             'code': 'conflict',

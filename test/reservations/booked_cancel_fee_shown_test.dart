@@ -118,8 +118,11 @@ class _Server {
           'code': 'conflict',
           'message': '',
           'reason': 'cancel_fee_changed',
+          // Not the whole ride: only the fee and the version are for the app.
           'projection': {
-            ...trip,
+            'tripId': _id,
+            'status': status,
+            'version': version,
             'cancelPreview': {'feeNow': money(fee), 'kind': 'cancel'},
           },
         }, 409);
@@ -316,6 +319,32 @@ void main() {
       await answer(t);
       expect(server.charged, isNull, reason: unseen);
       expect(server.shownFees, [server.money(0)]);
+      expect(sure, findsOneWidget);
+      expect(find.textContaining('50'), findsWidgets);
+      await answer(t);
+      expect((server.posts, server.charged), (2, 5000));
+      expect(server.shownFees.last, server.money(5000));
+      await close(t);
+    });
+
+    testWidgets('the refusal is not the whole ride: kept as it was', (t) async {
+      await ask(t);
+      final ride = c.byId(_id)!.toJson();
+      server.onPost = () => server.fee = 5000;
+      await answer(t);
+      expect(sure, findsOneWidget);
+      expect(c.byId(_id)!.toJson(), ride);
+      await close(t);
+    });
+
+    testWidgets('a ride that never says its fee: the refusal says it, asked '
+        'with it; confirmed: one cancel', (t) async {
+      server
+        ..says = false
+        ..fee = 5000;
+      await ask(t);
+      await answer(t);
+      expect(server.charged, isNull, reason: unseen);
       expect(sure, findsOneWidget);
       expect(find.textContaining('50'), findsWidgets);
       await answer(t);
@@ -573,6 +602,7 @@ void main() {
       server.onPost = () => server.fee = 5000;
       await press(t);
       expect(server.charged, isNull, reason: unseen);
+      expect(server.shownFees, [server.money(0)]);
       expect(find.textContaining('Cancelling now costs'), findsOneWidget);
       await press(t);
       expect((server.posts, server.charged), (2, 5000));
