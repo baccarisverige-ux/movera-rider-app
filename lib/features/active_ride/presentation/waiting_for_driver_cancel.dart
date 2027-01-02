@@ -42,11 +42,22 @@ extension _WaitingCancel on _WaitingForDriverState {
 
   /// [ask]: the server's fee of this moment, read for [_askCancelAgain].
   Future<void> _confirmCancel({CancelPreview? ask}) async {
-    if (_leaving) return;
-    final feeNote = await _cancelFeeNote(ask: ask);
-    if (!mounted || _leaving) return;
-    final inTripAtOpen = _isInTrip;
+    // Open from the press on: a second press while the fee is read opens
+    // no second question.
+    if (_leaving || _cancelSheetOpen) return;
     _cancelSheetOpen = true;
+    final String? feeNote;
+    try {
+      feeNote = await _cancelFeeNote(ask: ask);
+    } catch (_) {
+      _cancelSheetOpen = false;
+      rethrow;
+    }
+    if (!mounted || _leaving) {
+      _cancelSheetOpen = false;
+      return;
+    }
+    final inTripAtOpen = _isInTrip;
     final outcome = await showCancelRideSheet(
       context,
       takingLonger: false,
