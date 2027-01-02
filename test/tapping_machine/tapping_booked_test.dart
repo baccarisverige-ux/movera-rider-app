@@ -9,6 +9,7 @@ import 'package:movera_rider/features/reservations/application/reservation_contr
 import 'package:movera_rider/features/reservations/data/local_reservation_repository.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/upcoming_reservation.dart';
+import 'package:movera_rider/features/scheduled_rides/application/stockholm_schedule.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -88,59 +89,82 @@ void main() {
     expect(newFaults(m), isEmpty, reason: '$what seed $seed');
   }
 
-  for (final seed in seeds(const [1, 2])) {
-    testWidgets('tapping machine on a booked ride, seed $seed', (tester) async {
-      final c = ReservationController(
-        store: LocalReservationRepository(
-          storage: MemoryReservationStorage(),
-          nextId: () => 'rsv_tap',
-        ),
-      );
-      await c.create(
-        ReservationDraft(
-          scheduledPickupAt: DateTime.now().toUtc().add(
-            const Duration(days: 2),
-          ),
-          pickup: const ReservationPlace(label: 'Sveavägen 1'),
-          destination: const ReservationPlace(label: 'Arlanda Express'),
-          categoryId: 'economy',
-          categoryName: 'Movera',
-          categoryImage: 'assets/images/rides/movera.webp',
-          price: 522,
-          paymentMethod: 'Cash',
-        ),
-      );
-      final m = Machine(tester, seed)
-        ..placeholderBase = true
-        ..event = (rnd) async {
-          // A driver takes the booking or leaves it, in any order; a
-          // refusal (no driver to leave) is part of the game.
-          final take = rnd.nextBool();
-          try {
-            if (take) {
-              await c.applyDriverAssignment('rsv_tap', driver: driver);
-            } else {
-              await c.applyDriverCancellation('rsv_tap');
-            }
-          } catch (_) {}
-          return take ? 'event driver assigned' : 'event driver left';
-        };
-      await run(
+  // The app stands at one of these moments (UTC), the pickup is two days
+  // later: the walk of a seed is the same whenever the tests run. The minute
+  // decides the way: at :18 the seeds walk far, at :30 in the late evening
+  // they turn the wheels of the Book later page instead.
+  final moments = <String, DateTime>{
+    'an ordinary noon': DateTime.utc(2027, 6, 15, 12, 18),
+    'an ordinary late evening': DateTime.utc(2027, 6, 15, 22, 30),
+    'the last evening of a month': DateTime.utc(2027, 1, 31, 22, 30),
+    'the last evening of the year': DateTime.utc(2027, 12, 31, 22, 30),
+    'a leap day': DateTime.utc(2028, 2, 29, 12, 18),
+    // Half an hour before the clocks change in Sweden (01:00 UTC).
+    'the night the clocks go forward': DateTime.utc(2027, 3, 28, 0, 30),
+    'the night the clocks go back': DateTime.utc(2027, 10, 31, 0, 30),
+  };
+
+  for (final MapEntry(key: day, value: held) in moments.entries) {
+    for (final seed in seeds(const [1, 2])) {
+      testWidgets('tapping machine on a booked ride, $day, seed $seed', (
         tester,
-        seed,
-        'booked',
-        () => moveraNavigatorKey.currentState!.push(
-          MaterialPageRoute<void>(
-            builder: (_) => UpcomingReservationPage(
-              reservationId: 'rsv_tap',
-              controller: c,
+      ) async {
+        StockholmSchedule.clock = () => held;
+        addTearDown(() => StockholmSchedule.clock = DateTime.now);
+        final c = ReservationController(
+          store: LocalReservationRepository(
+            storage: MemoryReservationStorage(),
+            nextId: () => 'rsv_tap',
+            clock: () => held,
+          ),
+          clock: () => held,
+        );
+        await c.create(
+          ReservationDraft(
+            scheduledPickupAt: held.add(const Duration(days: 2)),
+            pickup: const ReservationPlace(label: 'Sveavägen 1'),
+            destination: const ReservationPlace(label: 'Arlanda Express'),
+            categoryId: 'economy',
+            categoryName: 'Movera',
+            categoryImage: 'assets/images/rides/movera.webp',
+            price: 522,
+            paymentMethod: 'Cash',
+          ),
+        );
+        final m = Machine(tester, seed)
+          ..placeholderBase = true
+          ..event = (rnd) async {
+            // A driver takes the booking or leaves it, in any order; a
+            // refusal (no driver to leave) is part of the game.
+            final take = rnd.nextBool();
+            try {
+              if (take) {
+                await c.applyDriverAssignment('rsv_tap', driver: driver);
+              } else {
+                await c.applyDriverCancellation('rsv_tap');
+              }
+            } catch (_) {}
+            return take ? 'event driver assigned' : 'event driver left';
+          };
+        await run(
+          tester,
+          seed,
+          'booked',
+          () => moveraNavigatorKey.currentState!.push(
+            MaterialPageRoute<void>(
+              builder: (_) => UpcomingReservationPage(
+                reservationId: 'rsv_tap',
+                controller: c,
+              ),
             ),
           ),
-        ),
-        m,
-      );
-    });
+          m,
+        );
+      });
+    }
+  }
 
+  for (final seed in seeds(const [1, 2])) {
     testWidgets('tapping machine on a cancelled ride, seed $seed', (
       tester,
     ) async {
