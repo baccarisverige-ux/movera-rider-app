@@ -56,7 +56,7 @@ void main() {
   final screens =
       <String, (Widget Function(), String Function(AppLocalizations))>{
         'Home': (() => const Home(), (l) => l.whereTo),
-        'Home expanded': (() => const Home(), (l) => l.advancePlanAhead),
+        'Home expanded': (() => const Home(), (l) => l.homeForYou),
         'RoutePickerPage': (
           () => RoutePickerPage(
             pickupAddress: pickupAddress,

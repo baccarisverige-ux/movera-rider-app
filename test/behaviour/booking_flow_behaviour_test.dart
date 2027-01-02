@@ -145,7 +145,7 @@ void main() {
     holdScheduleClock();
     final finding = find.byType(FindingDrivers);
     await _pumpHome(tester);
-    await tester.tap(find.text('Later'));
+    await tester.tap(find.byKey(const ValueKey('home-schedule-later')));
     // Later uses the same Where to as Book now, not the old Plan your ride
     // screen (that one is for History and editing).
     await _route(

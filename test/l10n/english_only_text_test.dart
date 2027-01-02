@@ -40,6 +40,8 @@ const _dataFiles = {
   'lib/core/web/web_overlay_web.dart',
   // Solar icon SVG path data (licence note, not shown text).
   'lib/features/driver_profile/presentation/card_solar_icons.dart',
+  // Home's own drawings (new rider design 2027-01-02): SVG path data only.
+  'lib/features/home/presentation/widgets/home_glyphs.dart',
   // The small globe's land, its numbers packed into letters (data, never
   // shown; boss 2026-12-27, web size budget).
   'lib/shared/widgets/small_globe_land.dart',
@@ -48,6 +50,8 @@ const _dataFiles = {
 const _allowed = <String, Set<String>>{
   // Owner 2026-12-21: the app font's family name (pubspec.yaml), never shown.
   'never shown; font family name (lib/app/theme/app_font.dart)': {'Inter'},
+  // New rider design 2027-01-02: its second family, never shown.
+  'never shown; font family name (home_design.dart)': {'Inter Display'},
   // Owner 2026-12-26, the moving pay card: the frame around one part of a
   // drawing (SVG code), never shown.
   'never shown; SVG code of the pay card drawings (pay_card_film.dart)': {
