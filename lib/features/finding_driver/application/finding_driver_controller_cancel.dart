@@ -1,9 +1,24 @@
 part of 'finding_driver_controller.dart';
 
-extension _FindingDriverCancel on FindingDriverController {
+extension FindingDriverCancel on FindingDriverController {
+  /// The flush leaves the ride alone while this one is out.
   Future<SearchCancelResult> _requestServerCancel(
     String id, {
     String? reasonId,
+    Money? feeShown,
+  }) async {
+    final result = await PendingCancelStore.whileOut(
+      id,
+      () => _sendServerCancel(id, reasonId: reasonId, feeShown: feeShown),
+    );
+    if (PendingCancelStore.takePassedBy(id)) _flushQueuedCancel();
+    return result;
+  }
+
+  Future<SearchCancelResult> _sendServerCancel(
+    String id, {
+    String? reasonId,
+    Money? feeShown,
   }) async {
     // R-O2: the trip version this search last saw, kept with the entry so
     // a retry is the same request (same key, same body).
@@ -15,6 +30,7 @@ extension _FindingDriverCancel on FindingDriverController {
         reasonId: reasonId,
         expectedVersion: ride.projectionVersionOf(id),
         whileSearching: true,
+        feeShown: feeShown,
       );
     } catch (error) {
       // rider-u98: storage refused the entry (e.g. a full web
@@ -31,11 +47,17 @@ extension _FindingDriverCancel on FindingDriverController {
         idempotencyKey: newIdempotencyKey('ride-cancel'),
         expectedVersion: ride.projectionVersionOf(id),
         whileSearching: true,
+        feeShown: feeShown,
       );
     }
     // One in-session retry, only for an unreachable server: a refusal is
     // final and is never sent again.
     for (var attempt = 1; attempt <= 2; attempt += 1) {
+      // A booked ride has a fee; a live search is free and goes at once.
+      if (booked && await cancelCostsMoreNow(api, entry)) {
+        await dropCancelToAskAgain(entry);
+        return SearchCancelResult.feeRose;
+      }
       try {
         final response = await api.post(
           '/api/v1/rides/$id/cancel',
@@ -81,6 +103,15 @@ extension _FindingDriverCancel on FindingDriverController {
     // Still unreachable: the outbox entry, with its key, stays for the
     // reconnect / next-launch flush. Without one nothing would retry it.
     return outboxed ? SearchCancelResult.queued : SearchCancelResult.unsent;
+  }
+
+  /// Reads what a booked ride's cancel costs now, for the question that is
+  /// about to open. Not read: it stays as last said.
+  Future<void> readBookedCancelFee() async {
+    final id = ownedRideId;
+    if (!booked || !api.contractWire || id == null || id.isEmpty) return;
+    final said = (await readCancelCost(api, id))?.preview;
+    if (said != null) cancelPreview = said;
   }
 
   /// A restored search whose cancel is still in the outbox shows it as

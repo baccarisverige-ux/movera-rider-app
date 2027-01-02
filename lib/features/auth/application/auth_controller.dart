@@ -9,6 +9,7 @@ import 'package:movera_rider/features/auth/application/pending_rider_name.dart';
 import 'package:movera_rider/features/auth/application/user_data_wipe.dart';
 import 'package:movera_rider/features/safety/data/sos_sender.dart';
 import 'package:movera_rider/core/notifications/push_permission_gate.dart';
+import 'package:movera_rider/core/notifications/push_service.dart';
 import 'package:movera_rider/core/auth/signed_out_notice.dart';
 import 'package:movera_rider/core/auth/biometric/biometric_sign_in.dart';
 import 'package:movera_rider/features/auth/data/auth_repository.dart';
@@ -20,7 +21,9 @@ class AuthController {
     AuthRepository? auth,
     PushPermissionGate? pushPermission,
     ProviderTokenSource? providerTokens,
-  }) : _auth = auth ?? AuthRepository(),
+    PushService? push,
+  }) : _push = push,
+       _auth = auth ?? AuthRepository(),
        _pushPermission = pushPermission,
        _providerTokens = providerTokens ?? defaultProviderTokens;
 
@@ -28,7 +31,11 @@ class AuthController {
   static final ProviderTokenSource defaultProviderTokens =
       PlatformProviderTokenSource();
 
+  /// How many sign-ins this phone saved in this app run.
+  static int get signInCount => AuthRepository.signInCount;
+
   final AuthRepository _auth;
+  final PushService? _push;
   final ProviderTokenSource _providerTokens;
   final PushPermissionGate? _pushPermission;
   OtpChallenge? lastChallenge;
@@ -231,40 +238,75 @@ class AuthController {
   }
 
   /// Ends the session and removes everything the rider left on this device
-  /// (UserDataWipe), even when the backend cannot be reached.
+  /// (UserDataWipe), even when the backend cannot be reached. Overtaken by
+  /// a newer sign-in it stops: what is on the phone is that one's (another
+  /// rider's sign-in already wiped the last rider's data). Its own session
+  /// still ends on the server.
   Future<void> signOut() async {
+    final signIns = signInCount;
+    bool overtaken() => signInCount != signIns;
     // v0.18.5 auth.signedOut.ownSignOut: no message after the rider's own
     // Sign out. Fable round 1 (v0.18.199): marked before the server is
     // called, so a background 401 is never read as "ended by Movera".
     SignedOutNotice.beginOwnSignOut();
     // v0.18.5 legal: nothing to accept while signed out.
     _legalSignedOut();
+    final own = await _ownToken(overtaken);
+    if (overtaken()) return _endOvertaken(own);
     // Queued cancels still go out with this rider's own session.
     await UserDataWipe.flushPendingCancels();
+    if (overtaken()) return _endOvertaken(own);
     // Contract v0.18.148: a kept SOS stops here (the wipe removes it) and
     // is told as not sent.
     await SosSender.signedOut();
+    if (overtaken()) return _endOvertaken(own);
     // Unregister while the access token is still available. Even when the
     // backend is unreachable, FirebasePushService deletes the local token so a
     // signed-out Rider cannot keep receiving notifications for that session.
     try {
-      await AppScope.instance.push.unregister();
+      await (_push ?? AppScope.instance.push).unregister();
     } catch (error) {
       AppLog.warning(
         'auth.push_unregister_deferred',
         extra: {'error': error.toString()},
       );
     }
+    if (overtaken()) return _endOvertaken(own);
     try {
       await _auth.signOut();
     } finally {
       // Local wipe even when the backend sign-out fails (tokens are cleared
       // the same way in AuthRepository.signOut).
-      await UserDataWipe.run();
+      if (!overtaken()) await UserDataWipe.run();
       // v0.18.199 (contract.json#biometricSignIn.apps.signedOut): the token
       // stays while the country keeps Face ID after a sign-out (default on);
       // off, the server ended this phone's Face ID and the token goes too.
-      await BiometricSignIn.instance?.afterSignOut();
+      if (!overtaken()) await BiometricSignIn.instance?.afterSignOut();
+    }
+  }
+
+  /// The access token of the session a sign-out ends, read at its start.
+  /// Null when it cannot be read, or when a sign-in came meanwhile (then it
+  /// may be that one's).
+  Future<String?> _ownToken(bool Function() overtaken) async {
+    try {
+      final token = await _auth.readAccessToken();
+      return overtaken() ? null : token;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// A newer sign-in came before the server was told: the old session is
+  /// ended with its own token, the new one is not touched.
+  Future<void> _endOvertaken(String? own) async {
+    try {
+      await _auth.endSession(own);
+    } catch (error) {
+      AppLog.warning(
+        'auth.overtaken_sign_out_not_confirmed',
+        extra: {'error': error.runtimeType.toString()},
+      );
     }
   }
 

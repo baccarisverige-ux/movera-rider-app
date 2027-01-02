@@ -25,7 +25,8 @@ extension _WaitingChanges on _WaitingForDriverState {
 
   /// v0.18.7 (Q5): from boarding on, the trip's `fare` (it already holds
   /// the charged waiting) is the total the rider pays; before that the
-  /// booked (or changed) price.
+  /// server's fare without the waiting in it (the newest trip's; the booked
+  /// or changed price until one came).
   ///
   /// The trip's fare as the server counts it (cancel fees, route changes
   /// and a new search count from it); the screen shows [_price].
@@ -34,8 +35,23 @@ extension _WaitingChanges on _WaitingForDriverState {
     if (_isInTrip && fare != null && fare.currency == widget.currency) {
       return fare.major;
     }
+    final before = _tracking.fareBeforeBoarding;
+    if (before != null && before.currency == widget.currency) {
+      return before.major;
+    }
     return _changedPrice ?? widget.price;
   }
+
+  /// The car class and the wallet part of the trip now: an upgrade or the
+  /// server changes them.
+  String get _rideType {
+    final now = _tracking.categoryId;
+    return now == null || now == _shownCategoryId
+        ? widget.rideType
+        : _tracking.categoryName!;
+  }
+
+  int get _walletMinor => _tracking.walletMinor ?? widget.walletAmountMinor;
 
   /// The price shown on this screen. PROMOTIONS price (0.18.213): before
   /// boarding, what the rider pays: the fare less the trip's Movera
@@ -130,7 +146,7 @@ extension _WaitingChanges on _WaitingForDriverState {
       pickupLng: _pickupPosition.longitude,
       destinationLat: _destinationPosition.latitude,
       destinationLng: _destinationPosition.longitude,
-      rideType: widget.rideType,
+      rideType: _rideType,
       price: _farePrice,
       moveraDiscountMinor: _discountMinor,
       cardOffMinor: _cardOffMinor,
@@ -141,7 +157,7 @@ extension _WaitingChanges on _WaitingForDriverState {
       notes: widget.notes,
       stops: _stops,
       driver: _tracking.driver ?? widget.driver,
-      walletAmountMinor: widget.walletAmountMinor,
+      walletAmountMinor: _walletMinor,
     );
   }
 

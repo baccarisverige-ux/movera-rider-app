@@ -25,6 +25,7 @@ import 'package:movera_rider/features/payments/presentation/ride_payment_switch.
     deferred as pay_switch;
 import 'package:movera_rider/features/reservations/presentation/card_renewal_note.dart';
 import 'package:movera_rider/features/reservations/presentation/plan_return_ride.dart';
+import 'package:movera_rider/features/reservations/presentation/reservation_cancel_asked.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_edit_sheets.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_live_ride.dart';
@@ -62,6 +63,12 @@ class UpcomingReservationPage extends StatefulWidget {
   final Future<RiderAppConfig?> Function(double? lat, double? lng)?
   pickupZoneConfig;
 
+  static final _rides = Expando<String>();
+
+  /// The booked ride whose page [route] is, whoever opened it; null for
+  /// another page.
+  static String? rideOn(Route<dynamic> route) => _rides[route];
+
   /// Opens the ride's page over Home; the booking pages close.
   static Future<void> openFromHome(
     BuildContext context, {
@@ -97,6 +104,15 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
     RiderModeration.current.addListener(_refresh);
     moveraNavigationEpoch.addListener(_onNavigationChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handoffIfLive());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null) {
+      UpcomingReservationPage._rides[route] = widget.reservationId;
+    }
   }
 
   /// Row L-RENEWAL-NOTE-NO-CASH-ZONE: does the ride's pickup zone offer pay
@@ -284,11 +300,16 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
       // rider-u170: the ride may have moved on while the sheets were open.
       final current = _reservations.byId(ride.reservationId);
       if (current == null || !current.status.canCancel) return;
-      await _reservations.cancel(
-        ride.reservationId,
-        reason: outcome.reasonId,
-        fee: terms.fee,
+      if (!mounted) return;
+      await cancelReservationAsShown(
+        context,
+        _reservations,
+        current,
+        shown: terms,
+        reasonId: outcome.reasonId,
       );
+    } on ReservationCancelKept {
+      return;
     } catch (error, stack) {
       AppScope.instance.crashes.record(
         error,

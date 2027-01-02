@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/notifications/push_payload.dart';
 import 'package:movera_rider/core/notifications/push_service.dart';
@@ -265,6 +266,7 @@ class FirebasePushService implements PushService {
     } catch (error) {
       throw PushConfigurationException(
         'Push settings could not be read (${error.runtimeType}).',
+        unread: error is! ApiError || error.isRetryable,
       );
     }
     final settings =
@@ -306,6 +308,9 @@ class FirebasePushService implements PushService {
 
   @override
   Future<void> register() async {
+    // A sign-out still removing this phone's address ends first: it never
+    // takes the one registered here.
+    if (_leaving case final leaving?) await leaving;
     final environment = await _firebaseEnvironment();
 
     await _gateway.initialize(environment);
@@ -438,8 +443,22 @@ class FirebasePushService implements PushService {
     if (_registeredToken == token) _registeredToken = null;
   }
 
+  /// The [unregister] under way; done when it ended, also in an error.
+  Future<void>? _leaving;
+
   @override
-  Future<void> unregister() async {
+  Future<void> unregister() {
+    final run = _unregister();
+    final leaving = _leaving = run.then((_) {}, onError: (Object _) {});
+    unawaited(
+      leaving.then((_) {
+        if (identical(_leaving, leaving)) _leaving = null;
+      }),
+    );
+    return run;
+  }
+
+  Future<void> _unregister() async {
     await _tokenSub?.cancel();
     await _foregroundSub?.cancel();
     await _openedSub?.cancel();
@@ -500,8 +519,11 @@ class FirebasePushService implements PushService {
 }
 
 class PushConfigurationException implements Exception {
-  const PushConfigurationException(this.message);
+  const PushConfigurationException(this.message, {this.unread = false});
   final String message;
+
+  /// The settings could not be read now (no network): not a no.
+  final bool unread;
 
   @override
   String toString() => 'PushConfigurationException($message)';

@@ -197,6 +197,25 @@ class ScheduledRideRules {
   );
 }
 
+/// The cancel was not sent: it costs more now than the rider was shown.
+/// [terms] are the ones of now, to ask again with.
+class ReservationCancelFeeRose implements Exception {
+  const ReservationCancelFeeRose(this.terms);
+
+  final ReservationCancelTerms terms;
+}
+
+/// The cancel was not sent: the ride, read just before, no longer says what
+/// it costs, as it did when the rider was asked.
+class ReservationCancelFeeUnknown implements Exception {
+  const ReservationCancelFeeUnknown();
+}
+
+/// Asked again with the fee of now, the rider kept the ride.
+class ReservationCancelKept implements Exception {
+  const ReservationCancelKept();
+}
+
 /// The cost of cancelling one scheduled ride at one moment.
 class ReservationCancelTerms {
   const ReservationCancelTerms({
@@ -222,6 +241,29 @@ class ReservationCancelTerms {
        fee = null,
        freeEndKnown = false,
        known = false;
+
+  /// Whether the rider who confirmed against [shown] must be asked again
+  /// with these terms: a higher fee.
+  bool mustAskAgainAfter(ReservationCancelTerms shown) {
+    final now = fee;
+    if (now == null || !now.isPositive) return false;
+    final before = shown.fee;
+    return before == null ||
+        before.currency != now.currency ||
+        now.amountMinor > before.amountMinor;
+  }
+
+  /// The same terms without a fee: what "no fee" on the page said. A ride
+  /// that names no fee stays so: its cancel is not held back for that.
+  ReservationCancelTerms asFree() => ReservationCancelTerms(
+    at: at,
+    freeUntil: freeUntil,
+    window: window,
+    lateFee: lateFee,
+    timeZone: timeZone,
+    freeEndKnown: freeEndKnown,
+    known: known,
+  );
 
   /// When these terms were worked out.
   final DateTime at;

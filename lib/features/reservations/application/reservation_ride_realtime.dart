@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
+import 'package:movera_rider/features/ride_booking/data/trip_price.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 
@@ -94,6 +96,12 @@ class ReservationRideRealtime implements RideRealtime {
       message: message,
       // The booking's status does not say who took the driver off.
       payload: {
+        // A change of the booking (its time) can change its price.
+        tripPriceKey: TripPrice.ofBooking(
+          fare: Money.fromLegacyMajor(ride.price, ride.currency),
+          discountMinor: ride.moveraDiscountMinor,
+          cardOffMinor: ride.cardOffMinor,
+        ),
         if (status == RideStatus.cancelledByDriver) driverChangeUnsureKey: true,
       },
     );

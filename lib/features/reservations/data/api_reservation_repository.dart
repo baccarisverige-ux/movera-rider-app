@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/finding_driver/data/pending_cancel_store.dart';
 import 'package:movera_rider/features/reservations/domain/card_renewal.dart';
 import 'dart:convert';
 
@@ -117,6 +118,7 @@ class ApiReservationRepository
     _versions.clear();
     _booking = null;
     _changes.clear();
+    _cancels.clear();
   }
 
   /// A fresh scheduled quote for the ride: the price the server books at.
@@ -298,10 +300,12 @@ class ApiReservationRepository
     return ride;
   }
 
-  /// The booking whose answer never came, and the changes (by ride): sent
-  /// again as they were, never as a second booking or change.
+  /// The booking whose answer never came, and the changes and cancels (by
+  /// ride): sent again as they were, never as a second booking, change or
+  /// cancel.
   _Sent? _booking;
   final Map<String, _Sent> _changes = {};
+  final Map<String, _Sent> _cancels = {};
 
   /// How long an unanswered request may be sent again. movera-server keeps
   /// its key for 24 hours; after that it could be booked a second time.
@@ -348,8 +352,9 @@ class ApiReservationRepository
   /// Sends [sent]; when no answer comes, the same once more, unless another
   /// account signed in meanwhile (then it is dropped). Kept until the
   /// server answers clearly: a refusal forgets it here, a success once its
-  /// ride is read ([_forget]).
-  Future<Map<String, dynamic>> _send(_Sent sent) async {
+  /// ride is read ([_forget]). [resend] false (a cancel): once per tap; its
+  /// fee may have changed by the time a second one goes out.
+  Future<Map<String, dynamic>> _send(_Sent sent, {bool resend = true}) async {
     Future<Map<String, dynamic>> post() async {
       final answer = await _api.postWithStatus(
         sent.path,
@@ -364,7 +369,7 @@ class ApiReservationRepository
       try {
         return await post();
       } catch (error) {
-        if (!_noAnswer(error)) rethrow;
+        if (!resend || !_noAnswer(error)) rethrow;
         if (!sent.isOf(await _account())) {
           _forget(sent);
           rethrow;
@@ -380,6 +385,7 @@ class ApiReservationRepository
   void _forget(_Sent sent) {
     if (identical(_booking, sent)) _booking = null;
     _changes.removeWhere((_, kept) => identical(kept, sent));
+    _cancels.removeWhere((_, kept) => identical(kept, sent));
   }
 
   /// No network or a timeout: the server may have done it.
@@ -550,20 +556,33 @@ class ApiReservationRepository
     [patch.price, patch.moveraDiscountMinor, patch.currency],
   ]);
 
-  /// As [_withVersion] (contract.json#bookedRideSeen.versionRetry): a 409
-  /// `version_mismatch` changed nothing, so the change goes out once more
-  /// with the trip's version, as a new request with its own key.
-  Future<Map<String, dynamic>> _sendChange(
+  /// v0.18.32 (contract.json#bookedRideSeen.versionRetry, fix job 2 L3): a
+  /// 409 `version_mismatch` changed nothing and carries the trip, so the
+  /// change goes out once more with the trip's version, as a new request
+  /// with its own key. A second refusal reaches the rider.
+  Future<Map<String, dynamic>> _sendChange(String reservationId, _Sent sent) =>
+      _sendKept(_changes, reservationId, sent);
+
+  /// Sends a change or a cancel, kept in [kept] until it is answered.
+  Future<Map<String, dynamic>> _sendKept(
+    Map<String, _Sent> kept,
     String reservationId,
-    _Sent sent,
-  ) async {
-    _changes[reservationId] = sent;
+    _Sent sent, {
+    Money? fee,
+  }) async {
+    final cancel = identical(kept, _cancels);
+    kept[reservationId] = sent;
     try {
-      return await _send(sent);
+      return await _send(sent, resend: !cancel);
     } on ApiError catch (error) {
       final fresh = error.projection?['version'];
       if (error.code != 'version_mismatch' || fresh is! num) rethrow;
+      if (cancel && _isCancelled(error.projection!)) rethrow;
       _versions[reservationId] = fresh.toInt();
+      // The changed ride costs more to cancel: not again.
+      if (cancel && _costsMore(reservationId, fee, error.projection!)) {
+        rethrow;
+      }
       final again = _Sent(
         attempt: BookingAttempt(
           intentKey: sent.attempt.intentKey,
@@ -574,10 +593,18 @@ class ApiReservationRepository
         body: {...sent.body, 'expectedVersion': fresh.toInt()},
         signIn: sent.signIn,
       );
-      _changes[reservationId] = again;
-      return _send(again);
+      kept[reservationId] = again;
+      return _send(again, resend: !cancel);
     }
   }
+
+  static bool _costsMore(
+    String reservationId,
+    Money? fee,
+    Map<String, dynamic> trip,
+  ) =>
+      PendingCancel(rideId: reservationId, feeShown: fee).feeCheck(trip) ==
+      CancelFeeCheck.higher;
 
   @override
   Future<Reservation> cancelReservation(
@@ -589,18 +616,63 @@ class ApiReservationRepository
     if (!_versions.containsKey(reservationId)) {
       await getReservation(reservationId);
     }
-    final trip = await _withVersion(
-      reservationId,
-      (version) => _api.post(
-        '$tripsPath/${Uri.encodeComponent(reservationId)}/cancel',
-        body: {
-          'expectedVersion': version,
-          'reasonCode': riderReasonCode(reason),
-        },
-      ),
-    );
+    final account = await _account();
+    // Cancel again after a lost answer: the same request.
+    final sent =
+        _fresh(_cancels[reservationId], account) ??
+        _Sent(
+          attempt: BookingAttempt(
+            intentKey: 'cancel $reservationId',
+            startedAt: _now(),
+          ),
+          account: account,
+          path: '$tripsPath/${Uri.encodeComponent(reservationId)}/cancel',
+          signIn: signIn,
+          body: {
+            'expectedVersion': _versions[reservationId] ?? 1,
+            'reasonCode': riderReasonCode(reason),
+          },
+        );
+    final Map<String, dynamic> trip;
+    try {
+      trip = await _sendKept(_cancels, reservationId, sent, fee: fee);
+    } on Object catch (error) {
+      final now = signIn == _signIn
+          ? await _cancelledNow(reservationId, error, signIn: signIn)
+          : null;
+      if (now == null) rethrow;
+      _cancels.remove(reservationId);
+      return now;
+    }
+    _cancels.remove(reservationId);
     return _keep(trip, signIn: signIn);
   }
+
+  /// The ride after a cancel that failed with [error], when the server has
+  /// it cancelled: in the refusal itself, or read again when no clear
+  /// answer came. Null: not cancelled, or it cannot be read now.
+  Future<Reservation?> _cancelledNow(
+    String reservationId,
+    Object error, {
+    required int signIn,
+  }) async {
+    if (error is ApiError && _refused(error)) {
+      final trip = error.projection;
+      return trip != null && _isCancelled(trip)
+          ? _keep(trip, signIn: signIn)
+          : null;
+    }
+    try {
+      final ride = await getReservation(reservationId);
+      return ride?.status == ReservationStatus.cancelled ? ride : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static bool _isCancelled(Map<String, dynamic> trip) =>
+      trip['tripId'] is String &&
+      statusOf(trip['status']) == ReservationStatus.cancelled;
 
   /// The rider cancel reasons of the contract; anything else is
   /// `plans_changed`.
@@ -621,6 +693,16 @@ class ApiReservationRepository
       '$tripsPath/${Uri.encodeComponent(reservationId)}',
     );
     if (trip['tripId'] is! String) return null;
+    // An answer that came late (a cancel no longer waits for it) is older
+    // than the ride kept here: it does not take its place.
+    final held = _byId[reservationId];
+    final version = trip['version'];
+    if (held != null &&
+        signIn == _signIn &&
+        version is num &&
+        version < (_versions[reservationId] ?? 0)) {
+      return held;
+    }
     return _keep(trip, signIn: signIn);
   }
 
@@ -665,24 +747,6 @@ class ApiReservationRepository
         reason,
         limit: number == null ? null : int.tryParse(number),
       );
-    }
-  }
-
-  /// v0.18.32 (contract.json#bookedRideSeen.versionRetry, fix job 2 L3):
-  /// sends with the version held; a 409 `version_mismatch` carries the
-  /// trip, so its version is kept and the command is sent once more. A
-  /// second refusal reaches the rider.
-  Future<Map<String, dynamic>> _withVersion(
-    String reservationId,
-    Future<Map<String, dynamic>> Function(int version) send,
-  ) async {
-    try {
-      return await send(_versions[reservationId] ?? 1);
-    } on ApiError catch (error) {
-      final fresh = error.projection?['version'];
-      if (error.code != 'version_mismatch' || fresh is! num) rethrow;
-      _versions[reservationId] = fresh.toInt();
-      return send(fresh.toInt());
     }
   }
 
