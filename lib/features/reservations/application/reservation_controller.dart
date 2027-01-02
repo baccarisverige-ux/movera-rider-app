@@ -459,25 +459,30 @@ class ReservationController extends ChangeNotifier {
     if (shown == null || !serverBacked) {
       updated = await send();
     } else {
-      await _checkCancelFee(reservationId, shown);
-      try {
-        updated = await send();
-      } on ApiError catch (error) {
-        // The fee rose on its way: the kept ride has the one of now.
-        if (error.isCancelFeeChanged) {
-          final ride = byId(reservationId);
-          notifyListeners();
-          if (ride == null) throw const ReservationCancelFeeUnknown();
-          throw ReservationCancelFeeRose(cancelTermsFor(ride));
-        }
-        // The ride changed meanwhile, and with it the fee: once more.
-        if (!error.isVersionMismatch) rethrow;
+      // The ride can change while the cancel is on its way, and with it the
+      // fee: read again and sent once more.
+      for (var again = false; ; again = true) {
         await _checkCancelFee(reservationId, shown);
-        updated = await send();
+        try {
+          updated = await send();
+          break;
+        } on ApiError catch (error) {
+          if (error.isCancelFeeChanged) _askWithFeeOfNow(reservationId);
+          if (again || !error.isVersionMismatch) rethrow;
+        }
       }
     }
     notifyListeners();
     return updated;
+  }
+
+  /// The server refused the cancel for its fee: the kept ride has the one of
+  /// now, from that refusal.
+  Never _askWithFeeOfNow(String reservationId) {
+    final ride = byId(reservationId);
+    notifyListeners();
+    if (ride == null) throw const ReservationCancelFeeUnknown();
+    throw ReservationCancelFeeRose(cancelTermsFor(ride));
   }
 
   Future<void> _checkCancelFee(
