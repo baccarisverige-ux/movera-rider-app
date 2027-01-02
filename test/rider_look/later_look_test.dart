@@ -125,9 +125,9 @@ final _pages = <String, Future<void> Function(WidgetTester, LookCase)>{
   },
   'when': (tester, c) => _when(tester, c),
   'when_date': (tester, c) async {
-    // The calendar rings the phone's own today; a year with the same week
-    // days, far away, keeps that ring out of the picture.
-    await _when(tester, c, year: 2037);
+    // The calendar rings the phone's own today. December 2026 is over, so
+    // no phone's today falls in it again and the ring never shows here.
+    await _when(tester, c, year: 2026);
     final row = find.text(L10n.current.date);
     await tester.ensureVisible(row);
     await tester.tap(row);
