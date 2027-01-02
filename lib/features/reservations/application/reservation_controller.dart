@@ -424,7 +424,8 @@ class ReservationController extends ChangeNotifier {
   /// [shown]: those terms. The server takes the fee of the moment the
   /// cancel arrives, so the ride is read just before every try: a higher
   /// fee sends nothing and throws [ReservationCancelFeeRose], one the ride
-  /// does not say [ReservationCancelFeeUnknown].
+  /// no longer says [ReservationCancelFeeUnknown]. A read without an answer
+  /// does not hold the cancel back.
   Future<Reservation> cancel(
     String reservationId, {
     String? reason,
@@ -483,10 +484,19 @@ class ReservationController extends ChangeNotifier {
     String reservationId,
     ReservationCancelTerms shown,
   ) async {
-    final ride = await _store.getReservation(reservationId);
+    final Reservation? ride;
+    try {
+      ride = await _store.getReservation(reservationId);
+    } catch (error) {
+      AppLog.warning(
+        'reservation.cancel.fee_read_failed',
+        extra: {'error': error.toString()},
+      );
+      return;
+    }
     if (ride == null || !ride.status.canCancel) return;
     final now = cancelTermsFor(ride);
-    if (now.known && !now.mustAskAgainAfter(shown)) return;
+    if (now.known ? !now.mustAskAgainAfter(shown) : !shown.known) return;
     notifyListeners();
     if (!now.known) throw const ReservationCancelFeeUnknown();
     throw ReservationCancelFeeRose(now);

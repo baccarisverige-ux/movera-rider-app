@@ -228,7 +228,7 @@ enum CancelFeeCheck {
   /// More than the rider was shown: not sent, they are asked again.
   higher,
 
-  /// The trip does not say: not sent.
+  /// The trip does not say.
   unknown,
 }
 

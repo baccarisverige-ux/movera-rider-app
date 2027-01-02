@@ -13,6 +13,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/core/config/live_data_only.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/active_ride/application/active_ride_controller.dart';
@@ -188,6 +189,7 @@ void main() {
   late _Feed feed;
 
   setUp(() {
+    LiveDataOnly.on = true;
     SharedPreferences.setMockInitialValues({});
     RideSnapshotStore.epoch = 0;
     FindingDriverController.active = null;
@@ -203,6 +205,7 @@ void main() {
     );
   });
   tearDown(() {
+    LiveDataOnly.on = false;
     WaitingForDriver.cancelFeeClock = DateTime.now;
     feed.dispose();
   });
@@ -413,16 +416,17 @@ void main() {
     await close(t);
   });
 
-  testWidgets('the question opens without a line: no "no fee"; his yes is '
-      'kept, and asked again when the fee started', (t) async {
+  testWidgets('the question opens without a line: it says what the page knows; '
+      'his yes is kept with it, and asked again when the fee started', (
+    t,
+  ) async {
     await open(t);
     server.online = false;
     await openCancelViaMenu(t);
     await settle(t, 10);
-    expect(free, findsNothing);
-    expect(find.text(notShown), findsOneWidget);
+    expect(free, findsOneWidget);
     await confirm(t);
-    expect(await PendingCancelStore.all(), hasLength(1));
+    expect((await PendingCancelStore.all()).single.feeShown?.amountMinor, 0);
     server.trip.fee = 5000;
     await back(t);
     expect(server.posts, isEmpty, reason: unseen);
@@ -430,20 +434,29 @@ void main() {
     await close(t);
   });
 
-  testWidgets('the trip says no fee on a good line: nothing is sent or kept', (
+  testWidgets('a trip that never names a fee can still be cancelled', (
     t,
   ) async {
+    server.trip.says = false;
     await open(t);
-    server.trip
-      ..fee = 5000
-      ..says = false;
     await openCancelViaMenu(t);
     await settle(t, 10);
     expect(free, findsNothing);
     expect(find.text(notShown), findsOneWidget);
     await confirm(t);
-    expect(server.posts, isEmpty, reason: unseen);
-    expect(find.text(notSent), findsOneWidget);
+    expect(server.posts, hasLength(1));
+    expect(await PendingCancelStore.all(), isEmpty);
+    await close(t);
+  });
+
+  testWidgets('a trip that never names a fee, cancelled without a line: kept, '
+      'and sent when the line is back', (t) async {
+    server.trip.says = false;
+    await open(t);
+    await cancelOffline(t);
+    expect((await PendingCancelStore.all()).single.feeShown, isNull);
+    await back(t);
+    expect(server.posts, hasLength(1));
     expect(await PendingCancelStore.all(), isEmpty);
     await close(t);
   });
@@ -519,6 +532,23 @@ void main() {
       expect(server.trip.charged, isNull, reason: unseen);
       expect(find.textContaining('Cancelling now costs'), findsOneWidget);
       expect(find.textContaining('No fee'), findsNothing);
+      await confirm(t);
+      expect(server.trip.charged, 5000);
+      await close(t);
+    });
+
+    testWidgets('a trip that never says its fee: the refusal says it, asked '
+        'with it', (t) async {
+      server.trip
+        ..fee = 5000
+        ..says = false;
+      await open(t);
+      await openCancelViaMenu(t);
+      await settle(t, 10);
+      expect(find.text(notShown), findsOneWidget);
+      await confirm(t);
+      expect(server.trip.charged, isNull, reason: unseen);
+      expect(find.textContaining('Cancelling now costs'), findsOneWidget);
       await confirm(t);
       expect(server.trip.charged, 5000);
       await close(t);

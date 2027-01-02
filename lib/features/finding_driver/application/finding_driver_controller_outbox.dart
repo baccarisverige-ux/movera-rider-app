@@ -219,7 +219,11 @@ _rereadForReplay(ApiClient client, PendingCancel cancel) async {
       projection: projection,
     );
   }
-  if (cancel.feeCheck(projection) != CancelFeeCheck.asShown) {
+  // A trip that never named a fee, when the rider was asked nor now, goes as
+  // it is.
+  final fee = cancel.feeCheck(projection);
+  if (fee == CancelFeeCheck.higher ||
+      (fee == CancelFeeCheck.unknown && cancel.feeShown != null)) {
     AppLog.warning(
       'ride.cancel.flush_dropped_fee_not_shown',
       extra: {'rideId': cancel.rideId, 'status': status.wireName},

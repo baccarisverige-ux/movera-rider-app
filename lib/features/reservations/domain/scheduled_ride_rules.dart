@@ -205,8 +205,8 @@ class ReservationCancelFeeRose implements Exception {
   final ReservationCancelTerms terms;
 }
 
-/// The cancel was not sent: the ride, read just before, does not say what it
-/// costs.
+/// The cancel was not sent: the ride, read just before, no longer says what
+/// it costs, as it did when the rider was asked.
 class ReservationCancelFeeUnknown implements Exception {
   const ReservationCancelFeeUnknown();
 }

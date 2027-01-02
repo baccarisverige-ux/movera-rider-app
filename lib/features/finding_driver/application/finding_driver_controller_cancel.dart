@@ -54,14 +54,9 @@ extension FindingDriverCancel on FindingDriverController {
     // final and is never sent again.
     for (var attempt = 1; attempt <= 2; attempt += 1) {
       // A booked ride has a fee; a live search is free and goes at once.
-      final check = booked
-          ? await checkCancelBeforeSending(api, entry)
-          : CancelFeeCheck.asShown;
-      if (check == null) continue;
-      if (check != CancelFeeCheck.asShown) {
-        final higher = check == CancelFeeCheck.higher;
-        await dropCancelForItsFee(entry, higher: higher);
-        return higher ? SearchCancelResult.feeRose : SearchCancelResult.unsent;
+      if (booked && await cancelCostsMoreNow(api, entry)) {
+        await dropCancelToAskAgain(entry);
+        return SearchCancelResult.feeRose;
       }
       try {
         final response = await api.post(
@@ -82,7 +77,7 @@ extension FindingDriverCancel on FindingDriverController {
         );
         if (booked && error is ApiError && error.isCancelFeeChanged) {
           PendingCancelStore.nameFee(id, error.projection);
-          await dropCancelForItsFee(entry, higher: true);
+          await dropCancelToAskAgain(entry);
           return SearchCancelResult.feeRose;
         }
         if (isPermanentCancelFailure(error)) {
@@ -116,15 +111,12 @@ extension FindingDriverCancel on FindingDriverController {
   }
 
   /// Reads what a booked ride's cancel costs now, for the question that is
-  /// about to open. Not read: an older "no fee" is not said again.
+  /// about to open. Not read: it stays as last said.
   Future<void> readBookedCancelFee() async {
     final id = ownedRideId;
     if (!booked || !api.contractWire || id == null || id.isEmpty) return;
     final said = await readCancelPreview(api, id);
-    final older = cancelPreview?.at(DateTime.now()).fee;
-    if (said != null || older == null || !older.isPositive) {
-      cancelPreview = said;
-    }
+    if (said != null) cancelPreview = said;
   }
 
   /// A restored search whose cancel is still in the outbox shows it as

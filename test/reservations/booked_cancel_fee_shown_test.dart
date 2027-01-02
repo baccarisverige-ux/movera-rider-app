@@ -324,6 +324,23 @@ void main() {
       await close(t);
     });
 
+    testWidgets('it changes twice on its way, then the fee starts: asked again '
+        'with it', (t) async {
+      await ask(t);
+      var changes = 0;
+      server.onPost = () {
+        changes++;
+        changes < 3 ? server.version += 1 : server.fee = 5000;
+      };
+      await answer(t);
+      expect(server.charged, isNull, reason: unseen);
+      expect(changes, 3);
+      expect(sure, findsOneWidget);
+      await answer(t);
+      expect(server.charged, 5000);
+      await close(t);
+    });
+
     testWidgets('control: it changes on its way at the same fee: sent once '
         'more, cancelled', (t) async {
       await ask(t);
@@ -494,17 +511,18 @@ void main() {
           payload: {
             wholeProjectionKey: true,
             bookedPickupAtKey: server.at.toIso8601String(),
-            cancelPreviewKey: {
-              'feeNow': server.money(server.fee),
-              'kind': 'cancel',
-              if (step) ...{
-                'freeUntil': now
-                    .add(const Duration(minutes: 2))
-                    .toUtc()
-                    .toIso8601String(),
-                'feeAfterFree': server.money(5000),
+            if (server.says)
+              cancelPreviewKey: {
+                'feeNow': server.money(server.fee),
+                'kind': 'cancel',
+                if (step) ...{
+                  'freeUntil': now
+                      .add(const Duration(minutes: 2))
+                      .toUtc()
+                      .toIso8601String(),
+                  'feeAfterFree': server.money(5000),
+                },
               },
-            },
           },
         ),
       );
@@ -561,21 +579,27 @@ void main() {
       await close(t);
     });
 
-    testWidgets('the ride does not say its fee: no "no fee", nothing is sent', (
+    testWidgets('a ride that never says its fee: the refusal says it, asked '
+        'with it', (t) async {
+      server
+        ..says = false
+        ..fee = 5000;
+      await ask(t);
+      await press(t);
+      expect(server.charged, isNull, reason: unseen);
+      expect(find.textContaining('Cancelling now costs'), findsOneWidget);
+      await press(t);
+      expect(server.charged, 5000);
+      await close(t);
+    });
+
+    testWidgets('a ride that never says its fee can still be cancelled', (
       t,
     ) async {
       server.says = false;
       await ask(t);
-      expect(find.textContaining('No fee'), findsNothing);
-      server.fee = 5000;
       await press(t);
-      expect(server.posts, 0, reason: unseen);
-      expect(
-        find.text(
-          "Couldn't reach Movera. Check your connection and try again.",
-        ),
-        findsOneWidget,
-      );
+      expect(server.posts, 1);
       expect(await PendingCancelStore.all(), isEmpty);
       await close(t);
     });
