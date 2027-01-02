@@ -183,13 +183,13 @@ void main() {
     });
   });
 
-  testWidgets('Home opens at the owner\'s street zoom on the rider, flat, with '
+  testWidgets('Home opens at the owner\'s zoom on the rider, flat, with '
       'no position button', (t) async {
     await home(t, () async {
       final born = t
           .widget<CustomGoogleMap>(find.byType(CustomGoogleMap))
           .initialPosition!;
-      expect(born.zoom, 16.37);
+      expect(born.zoom, 13.77);
       expect(born.target, LatLng(gps.lat, gps.lng));
       expect(tiltForZoom(born.zoom), 0);
       expect(button, findsNothing);

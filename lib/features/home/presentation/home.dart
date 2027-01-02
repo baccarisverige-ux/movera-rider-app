@@ -122,9 +122,10 @@ part 'home_recent_section.dart';
 typedef _SavedPlaceData = SavedPlaceData;
 
 /// Home's opening camera, and where its position button brings the map back
-/// to: the streets around the rider (owner 2026-12-26, "Keep zoom like this by
-/// default"). Home only: the other maps keep [recenterZoom].
-const double homeOpeningZoom = 16.37;
+/// to: the part of town around the rider (owner 2027-01-02, "Keep this zoom as
+/// default in rider map"; it was 16.37 since 2026-12-26). Home only: the other
+/// maps keep [recenterZoom].
+const double homeOpeningZoom = 13.77;
 
 /// Without the rider's position (never found, or location refused) Home
 /// shows the zone's whole city: about 10 km across a phone.
