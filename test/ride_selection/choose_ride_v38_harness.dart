@@ -41,6 +41,7 @@ const v38Promotion = RiderPromotion(
 ApiClient v38CatalogApi(
   List<String>? ids, {
   Map<String, String> names = const {},
+  Map<String, String> notes = const {},
 }) => ApiClient(
   client: MockClient((request) async {
     if (ids == null || !request.url.path.endsWith('/ride-types')) {
@@ -50,7 +51,12 @@ ApiClient v38CatalogApi(
       jsonEncode({
         'rideTypes': [
           for (final id in ids)
-            {'id': id, 'name': names[id] ?? 'Ride $id', 'price': 259},
+            {
+              'id': id,
+              'name': names[id] ?? 'Ride $id',
+              'price': 259,
+              'description': ?notes[id],
+            },
         ],
       }),
       200,
@@ -70,6 +76,7 @@ Future<RideSelectionController> pumpV38(
   String language = 'en',
   List<String>? ids,
   Map<String, String> names = const {},
+  Map<String, String> notes = const {},
   String pickupAddress = 'Genetaleden 9',
   String destinationAddress = 'Alby centrum',
   VoidCallback? onAddStop,
@@ -89,7 +96,7 @@ Future<RideSelectionController> pumpV38(
   addTearDown(() => L10n.use('en'));
   final selection = RideSelectionController(
     catalog: RideCatalogController(
-      api: v38CatalogApi(ids, names: names),
+      api: v38CatalogApi(ids, names: names, notes: notes),
       cache: MemoryRideCatalogCache(),
     ),
     quotes: quotes ?? CatalogQuoteRepository(),
@@ -232,7 +239,7 @@ Rect v38ListTileRect(WidgetTester tester, String id) =>
 
 /// Ids of the list rows the rider sees at least 0.5 pt of: drawn (moved
 /// by their swap) inside the visible window, from the list's top (under
-/// the sheet's fixed header) down to the pay row's top.
+/// the sheet's fixed header) down to the white footer's top.
 List<String> v38RowsSeen(WidgetTester tester) {
   final stack = tester.getRect(
     find.byKey(const ValueKey('select-ride-list-stack')),
@@ -243,7 +250,7 @@ List<String> v38RowsSeen(WidgetTester tester) {
   );
   final top = stack.top + edge.clipper!.getClip(stack.size).top;
   final bottom = tester
-      .getRect(find.byKey(const ValueKey('select-ride-payment')))
+      .getRect(find.byKey(const ValueKey('select-ride-footer-top')))
       .top;
   final seen = <String>[];
   for (final e
@@ -346,12 +353,10 @@ const kPay = ValueKey('select-ride-payment');
 /// and shadow are always there: promo_row/pay_line_test.dart.)
 const kFooterTop = ValueKey('select-ride-footer-top');
 
-/// Where the chosen car's frame stands at the low stop: ON the payment line
-/// (owner 2026-12-23, decision 197, frame-line.png; before it ended on the
-/// pay row, 8 pt higher).
+/// Where the chosen car's frame stands at the low stop: on the footer's top
+/// (new rider design, owner 2027-01-02, 07-category.png).
 double v38FrameLine(WidgetTester tester) =>
-    tester.getRect(find.byKey(const ValueKey('select-ride-pay-line'))).bottom -
-    1 / tester.view.devicePixelRatio;
+    tester.getRect(find.byKey(const ValueKey('select-ride-pay-line'))).bottom;
 
 /// Owner after TestFlight 92 (sheet_close_pins_selected_on_pay_line): how
 /// opaque the footer's strip over the pay row is (0 at LOW, where the chosen

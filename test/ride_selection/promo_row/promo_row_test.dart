@@ -105,7 +105,7 @@ void main() {
   tearDown(v38UnpinClock);
 
   testWidgets('one sheet: 40 pt row, one round top of 21, a thin line, no '
-      'grab line, at every stop; just under the clock at FULL', (t) async {
+      'grab line, at every stop; just under the top box at FULL', (t) async {
     debugDisableShadows = false;
     await pumpV38(t, promotion: true, quotes: _Quotes());
     for (final stop in ['low', 'middle', 'full']) {
@@ -136,7 +136,8 @@ void main() {
       expect(t.getSize(line), const Size(402, 1), reason: '1 px at 1x');
       expect(find.byKey(const ValueKey('select-ride-grabber')), findsNothing);
       if (stop == 'full') {
-        expect(row.top, closeTo(52, 0.5));
+        // New rider design (owner 2027-01-02): under the top box.
+        expect(row.top, closeTo(124, 0.5));
         expect(find.text('Recommended').hitTestable(), findsOneWidget);
       }
       expect(t.getSize(find.byKey(_line)).height, greaterThanOrEqualTo(44));
@@ -261,8 +262,8 @@ void main() {
     await t.pump();
     await t.pump();
     final sheetTop = 874 - v38SheetPixels(t);
-    expect(sheetTop, closeTo(92, 0.5));
-    expect(t.getRect(find.byKey(_row)).top, closeTo(52, 0.5));
+    expect(sheetTop, closeTo(164, 0.5));
+    expect(t.getRect(find.byKey(_row)).top, closeTo(124, 0.5));
     await v38Close(t);
   });
 

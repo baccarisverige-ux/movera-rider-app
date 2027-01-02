@@ -4,14 +4,16 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:movera_rider/core/maps/fit_in_rect.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
-import 'package:movera_rider/core/motion/sheet_spring.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// The strip of map above the fully opened sheet, under the status bar.
 // RIDER-CHOOSE-RIDE-V38: 108 (was 52): FULL = H - status bar - 108 (704 at 402x874).
-/// Exact-v2 mockup (owner, after TestFlight 92): fully up, the sheet's
-/// top is 4 pt above the safe area's top (58 on a 402 x 874 iPhone).
-const double selectRideFullTopGap = -4;
+/// New rider design (owner 2027-01-02, 08b-category-full.png): fully up, the
+/// sheet stands just under the top box (121 on a 402 x 874 iPhone).
+const double selectRideFullTopGap = 62;
+
+/// How far the top box stands under the safe area's top.
+const double selectRideTopBoxGap = 11;
 
 /// The expanded ride sheet's height. D-009 kept a third of the map above it;
 /// owner round 2 asked for it near the top instead, with the address bar
@@ -25,8 +27,8 @@ double selectRideMaxSheetHeight(MediaQueryData media) {
   );
   final largeText = media.textScaler.scale(1) >= 1.6;
   // Owner round 2 (replaces D-009's third of the screen): fully up, the
-  // sheet goes near the top like the other ride apps and the address bar
-  // slides away; a strip of map stays above it.
+  // sheet goes near the top like the other ride apps. New rider design: it
+  // stops under the top box, which stays.
   final topClearance = largeText ? 0.0 : selectRideFullTopGap;
   final maxH = media.size.height - media.padding.top - topClearance;
   return maxH < minH + 64 ? minH + 64 : maxH;
@@ -125,18 +127,23 @@ String clockTime(DateTime time) =>
     '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
 
 /// Job 7 idea 2: the top of the map the Choose your ride bar covers, under
-/// the status bar: 8 above the bar, the bar, and 18 for its shadow. Until
-/// the bar is measured (first frame) 76, the old constant (a 50 bar).
+/// the status bar: [selectRideTopBoxGap] above the bar, the bar, and 18 for its
+/// shadow. Until the bar is measured (first frame) a 50 bar.
 double selectRideTopObstruction(double? barHeight) =>
-    barHeight == null ? 76 : 8 + barHeight + 18;
+    selectRideTopBoxGap + (barHeight ?? 50) + 18;
 
 /// RIDER-CHOOSE-RIDE-V38: the sheet's snap. CHOOSE-RIDE-REDESIGN R-5:
 /// 420 ms (was 300), an ease-out cubic that never overshoots. The sheet's
 /// snap and the camera move that goes with it both read these two, so they
 /// land together. Local: the shared Home motion is unchanged.
-// Plan job 11 (owner 2026-12-22): a spring from the finger's speed, about a
-// quarter faster (was 420 ms, easeOutCubic, whatever the finger did).
-const Duration selectRideSnapDuration = SheetSpringCurve.duration;
+// Plan job 11 (owner 2026-12-22): a spring from the finger's speed (was
+// 420 ms, easeOutCubic, whatever the finger did).
+// New rider design (owner 2027-01-02): as soft as in his film, measured
+// frame by frame (category.mp4: 95 % there after 0.25 s, still after 0.56).
+const Duration selectRideSnapDuration = Duration(milliseconds: 560);
+
+/// The spring's own speed, per second, for [selectRideSnapDuration].
+const double selectRideSnapRate = 19.5;
 const Cubic selectRideSnapCurve = Curves.easeOutCubic;
 
 /// CHOOSE-RIDE-REDESIGN R-5: what the route's two pins and the top bar's

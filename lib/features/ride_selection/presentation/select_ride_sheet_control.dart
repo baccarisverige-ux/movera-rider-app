@@ -63,14 +63,14 @@ extension _SelectRideSheetControl on _SelectRideState {
   // Exact-v2 mockup: 142 (line 1, 7, pay row 63, 10, button 55, 6) + the
   // safe area (176 on a 402 x 874 iPhone).
   double _footerHeight(MediaQueryData media) =>
-      math.max(142 + media.padding.bottom, _footerMeasured ?? 0);
+      math.max(143 + media.padding.bottom, _footerMeasured ?? 0);
 
   // Owner v38 (IMG_9651): the 22 pt handle row only (its 44 pt touch area overlaps); "Try again" (R1) sits in
   // the handle row at the right, so the sheet never changes height for it
   // or for the promo (Fable C).
   // Exact-v2 mockup: + the "Choose a ride" title block (its line 60 under
   // the sheet's top).
-  double _headerHeight() => _SelectRideState._handleHeight + _v38TitleBlock;
+  double _headerHeight() => _handleRow + _v38TitleBlock;
 
   /// Low stop: only the chosen ride above the payment block.
   double _minSheet(MediaQueryData media) =>
@@ -86,23 +86,22 @@ extension _SelectRideSheetControl on _SelectRideState {
               // no gap and no line: it ends 7 under the footer's top, where
               // the pay card starts.
               _v38ListTop +
-              (_lowCardHeight ?? _SelectRideState._rowHeight - 1) -
-              _v38FooterTopGap -
-              // Owner 2026-12-23 (decision 197, frame-line.png): the frame
-              // stands on the payment line, which is this much lower.
-              _v38PayLineGap +
+              // New rider design (07-category.png): the card's frame stands
+              // on the footer's top.
+              (_lowCardHeight ?? _v38RowPitch) +
               _footerHeight(media))
           // Fable risk (320x568, text 2.0): the LOW card stays whole; the
           // map keeps a strip above it.
           // Large text (x 1.6 and up, owner's badge line on the LOW card):
-          // the map strip shrinks to 100 so the card stays whole.
+          // the map strip shrinks to 100 so the card stays whole. New rider
+          // design (the card shows all its lines at LOW): to 60.
           .clamp(
-            240.0 - _v38PayLineGap,
+            232.0,
             math.max(
-              240.0 - _v38PayLineGap,
+              232.0,
               media.size.height -
                   media.padding.top -
-                  (media.textScaler.scale(1) >= 1.6 ? 100 : 140),
+                  (media.textScaler.scale(1) >= 1.6 ? 60 : 140),
             ),
           );
 
@@ -119,7 +118,8 @@ extension _SelectRideSheetControl on _SelectRideState {
   double _maxSheet(MediaQueryData media) {
     final whole = _maxSheetOfScreen(media);
     final list = _shortListHeight(media, full: true);
-    return list == null ? whole : math.min(whole, list);
+    final ends = list == null ? whole : math.min(whole, list);
+    return math.max(ends, _minSheet(media) + 1);
   }
 
   /// Owner 2026-12-23: never an empty space between the end of the list and
@@ -160,9 +160,10 @@ extension _SelectRideSheetControl on _SelectRideState {
         '${_r5.swapItems.join('|')}|${media.size.width}|'
         '${media.textScaler.scale(1)}';
     final others = rows.last.at + rows.last.height - rows[chosen].height;
-    final full = others + _r5.fullCard;
-    // The low card less its foot.
-    final middle = others + low - 3.3;
+    // The other rows are lower at the middle stop, without their words.
+    final shut = _noteRoomOf(media) * (_rideCount() - 1);
+    final full = others + shut * (1 - _r5.laidGrow) + _r5.fullCard;
+    final middle = others - shut * _r5.laidGrow + low;
     final before = _r5.listEnd;
     final sameList = before != null && before.list == list;
     double kept(double old, double read, double now) => !sameList
@@ -194,7 +195,8 @@ extension _SelectRideSheetControl on _SelectRideState {
   double _maxSheetOfScreen(MediaQueryData media) {
     final full = math.max(
       selectRideMaxSheetHeight(media),
-      _minSheet(media) + 120,
+      // Never over the safe area's top (large text on a small phone).
+      math.min(_minSheet(media) + 120, media.size.height - media.padding.top),
     );
     if (_promoBandPercent == null) return full;
     // Plan job 10: the promotion row above the sheet stays on the screen,
@@ -203,7 +205,8 @@ extension _SelectRideSheetControl on _SelectRideState {
       full,
       media.size.height -
           media.padding.top -
-          selectRideFullTopGap -
+          // As [selectRideMaxSheetHeight]: large text takes the whole height.
+          (media.textScaler.scale(1) >= 1.6 ? 0 : selectRideFullTopGap) -
           _SelectRideState._promoFullDrop,
     );
   }
@@ -252,8 +255,9 @@ extension _SelectRideSheetControl on _SelectRideState {
     // sheet's top at 312 on 402 x 874).
     // final-set-v2.png: MIDDLE is 227 above LOW (sheet top 310 on 402 x
     // 874).
-    // The low stop is lower by the line's gap, the middle one is not.
-    _minSheet(media) + _v38PayLineGap + _v38RowPitch * 2 + 25,
+    // New rider design (08-category-middle.png): 189 above a low card with a
+    // badge (sheet top 360 on 402 x 874), the same place without one.
+    _minSheet(media) + 189 + (_chosenHasBadge ? 0 : _v38BadgeRoom),
     math.max(
       _maxSheet(media) - (_promoBandPercent == null ? 60 : 40),
       (_minSheet(media) + _maxSheet(media)) / 2,
@@ -304,6 +308,8 @@ extension _SelectRideSheetControl on _SelectRideState {
             curve: SheetSpringCurve(
               distance: pixels - _sheetController.pixels,
               velocity: velocity,
+              rate: selectRideSnapRate,
+              length: selectRideSnapDuration,
             ),
           )
           .whenComplete(() {
@@ -912,10 +918,7 @@ extension _SelectRideSheetControl on _SelectRideState {
       // room (no grab line); the card sits that much over the pay row, as
       // on the approved picture.
       final spare = _SelectRideState._handleHeight - _handleRow;
-      final floor =
-          payLine +
-          (_v38FooterTopGap - spare + _v38PayLineGap) * (1 - reveal) +
-          0.5;
+      final floor = payLine + (_v38FooterTopGap - spare) * (1 - reveal) + 0.5;
       final listBox = viewport.findRenderObject();
       final listTop = listBox is RenderBox && listBox.attached
           ? listBox.localToGlobal(Offset.zero).dy - 0.5
@@ -1143,9 +1146,7 @@ class _SelectRideR5 {
   /// Owner: the top bar's full addresses (label, full) and the labels
   /// already asked for.
   (String, String)? fullPickup;
-  (String, String)? fullDropoff;
   String? askedPickup;
-  String? askedDropoff;
 
   /// The close glide (sheet-close-classy.mp4): the list's offset when the
   /// sheet left MIDDLE and the offset that puts the chosen row at the
@@ -1168,9 +1169,17 @@ class _SelectRideR5 {
   /// swapped up from below (0 otherwise: off-screen rows stay out of view).
   final ValueNotifier<double> swapRoom = ValueNotifier(0);
 
-  /// The chosen row's LOW foot (0 at MIDDLE and above, 3.3 at LOW): it
-  /// notifies only when it changes, so above MIDDLE no row rebuilds.
-  final ValueNotifier<double> foot = ValueNotifier(0);
+  /// The height of the row above the first card at the last build: a
+  /// promotion that arrives or goes makes it another one.
+  double? handleRow;
+
+  /// The middle stop at the last build.
+  double middleWas = 0;
+
+  /// How far the other rows' descriptions have their room: 0 at MIDDLE, 1 at
+  /// FULL ([RowGrow]); [laidGrow]: as the rows are laid out now.
+  final ValueNotifier<double> grow = ValueNotifier(0);
+  double laidGrow = 0;
 
   /// How far under the list's top its rows begin to show ([_ListEdge]).
   final ValueNotifier<double> edge = ValueNotifier(0);

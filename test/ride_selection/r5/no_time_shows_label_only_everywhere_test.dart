@@ -58,7 +58,7 @@ void main() {
     );
     expect(labels.pickupPin, 'Pickup');
     expect(labels.dropoffPin, 'Drop-off');
-    expect(labels.topBarPickup, 'Pickup · in 6 min');
+    expect(labels.topBarPickup, 'Pickup · arrive in 6 min');
     expect(labels.topBarDropoff, 'Drop-off · arrive in 15 min');
   });
 }

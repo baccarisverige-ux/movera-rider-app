@@ -244,7 +244,7 @@ void main() {
         names: _names,
         quotes: R5Quotes(fallbackEta: 6, tripSeconds: 20 * 60),
       );
-      final bar = find.byKey(const ValueKey('select-ride-top-bar-metro'));
+      final bar = find.byKey(const ValueKey('select-ride-top-bar'));
       expect(bar, findsOneWidget);
       final sheetTop = tester
           .getTopLeft(find.byKey(const ValueKey('select-ride-sheet-handle')))

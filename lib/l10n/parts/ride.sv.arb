@@ -261,7 +261,7 @@
   "rideSeatsSpoken": "{count, plural, =1{1 plats} other{{count} platser}}",
   "rideTimeFinding": "Söker tid",
   "busyCategoryPill": "Upptagen",
-  "topBarPickupIn": "Upphämtning · om {minutes} min",
+  "topBarPickupIn": "Upphämtning · framme om {minutes} min",
   "topBarDropoffArriveIn": "Avlämning · framme om {minutes} min",
   "topBarPickupAt": "Upphämtning · {time}",
   "topBarPickup": "Upphämtning",

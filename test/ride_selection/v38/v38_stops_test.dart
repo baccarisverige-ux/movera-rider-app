@@ -1,4 +1,7 @@
 // V38 target: the three stops on three phones, with and without the promo.
+// New rider design (owner 2027-01-02): the chosen ride shows its description and its
+// badge at every stop, the others their description at FULL only; FULL is under
+// the top box; the promotion row takes the grab line's 10 pt away.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/app/di.dart';
@@ -30,7 +33,7 @@ void main() {
       final tag = '$name ${promo ? 'with' : 'without'} promo';
 
       testWidgets('LOW $tag: chosen card fully inside, its frame on the pay '
-          'row, not covered, no badge line, description hidden', (t) async {
+          'row, not covered, badge line and description shown', (t) async {
         await open(t, size, top, bottom, promo);
         await v38JumpTo(t, 'full');
         final fullHeight = t.getSize(v38Card('economy').first).height;
@@ -44,7 +47,7 @@ void main() {
         // The visible handle row is 22 pt; the 44 pt hit area overlaps the
         // card's top padding on purpose (owner option a).
         final handleRowBottom =
-            size.height - v38SheetPixels(t) + v38HandleRow - (promo ? 8 : 0);
+            size.height - v38SheetPixels(t) + v38HandleRow - (promo ? 10 : 0);
         // Owner after TestFlight 92 (sheet_close_pins_selected_on_pay_line):
         // the card's frame sits directly on the pay row, no gap and no line
         // (was 15, and 12 before that, above the footer's top). The 8 pt it
@@ -80,7 +83,7 @@ void main() {
           of: v38ListTile('economy'),
           matching: find.byKey(const ValueKey('select-ride-badge-economy')),
         );
-        expect(v38ShownCount(badge), 0, reason: 'no badge line at LOW');
+        expect(v38ShownCount(badge), 1, reason: 'the badge line at LOW');
         if (promo) {
           expect(v38HandleBar, findsNothing, reason: 'no grab line');
         } else {
@@ -107,14 +110,14 @@ void main() {
               matching: find.byKey(const ValueKey('select-ride-note-economy')),
             ),
           ),
-          0,
-          reason: 'no description on the chosen card at LOW',
+          1,
+          reason: 'the description on the chosen card at LOW',
         );
         await v38Close(t);
       });
 
-      testWidgets('MIDDLE $tag: the second card fully visible, no badges, '
-          'descriptions shown', (t) async {
+      testWidgets('MIDDLE $tag: the second card fully visible, the badge and '
+          'the description on the chosen card only', (t) async {
         await open(t, size, top, bottom, promo);
         await v38JumpTo(t, 'middle');
         final ids = v38CardIds(t);
@@ -127,13 +130,24 @@ void main() {
           v38ShownCount(
             find.byKey(const ValueKey('select-ride-badge-economy')),
           ),
-          0,
-          reason: 'no badge line at MIDDLE',
+          1,
+          reason: 'the badge line at MIDDLE',
         );
         expect(
-          v38ShownCount(find.byKey(ValueKey('select-ride-note-${ids[1]}'))),
-          greaterThanOrEqualTo(1),
+          v38ShownCount(
+            find.byKey(const ValueKey('select-ride-note-reveal-economy')),
+          ),
+          1,
           reason: 'description at MIDDLE',
+        );
+        expect(
+          t
+              .getSize(
+                find.byKey(ValueKey('select-ride-note-reveal-${ids[1]}')).first,
+              )
+              .height,
+          0,
+          reason: 'no description on another card at MIDDLE',
         );
         // Every card after the first: one minimum height (no badges here).
         final hs = [
@@ -158,8 +172,8 @@ void main() {
         expect(
           handle.top,
           // Plan job 10: 34 lower with the promotion row above it.
-          closeTo(top - 4 + (promo ? 34 : 0), 0.5),
-          reason: 'sheet top 4 pt above the safe area',
+          closeTo(top + 62 + (promo ? 40 : 0), 0.5),
+          reason: 'sheet top under the top box',
         );
         // CHOOSE-RIDE-REDESIGN 4 (deliberate): the chosen ride's badge
         // (was the grey tag row at FULL).
@@ -195,8 +209,8 @@ void main() {
       });
     }
 
-    testWidgets('$name: the stops are the same with and without the promo '
-        '(FULL 34 pt lower, plan job 10); '
+    testWidgets('$name: with the promo LOW and MIDDLE are 10 pt lower (no '
+        'grab line), FULL 40 pt (plan job 10); '
         'promo band above the sheet; no visible title', (t) async {
       final stops = <bool, List<double>>{};
       for (final promo in [false, true]) {
@@ -237,11 +251,14 @@ void main() {
       }
       for (var i = 0; i < stops[false]!.length; i++) {
         // FULL as a fraction (2) and in pixels (5).
-        final lower = i == 2
-            ? 34 / size.height
-            : i == 5
-            ? 34
-            : 0;
+        // On the small phone MIDDLE is held under FULL: 20.
+        final small = size.height == 568;
+        final pt = switch (i % 3) {
+          2 => 40,
+          1 => small ? 20 : 10,
+          _ => 10,
+        };
+        final lower = i < 3 ? pt / size.height : pt;
         expect(
           stops[true]![i],
           closeTo(stops[false]![i] - lower, i < 3 ? 0.001 : 0.5),
@@ -250,8 +267,8 @@ void main() {
     });
 
     for (final stop in ['low', 'middle', 'full']) {
-      testWidgets('$name $stop: a promo arriving late moves the sheet only at '
-          'FULL (34 pt down)', (t) async {
+      testWidgets('$name $stop: a promo arriving late: the sheet stays on its '
+          'stop, the first card in its place (FULL: 30 pt down)', (t) async {
         final quotes = V38Quotes(discount: true);
         await pumpV38(t, size: size, top: top, bottom: bottom, quotes: quotes);
         await v38JumpTo(t, stop);
@@ -262,12 +279,16 @@ void main() {
         await v38Frames(t, 10);
         expect(find.byKey(kPromo), findsOneWidget, reason: 'band shows');
         // Plan job 10 (owner 2026-12-22).
-        final down = stop == 'full' ? 34 : 0;
+        final down = switch (stop) {
+          'full' => 40,
+          'middle' => size.height == 568 ? 20 : 10,
+          _ => 10,
+        };
         expect(v38SheetPixels(t), closeTo(px - down, 0.5));
         expect(
           t.getRect(v38Card(ids.first).first).top,
-          // The grab line's 8 pt are gone under the promotion row.
-          closeTo(first.top + down - 8, 0.5),
+          // The grab line's 10 pt are gone under the promotion row.
+          closeTo(first.top + down - 10, 0.5),
         );
         await v38Close(t);
       });

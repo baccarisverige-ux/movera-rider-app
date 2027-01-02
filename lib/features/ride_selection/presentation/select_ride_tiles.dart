@@ -11,14 +11,11 @@ extension _SelectRideTiles on _SelectRideState {
   /// (docs/select-ride-sheet-performance.md).
   Widget _sheetBody(MediaQueryData media, ScrollController scroll) {
     final mid = _midValue(media);
-    // Owner 2026-12-10: the HIGH-only top (chips, shadow, dimmed bar).
-    // A list shorter than the sheet: they open over the whole way from the
-    // middle, as the sheet does, so no empty space opens under the list.
-    final high = _sheetSlide.drive(
-      _listIsShort(media) ? _HighReveal(mid) : const _HighReveal(),
-    );
-    // 0 at the middle → 1 at full: the chosen ride's description and badge.
-    final detail = _sheetSlide.drive(_DetailReveal(mid));
+    // 0 at the middle → 1 at full: the chips come out from behind the first
+    // card as the sheet goes up (new rider design, his film), and the other
+    // rides' descriptions ([_NoteRoom]).
+    final high = _sheetSlide.drive(_AboveMiddle(mid));
+    final detail = high;
     final selectedRide = _selectedRideOrNull;
     // Owner v38 (IMG_9651): no "Rides for you" / "Premium" headings.
     // Exact-v2 mockup: one heading, "More options", before the fourth ride
@@ -73,7 +70,7 @@ extension _SelectRideTiles on _SelectRideState {
                         alignment: Alignment.bottomCenter,
                         child: Container(
                           key: const ValueKey('select-ride-grabber'),
-                          width: 36,
+                          width: 48,
                           height: 5,
                           decoration: BoxDecoration(
                             color: _v38Grabber,
@@ -103,7 +100,7 @@ extension _SelectRideTiles on _SelectRideState {
                 sizeFactor: high,
                 alignment: Alignment.topCenter,
                 child: FadeTransition(
-                  opacity: high,
+                  opacity: high.drive(CurveTween(curve: const Interval(0, .2))),
                   child: _BarHeightProbe(
                     onHeight: (h) => _r5.chips = h,
                     child: _sortChips(),
@@ -194,34 +191,30 @@ extension _SelectRideTiles on _SelectRideState {
                               return _swapSlot(index, _moreOptionsHeading());
                             }
                             final chosen = ride.id == _selection.selectedRideId;
-                            Widget row({double foot = 0}) => _rideTile(
-                              ride,
-                              detail: detail,
-                              // Exact-v2 mockup: no lines between the rows.
-                              divider: false,
-                              // Owner v38 ("Same distance between cars except
-                              // first"): every card after the first keeps a badge
-                              // row's room at FULL, badge or not.
-                              badgeSlot: index > 0,
-                              listFoot: foot,
-                            );
-                            // final-set-v2: the chosen card's 3.3 pt foot at LOW.
+                            final next = items.elementAtOrNull(index + 1)?.ride;
                             // Every row is built the same way, so choosing one keeps
                             // its state (its price does not roll in again).
                             return KeyedSubtree(
                               key: ValueKey('select-ride-row-${ride.id}'),
-                              child: _swapSlot(
-                                index,
-                                AnimatedBuilder(
-                                  // Only the chosen row follows the sheet (its
-                                  // LOW foot); the others never rebuild on a drag
-                                  // tick. Same widget either way, so choosing
-                                  // keeps state.
-                                  animation: chosen
-                                      ? _r5.foot
-                                      : kAlwaysCompleteAnimation,
-                                  builder: (context, _) =>
-                                      row(foot: chosen ? _r5.foot.value : 0),
+                              child: _Picked(
+                                chosen: chosen && _badgeOf(ride) != null,
+                                builder: (pick) => Padding(
+                                  padding: EdgeInsets.only(
+                                    bottom: _v38BadgeApart * pick,
+                                  ),
+                                  child: _swapSlot(
+                                    index,
+                                    _rideTile(
+                                      ride,
+                                      detail: detail,
+                                      // New rider design: a line between two cars,
+                                      // none over or under the chosen one.
+                                      divider:
+                                          !chosen &&
+                                          next != null &&
+                                          next.id != _selection.selectedRideId,
+                                    ),
+                                  ),
                                 ),
                               ),
                             );
@@ -296,7 +289,6 @@ extension _SelectRideTiles on _SelectRideState {
                         child: _rideTile(
                           selectedRide,
                           detail: const AlwaysStoppedAnimation<double>(0),
-                          lowCard: true,
                         ),
                       ),
                     ),
@@ -316,7 +308,6 @@ extension _SelectRideTiles on _SelectRideState {
                         child: _rideTile(
                           selectedRide,
                           detail: const AlwaysStoppedAnimation<double>(1),
-                          badgeSlot: items.first.ride?.id != selectedRide.id,
                         ),
                       ),
                     ),
@@ -414,10 +405,7 @@ extension _SelectRideTiles on _SelectRideState {
           duration: reduceMotion
               ? Duration.zero
               : const Duration(milliseconds: 260),
-          // The grey card of the ride, under its words.
-          child: _r5.swapItems.elementAtOrNull(item) == null
-              ? row!
-              : CustomPaint(painter: const _RowGround(), child: row),
+          child: row!,
         ),
         // Its own layer: a slide only moves it, it is not painted again.
         child: _PushShadow(
@@ -494,9 +482,10 @@ extension _SelectRideTiles on _SelectRideState {
 
   /// Owner 2026-12-10 (decided): the HIGH chips, Bolt-like with Movera's
   /// content: Recommended (chosen at first), Delivery (box), Fastest
-  /// (clock); 36 pt, radius 10, 8 pt apart, 16 pt in; the chosen one white
-  /// with a 2 pt black frame, the others light grey. Delivery shows only
-  /// when the list has a delivery ride.
+  /// (clock). New rider design (08b-category-full.png): 32 pt, 8 pt apart,
+  /// 12 pt in, words only; the chosen one white with a 2 pt black frame, the
+  /// others light grey. Delivery shows only when the list has a delivery
+  /// ride. A tap counts down to the list.
   Widget _sortChips() {
     final l10n = context.l10n;
     final rides = [
@@ -508,7 +497,7 @@ extension _SelectRideTiles on _SelectRideState {
     // its word (36 pt is its smallest height), never "…" or cut. Below 1.6
     // the chips are exactly as before.
     final large = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
-    Widget chip(_RideSort value, String label, String? icon) {
+    Widget chip(_RideSort value, String label) {
       final selected = shown == value;
       return Semantics(
         button: true,
@@ -521,47 +510,32 @@ extension _SelectRideTiles on _SelectRideState {
             // ignore: invalid_use_of_protected_member
             setState(() => _r5.sort = value);
           },
-          child: Container(
-            height: large ? null : 36,
-            constraints: large ? const BoxConstraints(minHeight: 36) : null,
-            padding: large
-                ? const EdgeInsets.symmetric(horizontal: 14, vertical: 4)
-                : const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(
-              color: selected ? Colors.white : RiderLook.card,
-              borderRadius: BorderRadius.circular(RiderLook.chosenRadius),
-              border: Border.all(
-                color: selected ? _v38Frame : RiderLook.card,
-                width: 2,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (icon != null) ...[
-                  ExcludeSemantics(
-                    child: SvgPicture.asset(
-                      icon,
-                      width: 16,
-                      height: 16,
-                      colorFilter: const ColorFilter.mode(
-                        RiderLook.ink,
-                        BlendMode.srcIn,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                ],
-                Text(
-                  label,
-                  maxLines: 1,
-                  style: _v38RideText(
-                    14,
-                    weight: FontWeight.w500,
-                    color: RiderLook.ink,
-                  ),
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 7),
+            child: Container(
+              height: large ? null : 32,
+              constraints: large ? const BoxConstraints(minHeight: 32) : null,
+              padding: large
+                  ? const EdgeInsets.symmetric(horizontal: 10, vertical: 4)
+                  : const EdgeInsets.symmetric(horizontal: 10),
+              alignment: large ? null : const Alignment(0, -0.2),
+              decoration: BoxDecoration(
+                color: selected ? Colors.white : _chipGrey,
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(
+                  color: selected ? RiderLook.ink : _chipGrey,
+                  width: 2,
                 ),
-              ],
+              ),
+              child: Text(
+                label,
+                maxLines: 1,
+                style: _v38RideText(
+                  14.5,
+                  color: RiderLook.ink,
+                  letterSpacing: -.1,
+                ),
+              ),
             ),
           ),
         ),
@@ -569,29 +543,26 @@ extension _SelectRideTiles on _SelectRideState {
     }
 
     final hasDelivery = rides.any((e) => _isDelivery(e.ride!));
-    return SingleChildScrollView(
-      key: const ValueKey('select-ride-sort-chips'),
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-      child: Row(
-        children: [
-          // Owner 2026-12-10: Recommended first, then Delivery, Fastest.
-          chip(_RideSort.recommended, l10n.rideSortRecommended, null),
-          if (hasDelivery) ...[
+    // From the left, as far as the chips go.
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      heightFactor: 1,
+      child: SingleChildScrollView(
+        key: const ValueKey('select-ride-sort-chips'),
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(12, _v38ListTop, 12, 0),
+        child: Row(
+          children: [
+            // Owner 2026-12-10: Recommended first, then Delivery, Fastest.
+            chip(_RideSort.recommended, l10n.rideSortRecommended),
+            if (hasDelivery) ...[
+              const SizedBox(width: 8),
+              chip(_RideSort.delivery, l10n.rideSortDelivery),
+            ],
             const SizedBox(width: 8),
-            chip(
-              _RideSort.delivery,
-              l10n.rideSortDelivery,
-              'assets/icons/solar_box.svg',
-            ),
+            chip(_RideSort.fastest, l10n.rideSortFastest),
           ],
-          const SizedBox(width: 8),
-          chip(
-            _RideSort.fastest,
-            l10n.rideSortFastest,
-            'assets/icons/solar_clock.svg',
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -756,20 +727,13 @@ extension _SelectRideTiles on _SelectRideState {
     return Money(quote.appliedOffMinor, quote.currency).major;
   }
 
-  /// RIDER-CHOOSE-RIDE-V38 step 2: one ride row. The chosen ride is a card
-  /// (2 px green outline, radius 12, 16 pt from the screen edge, no
-  /// shadow); the others are plain rows with a 1 px line from the text
-  /// column ([divider]).
+  /// One ride row. The chosen ride is a card (3 pt black outline, no
+  /// shadow); the others are plain rows with a 1 pt line under them from the
+  /// text column ([divider]). [detail]: the sheet from the middle to full.
   Widget _rideTile(
     _RideOption ride, {
     required Animation<double> detail,
     bool divider = false,
-    bool lowCard = false,
-    bool badgeSlot = false,
-    // final-set-v2: the LOW card's foot (3.3); the chosen list row grows
-    // it near LOW.
-    double lowFoot = _lowFoot,
-    double listFoot = 0,
   }) {
     final selected = ride.id == _selection.selectedRideId;
     final price = _priceFor(ride);
@@ -800,17 +764,7 @@ extension _SelectRideTiles on _SelectRideState {
                     : _v38FrameGlide,
                 curve: _v38FrameCurve,
                 constraints: const BoxConstraints(minHeight: 48),
-                // Exact-v2 mockup: an unselected row sits 2 pt higher in its
-                // box (23 above the name's capitals, rows 101 apart).
-                // final-set-v2.png: the LOW card is 3.3 pt taller at its
-                // foot (89.3; it sits on the pay card).
-                padding: lowCard
-                    ? _v38ChosenPadding.copyWith(
-                        bottom: _v38ChosenPadding.bottom + lowFoot,
-                      )
-                    : selected
-                    ? _v38ChosenPadding
-                    : _v38RowPadding,
+                padding: _v38RowPadding,
                 decoration: BoxDecoration(
                   // Only the framed card is white of its own; the others let
                   // the white sheet through, so a row pushed against another
@@ -824,50 +778,44 @@ extension _SelectRideTiles on _SelectRideState {
                     width: _v38Border,
                   ),
                 ),
-                child: Padding(
-                  // The LOW foot goes with the sheet, never after it.
-                  padding: EdgeInsets.only(bottom: listFoot),
-                  child: Row(
-                    // CHOOSE-RIDE-REDESIGN 3: the car centred in the row.
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      // Owner round 2: the white car like the other ride
-                      // apps, with what tells the type apart beside it.
-                      // CHOOSE-RIDE-REDESIGN 3: drawn 12 pt further left.
-                      Transform.translate(
-                        key: ValueKey('select-ride-car-${ride.id}'),
-                        offset: const Offset(-_v38CarShiftLeft, 0),
-                        child: RidePicture(
-                          rideId: ride.id,
-                          glyph: ride.glyphKey,
-                          glyphIcon: ride.glyph,
-                          imageKey: ride.image,
-                        ),
+                child: Row(
+                  // CHOOSE-RIDE-REDESIGN 3: the car centred in the row.
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    // Owner round 2: the white car like the other ride
+                    // apps, with what tells the type apart beside it.
+                    Transform.translate(
+                      key: ValueKey('select-ride-car-${ride.id}'),
+                      offset: _v38CarShift,
+                      child: RidePicture(
+                        rideId: ride.id,
+                        glyph: ride.glyphKey,
+                        glyphIcon: ride.glyph,
+                        imageKey: ride.image,
+                        centred: true,
                       ),
-                      const SizedBox(width: _v38PictureGap),
-                      Expanded(
-                        child: _rideTexts(
-                          detail,
-                          lowCard,
-                          badgeSlot,
-                          ride,
-                          selected,
-                          price,
-                          discount,
-                          applied,
-                        ),
+                    ),
+                    const SizedBox(width: _v38PictureGap),
+                    Expanded(
+                      child: _rideTexts(
+                        detail,
+                        ride,
+                        selected,
+                        price,
+                        discount,
+                        applied,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
               // Owner after TestFlight 92: the badge left the frame's edge;
               // it is a line of its own inside the frame ([_badgeLine]).
               if (divider)
                 Positioned(
-                  top: 0,
+                  bottom: 0,
                   left: _v38TextLeft,
-                  right: 10,
+                  right: 0,
                   child: Container(
                     key: ValueKey('select-ride-divider-${ride.id}'),
                     height: 1,
@@ -885,8 +833,6 @@ extension _SelectRideTiles on _SelectRideState {
   /// price), the wallet / fee / debt lines, the sub-line and the tag.
   Widget _rideTexts(
     Animation<double> detail,
-    bool lowCard,
-    bool badgeSlot,
     _RideOption ride,
     bool selected,
     double price,
@@ -904,6 +850,7 @@ extension _SelectRideTiles on _SelectRideState {
       _v38NameSize,
       weight: FontWeight.w600,
       height: _v38LineBox / _v38NameSize,
+      letterSpacing: _v38NameSpacing,
     );
     final priceStyle = _v38RideText(
       _v38NameSize,
@@ -911,6 +858,7 @@ extension _SelectRideTiles on _SelectRideState {
       weight: FontWeight.w600,
       color: _v38Price,
       height: _v38LineBox / _v38NameSize,
+      letterSpacing: _v38PriceSpacing,
     );
     // PROMOTIONS wire: [price] is the quote's total. With the server's
     // applied discount ([applied] > 0) that is the full price and the
@@ -1022,102 +970,87 @@ extension _SelectRideTiles on _SelectRideState {
           _quoteDebtLine(ride, debt),
         if (_selection.quoteCardDebtFor(ride.id) case final card?)
           CardDebtQuoteLine(rideId: ride.id, debt: card),
-        // Exact-v2 mockup: the other rows show their description at every
-        // stop; the chosen ride's comes in towards FULL (none at LOW or
-        // MIDDLE), unless its badge stands before it.
-        _chosenNoteReveal(
-          ride,
-          selected: selected,
-          lowCard: lowCard,
-          detail: detail,
-          // Exact-v2 mockup: 2 pt more above the description.
-          child: Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    ride.note,
-                    key: ValueKey('select-ride-note-${ride.id}'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _v38RowText(
-                      14,
-                      color: _v38Grey,
-                      weight: FontWeight.w400,
-                      height: 15 / 14,
+        // New rider design: the chosen ride shows its description and its
+        // badge at every stop; the other rides show theirs at full only.
+        _noteLine(ride, selected: selected, detail: detail),
+        if (_badgeOf(ride) case final badge?)
+          _Picked(
+            key: ValueKey('select-ride-badge-reveal-${ride.id}'),
+            chosen: selected,
+            builder: (pick) => pick == 0
+                ? const SizedBox(width: double.infinity)
+                : _RoomBox(
+                    room: pick,
+                    onLaid: () {},
+                    child: Opacity(
+                      opacity: pick,
+                      child: _badgeLine(ride, badge),
                     ),
                   ),
-                ),
-              ],
-            ),
           ),
-        ),
-        // Owner after TestFlight 92 (choose-ride-badge-inside-frame.png,
-        // owner's note): the chosen ride's badge is a black pill on the LAST
-        // line inside the frame, under the description when it shows (FULL),
-        // else under the time line; the frame grows to hold it (LOW too).
-        // Owner: only at FULL (fades in with [detail]; LOW and MIDDLE keep
-        // the frame's normal height).
-        if (selected)
-          if (_badgeOf(ride) case final badge?)
-            SizeTransition(
-              key: ValueKey('select-ride-badge-reveal-${ride.id}'),
-              sizeFactor: detail.drive(_noteRoom),
-              alignment: AlignmentDirectional.topStart,
-              child: FadeTransition(
-                opacity: detail.drive(_noteWords),
-                child: _badgeLine(ride, badge),
-              ),
-            ),
         // CHOOSE-RIDE-REDESIGN 4: the old grey tag row is gone; the badge
-        // shows only on the chosen ride (frame edge or before the
-        // description), never under the price.
+        // shows only on the chosen ride, never under the price.
       ],
     );
   }
 
-  /// Exact-v2 mockup: the chosen ride's description grows in with [detail]
-  /// (0 at LOW and MIDDLE, 1 at FULL); kept whole when a badge stands
-  /// before it (owner: FASTER must show) and on the other rows.
-  Widget _chosenNoteReveal(
+  /// The ride's description, one line.
+  Widget _noteLine(
     _RideOption ride, {
     required bool selected,
-    required bool lowCard,
     required Animation<double> detail,
-    required Widget child,
   }) {
-    if (!selected) return child;
-    // Plan job 15 (B14): the reveal clips; 1 pt under the line keeps the
-    // bottom of its letters ("Everyday ride").
-    final whole = Padding(
-      padding: const EdgeInsets.only(bottom: 1),
-      child: child,
+    final line = SizedBox(
+      height: MediaQuery.textScalerOf(context).scale(_v38NoteRoom),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          ride.note,
+          key: ValueKey('select-ride-note-${ride.id}'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: _v38RowText(
+            _v38NoteSize,
+            color: _v38Note,
+            height: _v38SmallLine / _v38NoteSize,
+            letterSpacing: -0.11,
+          ),
+        ),
+      ),
     );
-    return SizeTransition(
+    return KeyedSubtree(
       key: ValueKey('select-ride-note-reveal-${ride.id}'),
-      sizeFactor: detail.drive(_noteRoom),
-      alignment: AlignmentDirectional.topStart,
-      child: FadeTransition(opacity: detail.drive(_noteWords), child: whole),
+      child: _Picked(
+        chosen: selected,
+        builder: (pick) => _NoteRoom(
+          pick: pick,
+          grow: _r5.grow,
+          up: detail,
+          onLaid: (grow) => _r5.laidGrow = grow,
+          child: line,
+        ),
+      ),
     );
   }
 
-  /// The chosen ride's badge line: 6 pt under the texts above, the pill
-  /// 20 tall, radius 4, 11 pt bold letter-spaced (RideBadgeVariant.line);
-  /// it stays (no closing animation).
+  /// The chosen ride's badge line ([_v38BadgeRoom] high): the pill 19 tall,
+  /// radius 4 (RideBadgeVariant.line); it stays (no closing animation).
   Widget _badgeLine(
     _RideOption ride,
     ({String word, Color colour, bool always}) badge,
   ) => Padding(
-    // 6 pt under the description's letters: its own 1 pt (B14) and these 5.
-    padding: const EdgeInsets.only(top: 5),
-    child: KeyedSubtree(
-      key: ValueKey('select-ride-badge-${ride.id}'),
-      child: RideBadge(
-        word: badge.word,
-        colour: badge.colour,
-        always: true,
-        variant: RideBadgeVariant.line,
+    padding: const EdgeInsets.only(top: _v38BadgeRoom - RideBadge.lineHeight),
+    // 5 under the description's line, as in the picture.
+    child: Transform.translate(
+      offset: const Offset(0, 2.2),
+      child: KeyedSubtree(
+        key: ValueKey('select-ride-badge-${ride.id}'),
+        child: RideBadge(
+          word: badge.word,
+          colour: badge.colour,
+          always: true,
+          variant: RideBadgeVariant.line,
+        ),
       ),
     ),
   );
@@ -1184,7 +1117,7 @@ extension _SelectRideTiles on _SelectRideState {
     // time to make room for a feature icon, so every row keeps its height.
     return ConstrainedBox(
       constraints: BoxConstraints(
-        minHeight: MediaQuery.textScalerOf(context).scale(_v38LineBox),
+        minHeight: MediaQuery.textScalerOf(context).scale(_v38SmallLine),
       ),
       child: Row(
         key: ValueKey('select-ride-meta-${ride.id}'),
@@ -1335,10 +1268,10 @@ extension _SelectRideTiles on _SelectRideState {
               context.l10n.busyCategoryPill)
         : context.l10n.rideTimeFinding;
     final style = _v38RideText(
-      16,
+      _v38TimeSize,
       weight: FontWeight.w400,
       color: _v38Grey,
-      height: _v38LineBox / 16,
+      height: _v38SmallLine / _v38TimeSize,
     );
     return Semantics(
       key: ValueKey('select-ride-no-time-label-${ride.id}'),
@@ -1464,14 +1397,5 @@ const Color _v38BuiltInBadge = RiderLook.softButton;
 /// Owner 2026-12-10: the HIGH chips (in their order).
 enum _RideSort { recommended, delivery, fastest }
 
-/// Owner 2026-12-10: 0 until the last 15% of the way to HIGH, 1 at HIGH:
-/// the HIGH-only top (chips, shadow, dimmed address bar).
-class _HighReveal extends Animatable<double> {
-  const _HighReveal([this.from = 0.85]);
-
-  final double from;
-
-  @override
-  double transform(double t) =>
-      from >= 1 ? 1 : ((t - from) / (1 - from)).clamp(0.0, 1.0);
-}
+/// The grey of a chip that is not chosen.
+const Color _chipGrey = Color(0xFFF0F1F3);

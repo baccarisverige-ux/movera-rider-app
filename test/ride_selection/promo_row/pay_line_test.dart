@@ -1,10 +1,8 @@
-// Owner 2026-12-23 ("don't forget the line ... very light gray line above
-// the pay in car tab"; job-22-approved-white-line.png): one physical pixel,
-// #DEDEE0, full width, over the payment part, at EVERY place of the sheet.
-// Read from the drawn picture, not from the widgets: the old line was in the
-// tree and never seen (the white strip was painted over it).
+// New rider design (owner 2027-01-02), 08b-category-full.png: a soft shadow of 17 pt
+// over the white payment part, at EVERY place of the sheet (it took the place
+// of the thin grey line of 2026-12-23). Read from the drawn picture, not from
+// the widgets.
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -20,13 +18,13 @@ import '../real_fonts.dart';
 
 const _icon = ValueKey('select-ride-pay-logo');
 
-/// The drawn screen: the rows (in physical pixels) that are the line's
-/// colour from the left edge to the right one, and how dark the row over the
-/// first of them is.
+/// The drawn screen at its left edge, beside the cards: how light it is just
+/// over the payment part ([near]), at the shadow's half ([half]) and over the
+/// shadow ([far]), and in the payment part ([under]).
 ///
 /// [card]: the chosen car's card; how far the worst pixel of the middle
 /// of its lower black edge is off the black (0: whole and black).
-Future<({List<int> rows, int over, int frame})> _lines(
+Future<({int near, int half, int far, int under, int frame})> _shade(
   WidgetTester t,
   String shot,
   Rect Function() card,
@@ -34,6 +32,9 @@ Future<({List<int> rows, int over, int frame})> _lines(
   await precacheShownImages(t);
   // Read now: a row may glide while the pictures load.
   final frame = card();
+  final line = t
+      .getRect(find.byKey(const ValueKey('select-ride-pay-line')))
+      .bottom;
   final px = t.view.devicePixelRatio;
   return (await t.runAsync(() async {
     final image =
@@ -47,43 +48,27 @@ Future<({List<int> rows, int over, int frame})> _lines(
     }
     final bytes = (await image.toByteData())!.buffer.asUint8List();
     final w = image.width;
-    bool isLine(int y) {
-      for (var x = 0; x < w; x++) {
-        final i = (y * w + x) * 4;
-        if (bytes[i] != 0xDE || bytes[i + 1] != 0xDE || bytes[i + 2] != 0xE0) {
-          return false;
-        }
-      }
-      return true;
-    }
-
-    final rows = [
-      for (var y = 0; y < image.height; y++)
-        if (isLine(y)) y,
-    ];
-    // The frame is 2 pt: the row in its middle, without the round corners.
-    final edge = ((frame.bottom - 1) * px).floor();
+    int at(double y) => bytes[((y * px).floor() * w + 12) * 4];
+    // The frame is 3 pt: the row in its middle, without the round corners.
+    final edge = ((frame.bottom - 1.5) * px).floor();
     var lightest = 0;
     for (
       var x = ((frame.left + 24) * px).round();
       x < (frame.right - 24) * px;
       x++
     ) {
-      // Rider look, clean (owner 2026-12-24): the frame is #1B1C20.
-      final v = (bytes[(edge * w + x) * 4] - 0x1B).abs();
+      final v = bytes[(edge * w + x) * 4];
       if (v > lightest) lightest = v;
     }
     return (
-      rows: rows,
-      over: rows.isEmpty ? 0 : _at(bytes, w, rows.first - 1),
+      near: at(line - 0.6),
+      half: at(line - 8),
+      far: at(line - 18),
+      under: at(line + 1),
       frame: lightest,
     );
   }))!;
 }
-
-/// The blue part of the colour: the sheet's sky (rider look, 2026-12-24) is
-/// white there but for 3 of 255, so only the shadow makes it darker.
-int _at(Uint8List bytes, int w, int y) => bytes[(y * w + 4) * 4 + 2];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -102,7 +87,7 @@ void main() {
       final name =
           '${promo ? 'promotion' : 'no promotion'}, '
           '${last ? 'last' : 'first'} car chosen';
-      testWidgets('$name: the line is seen at every place of the sheet', (
+      testWidgets('$name: the shadow is seen at every place of the sheet', (
         t,
       ) async {
         await pumpV38(
@@ -128,19 +113,25 @@ void main() {
         final shot = 'pay-line-${promo ? 'promo' : 'plain'}-$chosen';
 
         Future<void> check(String where) async {
-          final seen = await _lines(
+          final seen = await _shade(
             t,
             '$shot-${where.replaceAll(' ', '-')}',
             () => v38ListTileRect(t, chosen),
           );
           final card = v38ListTileRect(t, chosen);
-          expect(seen.rows, hasLength(1), reason: '$where: one pixel, drawn');
+          final line = v38FrameLine(t);
+          expect(seen.under, 255, reason: '$where: the payment part is white');
           expect(
-            seen.over,
-            inInclusiveRange(0xF4, 0xFE),
-            reason: '$where: a very light shadow over it',
+            seen.near,
+            inInclusiveRange(232, 242),
+            reason: '$where: a light shadow over it',
           );
-          final line = seen.rows.single / 3;
+          expect(
+            seen.half,
+            inInclusiveRange(seen.near + 4, 253),
+            reason: '$where: softer higher up',
+          );
+          expect(seen.far, 255, reason: '$where: gone over 17 pt');
           expect(
             line,
             lessThanOrEqualTo(t.getRect(find.byKey(_icon)).top - 6),
@@ -148,16 +139,14 @@ void main() {
           );
           // The chosen car over the line: its black frame is whole, nothing
           // white lies over it (at the low stop always).
-          if (where == 'low' || card.bottom < line - 1) {
-            expect(seen.frame, lessThan(12), reason: '$where: frame whole');
+          if (where == 'low' || card.bottom < line - 18) {
+            expect(seen.frame, lessThan(24), reason: '$where: frame whole');
           }
           if (where == 'low') {
-            // Owner 2026-12-23 (decision 197, frame-line.png): the frame
-            // stands ON the line, for every car.
             expect(
               line - v38ListTileRect(t, chosen).bottom,
               closeTo(0, 0.4),
-              reason: 'low: the frame is on the line',
+              reason: 'low: the frame is on the footer\'s top',
             );
           }
         }

@@ -661,7 +661,7 @@
   "@rideTimeFinding": {"description": "RIDER-CHOOSE-RIDE-V38 (Fable fix 3): what a screen reader says for the turning circle on a Choose your ride row with no pickup time (not busy)."},
   "busyCategoryPill": "Busy",
   "@busyCategoryPill": {"description": "v0.18.200 (contract.json#busyCategory): default text of the grey pill on Choose your ride for a category with no free driver; the admin busyLabel text wins."},
-  "topBarPickupIn": "Pickup · in {minutes} min",
+  "topBarPickupIn": "Pickup · arrive in {minutes} min",
   "@topBarPickupIn": {"description": "CHOOSE-RIDE-REDESIGN R-4 (plan 1/4): small line in the Choose a ride top bar over the pickup address. minutes = the SELECTED row time (_rowTimeFor); the number is drawn green.", "placeholders": {"minutes": {"type": "int"}}},
   "topBarDropoffArriveIn": "Drop-off · arrive in {minutes} min",
   "@topBarDropoffArriveIn": {"description": "CHOOSE-RIDE-REDESIGN R-4 (plan 1/4): small line over the drop-off address. minutes = selected row pickup minutes + server trip minutes.", "placeholders": {"minutes": {"type": "int"}}},

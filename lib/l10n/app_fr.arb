@@ -1641,7 +1641,7 @@
   "rideSeatsSpoken": "{count, plural, =1{1 place} other{{count} places}}",
   "rideTimeFinding": "Calcul du temps d'attente",
   "busyCategoryPill": "Occupé",
-  "topBarPickupIn": "Prise en charge · dans {minutes} min",
+  "topBarPickupIn": "Prise en charge · arrivée dans {minutes} min",
   "topBarDropoffArriveIn": "Destination · arrivée dans {minutes} min",
   "topBarPickupAt": "Prise en charge · {time}",
   "topBarPickup": "Prise en charge",

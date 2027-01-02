@@ -383,15 +383,15 @@ void main() {
     // picture (wallet_tab, wallet_history); hashes recomputed.
     const before = {
       'en': (
-        '04ac9c5de818a6dbb36f76ce70ee6dc6493309bd62ab688699fbaf26880a4be0',
+        '9142546b56d4ac8326128d617046be47c4eab7f950e4217c07b008265f744f28',
         3403,
       ),
       'fr': (
-        'bf4373a840f9d802362ea32751d36ee92a957db755d81c0d8c39e6531bc19d5a',
+        '4fb44d0511f73c10cf9a69f549b8ca0edacfe690b7951769c20ab91fc739f834',
         2362,
       ),
       'sv': (
-        '31bb2bffabf21f7ce8b2994ec4052af94b5e8ab962d325e4ac029b5307480723',
+        '5eefae7988ca77d1092db9c37a7128118e9511f7896f37ae5d6975b8d60d3fde',
         2362,
       ),
     };

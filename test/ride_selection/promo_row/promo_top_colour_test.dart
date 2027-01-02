@@ -1,5 +1,6 @@
 // Owner 2026-12-25: "And promotion top of sheet same color as the top of
-// sheet". One very light blue from the upper edge down, with and without the
+// sheet". New rider design (owner 2027-01-02): that colour is white now. One white
+// from the upper edge down, with and without the
 // promotion row: no white strip, no seam, no other shade. Measured on the
 // drawn screen, at every stop and between the stops. (Test data only.)
 import 'package:flutter/material.dart';
@@ -26,7 +27,7 @@ void main() {
 
   for (final promotion in [false, true]) {
     final name = promotion ? 'with' : 'without';
-    testWidgets('$name a promotion: one blue from the upper edge down', (
+    testWidgets('$name a promotion: one white from the upper edge down', (
       t,
     ) async {
       await pumpV38(
@@ -46,15 +47,15 @@ void main() {
           if (promotion && (y - sheet).abs() < 1.5) continue;
           if (y > 690) break;
           expect(
-            at(12, y),
-            isPaint(sheetTopBlueAt(y - top)),
+            at(6, y),
+            isPaint(Colors.white),
             reason: '$when, ${y - top} under the edge',
           );
         }
         for (var y = (top + 1).ceilToDouble(); y < top + 11; y++) {
           expect(
             at(50, y),
-            isPaint(sheetTopBlueAt(y - top)),
+            isPaint(Colors.white),
             reason: '$when, ${y - top} under the edge',
           );
         }

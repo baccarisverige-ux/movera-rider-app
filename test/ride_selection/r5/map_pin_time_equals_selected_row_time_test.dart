@@ -27,7 +27,7 @@ void main() {
     final labels = r5Labels(tester);
     expect(labels.pickupPin, '$minutes\nmin');
     expect(labels.pickupPinIsWord, isFalse);
-    expect(labels.topBarPickup, 'Pickup · in $minutes min');
+    expect(labels.topBarPickup, 'Pickup · arrive in $minutes min');
     await v38Close(tester);
   });
 }

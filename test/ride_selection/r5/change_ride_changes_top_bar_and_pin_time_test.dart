@@ -23,7 +23,7 @@ void main() {
     );
     expect(selection.selectedRideId, 'a');
     expect(r5Labels(tester).pickupPin, '4\nmin');
-    expect(r5Labels(tester).topBarPickup, 'Pickup · in 4 min');
+    expect(r5Labels(tester).topBarPickup, 'Pickup · arrive in 4 min');
 
     await tester.tap(find.byKey(const ValueKey('select-ride-tile-b')));
     await v38Frames(tester, 10);
@@ -35,7 +35,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('select-ride-tile-a')));
     await v38Frames(tester, 10);
     expect(r5Labels(tester).pickupPin, '4\nmin');
-    expect(r5Labels(tester).topBarPickup, 'Pickup · in 4 min');
+    expect(r5Labels(tester).topBarPickup, 'Pickup · arrive in 4 min');
     await v38Close(tester);
   });
 }

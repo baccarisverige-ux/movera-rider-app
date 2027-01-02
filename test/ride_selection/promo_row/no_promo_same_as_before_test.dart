@@ -4,7 +4,7 @@
 // before/*.png were made with the code BEFORE the promotion row (rider main
 // dcf55d6a). Made again on 2026-12-24 (twice), for the new colours of the
 // whole page only (rider look, then clean and white; owner); never for
-// anything else. T13 (owner, APPROVED-ride-choice): the seat icons and the
+// anything else. Made again on 2027-01-02 for the new rider design. T13 (owner, APPROVED-ride-choice): the seat icons and the
 // Personal chip's icon are left out (they are the filled royal blue person
 // now), the pictures were not made again.
 import 'dart:io';

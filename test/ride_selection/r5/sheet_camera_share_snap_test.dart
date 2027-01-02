@@ -22,8 +22,9 @@ void main() {
     CustomGoogleMap.debugWaitForMaps = false;
   });
 
-  test('340 ms, ease-out cubic, never past 1, never back', () {
-    expect(selectRideSnapDuration, const Duration(milliseconds: 340));
+  // New rider design (owner 2027-01-02): 560 ms, as in his film.
+  test('560 ms, ease-out cubic, never past 1, never back', () {
+    expect(selectRideSnapDuration, const Duration(milliseconds: 560));
     expect(selectRideSnapCurve, Curves.easeOutCubic);
     var last = 0.0;
     for (var t = 0.0; t <= 1.0; t += 0.01) {

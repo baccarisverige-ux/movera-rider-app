@@ -15,86 +15,44 @@ extension _SelectRideFooter on _SelectRideState {
   /// The fixed bottom block: one thin payment line, then Book.
   Widget _footer(double bottomInset) {
     final selected = _selectedRideOrNull;
-    // Owner (sheet_close_pins_selected_on_pay_line): at LOW the chosen card
-    // sits on the pay row: the white strip above the pay row goes
-    // away towards LOW (0) and is whole from MIDDLE up (1). The footer keeps its
-    // height.
-    // Owner 2026-12-23 (job-22-approved-white-line.png): the thin line with
-    // its very light shadow is always there, painted over the white. At LOW
-    // the card hangs over the footer's top, so the line stands under it.
-    return AnimatedBuilder(
-      animation: _sheetSlide,
-      builder: (context, child) {
-        final media = MediaQuery.of(context);
-        final mid = _midValue(media);
-        final t = mid <= 0 ? 1.0 : (_sheetSlide.value / mid).clamp(0.0, 1.0);
-        final down = _payLineDown(media, t);
-        return Stack(
-          clipBehavior: Clip.none,
+    // New rider design (owner 2027-01-02): white from its top, where the
+    // chosen car's frame stands at the low stop; over it a soft shadow on
+    // the list, which goes under it.
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        const Positioned.fill(child: ColoredBox(color: Colors.white)),
+        Column(
+          key: const ValueKey('select-ride-footer-top'),
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // White only from the line down: the chosen car's frame, which
-            // stands on the line, is never under it.
-            Positioned(
-              left: 0,
-              right: 0,
-              top: down,
-              bottom: 0,
-              child: const ColoredBox(color: Colors.white),
-            ),
-            Column(
-              key: const ValueKey('select-ride-footer-top'),
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(
-                  width: double.infinity,
-                  height: _v38FooterTopGap,
-                ),
-                child!,
-              ],
-            ),
-            Positioned(
-              key: const ValueKey('select-ride-pay-line'),
-              left: 0,
-              right: 0,
-              top: down - _v38PayLineShadow,
-              child: const IgnorePointer(child: _PayLine()),
-            ),
+            const SizedBox(width: double.infinity, height: _v38FooterTopGap),
+            _footerBody(selected, bottomInset),
           ],
-        );
-      },
-      child: _footerBody(selected, bottomInset),
+        ),
+        const Positioned(
+          key: ValueKey('select-ride-pay-line'),
+          left: 0,
+          right: 0,
+          top: -_v38PayLineShadow,
+          child: IgnorePointer(child: _PayLine()),
+        ),
+      ],
     );
-  }
-
-  /// How far under the footer's top the payment line is: 0 from the middle
-  /// stop up ([t] 1), at the low stop (0) under the chosen car's frame, which
-  /// hangs over the footer's top. On a whole physical pixel, so it stays one
-  /// sharp pixel.
-  double _payLineDown(MediaQueryData media, double t) {
-    final cardOver =
-        _v38FooterTopGap - (_SelectRideState._handleHeight - _handleRow);
-    final px = media.devicePixelRatio;
-    return ((cardOver + _v38PayLineGap) * (1 - t) * px).roundToDouble() / px;
   }
 
   Widget _footerBody(_RideOption? selected, double bottomInset) {
     return Container(
       width: double.infinity,
-      // Exact-v2 mockup: (8 above with the line, drawn by [_footer]), 6
-      // under the button.
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 6 + bottomInset),
+      // New rider design: [_v38FooterTopGap] above, 9 under the button.
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 9 + bottomInset),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           // LOW 12: the booking summary says the free change / cancel rule.
           if (_scheduledPickup != null)
             Padding(
-              // Room for the payment line, which stands lower at LOW
-              // ([_footer]): it never runs through this text.
-              padding: const EdgeInsets.only(
-                top: _v38PayLineGap + 2,
-                bottom: 4,
-              ),
+              padding: const EdgeInsets.only(top: 4, bottom: 4),
               child: Text(
                 ReservationFormat.freeRule(
                   _zoneConfig?.freeChangeBeforeMin ??
@@ -653,35 +611,24 @@ class _PressScaleState extends State<_PressScale> {
   }
 }
 
-/// The line over the payment part: one physical pixel, #DEDEE0, and a very
-/// light shadow above it.
+/// The soft shadow over the payment part, on the list that goes under it
+/// (08b-category-full.png).
 class _PayLine extends StatelessWidget {
   const _PayLine();
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      const SizedBox(
-        width: double.infinity,
-        height: _v38PayLineShadow,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0x00000000), Color(0x05000000)],
-            ),
-          ),
+  Widget build(BuildContext context) => const SizedBox(
+    width: double.infinity,
+    height: _v38PayLineShadow,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0x00000000), Color(0x07000000), Color(0x13000000)],
+          stops: [0, 0.42, 1],
         ),
       ),
-      ColoredBox(
-        color: const Color(0xFFDEDEE0),
-        child: SizedBox(
-          width: double.infinity,
-          height: 1 / MediaQuery.devicePixelRatioOf(context),
-        ),
-      ),
-    ],
+    ),
   );
 }

@@ -271,7 +271,8 @@ void main() {
     // (was 14 pt grey #6C6C70).
     // Rider look (owner 2026-12-24): #3C404A.
     expect(text.style?.color, const Color(0xFF3C404A));
-    expect(text.style?.fontSize, 16);
+    // New rider design (owner 2027-01-02): 14.1.
+    expect(text.style?.fontSize, 14.1);
     expect(text.style?.fontWeight, FontWeight.w400);
     expect(noTime, findsNothing);
     await close(tester);
@@ -303,7 +304,7 @@ void main() {
     // Exact-v2 mockup (owner after TestFlight 92): the chosen row's
     // description is hidden below FULL, so "Busy" ends the row's label
     // (was followed by '\n' and the description).
-    expect(tester.getSemantics(noTimeLabel).label, endsWith('\nBusy'));
+    expect(tester.getSemantics(noTimeLabel).label, contains('\nBusy\n'));
     handle.dispose();
     await close(tester);
   });
@@ -539,7 +540,7 @@ void main() {
       // label (was followed by '\n' and the description).
       expect(
         tester.getSemantics(noTimeLabel).label,
-        endsWith('\nFinding time'),
+        contains('\nFinding time\n'),
       );
       handle.dispose();
       await close(tester);
@@ -576,7 +577,7 @@ void main() {
       // Exact-v2 mockup (owner after TestFlight 92): the chosen row's
       // description is hidden below FULL, so "Busy" ends the row's label
       // (was followed by '\n' and the description).
-      expect(tester.getSemantics(noTimeLabel).label, endsWith('\nBusy'));
+      expect(tester.getSemantics(noTimeLabel).label, contains('\nBusy\n'));
       handle.dispose();
       await close(tester);
     });
