@@ -288,11 +288,11 @@ void main() {
       expect(c.payPrice, 300);
     });
 
-    test('a trip without a promotion is left as before', () async {
+    test('a trip without a promotion shows the upgraded fare too', () async {
       final c = _finding(server(_trip(30000)), _ride(discountMinor: 0));
       expect(await c.confirmUpgrade('upq_1'), isA<UpgradeConfirmed>());
-      expect(c.currentPrice, promoFull / 100);
-      expect(c.payPrice, promoFull / 100);
+      expect(c.currentPrice, 300);
+      expect(c.payPrice, 300);
     });
   });
 

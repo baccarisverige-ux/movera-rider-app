@@ -1016,7 +1016,13 @@ class ApiRideRealtime implements RideRealtime {
           // (the server's final fare once the trip ends, below the booked
           // one when it ended early) travels with the status, so the
           // summary and the receipt show what the rider pays.
-          if (ride['fare'] is Map) fareKey: ride['fare'],
+          if (ride['fare'] is Map) ...{
+            fareKey: ride['fare'],
+            tripPriceKey: {
+              for (final field in tripPriceFields)
+                if (ride[field] case final Object value) field: value,
+            },
+          },
           // Plan job 3: what the card pays of that fare.
           if (ride['cardPart'] is Map)
             cardPriceKey: {

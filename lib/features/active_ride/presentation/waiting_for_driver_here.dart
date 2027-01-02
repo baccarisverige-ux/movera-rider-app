@@ -426,7 +426,7 @@ extension _WaitingHere on _WaitingForDriverState {
     // waiting rows.
     final onTrip = _isInTrip;
     final trip = HereTripCard(
-      rideName: rideNameFor(widget.rideType),
+      rideName: rideNameFor(_rideType),
       place: onTrip
           ? l.toPlace(L10n.place(_destinationAddress))
           : l.meetAt(shortPickupPlace(_pickupAddress)),
@@ -435,7 +435,7 @@ extension _WaitingHere on _WaitingForDriverState {
           paymentMethod: paymentLabelFor(_payment.label),
           priceKr: _price,
           currency: widget.currency,
-          walletMinor: widget.walletAmountMinor,
+          walletMinor: _walletMinor,
         ),
       ),
       onMore: _openDetails,
@@ -575,7 +575,7 @@ extension _WaitingHere on _WaitingForDriverState {
             inCar: _payment.paidInCar,
             price: _price,
             currency: widget.currency,
-            walletAmountMinor: widget.walletAmountMinor,
+            walletAmountMinor: _walletMinor,
           )
           case final line?)
         Text(
