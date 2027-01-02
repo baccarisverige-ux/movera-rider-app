@@ -24,6 +24,8 @@ import 'package:movera_rider/core/contracts/trip_projection_wire.dart';
 import 'package:movera_rider/core/contracts/trip_status.dart';
 import 'package:movera_rider/core/contracts/wire_time.dart';
 
+part 'api_ride_realtime_poll.dart';
+
 /// Follows each active trip and shares its events across all screen owners.
 /// A screen cancelling its subscription cannot disconnect another screen.
 ///
@@ -92,7 +94,10 @@ class ApiRideRealtime implements RideRealtime {
     if (_disposed || _background == background) return;
     _background = background;
     for (final poll in _rides.values.toList()) {
-      if (poll.timer == null) continue;
+      if (poll.timer == null) {
+        _readAgain(poll);
+        continue;
+      }
       _stopPolling(poll);
       _startPolling(poll);
       if (!background) unawaited(_poll(poll, force: true));
@@ -257,6 +262,8 @@ class ApiRideRealtime implements RideRealtime {
     poll.watchdog = null;
     poll.legRetry?.cancel();
     poll.legRetry = null;
+    poll.readRetry?.cancel();
+    poll.readRetry = null;
     final stream = poll.stream;
     poll.stream = null;
     poll.streamUp = false;
@@ -294,6 +301,7 @@ class ApiRideRealtime implements RideRealtime {
       }
       poll.streamUp = true;
       _stopPolling(poll);
+      _readAgain(poll);
       final parser = SseEventParser();
       final openedAt = _clock();
       _armWatchdog(poll);
@@ -646,6 +654,10 @@ class ApiRideRealtime implements RideRealtime {
       poll.notFound = 0;
       poll.failures = 0;
       _applyProjection(poll, json, fromRead: true);
+      if (poll.resyncAsked) {
+        poll.resyncAsked = false;
+        connection.noteResynced();
+      }
     } catch (error) {
       if (!_disposed && identical(_rides[poll.id], poll) && legReread) {
         // Fable round 4: a failed leg re-read is retried on its own clock
@@ -689,6 +701,7 @@ class ApiRideRealtime implements RideRealtime {
       }
     } finally {
       poll.inFlight = false;
+      _readAgain(poll);
       // Review round 2: a newer leg version than this read brought is read
       // again (at most 3 times per version), never dropped while in flight.
       // Fable round 5: a read that brought the wanted version or a newer
@@ -727,6 +740,28 @@ class ApiRideRealtime implements RideRealtime {
         );
       }
     }
+  }
+
+  /// A read that failed is read again at the connection's own pace until one
+  /// is answered, also while the stream is up: the poll timer is off then, so
+  /// "Reconnecting" stood until the trip's next event.
+  void _readAgain(_RidePoll poll) {
+    poll.readRetry?.cancel();
+    poll.readRetry = null;
+    final at = poll.retryAt;
+    if (at == null || poll.failures == 0 || !poll.streamUp || poll.ended) {
+      return;
+    }
+    var wait = at.difference(_clock());
+    if (wait.isNegative) wait = Duration.zero;
+    if (_background && wait < backgroundPollInterval) {
+      wait = backgroundPollInterval;
+    }
+    poll.readRetry = Timer(wait, () {
+      poll.readRetry = null;
+      if (!poll.streamUp) return;
+      unawaited(_poll(poll, force: true));
+    });
   }
 
   /// A trip projection, read by the poll or carried by a stream event:
@@ -1302,7 +1337,9 @@ class ApiRideRealtime implements RideRealtime {
   Future<void> reconnectAndResync(String rideId) async {
     final poll = _rides[rideId.trim()];
     if (poll == null) return;
-    connection.markReconnecting();
+    // The stream is up: nothing is lost. Only a read that fails says so.
+    if (!poll.streamUp) connection.markReconnecting();
+    poll.resyncAsked = true;
     if (poll.ended) {
       // An explicit resync after the not-found pause reads the trip once
       // more; a further 404 pauses again.
@@ -1399,89 +1436,4 @@ class ApiRideRealtime implements RideRealtime {
     _live.remove(this);
     cancelRide();
   }
-}
-
-class _RidePoll {
-  _RidePoll(this.id);
-  final String id;
-  StreamController<RideRealtimeEvent>? controller;
-  Timer? timer;
-  bool inFlight = false;
-  bool ended = false;
-  int notFound = 0;
-
-  /// Consecutive polls that failed since the last good answer.
-  int failures = 0;
-  DateTime? retryAt;
-
-  /// The trip stream (`pickupWaiting.follow`), while it is up.
-  StreamSubscription<String>? stream;
-  bool streamUp = false;
-  bool streamOpening = false;
-  int streamFailures = 0;
-  Timer? streamRetry;
-  Timer? watchdog;
-
-  /// The last sequence the stream (not a poll) has delivered or caught up
-  /// to: the replay cursor of the next stream open.
-  int? streamCursor;
-
-  /// The contract realtime gate for this trip.
-  final RealtimeGate gate = RealtimeGate();
-
-  /// Recent server event ids, newest last, for dedupe on replay.
-  final List<String> seenEventIds = [];
-
-  void remember(String eventId) {
-    seenEventIds.add(eventId);
-    if (seenEventIds.length > 64) seenEventIds.removeAt(0);
-  }
-
-  int? version;
-  DateTime? updatedAt;
-  RideStatus? lastStatus;
-  Object? lastWireStatus;
-  Object? lastPaymentStatus;
-  Object? lastRatingStatus;
-  double? lastLat;
-  double? lastLng;
-  DateTime? lastLocationAt;
-
-  /// route-eta-2026-12-01: the TripProjection.leg version last read.
-  int? legVersion;
-
-  /// Review round 2: the newest eta.legVersion seen, and the re-reads made
-  /// for it.
-  int? wantLegVersion;
-  int legRereads = 0;
-
-  /// Review round 3: the next leg re-read, waiting out its backoff.
-  Timer? legRetry;
-  DateTime? lastEtaAt;
-
-  /// The admin search step last passed on (it fires without a version).
-  String? lastSearchStepId;
-
-  /// v0.18.171: the trip's places last read (a change drops the lines).
-  String? routeSignature;
-
-  /// `headingCheck.freeCancel` last passed on (no version change either).
-  Object? lastHeadingFree;
-
-  /// The wait's own news last passed on (no version change either).
-  String? lastWaiting;
-
-  /// `rideCheck` last passed on, as JSON (no version change either).
-  String? lastRideCheck;
-
-  /// `longRide` last passed on, as JSON (no version change either).
-  String? lastLongRide;
-}
-
-/// The trip stream went silent past its heartbeat.
-class _StreamSilent implements Exception {
-  const _StreamSilent();
-
-  @override
-  String toString() => 'stream silent';
 }

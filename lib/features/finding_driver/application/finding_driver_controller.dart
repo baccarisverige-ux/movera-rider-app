@@ -1289,6 +1289,7 @@ class FindingDriverController {
   }
 
   static StreamSubscription<RealtimeState>? _reconnectFlush;
+  static StreamSubscription<void>? _resyncFlush;
 
   /// Retries any ride cancellations that were never acknowledged. Called at
   /// app start, after [AppScope] is composed, and again whenever the shared
@@ -1317,18 +1318,22 @@ class FindingDriverController {
   }
 
   /// Flushes the outbox every time [connection] returns to connected after
-  /// having been down. Installing it again replaces the previous watcher.
+  /// having been down, and after an answered resync. Installing it again replaces the previous watcher.
   static void watchReconnectForPendingCancels(
     RealtimeConnection connection, {
     ApiClient? api,
   }) {
     unawaited(_reconnectFlush?.cancel());
+    unawaited(_resyncFlush?.cancel());
+    void flush() =>
+        unawaited(flushPendingCancels(api: api ?? AppScope.instance.api));
+    _resyncFlush = connection.resyncs.listen((_) => flush());
     var wasDown = connection.state != RealtimeState.connected;
     _reconnectFlush = connection.states.listen((state) {
       if (state == RealtimeState.connected) {
         if (wasDown) {
           wasDown = false;
-          unawaited(flushPendingCancels(api: api ?? AppScope.instance.api));
+          flush();
         }
       } else if (state == RealtimeState.failed ||
           state == RealtimeState.disconnected ||
@@ -1342,6 +1347,8 @@ class FindingDriverController {
   static Future<void> debugStopReconnectFlush() async {
     await _reconnectFlush?.cancel();
     _reconnectFlush = null;
+    await _resyncFlush?.cancel();
+    _resyncFlush = null;
   }
 
   Future<void> resync() async {

@@ -30,6 +30,18 @@ class RealtimeConnection {
     return Duration(seconds: seconds);
   }
 
+  final StreamController<void> _resyncs = StreamController<void>.broadcast(
+    sync: true,
+  );
+
+  /// A resync that was asked for (the app came to the front) is answered by
+  /// the server, also when the connection never was down.
+  Stream<void> get resyncs => _resyncs.stream;
+
+  void noteResynced() {
+    if (!_resyncs.isClosed) _resyncs.add(null);
+  }
+
   void markConnected() {
     _attempts = 0;
     _setState(RealtimeState.connected);
@@ -43,5 +55,6 @@ class RealtimeConnection {
 
   void dispose() {
     if (!_states.isClosed) _states.close();
+    if (!_resyncs.isClosed) _resyncs.close();
   }
 }
