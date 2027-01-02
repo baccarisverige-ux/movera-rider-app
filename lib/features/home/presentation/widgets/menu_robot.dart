@@ -59,12 +59,16 @@ class _MenuRobotState extends State<MenuRobot>
   final _images = <String, ui.Image>{};
   final _asked = <(ImageStream, ImageStreamListener)>[];
 
+  /// It does not move at all: the bubble is there from the start.
+  bool _still = false;
+
   bool get _ready => _images.length == 3;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final moves = MenuRobot.moves && !MediaQuery.disableAnimationsOf(context);
+    _still = !moves;
     if (!moves) {
       _ticker.stop();
       return;
@@ -137,7 +141,7 @@ class _MenuRobotState extends State<MenuRobot>
                     height: MenuRobot.round,
                   ),
                 ),
-                if (widget.bubble && _asked.isEmpty)
+                if (widget.bubble && _still)
                   Positioned.fromRect(
                     rect: MenuRobot.heyAt(1, 0),
                     child: Image.asset(

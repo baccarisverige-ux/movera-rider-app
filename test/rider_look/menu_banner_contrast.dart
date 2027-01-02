@@ -13,6 +13,9 @@ import 'package:movera_rider/l10n/l10n.dart';
 /// test/rider_look/pages/menu_banner_words_test.dart on the words' own
 /// pixels at 3 pixels per point, as an iPhone paints them. Matched by that
 /// label only, on the menu page only; every other text is checked as before.
+///
+/// Owner 2027-01-02 (new rider design): the banner and its button are gone
+/// from the menu, so nothing is skipped there any more.
 class MenuContrastGuideline extends MinimumTextContrastGuideline {
   const MenuContrastGuideline();
 

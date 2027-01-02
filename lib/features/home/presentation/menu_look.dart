@@ -197,6 +197,11 @@ class MenuWhereTo extends StatelessWidget {
     required this.laterKey,
   });
 
+  /// The older look of this box, kept for the sheet only.
+  static const double _height = 176 / 3;
+  static const double _corner = 9;
+  static const Color _fill = Color(0xFFEFEEF1);
+
   final VoidCallback onWhereTo;
   final VoidCallback onLater;
 
@@ -205,7 +210,7 @@ class MenuWhereTo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(WhereToCard.corner);
+    final radius = BorderRadius.circular(_corner);
     return Semantics(
       button: true,
       label: context.l10n.whereTo,
@@ -215,13 +220,13 @@ class MenuWhereTo extends StatelessWidget {
           boxShadow: RiderLook.barShadow,
         ),
         child: Material(
-          color: WhereToCard.fill,
+          color: _fill,
           borderRadius: radius,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onWhereTo,
             child: SizedBox(
-              height: MenuFixedSearch.fieldHeight,
+              height: _height,
               // UI-10: the Later square may take what the label leaves
               // free, so large text shrinks it instead of overflowing.
               child: LayoutBuilder(

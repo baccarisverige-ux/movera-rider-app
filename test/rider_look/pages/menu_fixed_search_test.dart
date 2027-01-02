@@ -1,19 +1,20 @@
-// Owner (APPROVED-menu-page-2.png, APPROVED-menu-scroll-animation.mp4, T11):
-// the menu page opens with the owner's banner at the top and a white sheet
-// with round top corners and a small handle over it. Where to is the home-3
-// bar (grey, a white Later square). On scroll the sheet slides over the
-// banner, which moves slower and fades to white; the corners and the handle
-// melt away; Where to stays under the phone's bar and the list goes under it
-// with a soft shadow. A pull down at the top stretches the banner a little.
+// Owner 2027-01-02 ("New rider design", 04-menu.png and the film
+// menu-scroll; before: APPROVED-menu-page-2.png): the menu opens with the
+// owner's road at the top, its lower end white, and Home's white Where to box
+// over it. On scroll the road moves slower than the page and fades away,
+// Where to stays under the phone's bar, and only then the line comes under it
+// and the list goes under the white top. A pull down at the top stretches the
+// road a little.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/home/presentation/menu_fixed_search.dart';
 import 'package:movera_rider/features/home/presentation/menu_look.dart';
 import 'package:movera_rider/features/home/presentation/side_menu.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_design.dart';
+import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/features/profile/presentation/account_look.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -23,8 +24,14 @@ import '../../ride_selection/real_fonts.dart';
 import 'menu_look_test.dart' show menuRider;
 import 'page_look.dart';
 
-/// The approved picture: an iPhone 402 wide with its bar 62 high.
+/// An iPhone 402 wide with its bar 62 high; Where to stays 5 pt over the
+/// bar's end, as on the film (54 of 59).
 const _inset = 62.0;
+const _fixedTop = _inset - 5;
+const _high = 61.5;
+
+/// The line's lower edge.
+const _coverEnd = _fixedTop + _high + 8.5;
 
 void main() {
   setUpAll(() async {
@@ -43,7 +50,7 @@ void main() {
   );
   setUp(asked.clear);
 
-  final field = find.byType(MenuWhereTo);
+  final field = find.byType(MenuSearchBox);
   final arrow = find.byType(RiderBackMark);
   final banner = find.byKey(const ValueKey('menu-banner-picture'));
   ScrollPosition scroll(WidgetTester t) => t
@@ -68,28 +75,27 @@ void main() {
       ((a.b - b.b).abs() * 255) <= by;
 
   group('at the start, as the approved picture', () {
-    testWidgets('the banner from 30 pt, full width, its first line up to the '
-        'top edge', (t) async {
+    testWidgets('the road from the very top, full width, its sky and its '
+        'white end', (t) async {
       await open(t);
       expect(banner, findsOneWidget);
       final r = t.getRect(banner);
-      expect(r.top, closeTo(30, .01));
-      expect(r.left, 0);
+      expect(r.topLeft, Offset.zero);
       expect(r.width, 402);
-      expect(r.height, closeTo(402 * 720 / 1206, .01));
+      expect(r.height, closeTo(230, .01));
       final at = await readPixels(t);
-      // Above the picture its first line goes on (measured on the approved
-      // picture: 246 245 250 at the left, 227 226 231 at the right).
+      // The owner's sky (#C6D5FC to #DBE6FC) and the turquoise road.
       expect(
-        near(at(1, 10), const Color(0xFFF6F5FA), 3),
+        near(at(200, 1), const Color(0xFFC6D5FC), 6),
         isTrue,
-        reason: '${at(1, 10)}',
+        reason: '${at(200, 1)}',
       );
       expect(
-        near(at(400, 10), const Color(0xFFE3E2E7), 3),
+        near(at(85, 137), const Color(0xFF5FCED5), 16),
         isTrue,
-        reason: '${at(400, 10)}',
+        reason: '${at(85, 137)}',
       );
+      expect(at(4, 229), Colors.white);
     });
 
     testWidgets('no name and no photo on the page', (t) async {
@@ -98,43 +104,38 @@ void main() {
       expect(find.textContaining('Ada'), findsNothing);
     });
 
-    testWidgets('the white sheet from 250 pt with round top corners and the '
-        'small grey handle', (t) async {
+    testWidgets('no handle and no sheet with round corners any more', (
+      t,
+    ) async {
       await open(t);
-      expect(MenuBanner.sheetTop(_inset, 402), closeTo(250, .01));
       final at = await readPixels(t);
-      expect(at(201, 251), Colors.white);
-      expect(at(60, 251), Colors.white);
-      // The round corner: the banner still shows at the very side.
-      expect(at(1.5, 251) == Colors.white, isFalse);
-      expect(at(1.5, 270), Colors.white);
-      // The handle, 80 x 11 px at 3 px a point, 16 px under the sheet's top.
+      // White all over between the road and the first row, at the very side.
+      for (var y = 229.0; y < 330; y += 5) {
+        expect(at(1.5, y), Colors.white, reason: '$y');
+      }
+    });
+
+    testWidgets('Where to is Home\'s own white box with the red calendar, '
+        '16 pt from each side, over the road\'s end', (t) async {
+      await open(t);
       expect(
-        near(at(201, 257), const Color(0xFFDEE0E6), 4),
-        isTrue,
-        reason: '${at(201, 257)}',
+        find.descendant(of: field, matching: find.byType(WhereToCard)),
+        findsOneWidget,
       );
-      expect(at(201, 262), Colors.white);
-      expect(at(180, 257), Colors.white);
-    });
-
-    testWidgets('Where to is the home-3 bar: grey, 20 pt from each side, '
-        '20 pt under the sheet top, a white Later square', (t) async {
-      await open(t);
+      expect(
+        find.descendant(of: field, matching: find.byType(HomeCalendar)),
+        findsOneWidget,
+      );
       final r = t.getRect(field);
-      expect(r.left, 20);
-      expect(r.right, 382);
-      expect(r.top, closeTo(270, .01));
-      expect(r.height, closeTo(176 / 3, .01));
+      expect(r.left, closeTo(16.17, .01));
+      expect(r.right, closeTo(385.83, .01));
+      expect(r.top, closeTo(161.33, .01));
+      expect(r.height, _high);
       final at = await readPixels(t);
-      expect(at(120, r.center.dy - 18), const Color(0xFFEFEEF1));
-      final later = t.getRect(find.byKey(const ValueKey('menu-later-square')));
-      expect(later.height, closeTo(34, 1));
-      expect(later.right, closeTo(r.right - 9.5, 1.5));
-      expect(at(later.left + 3, later.center.dy), Colors.white);
+      expect(at(120, r.center.dy - 18), Colors.white);
     });
 
-    testWidgets('the cards are 248 248 251', (t) async {
+    testWidgets('the cards are white with the silver edge', (t) async {
       await open(t);
       final at = await readPixels(t);
       final wallet = t.getRect(
@@ -142,58 +143,69 @@ void main() {
             .ancestor(of: find.text('Wallet'), matching: find.byType(Material))
             .first,
       );
-      expect(at(wallet.left + 4, wallet.center.dy), const Color(0xFFF8F8FB));
-      expect(wallet.top, closeTo(340, 1));
+      expect(at(wallet.left + 4, wallet.center.dy), Colors.white);
+      // The edge: darkest at the upper right and the lower left corner.
+      final edge = at(wallet.left + .5, wallet.bottom - 20);
+      expect(near(edge, const Color(0xFFEBECF0), 6), isTrue, reason: '$edge');
+      expect(wallet.top, closeTo(234.3, .1));
       expect(wallet.left, 16);
       expect(wallet.right, 386);
     });
 
-    testWidgets('the owner\'s pictures: wallet line, robot, shield, leaf', (
-      t,
-    ) async {
+    testWidgets('the owner\'s pictures: road, double arrow, robot with "Hey", '
+        'flat shield and leaf', (t) async {
       await open(t);
-      String? drawing(Widget w) => switch (w) {
-        SvgPicture(bytesLoader: final SvgAssetLoader l) => l.assetName,
-        Image(image: final AssetImage i) => i.assetName,
-        _ => null,
-      };
       final shown = {
-        for (final e
-            in find.byWidgetPredicate((w) => drawing(w) != null).evaluate())
-          drawing(e.widget),
+        for (final w in t.widgetList<Image>(find.byType(Image)))
+          if (w.image case final AssetImage i) i.assetName,
       };
       for (final a in const [
-        'assets/images/menu/menu_banner_evening.jpg',
-        'assets/images/menu/menu_wallet_line.svg',
+        'assets/images/menu/menu_road.webp',
         'assets/images/menu/menu_support_robot.png',
-        'assets/images/menu/menu_safety_shield.png',
-        'assets/images/menu/menu_greener_leaf.png',
+        'assets/images/menu/menu_robot_hey.webp',
+        'assets/images/menu/menu_safety_flat.png',
+        'assets/images/menu/menu_greener_flat.png',
       ]) {
         expect(shown, contains(a));
       }
+      final arrows = t.getRect(
+        find.byKey(const ValueKey('menu-wallet-arrows')),
+      );
+      expect(arrows.size, const Size.square(24));
+      expect(arrows.right, closeTo(386 - 31, .1));
       final robot = t.getRect(find.byKey(const ValueKey('menu-support-robot')));
       expect(robot.width, closeTo(54, 1));
       expect(robot.height, closeTo(54, 1));
+      expect(robot.center.dx, closeTo(343, .5));
+      final shield = t.getSize(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Image &&
+              w.image is AssetImage &&
+              (w.image as AssetImage).assetName == MenuPictures.shield,
+        ),
+      );
+      // 17 % smaller than the 38 pt it had.
+      expect(shield.width, closeTo(38 * .83, .1));
     });
 
-    testWidgets('the banner\'s button leaves the menu for Later, as the Later '
-        'square', (t) async {
+    testWidgets('the red calendar leaves the menu for Later', (t) async {
       await open(t);
-      await t.tap(find.byKey(const ValueKey('menu-banner-schedule')));
+      await t.tap(find.byKey(const ValueKey('menu-later-square')));
       await t.pump();
       expect(asked, ['later']);
     });
   });
 
   group('on scroll', () {
-    testWidgets('the banner goes up at half the speed and fades to white; the '
+    testWidgets('the road goes up at .55 of the speed and fades to white; the '
         'arrow goes with it', (t) async {
       await open(t);
       final top = t.getRect(banner).top;
       final arrowAt = t.getCenter(arrow);
       await to(t, 40);
-      expect(t.getRect(banner).top, closeTo(top - 20, .01));
-      expect(t.getCenter(arrow).dy, closeTo(arrowAt.dy - 20, .01));
+      expect(t.getRect(banner).top, closeTo(top - 22, .01));
+      expect(t.getCenter(arrow).dy, closeTo(arrowAt.dy - 22, .01));
       final pin = MenuFixedSearch.pinScroll(_inset, 402);
       await to(t, pin);
       final at = await readPixels(t);
@@ -202,12 +214,12 @@ void main() {
       }
     });
 
-    testWidgets('Where to goes up with the sheet, then stays 11 pt under the '
-        'phone\'s bar, same size; the arrow does not stay', (t) async {
+    testWidgets('Where to goes up with the page, then stays at the phone\'s '
+        'bar, same size; the arrow does not stay', (t) async {
       await open(t);
       final rest = t.getRect(field);
       final pin = MenuFixedSearch.pinScroll(_inset, 402);
-      expect(rest.top - pin, closeTo(_inset + 11, .01));
+      expect(rest.top - pin, closeTo(_fixedTop, .01));
       expect(scroll(t).maxScrollExtent, greaterThan(pin + 100));
       await to(t, pin - 30);
       expect(
@@ -217,40 +229,38 @@ void main() {
       for (final s in [pin, pin + 40, scroll(t).maxScrollExtent]) {
         await to(t, s);
         final now = t.getRect(field);
-        expect(now.top, closeTo(_inset + 11, .01), reason: '$s');
-        expect(now.left, 20);
-        expect(now.right, 382);
-        expect(now.height, closeTo(176 / 3, .01));
-        expect(t.getCenter(arrow).dy, lessThan(0), reason: '$s');
+        expect(now.top, closeTo(_fixedTop, .01), reason: '$s');
+        expect(now.left, closeTo(16.17, .01));
+        expect(now.right, closeTo(385.83, .01));
+        expect(now.height, _high);
+        // The arrow faded away with the road and went up under the white top.
+        final at = await readPixels(t);
+        for (var y = 0.0; y < _fixedTop - 1; y += 2) {
+          for (var x = 10.0; x < 40; x += 2) {
+            expect(at(x, y), Colors.white, reason: '$s: $x x $y');
+          }
+        }
       }
       await to(t, 0);
       expect(t.getRect(field), rest);
     });
 
-    testWidgets('the corners and the handle melt away before the top', (
-      t,
-    ) async {
+    testWidgets('the line under the white top comes only on scroll', (t) async {
       await open(t);
       final pin = MenuFixedSearch.pinScroll(_inset, 402);
-      await to(t, pin);
-      final sheet = MenuBanner.sheetTop(_inset, 402) - pin;
-      final at = await readPixels(t);
-      expect(at(1.5, sheet + 1), Colors.white);
-      expect(at(201, sheet + 7), Colors.white);
-    });
-
-    testWidgets('a soft shadow under the white top once the list goes under '
-        'it; none before', (t) async {
-      await open(t);
-      final pin = MenuFixedSearch.pinScroll(_inset, 402);
-      await to(t, pin);
-      final edge = _inset + 11 + 176 / 3 + 6;
-      var at = await readPixels(t);
-      expect(at(10, edge + 2), Colors.white);
-      await to(t, pin + 60);
-      at = await readPixels(t);
-      expect(at(10, edge - 1), Colors.white);
-      expect(at(10, edge + 2) == Colors.white, isFalse);
+      const line = Color(0xFFC6CAD1);
+      for (final (y, there) in [
+        (0.0, false),
+        (pin * .8, false),
+        (pin + 4, true),
+        (pin + 60, true),
+      ]) {
+        await to(t, y);
+        final at = await readPixels(t);
+        expect(near(at(5, _coverEnd - 1), line), there, reason: '$y');
+        // The list goes under white: nothing of it beside Where to.
+        if (there) expect(at(5, _coverEnd - 3), isNot(line));
+      }
     });
 
     testWidgets('Wallet goes on under the white top and is not touched '
@@ -264,7 +274,7 @@ void main() {
         t.getTopLeft(wallet),
         offsetMoreOrLessEquals(before - Offset(0, pin + 90)),
       );
-      const y = _inset + 11 + 176 / 3 + 3;
+      const y = _fixedTop + _high + 3;
       await t.tapAt(const Offset(200, y));
       await t.pump(const Duration(milliseconds: 400));
       expect(find.byType(WalletAndPaymentsScreen), findsNothing);
@@ -278,7 +288,7 @@ void main() {
       testWidgets('fixed: a touch on "$what" does what it did', (t) async {
         await open(t);
         await to(t, scroll(t).maxScrollExtent);
-        await t.tapAt(Offset(x, _inset + 11 + 88 / 3));
+        await t.tapAt(Offset(x, _fixedTop + _high / 2));
         await t.pump();
         expect(asked, [what]);
       });
@@ -298,7 +308,7 @@ void main() {
           await t.pumpAndSettle();
           expect(
             t.getRect(card).top,
-            greaterThanOrEqualTo(_inset + 11 + 176 / 3 + 6 - .01),
+            greaterThanOrEqualTo(_coverEnd - .01),
             reason: title,
           );
         }
@@ -310,8 +320,8 @@ void main() {
       expect(scroll(t).pixels, pin + 40);
     });
 
-    testWidgets('a pull down at the top: the page does not move, the banner '
-        'stretches a little and the sheet follows, then all goes back', (
+    testWidgets('a pull down at the top: the page does not move, the road '
+        'stretches a little and the page follows, then all goes back', (
       t,
     ) async {
       await open(t);
@@ -361,13 +371,13 @@ void main() {
       final pin = MenuFixedSearch.pinScroll(_inset, size.width);
       if (scroll(t).maxScrollExtent > pin) {
         await to(t, scroll(t).maxScrollExtent);
-        expect(t.getRect(field).top, closeTo(_inset + 11, .01));
+        expect(t.getRect(field).top, closeTo(_fixedTop, .01));
       }
     });
   }
 
   testWidgets('a screen reader hears one Where to, one Later and one Back, '
-      'in this order, and the banner\'s button', (t) async {
+      'in this order; the banner\'s button is gone', (t) async {
     final handle = t.ensureSemantics();
     await open(t);
     final l10n = L10n.current;
@@ -379,7 +389,7 @@ void main() {
         reason: label,
       );
     }
-    expect(find.bySemanticsLabel(l10n.scheduleARide), findsOneWidget);
+    expect(find.bySemanticsLabel(l10n.scheduleARide), findsNothing);
     final heard = t.semantics
         .simulatedAccessibilityTraversal()
         .map((n) => n.label.split('\n').first)
@@ -406,32 +416,14 @@ void main() {
     });
   }
 
-  // Boss 2026-12-27: on a narrow phone the back arrow must not touch the
-  // baked "Plan your". The words' top (211 of 720 px in the picture) stays
-  // as far under the arrow as on the approved 402 pt page; from 402 pt up
-  // nothing moves.
-  test('the back arrow never touches "Plan your", at any width', () {
-    const wordsAt = 211 / 1206;
-    final clearAt402 = 27 + wordsAt * 402 - (59 + 23);
-    for (final inset in const [0.0, 20.0, 47.0, 59.0, 62.0]) {
-      for (final w in const [320.0, 344.0, 360.0, 375.0, 390.0, 402.0, 430.0]) {
-        final top = MenuBanner.pictureTop(inset, w);
-        expect(
-          top + wordsAt * w - (inset + 23),
-          greaterThanOrEqualTo(
-            inset >= 32 || w >= 402 ? clearAt402 - 1e-9 : -1e9,
-          ),
-          reason: 'inset $inset, width $w',
-        );
-        if (w >= 402) {
-          expect(top, inset > 32 ? inset - 32 : 0, reason: 'inset $inset');
-        }
+  test('Where to stays clear of the phone\'s bar on every phone', () {
+    for (final inset in const [0.0, 20.0, 24.0, 47.0, 59.0, 62.0]) {
+      final top = MenuFixedSearch.fixedTop(inset);
+      // A high bar (a notch, an island) ends well above its inset.
+      expect(top, inset >= 44 ? inset - 5 : inset + 4, reason: '$inset');
+      for (final w in const [320.0, 360.0, 375.0, 390.0, 402.0, 430.0]) {
+        expect(MenuFixedSearch.pinScroll(inset, w), greaterThan(0));
       }
     }
-    // An iPhone SE (320 wide, bar 20): the words clear the arrow too.
-    expect(
-      MenuBanner.pictureTop(20, 320) + wordsAt * 320,
-      greaterThanOrEqualTo(20 + 23 + clearAt402 - 1e-9),
-    );
   });
 }
