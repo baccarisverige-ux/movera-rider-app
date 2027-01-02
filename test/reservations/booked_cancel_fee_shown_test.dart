@@ -25,6 +25,7 @@ import 'package:movera_rider/features/active_ride/presentation/waiting_for_drive
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/data/pending_cancel_store.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
+import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/features/reservations/data/api_reservation_repository.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_live_ride.dart';
@@ -55,6 +56,11 @@ class _Server {
   bool online = true;
   int? charged;
   int posts = 0;
+
+  /// Every read of the ride hangs until [freed] completes, and then brings
+  /// the ride as it was when it was asked.
+  bool hangs = false;
+  final freed = Completer<void>();
 
   /// Called when a cancel arrives, before it is answered.
   void Function()? onPost;
@@ -119,6 +125,11 @@ class _Server {
         'items': [trip],
         'nextCursor': null,
       });
+    }
+    if (hangs && path.contains(_id)) {
+      final then = _json(trip);
+      await freed.future;
+      return then;
     }
     return path.contains(_id) ? _json(trip) : _json({});
   }
@@ -203,6 +214,18 @@ void main() {
       environment: _env,
     );
     await t.runAsync(() => c.hydrate(always: true));
+  }
+
+  /// The sheet's own closing (0.3 s), the limit of one fee read (3 s), and
+  /// then only the frames that show it: no time passes in them.
+  Future<void> limit(WidgetTester t) async {
+    await t.runAsync(() => Future<void>.delayed(Duration.zero));
+    await settle(t, 6);
+    await t.pump(const Duration(seconds: 3));
+    for (var i = 0; i < 5; i++) {
+      await t.runAsync(() => Future<void>.delayed(Duration.zero));
+      await t.pump();
+    }
   }
 
   Future<void> answer(WidgetTester t) async {
@@ -337,6 +360,30 @@ void main() {
       });
     }
 
+    for (final fee in [0, 5000]) {
+      testWidgets('the line hangs, ${fee ~/ 100} kr shown: his yes leaves '
+          'within 3 s; the late answer does not bring the ride back', (
+        t,
+      ) async {
+        server.fee = fee;
+        await ask(t);
+        server.hangs = true;
+        await t.tap(sure);
+        await settle(t, 12);
+        await t.ensureVisible(submit);
+        await t.pump();
+        await t.tap(submit);
+        await limit(t);
+        expect((server.posts, server.charged), (1, fee));
+        await settle(t, 4);
+        expect(c.byId(_id)!.status, ReservationStatus.cancelled);
+        server.freed.complete();
+        await settle(t, 4);
+        expect(c.byId(_id)!.status, ReservationStatus.cancelled);
+        await close(t);
+      });
+    }
+
     testWidgets('control: no line: nothing is cancelled', (t) async {
       await ask(t);
       server.online = false;
@@ -439,6 +486,22 @@ void main() {
         await close(t);
       });
     }
+
+    testWidgets('the page said "no fee" by itself for a ride that names none: '
+        'cancelled', (t) async {
+      server.says = false;
+      await open(t);
+      final page = t.widget<WaitingForDriver>(find.byType(WaitingForDriver));
+      Object? refused;
+      unawaited(
+        page.onCancel!(t.element(find.byType(WaitingForDriver)), null)
+            .catchError((Object error) => refused = error),
+      );
+      await settle(t);
+      expect(refused, isNull);
+      expect((server.posts, server.charged), (1, 0));
+      await close(t);
+    });
   });
 
   group('a driver is being searched for the booked ride', () {
@@ -455,7 +518,11 @@ void main() {
       realtime.dispose();
     });
 
-    Future<void> ask(WidgetTester t, {bool step = false}) async {
+    Future<void> ask(
+      WidgetTester t, {
+      bool step = false,
+      bool hangs = false,
+    }) async {
       phone(t);
       server.status = 'searching';
       AppScope.instance.ride
@@ -518,8 +585,9 @@ void main() {
         ),
       );
       await settle(t, 4);
+      server.hangs = hangs;
       await openCancelViaMenu(t);
-      await settle(t, 10);
+      hangs ? await limit(t) : await settle(t, 10);
       expect(find.text('Cancel ride?'), findsOneWidget);
     }
 
@@ -555,6 +623,20 @@ void main() {
       expect(find.textContaining('Cancelling now costs'), findsOneWidget);
       await press(t);
       expect((server.posts, server.charged), (1, 5000));
+      await close(t);
+    });
+
+    testWidgets('the line hangs: the question is there within 3 s, his yes '
+        'leaves within 3 s', (t) async {
+      await ask(t, hangs: true);
+      await settle(t, 10);
+      await t.ensureVisible(go);
+      await t.pump();
+      await t.tap(go);
+      await limit(t);
+      expect((server.posts, server.charged), (1, 0));
+      server.freed.complete();
+      await settle(t);
       await close(t);
     });
 
