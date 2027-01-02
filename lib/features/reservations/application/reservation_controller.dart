@@ -462,6 +462,13 @@ class ReservationController extends ChangeNotifier {
       try {
         updated = await send();
       } on ApiError catch (error) {
+        // The fee rose on its way: the kept ride has the one of now.
+        if (error.isCancelFeeChanged) {
+          final ride = byId(reservationId);
+          notifyListeners();
+          if (ride == null) throw const ReservationCancelFeeUnknown();
+          throw ReservationCancelFeeRose(cancelTermsFor(ride));
+        }
         // The ride changed meanwhile, and with it the fee: once more.
         if (!error.isVersionMismatch) rethrow;
         await _checkCancelFee(reservationId, shown);

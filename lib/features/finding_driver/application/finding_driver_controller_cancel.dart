@@ -80,6 +80,11 @@ extension FindingDriverCancel on FindingDriverController {
           'ride.cancel.adapter_failed',
           extra: {'rideId': id, 'error': error.toString(), 'attempt': attempt},
         );
+        if (booked && error is ApiError && error.isCancelFeeChanged) {
+          PendingCancelStore.nameFee(id, error.projection);
+          await dropCancelForItsFee(entry, higher: true);
+          return SearchCancelResult.feeRose;
+        }
         if (isPermanentCancelFailure(error)) {
           // D-020: retrying can never succeed, so the entry leaves the outbox.
           await FindingDriverController._forgetOutboxEntry(id);

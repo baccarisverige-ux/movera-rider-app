@@ -130,11 +130,19 @@ class PendingCancel {
     feeShown: feeShown,
   );
 
-  /// The request body: the rider's reason and, when known, the version.
+  /// The most this cancel may cost (contract v0.18.370): the fee the rider
+  /// was shown, 0 when none was. An end-early has no cancel fee.
+  static Map<String, dynamic> shownFeeOf(Money? feeShown) =>
+      (feeShown ?? const Money(0)).toJson();
+
+  /// The request body: the rider's reason, the fee they were shown and, when
+  /// known, the version.
   /// Always the same for one entry, so its key never covers two bodies.
   Map<String, dynamic> body([String? fallbackReason]) => {
     ...CancelReasonCodes.riderCancelBody(reasonId ?? fallbackReason),
     'expectedVersion': ?expectedVersion,
+    if (command == PendingCancelCommand.cancel)
+      'shownFee': shownFeeOf(feeShown),
   };
 
   Map<String, dynamic> toJson() => {
@@ -292,6 +300,17 @@ class PendingCancelStore {
     if (marked.contains(rideId)) return;
     await prefs.setStringList(_askKey, [...marked, rideId]);
   }
+
+  /// The fee of now in the server's own refusal (`cancel_fee_changed`): what
+  /// the trip says by itself can be less, or nothing.
+  static final Map<String, CancelPreview> _named = {};
+
+  static void nameFee(String rideId, Map<dynamic, dynamic>? trip) {
+    final fee = CancelPreview.fromWire(trip?['cancelPreview']);
+    if (fee != null) _named[rideId] = fee;
+  }
+
+  static CancelPreview? takeNamedFee(String rideId) => _named.remove(rideId);
 
   /// Whether [rideId]'s rider must be asked again, once.
   static Future<bool> takeAskAgain(String rideId) async {

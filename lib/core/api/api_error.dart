@@ -42,6 +42,12 @@ class ApiError implements Exception {
 
   /// [reason] when the server sent one, else [code], in lower case: what
   /// screens match on (R-O4: the contract's codes are lower case).
+  /// Contract v0.18.370 (`priceDisplay.cancelPreview.shownFee`): a cancel
+  /// costs more now than its `shownFee`. Nothing was cancelled; the
+  /// projection's `cancelPreview` is the fee of now.
+  bool get isCancelFeeChanged =>
+      statusCode == 409 && reason == 'cancel_fee_changed';
+
   String get detail => (reason ?? code).trim().toLowerCase();
 
   bool get isRetryable =>

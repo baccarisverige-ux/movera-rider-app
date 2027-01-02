@@ -67,7 +67,13 @@ Future<Map<String, PendingCancelResult>> _flushPendingCancels(
           continue;
         }
         if (over()) return results;
-        final refusal = await _refusalResult(client, cancel, error);
+        final feeChanged = error is ApiError && error.isCancelFeeChanged;
+        if (feeChanged) {
+          PendingCancelStore.nameFee(cancel.rideId, error.projection);
+        }
+        final refusal = feeChanged
+            ? (result: PendingCancelResult.askAgain, endedAs: null)
+            : await _refusalResult(client, cancel, error);
         if (over()) return results;
         result = refusal.result;
         endedAs = refusal.endedAs;

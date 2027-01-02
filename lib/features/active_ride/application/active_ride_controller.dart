@@ -166,6 +166,9 @@ class ActiveRideController {
   /// costs now, as the server says it; null when it does not.
   Future<({CancelPreview? preview})?> askCancelAgain(String rideId) async {
     if (!await PendingCancelStore.takeAskAgain(rideId)) return null;
+    final named = PendingCancelStore.takeNamedFee(
+      rideId,
+    )?.onDevice(ServerClock.toDevice);
     final trip = await _readTrip(rideId);
     final status = TripStatusWire.parse(trip?['status']);
     if (status != null &&
@@ -176,10 +179,17 @@ class ActiveRideController {
     if (trip != null) {
       AppScope.instance.ride.observeProjection(Map<String, dynamic>.from(trip));
     }
+    final said = CancelPreview.fromWire(
+      trip?['cancelPreview'],
+    )?.onDevice(ServerClock.toDevice);
+    // Never less than the server's refusal named a moment ago.
     return (
-      preview: CancelPreview.fromWire(
-        trip?['cancelPreview'],
-      )?.onDevice(ServerClock.toDevice),
+      preview:
+          named != null &&
+              (said == null ||
+                  said.feeNow.amountMinor < named.feeNow.amountMinor)
+          ? named
+          : said,
     );
   }
 
@@ -518,6 +528,16 @@ class ActiveRideController {
           'ride.cancel.adapter_failed',
           extra: {'rideId': id, 'error': error.toString(), 'attempt': attempt},
         );
+        if (error is ApiError && error.isCancelFeeChanged) {
+          PendingCancelStore.nameFee(id, error.projection);
+          await dropCancelForItsFee(entry, higher: true);
+          return (
+            outcome: RideCancelOutcome.feeRose,
+            command: entry.command,
+            charged: null,
+            fee: null,
+          );
+        }
         if (isPermanentCancelFailure(error)) {
           await _forgetOutboxEntry(id);
           final apiError = error as ApiError;
