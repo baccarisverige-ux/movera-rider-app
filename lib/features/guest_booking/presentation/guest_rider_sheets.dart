@@ -197,7 +197,7 @@ class _WhoIsRidingSheetState extends State<_WhoIsRidingSheet> {
                     child: Image(
                       key: ValueKey('guest-who-face'),
                       image: AssetImage(
-                        'assets/images/rider_look/rider_face.webp',
+                        'assets/images/rider_home/rider_face.webp',
                       ),
                       width: 21.6,
                       height: 21.6,
