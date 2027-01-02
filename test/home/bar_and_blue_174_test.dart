@@ -3,15 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_edge.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
-import 'package:movera_rider/features/home/presentation/widgets/lens_tab_bar.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_glass_bar.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_top_actions.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
-import 'package:movera_rider/shared/widgets/responsive_size.dart';
 
 /// Owner 2026-12-26, rider Home: the bar about 13 pt lower but never in the
 /// phone's own bottom line area, a little bigger and more see-through; the
-/// sheet's blue lighter, on Home only.
+/// sheet's blue lighter, on Home only. Our own bar and Home's sheet since
+/// 2027-01-02 as in the new rider design.
 void main() {
   Future<void> scale(WidgetTester t, Size size) async {
     t.view.physicalSize = size;
@@ -24,11 +24,11 @@ void main() {
 
   // The bars' gap from the screen's bottom: before, Apple's now, ours now.
   for (final (size, inset, before, apple, own) in const [
-    (Size(375, 667), 0.0, 26.35, 13.35, 13.35),
-    (Size(402, 874), 34.0, 42.61, 29.61, 34.0),
-    (Size(440, 956), 34.0, 43.42, 30.42, 34.0),
+    (Size(375, 667), 0.0, 26.35, 13.35, 23.32),
+    (Size(402, 874), 34.0, 42.61, 29.61, 51.0),
+    (Size(440, 956), 34.0, 43.42, 30.42, 52.61),
   ]) {
-    testWidgets('the bar stands 13 lower, ours never in the indicator\'s '
+    testWidgets('Apple\'s bar stands 13 lower, ours never in the indicator\'s '
         'area, at $size', (t) async {
       await scale(t, size);
       expect(HomeSheetScroll.appleBarGap(inset), closeTo(apple, .01));
@@ -41,29 +41,29 @@ void main() {
       // The content still ends 12 pt above the bar.
       expect(
         HomeSheetScroll.contentEndFromBottom(inset),
-        closeTo(own + 62 * .84 * 1.07 * ResSize.h + 12, .01),
+        closeTo(own + 62 * size.width / 402 + 12, .01),
       );
     });
   }
 
-  test('sizes: our bar and the icons 7 % bigger, Apple\'s bar as it was', () {
-    expect(HomeSheetScroll.barScale, closeTo(.84 * 1.07, 1e-9));
+  test('sizes: Apple\'s bar and its icons as they were', () {
     expect(NativeGlassTabBar.iconPixels / 66, closeTo(1.07, .01));
     expect(NativeGlassTabBar.uiTabBarHeight, 83);
   });
 
-  test('our bar is white as in the approved picture of 27 Dec', () {
-    expect(LensTabBar.barRest, Colors.white);
-    expect(LensTabBar.bubble.a, closeTo(.15, .005));
+  test('our bar is the design\'s glass: half white, a grey bubble', () {
+    expect(HomeGlassBar.fill.a, closeTo(.5, .005));
+    expect(HomeGlassBar.bubble.a, closeTo(.12, .005));
   });
 
-  test('Home\'s sheet is white; every other sheet keeps its blue', () {
-    expect(HomeSheetEdge.sky.colors, const [
-      Colors.white,
-      Colors.white,
-      Colors.white,
-    ]);
-    expect(HomeSheetEdge.sky.height, 140);
+  test('Home\'s sheet is white, with straight corners; every other sheet '
+      'keeps its blue', () {
+    for (final toFull in [0.0, .5, 1.0]) {
+      final d = HomeSheetEdge.decorationFor(toFull);
+      expect(d.color, Colors.white);
+      expect(d.gradient, isNull);
+      expect(d.borderRadius, isNull);
+    }
     expect(RiderSky.sheet.colors, const [
       Color(0xFFFCFDFF),
       Color(0xFFFCFEFF),
@@ -97,8 +97,8 @@ void main() {
       expect(got.b, closeTo(want.b, .003));
     }
 
-    same(await chip(open: false), const Color(0xFFFAFAFB));
-    same(await chip(open: true), const Color(0xFFF0F1F3));
+    same(await chip(open: false), const Color(0xFFF3F4F6));
+    same(await chip(open: true), const Color(0xFFE9EBEE));
     expect(RiderLook.blueFill, const Color(0xFFE3F0FE));
   });
 }

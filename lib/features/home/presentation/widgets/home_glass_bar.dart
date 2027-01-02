@@ -55,14 +55,14 @@ class HomeGlassBar extends StatefulWidget {
   );
 
   @override
-  State<HomeGlassBar> createState() => _HomeGlassBarState();
+  State<HomeGlassBar> createState() => HomeGlassBarState();
 }
 
-class _HomeGlassBarState extends State<HomeGlassBar>
+class HomeGlassBarState extends State<HomeGlassBar>
     with SingleTickerProviderStateMixin {
   late final AnimationController _move = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 800),
+    duration: const Duration(milliseconds: 600),
     value: 1,
   );
 
@@ -92,9 +92,13 @@ class _HomeGlassBarState extends State<HomeGlassBar>
     );
   }
 
+  /// The bubble's middle, in tabs (0 = the first tab).
+  @visibleForTesting
+  double get position => (_now.$1 + _now.$2 - 1) / 2;
+
   @override
-  void didUpdateWidget(HomeGlassBar old) {
-    super.didUpdateWidget(old);
+  void didUpdateWidget(HomeGlassBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
     if (widget.selectedIndex != _shown) _go(widget.selectedIndex);
   }
 
@@ -131,8 +135,10 @@ class _HomeGlassBarState extends State<HomeGlassBar>
     final finger = _finger;
     if (finger == null) return;
     final index = finger.round();
-    _go(index);
-    if (index != widget.selectedIndex) _tap(index);
+    // A tab that cannot open now: the bubble goes back.
+    final opens = widget.entries[index].canOpen?.call() != false;
+    _go(opens ? index : widget.selectedIndex);
+    if (opens && index != widget.selectedIndex) _tap(index);
   }
 
   @override

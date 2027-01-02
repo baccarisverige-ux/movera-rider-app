@@ -114,7 +114,7 @@ void main() {
     final painted = frames.where((f) => f.opacity > 0).toList();
     expect(painted, isNotEmpty);
     final lowTop = frames.last.top;
-    expect(frames.last.where, closeTo(barTop() - 12, 0.6), reason: 'LOW');
+    expect(frames.last.where, closeTo(barTop() - 15, 0.6), reason: 'LOW');
     for (final f in painted) {
       expect(f.opacity, 1, reason: 'no fade at ${f.ms} ms');
       expect(f.top, closeTo(lowTop, 0.5), reason: 'at LOW at ${f.ms} ms');
@@ -129,11 +129,11 @@ void main() {
     await unmount(t);
   });
 
-  testWidgets('Home opens at LOW: "Where to?" sits 12 pt above the bar', (
+  testWidgets('Home opens at LOW: "Where to?" sits 15 pt above the bar', (
     t,
   ) async {
     await pumpHome(t);
-    expect(t.getRect(whereCard).bottom, closeTo(barTop() - 12, 0.6));
+    expect(t.getRect(whereCard).bottom, closeTo(barTop() - 15, 0.6));
     final lowTop = t.getRect(sheet).top;
     // Dragging up works as before: one fling up leaves LOW for a higher stop.
     final r = t.getRect(sheet);

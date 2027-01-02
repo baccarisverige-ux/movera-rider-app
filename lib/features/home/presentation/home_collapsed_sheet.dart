@@ -185,7 +185,7 @@ extension _HomeCollapsedSheet on _HomeState {
                       ignoring: toFull >= .6,
                       child: Opacity(
                         opacity: 1 - HomeDesign.clamp01(toFull / .6),
-                        child: _HitAbove(cut: 11 + s(13), child: toggleHandle),
+                        child: _HitAbove(cut: 22 + s(2), child: toggleHandle),
                       ),
                     ),
                   ),
@@ -230,7 +230,7 @@ extension _HomeCollapsedSheet on _HomeState {
           }
           return false;
         },
-        child: HomeSheetScroll(child: content),
+        child: HomeSheetScroll(from: _bodyScroll.value, child: content),
       );
     }
     final back = _bodyScroll.value * HomeDesign.clamp01((toFull - .4) / .6);
@@ -307,12 +307,7 @@ extension _HomeSheetFitting on _HomeState {
         if (!same) _sheetBoxes = measured;
         _contentOverflows = overflows;
       });
-      if (!same) {
-        _reseatLowFrom(oldMiddle, oldLow);
-        // The stops moved under a sheet that stands still (the recent
-        // addresses came after the first measure): read again if it is open.
-        _syncHomeSheetState();
-      }
+      if (!same) _reseatLowFrom(oldMiddle, oldLow);
       return;
     }
     // Read the same again: Home can now make its one move to LOW (owner

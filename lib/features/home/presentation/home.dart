@@ -844,6 +844,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// drag then takes over, and a release without a drag snaps by the
   /// one-stop rule from the stop the glide started at.
   bool _glideCaught = false;
+
+  /// This touch caught a gliding sheet: it is no long press on what
+  /// happened to lie under the finger.
+  bool _touchCaughtGlide = false;
   double? _heldAt;
   bool _dragDuringHold = false;
 
@@ -1158,6 +1162,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                   behavior: HitTestBehavior.translucent,
                                   onPointerDown: (e) {
                                     _seat = null;
+                                    if (_pointersOnSheet == 0) {
+                                      _touchCaughtGlide = false;
+                                    }
                                     _pointersOnSheet++;
                                     _pointerDownY = e.position.dy;
                                     _catchGlide(e.pointer);

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:movera_rider/features/home/presentation/widgets/lens_tab_bar.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_glass_bar.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
@@ -64,13 +64,13 @@ void main() {
 
   /// Home's own bar (under any pushed page).
   int homeTab(WidgetTester tester) => tester
-      .widget<LensTabBar>(
+      .widget<HomeGlassBar>(
         find.ancestor(
           of: find.byKey(
             const ValueKey('home-tab-bar-surface'),
             skipOffstage: false,
           ),
-          matching: find.byType(LensTabBar, skipOffstage: false),
+          matching: find.byType(HomeGlassBar, skipOffstage: false),
         ),
       )
       .selectedIndex;

@@ -8,6 +8,7 @@ import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_design.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
@@ -102,7 +103,10 @@ void main() {
         );
         await frames(15);
         final barTop = size.height - HomeSheetScroll.barTopFromBottom(bottom);
-        expect(t.getRect(whereCard).bottom, closeTo(barTop - 12, 0.6));
+        expect(
+          t.getRect(whereCard).bottom,
+          closeTo(barTop - HomeDesign.s(HomeSheetGap.overBar), 0.6),
+        );
         await expectLater(find.byKey(shot), matchesGoldenFile('goldens/$file'));
       } finally {
         await t.pumpWidget(const SizedBox.shrink());

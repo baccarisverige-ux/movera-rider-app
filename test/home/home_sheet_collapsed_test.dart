@@ -11,22 +11,21 @@ import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
-import 'package:movera_rider/features/home/presentation/widgets/advance_booking_card.dart';
-import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_address_card.dart';
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_ticket.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../rider_look/look_harness.dart' show homeSheetTopBlueAt, isPaint;
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
 /// Home sheet v3e, step 2 (owner-approved 2026-12-04): the collapsed look;
 /// the down stop's height from APPLEBAR 1.3 (owner 2026-12-08).
-/// A 23 pt gap from the sheet's top edge to its first row with the grab
-/// line centred in it, 22 pt top corners and a soft shadow that ease away
-/// between the high stop and full, and the low stop at its final height.
+/// Measured for the new rider design (2027-01-02): the top row between the
+/// sheet's edge and "Where to?", the grab line 11 pt under the edge, straight
+/// corners, a soft shadow that eases away toward full, and the down stop at
+/// its final height.
 void main() {
   // HOME-RECENT: off by default here; the group below runs both.
   final recentWas = HomeRecentPlaces.enabled;
@@ -53,10 +52,9 @@ void main() {
   final handle = find.byTooltip('Toggle home panel');
   final shot = GlobalKey();
 
-  // The approved shadow (wip-home-sheet-v3e-a9c1f23.patch, HomeSheetEdge).
+  // The new rider design's shadow (HomeSheetEdge).
   const shadows = [
-    BoxShadow(color: Color(0x26000000), blurRadius: 36, offset: Offset(0, -14)),
-    BoxShadow(color: Color(0x12000000), blurRadius: 6, offset: Offset(0, -2)),
+    BoxShadow(color: Color(0x0D1E2432), blurRadius: 18, offset: Offset(0, -6)),
   ];
 
   Future<void> frames(WidgetTester tester, int n, {int ms = 100}) async {
@@ -141,9 +139,8 @@ void main() {
         for (final promotion in [false, true]) {
           final name = '$size${promotion ? ' with a promotion' : ''}';
 
-          testWidgets('$name: 23 pt gap, grab line centred, low stop height', (
-            tester,
-          ) async {
+          testWidgets('$name: room for the top row, grab line centred, '
+              'the down stop', (tester) async {
             await pumpHome(
               tester,
               size: size,
@@ -153,7 +150,10 @@ void main() {
             );
             final s = sheet(tester);
             final first = firstRowTop(tester, promotion);
-            expect(first - s.top, closeTo(23, 1), reason: 'gap');
+            // The new design: 78 of 874 from the sheet's edge, the top row
+            // in between.
+            final pt = size.width / 402;
+            expect(first - s.top, closeTo(78 * pt, 1), reason: 'gap');
             final line = tester.getRect(
               find
                   .descendant(of: handle, matching: find.byType(Container))
@@ -162,47 +162,34 @@ void main() {
             expect(line.center.dx, closeTo(s.center.dx, 0.5), reason: 'x');
             expect(
               line.center.dy,
-              closeTo((s.top + first) / 2, 0.5),
-              reason: 'y in the gap',
+              closeTo(s.top + 11 * pt, 0.5),
+              reason: 'y above the top row',
             );
             final target = tester.getSize(handle.first);
             expect(target.width, greaterThanOrEqualTo(44));
             expect(target.height, greaterThanOrEqualTo(44));
-            // APPLEBAR 1.3 down stop: the Plan ahead card ends 12 pt above the
-            // bar top, or the sheet stops at 65 % of the screen (the cap).
-            final card = tester.getRect(find.byType(AdvanceBookingCard).first);
-            final end =
-                size.height - HomeSheetScroll.contentEndFromBottom(bottom);
-            final capTop = size.height * 0.35;
-            expect(s.top, greaterThanOrEqualTo(capTop - 0.5));
-            if ((card.bottom - end).abs() <= 0.6) {
-              // The whole card (its picture may be smaller, Fable fix 1).
-            } else {
-              // Owner "Hide card on small phones" (by fit): the short stop,
-              // Home/Work/Add end 12 pt above the bar, never a half card.
-              final chips = tester.getRect(
-                find.byKey(const ValueKey('home-saved-places-row')),
-              );
-              expect(chips.bottom, closeTo(end, 0.6), reason: 'short stop');
-              expect(
-                card.top,
-                greaterThanOrEqualTo(end - 0.6),
-                reason: 'no card',
-              );
-            }
+            // The down stop: Where to? and the address card stand whole
+            // above the bar, never a half card.
+            final bar = tester.getRect(
+              find.byKey(const ValueKey('home-tab-bar-surface')),
+            );
+            final search = tester.getRect(cardFinder);
+            final card = tester.getRect(find.byType(HomeAddressCard));
+            expect(s.top, greaterThanOrEqualTo(size.height * 0.35 - 0.5));
+            expect(card.top, greaterThan(search.bottom));
+            expect(card.bottom, lessThan(bar.top), reason: 'whole card');
             if (size == const Size(402, 874) && !promotion) {
-              // HOME-RECENT on: nothing below Plan ahead to make room for, so
-              // its picture keeps full size and the stop sits 2.8 pt higher.
-              expect(s.top, closeTo(336.8, 0.2));
+              expect(s.top, closeTo(516.7, 0.3));
             }
             await done(tester);
           });
         }
       }
 
-      for (final dy in [-7.0, 7.0]) {
+      for (final dy in [-7.0, 1.0]) {
         testWidgets('a tap ${dy < 0 ? 'just above' : 'just below'} the line '
-            'moves up one stop; inside the card the card wins', (tester) async {
+            'moves up one stop; on the top row and inside Where to? those '
+            'win', (tester) async {
           await pumpHome(tester);
           final low = sheet(tester).top;
           final line = tester.getRect(
@@ -217,6 +204,16 @@ void main() {
           // target's reach.
           await tester.binding.handlePopRoute();
           await frames(tester, 15);
+          final row = tester.getRect(find.text('Home').first);
+          expect(
+            tester
+                .hitTestOnBinding(row.center)
+                .path
+                .map((e) => e.target)
+                .contains(tester.renderObject(handle.first)),
+            isFalse,
+            reason: 'the top row wins on its words',
+          );
           final card = tester.getRect(cardFinder);
           final hits = tester
               .hitTestOnBinding(Offset(card.center.dx, card.top + 4))
@@ -233,17 +230,13 @@ void main() {
         });
       }
 
-      testWidgets('22 pt top corners and the approved shadow at the down stop; '
-          'plain at full; easing between down and full', (tester) async {
+      testWidgets('straight corners and the design\'s soft shadow at the down '
+          'stop; plain at full; easing between down and full', (tester) async {
         await pumpHome(tester);
         for (var stop = 0; stop < 1; stop++) {
           if (stop > 0) await up(tester);
           final d = surface(tester);
-          expect(
-            d.borderRadius,
-            const BorderRadius.vertical(top: Radius.circular(22)),
-            reason: 'stop ${stop + 1}',
-          );
+          expect(d.borderRadius, isNull, reason: 'stop ${stop + 1}');
           expect(d.boxShadow, shadows, reason: 'stop ${stop + 1}');
           expect(d.color, Colors.white);
         }
@@ -255,8 +248,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 16));
         }
         final mid = surface(tester);
-        final radius = (mid.borderRadius! as BorderRadius).topLeft.x;
-        expect(radius, inExclusiveRange(0, 22));
+        expect(mid.borderRadius, isNull);
         expect(mid.boxShadow!.first.color.a, lessThan(shadows.first.color.a));
         await tester.pump(const Duration(milliseconds: 300));
         for (var k = 0; k < 40; k++) {
@@ -267,17 +259,13 @@ void main() {
         await frames(tester, 15);
         final full = surface(tester);
         expect(sheet(tester).top, closeTo(0, 1));
-        expect(
-          full.borderRadius == null ||
-              (full.borderRadius! as BorderRadius).topLeft.x == 0,
-          isTrue,
-        );
+        expect(full.borderRadius, isNull);
         expect(full.boxShadow == null || full.boxShadow!.isEmpty, isTrue);
         await done(tester);
       });
 
-      testWidgets('the map shows in the corner cut-outs; the rounded sheet '
-          'adds no clip or layer', (tester) async {
+      testWidgets('the sheet is white into its corners, the map begins right '
+          'above it, and it adds no clip or layer', (tester) async {
         await pumpHome(tester);
         final r = sheet(tester);
         final c = tester.widget<Container>(sheetFinder);
@@ -309,20 +297,16 @@ void main() {
           ];
         }
 
-        // Just inside the corner box but outside the 22 pt arc.
-        final corner = px(r.topLeft + const Offset(2, 2));
-        final y = (r.top + 4).roundToDouble();
-        final inside = px(Offset(r.center.dx, y));
-        expect(
-          Color.fromARGB(255, inside[0], inside[1], inside[2]),
-          isPaint(homeSheetTopBlueAt(y - r.top)),
-          reason: 'the sheet is light blue at its top',
-        );
-        expect(
-          corner.every((v) => v >= 250),
-          isFalse,
-          reason: 'corner $corner is not white',
-        );
+        // Straight corners: white at the very corner, the map above it.
+        final edge = r.top.ceilToDouble();
+        for (final x in [2.0, r.center.dx + 60, r.right - 3]) {
+          expect(px(Offset(x, edge + 4)), [255, 255, 255], reason: 'at $x');
+          expect(
+            px(Offset(x, edge - 4)).every((v) => v >= 250),
+            isFalse,
+            reason: 'the map above $x',
+          );
+        }
         await done(tester);
       });
     });

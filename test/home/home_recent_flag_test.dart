@@ -25,7 +25,6 @@ import 'package:movera_rider/features/finding_driver/application/finding_driver_
 import 'package:movera_rider/core/location/app_geocoding.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
-import 'package:movera_rider/features/home/presentation/widgets/home_journey_section.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -163,7 +162,6 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   }
 
-  final section = find.byKey(const ValueKey('home-recent-places'));
   Finder row(int i) => find.byKey(ValueKey('home-recent-$i'));
 
   tearDown(() {
@@ -171,13 +169,13 @@ void main() {
     AppGeocoding.debugForward = null;
   });
 
-  testWidgets('flag off: today\'s Home, the month and journey sections and '
-      'no Recent, even with recent places', (tester) async {
+  testWidgets('flag off: the chosen place alone, no recent row, even with '
+      'recent places', (tester) async {
     HomeRecentPlaces.enabled = false;
     stored(const ['Odenplan, Stockholm']);
     await pumpHome(tester);
-    expect(section, findsNothing);
-    expect(find.byType(HomeJourneySection), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-address-place')), findsOneWidget);
+    expect(row(0), findsNothing);
     await tearDownHome(tester);
   });
 

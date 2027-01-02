@@ -12,7 +12,6 @@ import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
-import 'package:movera_rider/features/home/presentation/widgets/home_journey_section.dart';
 
 /// Home sheet rests. #766's 3 rests (owner 2026-12-07) stay as a pure rule
 /// (the code is kept, Rule 21); the sheet itself has 2 stops since APPLEBAR
@@ -190,14 +189,14 @@ void main() {
   }
 
   // Rest tops at 402 x 874, insets 62/34, today's bar (APPLEBAR 1.3: the
-  // down stop from its content; full at 0). HOME-RECENT: with the Recent
-  // flag on, the page below Plan ahead is shorter, the Plan ahead picture
-  // needs no cut, and the down stop sits 2.8 px higher (0 or 3 places).
+  // down stop from its content; full at 0). New rider design: 400 with the
+  // chosen place and two recents, 116.7 lower with the place alone. Before
+  // it: 336.8 for all three.
   const full = 0.0;
   for (final (recentOn, count, low) in const [
-    (false, 0, 336.8),
-    (true, 0, 336.8),
-    (true, 3, 336.8),
+    (false, 0, 516.7),
+    (true, 0, 516.7),
+    (true, 3, 400.0),
   ]) {
     group(recentOn ? 'Recent on, $count recent' : 'Recent off', () {
       setUp(() {
@@ -221,14 +220,14 @@ void main() {
       testWidgets('launch rests at the down stop', (tester) async {
         await pumpHome(tester);
         expect(sheetTop(tester), closeTo(low, 1));
-        // The case is real: the Recent rows (or the old sections) are there.
+        // The case is real: the recent rows are there, two at most.
         expect(
-          find.byKey(const ValueKey('home-recent-2'), skipOffstage: false),
+          find.byKey(const ValueKey('home-recent-1'), skipOffstage: false),
           recentOn && count == 3 ? findsOneWidget : findsNothing,
         );
         expect(
-          find.byType(HomeJourneySection, skipOffstage: false),
-          recentOn ? findsNothing : findsOneWidget,
+          find.byKey(const ValueKey('home-recent-2'), skipOffstage: false),
+          findsNothing,
         );
         await done(tester);
       });
@@ -261,6 +260,7 @@ void main() {
         await done(tester);
       });
 
+      // Pulled by the top row: the page under it scrolls.
       testWidgets('rubber edge at full: at most 18 px, no gap above the bar', (
         tester,
       ) async {
@@ -268,7 +268,7 @@ void main() {
         await fling(tester, -80, 2000);
         // Let the spring's tail end, so the finger does not catch a glide.
         await frames(tester, 20);
-        final g = await tester.startGesture(const Offset(200, 400));
+        final g = await tester.startGesture(grab(tester));
         for (var k = 1; k <= 10; k++) {
           await g.moveBy(const Offset(0, -20));
           await tester.pump(const Duration(milliseconds: 16));
@@ -288,7 +288,7 @@ void main() {
         await tester.tap(find.byTooltip('Toggle home panel'));
         await frames(tester, 15);
         expect(sheetTop(tester), closeTo(full, 1));
-        final g = await tester.startGesture(const Offset(200, 400));
+        final g = await tester.startGesture(grab(tester));
         for (var k = 1; k <= 10; k++) {
           await g.moveBy(const Offset(0, -20));
           await tester.pump(const Duration(milliseconds: 16));
