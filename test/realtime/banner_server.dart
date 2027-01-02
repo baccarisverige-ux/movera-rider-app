@@ -75,7 +75,9 @@ class ProofServer {
   final reads = <Duration>[];
   final streams = <Duration>[];
   final refreshes = <Duration>[];
-  final posts = <String>[];
+  final posts = <({Duration at, String path})>[];
+
+  Duration postAfter = Duration.zero;
 
   /// The stream cannot be opened.
   bool streamDown = false;
@@ -162,7 +164,8 @@ class ProofServer {
       return http.StreamedResponse(c.stream, 200);
     }
     if (r.method == 'POST') {
-      posts.add(r.url.path);
+      posts.add((at: async.elapsed, path: r.url.path));
+      await Future<void>.delayed(postAfter);
       return body(trip);
     }
     reads.add(async.elapsed);

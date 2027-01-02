@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/auth/token_store.dart';
+import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/realtime/api_ride_realtime.dart';
 import 'package:movera_rider/core/realtime/realtime_connection.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
@@ -284,9 +285,15 @@ void main() {
       s.script.addAll([for (var i = 0; i < 4; i++) Read(ms(300), drop: true)]);
       s.rt.reconnectAndResync('trp_1');
       async.elapse(const Duration(minutes: 1));
-      // ApiClient tries a dropped read only once: 4 dropped, 1 answered, at
-      // the pace 1, 2, 4, 8 s.
-      expect(s.reads.skip(1).map((d) => d.inSeconds), [3, 4, 6, 10, 19]);
+      // 4 dropped, 1 answered: never sooner than the contract's 5 s
+      // (`pickupWaiting.follow.minPollSeconds`), then the 8 s pace.
+      expect(s.reads.skip(1).map((d) => d.inMilliseconds), [
+        3000,
+        8300,
+        13600,
+        18900,
+        27200,
+      ]);
       expect(s.connection.state, RealtimeState.connected);
       async.elapse(const Duration(minutes: 10));
       expect(s.reads, hasLength(6));
@@ -324,9 +331,180 @@ void main() {
     });
   });
 
-  test("app to the front on a healthy line: the rider's own cancel that is "
-      'still kept goes out', () {
+  test('a ride the server does not know is not given up sooner than before: '
+      'the reads beside the stream do not count', () {
     fakeAsync((async) {
+      final s = ProofServer(async)..openHealthy();
+      s.usual = Read(ms(300), status: 404);
+      s.rt.reconnectAndResync('trp_1');
+      async.elapse(const Duration(minutes: 5));
+      expect(s.rt.isStreamUp('trp_1'), isTrue);
+      final before = s.events.length;
+      s.send(
+        tripEvent(3, {
+          ...s.trip,
+          'status': 'offered',
+          'version': 3,
+        }, proofT0.add(async.elapsed)),
+      );
+      async.elapse(const Duration(seconds: 1));
+      expect(s.events.length, greaterThan(before));
+      expect(s.connection.state, RealtimeState.connected);
+      s.close();
+    });
+  });
+
+  test('three asked reads in a row that say the ride is unknown still pause '
+      'the ride, as before', () {
+    fakeAsync((async) {
+      final s = ProofServer(async)..openHealthy();
+      s.usual = Read(ms(300), status: 404);
+      for (var i = 0; i < 3; i++) {
+        expect(s.rt.isStreamUp('trp_1'), isTrue);
+        s.rt.reconnectAndResync('trp_1');
+        async.elapse(const Duration(seconds: 1));
+      }
+      expect(s.rt.isStreamUp('trp_1'), isFalse);
+      expect(s.connection.state, RealtimeState.failed);
+      s.close();
+    });
+  });
+
+  // The rider's own cancel that did not reach the server. It can cost a fee:
+  // each case holds on the code before this change too, to the same second.
+  group('the kept cancel of the rider', () {
+    const path = '/api/v1/trips/trp_1/cancel';
+    void kept(
+      String what,
+      void Function(FakeAsync async, ProofServer s) run, {
+      PendingCancel cancel = const PendingCancel(
+        rideId: 'trp_1',
+        idempotencyKey: 'k-1',
+      ),
+    }) => test(what, () {
+      fakeAsync((async) {
+        PendingCancelStore.remove('trp_1');
+        final s = ProofServer(async)..openHealthy();
+        FindingDriverController.watchReconnectForPendingCancels(
+          s.connection,
+          api: s.api,
+        );
+        PendingCancelStore.add(cancel);
+        async.flushMicrotasks();
+        run(async, s);
+        debugPrint(
+          'MEASURED $what: sent at ${s.posts.map((p) => secs(p.at)).toList()}',
+        );
+        FindingDriverController.debugStopReconnectFlush();
+        PendingCancelStore.remove('trp_1');
+        async.flushMicrotasks();
+        s.close();
+      });
+    });
+
+    kept('healthy line, app to the front: sent once', (async, s) {
+      s.rt.reconnectAndResync('trp_1');
+      async.elapse(const Duration(minutes: 2));
+      // Asked at 3.0 s, answered at 3.3 s, the fee read again: 3.6 s.
+      expect(s.posts, [(at: ms(3600), path: path)]);
+    });
+
+    void away(FakeAsync async, ProofServer s, {required bool front}) {
+      s.usual = Read(ms(100), drop: true);
+      s.line!.close();
+      s.streamDown = true;
+      async.elapse(const Duration(seconds: 12));
+      s
+        ..streamDown = false
+        ..usual = Read(ms(300));
+      if (front) s.rt.reconnectAndResync('trp_1');
+      async.elapse(const Duration(minutes: 2));
+    }
+
+    kept('the line was lost, app to the front: sent once', (async, s) {
+      away(async, s, front: true);
+      // Front at 15.0 s, answered at 15.3 s, the fee read again: 15.6 s.
+      expect(s.posts, [(at: ms(15600), path: path)]);
+    });
+
+    kept('the line was lost and its next reads answer: sent once', (async, s) {
+      s.usual = Read(ms(100), drop: true);
+      s.line!.close();
+      s.streamDown = true;
+      async.elapse(const Duration(seconds: 12));
+      // The stream stays away, the poll is answered again at 23.3 s.
+      s.usual = Read(ms(300));
+      async.elapse(const Duration(minutes: 2));
+      expect(s.posts, [(at: ms(23600), path: path)]);
+    });
+
+    kept('the server answers the cancel late: still sent once', (async, s) {
+      s.postAfter = const Duration(seconds: 8);
+      for (var i = 0; i < 3; i++) {
+        s.rt.reconnectAndResync('trp_1');
+        async.elapse(const Duration(seconds: 2));
+      }
+      async.elapse(const Duration(minutes: 1));
+      expect(s.posts, [(at: ms(3600), path: path)]);
+    });
+
+    Map<String, Object?> money(int minor) => {
+      'amountMinor': minor,
+      'currency': 'SEK',
+    };
+    void costs(ProofServer s, int minor) => s.trip = {
+      ...s.trip,
+      'status': 'driver_to_pickup',
+      'version': 5,
+      'sequence': 5,
+      'cancelPreview': {'feeNow': money(minor), 'kind': 'cancel'},
+    };
+    const shown = PendingCancel(
+      rideId: 'trp_1',
+      idempotencyKey: 'k-1',
+      feeShown: Money(5000),
+    );
+
+    for (final lost in [false, true]) {
+      final line = lost ? 'the line was lost' : 'healthy line';
+      void back(FakeAsync async, ProofServer s) {
+        if (lost) return away(async, s, front: true);
+        s.rt.reconnectAndResync('trp_1');
+        async.elapse(const Duration(minutes: 2));
+      }
+
+      kept('$line, the fee is now higher than shown: never sent', (async, s) {
+        costs(s, 5001);
+        back(async, s);
+        expect(s.posts, isEmpty);
+      }, cancel: shown);
+
+      kept('$line, the fee is as shown: sent once', (async, s) {
+        costs(s, 5000);
+        back(async, s);
+        expect(s.posts, hasLength(1));
+      }, cancel: shown);
+
+      kept(
+        '$line, a driver took the ride since the tap: never sent',
+        (async, s) {
+          costs(s, 0);
+          back(async, s);
+          expect(s.posts, isEmpty);
+        },
+        cancel: const PendingCancel(
+          rideId: 'trp_1',
+          idempotencyKey: 'k-1',
+          whileSearching: true,
+        ),
+      );
+    }
+  });
+
+  test('a read that fails first and is then answered: the kept cancel is '
+      'sent once', () {
+    fakeAsync((async) {
+      PendingCancelStore.remove('trp_1');
       final s = ProofServer(async)..openHealthy();
       FindingDriverController.watchReconnectForPendingCancels(
         s.connection,
@@ -336,10 +514,13 @@ void main() {
         const PendingCancel(rideId: 'trp_1', idempotencyKey: 'k-1'),
       );
       async.flushMicrotasks();
+      s.script.add(Read(ms(300), drop: true));
       s.rt.reconnectAndResync('trp_1');
-      async.elapse(const Duration(seconds: 10));
-      expect(s.posts, ['/api/v1/trips/trp_1/cancel']);
+      async.elapse(const Duration(minutes: 2));
+      expect(s.posts.map((p) => p.at), [ms(8900)]);
       FindingDriverController.debugStopReconnectFlush();
+      PendingCancelStore.remove('trp_1');
+      async.flushMicrotasks();
       s.close();
     });
   });
