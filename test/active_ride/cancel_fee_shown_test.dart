@@ -39,6 +39,7 @@ class _Trip {
   int version = last += 10;
   int fee = 0;
   bool says = true;
+  bool? headingFree;
   int? charged;
 }
 
@@ -48,6 +49,11 @@ class _Server {
 
   /// Called on every read of the trip; true: that read has no line.
   bool Function()? readFails;
+
+  /// Reads still answered; every later one hangs until [freed] completes, and
+  /// then brings the trip as it was when it was asked. Null: all answered.
+  int? readsLeft;
+  final freed = Completer<void>();
 
   /// The next cancel waits here on its way to the server.
   Future<void> Function()? hold;
@@ -78,6 +84,7 @@ class _Server {
           'feeNow': money(t.fee),
           'kind': t.status == 'arrived' ? 'no_show' : 'cancel',
         },
+      if (t.headingFree != null) 'headingCheck': {'freeCancel': t.headingFree},
       if (t.status.startsWith('cancelled_by_'))
         'cancellation': {
           'actor': t.status.split('_').last,
@@ -104,6 +111,14 @@ class _Server {
     );
     if (id.isEmpty) return http.Response('{}', 200);
     final t = trips[id]!;
+    if (r.method == 'GET') {
+      if (readsLeft == 0) {
+        final then = jsonEncode(json(id));
+        await freed.future;
+        return http.Response(then, 200);
+      }
+      if (readsLeft != null) readsLeft = readsLeft! - 1;
+    }
     if (cancel) {
       posts.add(id);
       final sent = (jsonDecode(r.body) as Map)['shownFee'] as Map?;
@@ -436,6 +451,120 @@ void main() {
     await back(t);
     expect(server.posts, isEmpty, reason: unseen);
     expect(find.textContaining('Cancelling now costs'), findsOneWidget);
+    await close(t);
+  });
+
+  group('the line hangs', () {
+    /// The sheet's own closing (0.3 s), the limit of one fee read (3 s), and
+    /// then only the frames that show it: no time passes in them.
+    Future<void> limit(WidgetTester t) async {
+      await settle(t, 6);
+      await t.pump(const Duration(seconds: 3));
+      for (var i = 0; i < 5; i++) {
+        await t.pump();
+      }
+    }
+
+    Future<void> yes(WidgetTester t) async {
+      await t.ensureVisible(find.text('Driver or car'));
+      await t.pump();
+      await t.tap(find.text('Driver or car'));
+      await t.pump();
+      await t.ensureVisible(submit);
+      await t.pump();
+      await t.tap(submit);
+      await limit(t);
+    }
+
+    Future<void> end(WidgetTester t) async {
+      server.freed.complete();
+      await t.runAsync(() => Future<void>.delayed(Duration.zero));
+      await close(t);
+    }
+
+    for (final fee in [0, 5000]) {
+      testWidgets('${fee ~/ 100} kr known: the question is there within 3 s, '
+          'his yes leaves within 3 s', (t) async {
+        server.trip.fee = fee;
+        await open(t);
+        server.readsLeft = 0;
+        await openCancelViaMenu(t);
+        await limit(t);
+        expect(submit, findsOneWidget);
+        expect(free, fee == 0 ? findsOneWidget : findsNothing);
+        await settle(t, 10);
+        await yes(t);
+        expect(server.posts, [_id]);
+        expect(server.trip.charged, fee);
+        await end(t);
+      });
+    }
+
+    testWidgets('only after the question opened: his yes leaves within 3 s', (
+      t,
+    ) async {
+      await open(t);
+      await openCancelViaMenu(t);
+      await settle(t, 10);
+      server.readsLeft = 0;
+      await yes(t);
+      expect(server.posts, [_id]);
+      await end(t);
+    });
+
+    testWidgets('a trip that names no fee: the same', (t) async {
+      server.trip.says = false;
+      await open(t);
+      server.readsLeft = 0;
+      await openCancelViaMenu(t);
+      await limit(t);
+      expect(submit, findsOneWidget);
+      expect(find.text(notShown), findsOneWidget);
+      await settle(t, 10);
+      await yes(t);
+      expect(server.posts, [_id]);
+      await end(t);
+    });
+
+    testWidgets('once the fee was found to be higher: within 3 s the page says '
+        'it is not cancelled, never "no fee"', (t) async {
+      await open(t);
+      await openCancelViaMenu(t);
+      await settle(t, 10);
+      server.trip.fee = 5000;
+      server.readsLeft = 1;
+      await yes(t);
+      expect(server.posts, isEmpty, reason: unseen);
+      expect(find.text(notSent), findsOneWidget);
+      expect(free, findsNothing);
+      await end(t);
+    });
+
+    testWidgets('once the server refused his yes and named the fee: asked with '
+        'it within 3 s', (t) async {
+      await open(t);
+      await openCancelViaMenu(t);
+      await settle(t, 10);
+      server.onPost = () => server.trip.fee = 5000;
+      server.readsLeft = 1;
+      await yes(t);
+      expect(server.trip.charged, isNull, reason: unseen);
+      expect(find.textContaining('Cancelling now costs'), findsOneWidget);
+      expect(find.textContaining('50'), findsWidgets);
+      await end(t);
+    });
+  });
+
+  testWidgets('the trip names no fee, and the driver is not on the way to him: '
+      'the question says "no fee"', (t) async {
+    server.trip.says = false;
+    await open(t);
+    server.trip.headingFree = true;
+    await openCancelViaMenu(t);
+    await settle(t, 10);
+    expect(free, findsOneWidget);
+    await confirm(t);
+    expect(server.posts, [_id]);
     await close(t);
   });
 

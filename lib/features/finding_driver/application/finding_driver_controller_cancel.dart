@@ -115,7 +115,7 @@ extension FindingDriverCancel on FindingDriverController {
   Future<void> readBookedCancelFee() async {
     final id = ownedRideId;
     if (!booked || !api.contractWire || id == null || id.isEmpty) return;
-    final said = await readCancelPreview(api, id);
+    final said = (await readCancelCost(api, id))?.preview;
     if (said != null) cancelPreview = said;
   }
 

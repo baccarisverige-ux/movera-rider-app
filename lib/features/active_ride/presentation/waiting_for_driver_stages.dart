@@ -383,18 +383,29 @@ extension _WaitingStages on _WaitingForDriverState {
     if (_ride.api.contractWire &&
         widget.cancelFeeNote == null &&
         asked.isNotEmpty) {
-      final read =
-          ask ?? (again ? null : await readCancelPreview(_ride.api, asked));
+      final cost = ask == null && !again
+          ? await readCancelCost(_ride.api, asked)
+          : null;
       if (!mounted) return null;
+      final read = ask ?? cost?.preview;
       if (read != null) return _previewNote(_tracking.cancelPreview = read);
-      // Not read, or not said by the trip: what the page knows, below.
+      // Not read, or not said by the trip: what the page knows, below. The
+      // trip is read once for a question, its heading check with it.
+      final free = cost?.headingFree;
+      if (free != null &&
+          !_tracking.booked &&
+          (_tracking.status == RideStatus.driverAssigned ||
+              _tracking.status == RideStatus.driverArriving)) {
+        _tracking.headingFreeCancel = free;
+      }
     }
     // Live 5+5 run 2: the check changes on the server's ETA tick with no
     // event that carries it, so the sheet reads the trip once as it opens
     // (a live trip on its way to the pickup only; no polling).
     final realtime = _realtime;
     final rideId = _rideId;
-    if (realtime is ApiRideRealtime &&
+    if (!_ride.api.contractWire &&
+        realtime is ApiRideRealtime &&
         rideId != null &&
         !_tracking.booked &&
         (_tracking.status == RideStatus.driverAssigned ||
