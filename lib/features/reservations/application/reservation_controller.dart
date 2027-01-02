@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:movera_rider/core/contracts/server_clock.dart';
+import 'package:movera_rider/core/contracts/cancel_preview.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_errors.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
@@ -467,7 +469,7 @@ class ReservationController extends ChangeNotifier {
           updated = await send();
           break;
         } on ApiError catch (error) {
-          if (error.isCancelFeeChanged) _askWithFeeOfNow(reservationId);
+          if (error.isCancelFeeChanged) _askWithFeeOf(error, reservationId);
           if (again || !error.isVersionMismatch) rethrow;
         }
       }
@@ -476,13 +478,17 @@ class ReservationController extends ChangeNotifier {
     return updated;
   }
 
-  /// The server refused the cancel for its fee: the kept ride has the one of
-  /// now, from that refusal.
-  Never _askWithFeeOfNow(String reservationId) {
+  /// The server refused the cancel for its fee. Only the fee is taken from
+  /// the [refusal]: its projection is not the whole ride.
+  Never _askWithFeeOf(ApiError refusal, String reservationId) {
     final ride = byId(reservationId);
-    notifyListeners();
-    if (ride == null) throw const ReservationCancelFeeUnknown();
-    throw ReservationCancelFeeRose(cancelTermsFor(ride));
+    final fee = CancelPreview.fromWire(
+      refusal.projection?['cancelPreview'],
+    )?.onDevice(ServerClock.toDevice);
+    if (ride == null || fee == null) throw const ReservationCancelFeeUnknown();
+    throw ReservationCancelFeeRose(
+      ReservationCancelTerms.said(fee, ride, _clock(), byRefusal: true),
+    );
   }
 
   Future<void> _checkCancelFee(
@@ -501,7 +507,11 @@ class ReservationController extends ChangeNotifier {
     }
     if (ride == null || !ride.status.canCancel) return;
     final now = cancelTermsFor(ride);
-    if (now.known ? !now.mustAskAgainAfter(shown) : !shown.known) return;
+    if (now.known
+        ? !now.mustAskAgainAfter(shown)
+        : !shown.known || shown.byRefusal) {
+      return;
+    }
     notifyListeners();
     if (!now.known) throw const ReservationCancelFeeUnknown();
     throw ReservationCancelFeeRose(now);

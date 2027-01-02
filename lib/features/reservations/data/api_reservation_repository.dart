@@ -643,11 +643,6 @@ class ApiReservationRepository
     try {
       trip = await _sendKept(_cancels, reservationId, sent, fee: fee);
     } on Object catch (error) {
-      if (error is ApiError && error.isCancelFeeChanged) {
-        // The refusal's ride has the fee of now: the caller asks with it.
-        if (error.projection case final trip?) _keep(trip, signIn: signIn);
-        rethrow;
-      }
       final now = signIn == _signIn
           ? await _cancelledNow(reservationId, error, signIn: signIn)
           : null;
