@@ -68,7 +68,9 @@ void main() {
     expect(line.top, closeTo(row.top, 0.01));
     final arrow = t.getRect(find.byKey(const ValueKey('top-rated-row-arrow')));
     expect(arrow.size, const Size(5, 9));
-    expect(arrow.right, closeTo(381.3, 1), reason: 'the picture\'s edge');
+    // New rider design (owner 2027-01-02): the cars' frame is 5 pt wider at each side,
+    // and the arrow keeps its distance to it (was 381.3).
+    expect(arrow.right, closeTo(386.3, 1), reason: 'the picture\'s edge');
     final title = t.getRect(find.byKey(const ValueKey('top-rated-row-title')));
     final body = t.getRect(find.byKey(const ValueKey('top-rated-row-body')));
     expect(

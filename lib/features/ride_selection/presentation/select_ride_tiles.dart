@@ -994,6 +994,10 @@ extension _SelectRideTiles on _SelectRideState {
     );
   }
 
+  bool get _noChosenNote =>
+      MediaQuery.textScalerOf(context).scale(1) > 2 &&
+      MediaQuery.sizeOf(context).height < 700;
+
   /// The ride's description, one line.
   Widget _noteLine(
     _RideOption ride, {
@@ -1020,16 +1024,20 @@ extension _SelectRideTiles on _SelectRideState {
     );
     return KeyedSubtree(
       key: ValueKey('select-ride-note-reveal-${ride.id}'),
-      child: _Picked(
-        chosen: selected,
-        builder: (pick) => _NoteRoom(
-          pick: pick,
-          grow: _r5.grow,
-          up: detail,
-          onLaid: (grow) => _r5.laidGrow = grow,
-          child: line,
-        ),
-      ),
+      // The largest text on a small phone: no room for the whole chosen card
+      // with this line (two or three letters of it would show).
+      child: selected && _noChosenNote
+          ? const SizedBox(width: double.infinity)
+          : _Picked(
+              chosen: selected,
+              builder: (pick) => _NoteRoom(
+                pick: pick,
+                grow: _r5.grow,
+                up: detail,
+                onLaid: (grow) => _r5.laidGrow = grow,
+                child: line,
+              ),
+            ),
     );
   }
 

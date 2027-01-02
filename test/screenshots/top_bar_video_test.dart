@@ -1,7 +1,7 @@
-// Owner (after TestFlight 92): the top bar's metro switch, recorded at 60
-// fps (real fonts) from the real Choose a ride screen. Frames are written
-// only with RECORD_TOP_BAR=<dir>; the test itself checks the timing: the
-// pickup face holds 6 s, then a 900 ms soft change brings the drop-off face.
+// The top box, recorded at 60 fps (real fonts) from the real Choose a ride
+// screen. Frames are written only with RECORD_TOP_BAR=<dir>. New rider design (owner 2027-01-02),
+// 07-category.png: it shows only the pickup and stands still (before: a
+// metro switch to the drop-off every 6 s).
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -24,7 +24,7 @@ void main() {
   });
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
 
-  testWidgets('top bar metro: 6 s hold, 900 ms soft change, recorded', (
+  testWidgets('top box: only the pickup, it stands still, recorded', (
     tester,
   ) async {
     final before = SlotMotion.enabled;
@@ -44,13 +44,18 @@ void main() {
       await tester.pump(const Duration(milliseconds: 60));
     }
     final out = Platform.environment['RECORD_TOP_BAR'];
-    final face0 = find.byKey(const ValueKey('top-bar-metro-face-0'));
-    final face1 = find.byKey(const ValueKey('top-bar-metro-face-1'));
-    double top(Finder f) => tester.getTopLeft(f).dy;
-    final rest = top(face0);
-    // Hold: ~5.9 s on, the pickup face has not moved (6 s per face).
+    final pickup = find.byKey(
+      const ValueKey('select-ride-top-bar-pickup-address'),
+    );
+    final rest = tester.getTopLeft(pickup);
+    void still() {
+      expect(tester.getTopLeft(pickup), rest);
+      expect(find.textContaining('Malmö'), findsNothing);
+      expect(find.byKey(const ValueKey('top-bar-metro-face-1')), findsNothing);
+    }
+
     await tester.pump(const Duration(milliseconds: 5600));
-    expect(top(face0), closeTo(rest, 0.5));
+    still();
     var frame = 0;
     Future<void> shoot() async {
       if (out == null) return;
@@ -66,13 +71,12 @@ void main() {
       });
     }
 
-    // 1.5 s at 60 fps around the switch (4.3 s .. 5.8 s).
+    // 1.5 s at 60 fps around the place of the old switch.
     for (var i = 0; i < 90; i++) {
       await shoot();
       await tester.pump(const Duration(microseconds: 16667));
+      still();
     }
-    // After the 900 ms change the drop-off face sits where the pickup was.
-    expect(top(face1), closeTo(rest, 0.5));
     await v38Close(tester);
   });
 
@@ -379,8 +383,6 @@ void main() {
 
       // HIGH, choose the 5th ride, list back at its top.
       await slide(-420, 20);
-      final ids = v38CardIds(tester);
-      final fifth = ids[4];
       // Scroll to it, choose it, then scroll the list back to its top (the
       // chosen ride hidden below).
       final list = tester
@@ -388,7 +390,15 @@ void main() {
           .controller!
           .positions
           .last;
+      final above = v38CardIds(tester);
       list.jumpTo(220);
+      await tester.pump(const Duration(milliseconds: 17));
+      // The 5th is built only now: the rows are higher on this phone.
+      final ids = {...above, ...v38CardIds(tester)}.toList();
+      final fifth = ids[4];
+      await tester.ensureVisible(
+        find.byKey(ValueKey('select-ride-tile-$fifth')).first,
+      );
       await tester.pump(const Duration(milliseconds: 17));
       await tester.tap(find.byKey(ValueKey('select-ride-tile-$fifth')));
       for (var i = 0; i < 120 && selection.isQuoting(fifth); i++) {
