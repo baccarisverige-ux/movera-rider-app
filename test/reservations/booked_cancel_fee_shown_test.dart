@@ -349,7 +349,7 @@ void main() {
   });
 
   group('the booked ride\'s live page', () {
-    Future<void> ask(WidgetTester t) async {
+    Future<void> open(WidgetTester t) async {
       phone(t);
       server.status = 'driver_to_pickup';
       await read(t);
@@ -372,6 +372,10 @@ void main() {
         ),
       );
       await settle(t, 10);
+    }
+
+    Future<void> ask(WidgetTester t) async {
+      await open(t);
       await openCancelViaMenu(t);
       await settle(t, 10);
       expect(submit, findsOneWidget);
@@ -418,10 +422,8 @@ void main() {
       testWidgets('the page said "no fee" by itself (the driver is not on the '
           'way to him), ${fee ~/ 100} kr now: '
           '${fee == 0 ? 'cancelled' : 'asked first'}', (t) async {
-        await ask(t);
+        await open(t);
         final page = t.widget<WaitingForDriver>(find.byType(WaitingForDriver));
-        Navigator.of(t.element(submit)).pop();
-        await settle(t);
         server.fee = fee;
         unawaited(
           page.onCancel!(t.element(find.byType(WaitingForDriver)), null)
