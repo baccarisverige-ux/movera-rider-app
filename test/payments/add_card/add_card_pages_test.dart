@@ -9,7 +9,6 @@ import 'package:movera_rider/features/payments/data/stripe_card_setup.dart';
 import 'package:movera_rider/features/payments/presentation/add_card/add_payment_method_page.dart';
 import 'package:movera_rider/features/payments/presentation/add_card/card_setup_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 import '../payment_screen_fakes.dart';
 import 'add_card_fakes.dart';
@@ -77,8 +76,8 @@ void main() {
       (tester) async {
         await open(tester);
         expect(find.text('Card information'), findsOneWidget);
-        // Job 15 (owner 2026-12-22): two lines in a light grey box with a
-        // shield, no green check.
+        // Job 15 (owner 2026-12-22): two lines with a shield, no green
+        // check.
         final zero = find.byKey(const ValueKey('add-card-zero'));
         for (final text in [
           'No money is taken (0 kr)',
@@ -89,19 +88,18 @@ void main() {
             findsOneWidget,
           );
         }
-        final box =
-            tester
-                    .widget<Container>(
-                      find
-                          .descendant(
-                            of: zero,
-                            matching: find.byType(Container),
-                          )
-                          .first,
-                    )
-                    .decoration!
-                as BoxDecoration;
-        expect(box.color, RiderLook.card);
+        // NEW-RIDER-DESIGN section 8 (owner 2027-01-02): his own shield, no
+        // grey box.
+        expect(
+          find.descendant(of: zero, matching: find.byType(Image)),
+          findsOneWidget,
+        );
+        for (final box in [Container, DecoratedBox, ColoredBox]) {
+          expect(
+            find.descendant(of: zero, matching: find.byType(box)),
+            findsNothing,
+          );
+        }
         expect(find.byIcon(Icons.check_rounded), findsNothing);
         expect(find.textContaining('PCI DSS Level 1'), findsOneWidget);
         // The official "Powered by Stripe" badge file (brand_marks).

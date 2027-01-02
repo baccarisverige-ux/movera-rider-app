@@ -10,7 +10,7 @@ import 'package:movera_rider/features/payments/presentation/add_card/card_input_
 const standInComplete = ValueKey('stand-in-card-complete');
 
 Widget standInCardInput(BuildContext context, ValueChanged<bool> onComplete) {
-  const border = BorderSide(color: Color(0xFFE1E6EE));
+  const border = BorderSide(color: Color(0xFFE6E6E7));
   TextStyle hint() =>
       GoogleFonts.roboto(fontSize: 17, color: const Color(0xFF8A909B));
   final iPhone = defaultTargetPlatform == TargetPlatform.iOS;
@@ -23,8 +23,8 @@ Widget standInCardInput(BuildContext context, ValueChanged<bool> onComplete) {
       height: iPhone ? 124 : cardInputHeight(defaultTargetPlatform),
       margin: EdgeInsets.only(bottom: iPhone ? cardInputErrorLine : 0),
       decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFFDDE1E8), width: 2),
-        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: cardInputEdge),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Column(
         children: [

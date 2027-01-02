@@ -114,6 +114,7 @@ void main() {
         controller: AddFlow().controller(),
         cardInput: standInCardInput,
       ),
+      sky: const RiderSky.white(59),
     ),
   ]);
 }

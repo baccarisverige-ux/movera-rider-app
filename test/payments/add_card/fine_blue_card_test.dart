@@ -15,8 +15,9 @@ import 'add_card_fakes.dart';
 import 'add_card_stand_in.dart';
 
 /// Owner 2026-12-26 ("Yes also card image here same", rider-add-card-2.png,
-/// rider-add-card-page-1.png): the finer blue card in three places only: Add
-/// Payment Method, the sheet Add card and the head of the page Add card.
+/// rider-add-card-page-1.png): the finer blue card in two places only: Add
+/// Payment Method and the sheet Add card. Gone from the page Add card (owner
+/// 2027-01-02, NEW-RIDER-DESIGN section 8).
 const _fine = 'assets/images/rider_look/card_fine.svg';
 const _today = 'assets/images/rider_look/card2.svg';
 
@@ -71,8 +72,8 @@ void main() {
     expect(_size(tester, sheet, _fine), 30);
   });
 
-  testWidgets('the head of the page Add card: the finer card, size as '
-      'before', (tester) async {
+  testWidgets('the page Add card: the title alone, no card drawing (owner '
+      '2027-01-02)', (tester) async {
     await open(
       tester,
       CardSetupPage(
@@ -80,8 +81,8 @@ void main() {
         cardInput: standInCardInput,
       ),
     );
-    final page = find.byType(CardSetupPage);
-    expect(_size(tester, page, _fine), 190 / 3);
+    expect(find.byType(CardSetupPage), findsOneWidget);
+    expect(find.byType(RiderStickerIcon), findsNothing);
   });
 
   testWidgets('the row "Card" of the Payment page keeps today\'s card', (

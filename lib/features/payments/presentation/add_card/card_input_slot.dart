@@ -12,6 +12,9 @@ typedef CardInputBuilder =
 /// The room Stripe keeps under its iPhone rows for an error text.
 const double cardInputErrorLine = 18;
 
+/// The edge round Stripe's form.
+const Color cardInputEdge = Color(0xFFE3E3E5);
+
 /// The height Stripe's own form takes on [platform] (its defaults; the
 /// test stand-in uses the same frame).
 double cardInputHeight(TargetPlatform platform) =>
@@ -46,9 +49,10 @@ Widget stripeCardInput(
     enablePostalCode: false,
     style: CardFormStyle(
       backgroundColor: Colors.white,
-      borderColor: RiderLook.fieldFrame,
-      borderWidth: 2,
-      borderRadius: 13,
+      // As light as the lines between its rows (owner 2027-01-02).
+      borderColor: cardInputEdge,
+      borderWidth: 1,
+      borderRadius: 6,
       textColor: RiderLook.ink,
       placeholderColor: const Color(0xFF8A909B),
       fontSize: 17,

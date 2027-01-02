@@ -434,6 +434,7 @@ void main() {
               // The calm top (owner 2027-01-02).
               'WalletAndPaymentsScreen',
               'PaymentScreenPage',
+              'CardSetupPage',
             }.contains(name)
           ? const RiderSky.white(inset)
           : RiderSky.top(inset);

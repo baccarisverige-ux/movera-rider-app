@@ -10,24 +10,32 @@ const Color addGrey = RiderLook.muted;
 const Color addLine = RiderLook.cardLine;
 const Color addRed = Color(0xFFD92D20);
 
-/// Job 15 (owner 2026-12-22, picture job-15-approved.png): "No money is taken
-/// (0 kr)" / "We only check your card." in a light grey box with a small
-/// shield, under the card field of Add card.
+/// "No money is taken (0 kr)" / "We only check your card." with his own navy
+/// shield, straight on the page (owner 2027-01-02: no grey box), under the
+/// card field of Add card (job 15).
 class NoMoneyTakenBox extends StatelessWidget {
   const NoMoneyTakenBox({super.key});
+
+  static const shield = 'assets/images/card_shield.png';
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 34 / 3, vertical: 9),
-      decoration: BoxDecoration(
-        color: RiderLook.card,
-        borderRadius: BorderRadius.circular(RiderLook.cardRadius),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(34 / 3, 12, 34 / 3, 9),
       child: Row(
         children: [
-          const RiderStickerIcon(RiderSticker.shield, size: 30),
+          const SizedBox(
+            width: 30,
+            child: Center(
+              child: Image(
+                image: AssetImage(shield),
+                width: 23,
+                height: 85 / 3,
+                excludeFromSemantics: true,
+              ),
+            ),
+          ),
           const SizedBox(width: 34 / 3),
           Expanded(
             child: Column(

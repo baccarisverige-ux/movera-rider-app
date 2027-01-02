@@ -1,5 +1,5 @@
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_calm_top.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/payments/application/add_card_controller.dart';
@@ -97,10 +97,10 @@ class _CardSetupPageState extends State<CardSetupPage> {
     final l10n = context.l10n;
     final error = _errorText(context);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
-    return RiderPageFrame(
+    return RiderCalmTopPage(
+      title: l10n.addCard,
       key: const ValueKey('add-card-page'),
       backKey: const ValueKey('add-card-back'),
-      backLabel: l10n.back,
       onBack: () => Navigator.of(context).maybePop(),
       child: SafeArea(
         top: false,
@@ -123,10 +123,8 @@ class _CardSetupPageState extends State<CardSetupPage> {
                             first: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                RiderPageHead(
-                                  title: l10n.addCard,
-                                  sticker: RiderSticker.cardFine,
-                                  below: 8,
+                                SizedBox(
+                                  height: RiderCalmTopPage.over(context) + 18,
                                 ),
                                 Padding(
                                   padding: const EdgeInsets.fromLTRB(
