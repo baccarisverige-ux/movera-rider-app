@@ -102,7 +102,12 @@ class HomeAddressCard extends StatelessWidget {
       key: ValueKey('home-recent-$i'),
       spoken: p.detail.isEmpty ? p.name : '${p.name}, ${p.detail}',
       onTap: () => onRecent(address),
-      child: _Words(icon: HomeGlyph.clockLine, title: p.name, detail: p.detail),
+      child: _Words(
+        titleKey: ValueKey('home-recent-name-$i'),
+        icon: HomeGlyph.clockLine,
+        title: p.name,
+        detail: p.detail,
+      ),
     );
   }
 }
@@ -159,12 +164,14 @@ class _Words extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.detail,
+    this.titleKey,
     this.blur = 0,
     this.seen = 1,
   });
 
   final HomeGlyph icon;
   final String title;
+  final Key? titleKey;
   final String detail;
   final double blur;
   final double seen;
@@ -187,6 +194,7 @@ class _Words extends StatelessWidget {
             children: [
               Text(
                 title,
+                key: titleKey,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: HomeDesign.display(
