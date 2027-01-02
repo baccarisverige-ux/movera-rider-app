@@ -436,7 +436,7 @@ extension _SelectRideBookNow on _SelectRideState {
         // Refused or unsure: back on Choose your ride, as before.
         if (CardHold.paysByCard(payment.brand)) booking.clearCardCheck();
         await hold?.close();
-        final going = error is ApiError && error.detail == 'active_trip_exists';
+        final going = BookingController.rideAlreadyGoing(error);
         if (!mounted) {
           // The app itself opened the going ride meanwhile, or opens it now.
           if (going) {

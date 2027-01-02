@@ -278,13 +278,21 @@ extension _WaitingStages on _WaitingForDriverState {
       return _SearchAgain.started;
     } catch (error) {
       AppLog.warning('ride.search_again_failed', extra: {'error': '$error'});
+      // One ride at a time: the ride going opens in place of this page.
+      final going = BookingController.rideAlreadyGoing(error);
+      if (going &&
+          await RideRestoreCoordinator.instance.openRideGoing(told: true)) {
+        return _SearchAgain.started;
+      }
       if (mounted) {
         MoveraToast.show(
           context,
           // J10 (v0.18.84): pay in car paused while the rider owes at or
           // above the max (409 rider_debt_above_max); nothing was booked.
           RiderDebtRefusal.messageOf(error) ??
-              (BookingController.mayHaveBooked(error)
+              (going
+                  ? context.l10n.rideAlreadyGoing
+                  : BookingController.mayHaveBooked(error)
                   ? context.l10n.bookingUncertain
                   : context.l10n.rebookFailed),
         );

@@ -37,9 +37,9 @@ abstract final class CancelReasonCodes {
   static bool isRiderCode(Object? raw) => raw is String && rider.contains(raw);
 
   /// The code a rider cancel names when the rider has picked no reason
-  /// (cancel-first: the why-sheet comes after the cancel, or a booking
-  /// stand-down). openapi `CancelCommand` requires `reasonCode`, and a
-  /// server that follows it refuses a cancel without one (rider-u19).
+  /// (cancel-first: the why-sheet comes after the cancel). openapi
+  /// `CancelCommand` requires `reasonCode`, and a server that follows it
+  /// refuses a cancel without one (rider-u19).
   static const unspecified = 'something_else';
 
   /// The reason part of a rider cancel body: contract `reasonCode` (the

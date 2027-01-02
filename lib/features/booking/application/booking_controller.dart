@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/payments/data/platform_pay_available.dart';
 import 'package:movera_rider/features/payments/data/platform_pay_sheet.dart'
@@ -45,6 +46,10 @@ class BookingController {
   /// ride (timeout, dropped connection, 5xx) after its own recovery.
   static bool mayHaveBooked(Object error) =>
       BookingCoordinator.maybeCreated(error);
+
+  /// Nothing was booked: the rider already has a ride going.
+  static bool rideAlreadyGoing(Object error) =>
+      error is ApiError && error.detail == 'active_trip_exists';
 
   /// A booking refused with `active_trip_exists` (owner, live test
   /// 2026-10-26): the rider's live trip on the server, saved as this

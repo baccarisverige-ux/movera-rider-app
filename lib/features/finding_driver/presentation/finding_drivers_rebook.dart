@@ -188,6 +188,14 @@ extension _FindingDriversRebook on _FindingDriversState {
         // RC-09: a timeout or dropped connection may still have booked it.
         if (BookingController.mayHaveBooked(error)) return _Rebook.uncertain;
         _rebookQuote = null;
+        // One ride at a time: the ride going opens in place of this page.
+        if (BookingController.rideAlreadyGoing(error)) {
+          if (await RideRestoreCoordinator.instance.openRideGoing(told: true)) {
+            return _Rebook.started;
+          }
+          _showCancelNotice(L10n.current.rideAlreadyGoing);
+          return _Rebook.failed;
+        }
         // J10 (v0.18.84): 409 rider_debt_above_max says what is owed.
         _showCancelNotice(
           RiderDebtRefusal.messageOf(error) ?? L10n.current.rebookFailed,
