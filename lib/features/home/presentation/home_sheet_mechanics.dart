@@ -115,6 +115,18 @@ extension _HomeSheetMechanics on _HomeState {
     WidgetsBinding.instance.scheduleFrame();
   }
 
+  /// Puts the sheet at [pixels] (1 ms). Not in the frame's own callbacks: on
+  /// the web a move that ends in this frame has not been told so yet, and a
+  /// new move started before that makes the sheet package throw.
+  Future<void> _putSheetAt(double pixels) async {
+    await Future<void>.microtask(() {});
+    if (!mounted || !_homeSheetController.hasClient) return;
+    await _homeSheetController.animateTo(
+      SheetOffset.absolute(pixels),
+      duration: const Duration(milliseconds: 1),
+    );
+  }
+
   /// Moves a sheet resting at [oldLow] to today's low stop (1 ms).
   /// HOME-LOW-STOP-TUCK (PLAN OK 1): one resting at [oldLowStop] (LOW) goes
   /// to the new LOW, never MIDDLE.
@@ -140,12 +152,7 @@ extension _HomeSheetMechanics on _HomeState {
           low != null &&
           (offset - oldLowStop).abs() <= 1.5) {
         if ((offset - low).abs() <= 0.5) return;
-        unawaited(
-          _homeSheetController.animateTo(
-            SheetOffset.absolute(low),
-            duration: const Duration(milliseconds: 1),
-          ),
-        );
+        unawaited(_putSheetAt(low));
         return;
       }
       if (offset == null || (!seated && (offset - oldLow).abs() > 1.5)) return;
@@ -154,12 +161,7 @@ extension _HomeSheetMechanics on _HomeState {
         return;
       }
       if (seated) _seat = _sheetMinPixels;
-      unawaited(
-        _homeSheetController.animateTo(
-          SheetOffset.absolute(_sheetMinPixels),
-          duration: const Duration(milliseconds: 1),
-        ),
-      );
+      unawaited(_putSheetAt(_sheetMinPixels));
     });
   }
 
@@ -202,14 +204,7 @@ extension _HomeSheetMechanics on _HomeState {
       _mapPadStop = low;
       _logoStop = low;
       // Unseen ([_hiddenUntilLow]): Home shows once the sheet is there.
-      unawaited(
-        _homeSheetController
-            .animateTo(
-              SheetOffset.absolute(low),
-              duration: const Duration(milliseconds: 1),
-            )
-            .whenComplete(_revealAtLow),
-      );
+      unawaited(_putSheetAt(low).whenComplete(_revealAtLow));
     });
     // The settled measure needs no new frame of its own: ask for one so the
     // move runs now.
