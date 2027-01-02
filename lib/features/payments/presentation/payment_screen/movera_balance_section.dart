@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_calm_rows.dart';
 import 'package:movera_rider/core/contracts/money.dart';
-import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 
@@ -70,8 +70,7 @@ class MoveraBalanceSection extends StatelessWidget {
   /// "0,00 kr" that is then changed). Not on the Wallet tab.
   final bool amountUnknown;
 
-  static const Color _grey = RiderLook.muted;
-  static const _sticker = RiderStickerIcon(RiderSticker.credit, size: 30);
+  static const _mark = RiderFlatIcon(RiderFlatMark.credit);
 
   @override
   Widget build(BuildContext context) {
@@ -98,45 +97,45 @@ class MoveraBalanceSection extends StatelessWidget {
             onChanged: positive ? change : null,
             activeThumbColor: Colors.white,
             activeTrackColor: RiderLook.blue,
+            inactiveTrackColor: positive
+                ? RiderCalmLook.switchOff
+                : _switchOffDimmed,
           );
     if (walletTab) {
       return _walletTabBody(context, title, shown, switchWidget);
     }
-    return RiderRowCard(
+    return RiderCalmRows(
       key: const ValueKey('movera-balance-section'),
       children: [
         ?first,
-        RiderFreeRow(
-          leading: _sticker,
+        RiderCalmRow(
+          leading: _mark,
+          // The iPhone's switch has 5 points of its own beside it.
+          end: switchWidget == null ? 15 : 10,
           trailing: switchWidget,
           children: [
             if (showHeading)
-              Text(l10n.moveraBalance, style: RiderRow.titleStyle),
+              Text(l10n.moveraBalance, style: RiderCalmLook.title),
             if (amountUnknown)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 1),
                 child: _QuietAmount(),
               )
             else
-              _creditLine(
-                context,
-                title,
-                shown,
-                RiderRow.subtitleStyle.copyWith(height: 1.25),
-              ),
+              _creditLine(context, title, shown, RiderCalmLook.subtitle),
             if (on && paidWith != null && change != null)
               Text(
                 l10n.usedFirstRestPaidWith(paidWith!),
                 key: const ValueKey('movera-used-first'),
-                style: RiderRow.subtitleStyle,
+                style: RiderCalmLook.subtitle,
               ),
           ],
         ),
         ...refunds,
         if (onAddVoucher != null)
-          RiderRow(
+          RiderCalmRow.link(
             key: const ValueKey('movera-add-voucher'),
-            leading: const RiderStickerIcon(RiderSticker.plusWhite, size: 30),
+            leading: const RiderFlatIcon(RiderFlatMark.plus),
             title: l10n.addVoucherCode,
             onTap: onAddVoucher,
           ),
@@ -144,26 +143,9 @@ class MoveraBalanceSection extends StatelessWidget {
     );
   }
 
-  Widget _voucherRow(BuildContext context) => InkWell(
-    key: const ValueKey('movera-add-voucher'),
-    onTap: onAddVoucher,
-    child: Padding(
-      padding: const EdgeInsets.only(top: 12, bottom: 4),
-      child: Row(
-        children: [
-          const RiderStickerIcon(RiderSticker.plus, size: 30),
-          const SizedBox(width: 34 / 3),
-          Expanded(
-            child: Text(
-              context.l10n.addVoucherCode,
-              style: RiderRow.titleStyle,
-            ),
-          ),
-          const RiderChevron(),
-        ],
-      ),
-    ),
-  );
+  /// The switch of a credit of 0 is drawn at half strength by the system:
+  /// this is the grey of [RiderCalmLook.switchOff] after that.
+  static const _switchOffDimmed = Color(0xFFCDCFD5);
 
   /// Wave 2 (e, pictures e-wallet-1..3): the Wallet tab card. A card debt
   /// row takes the credit line's place (e-wallet-2); the balance is the
@@ -231,79 +213,112 @@ class MoveraBalanceSection extends StatelessWidget {
       key: const ValueKey('movera-balance-section'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        RiderCalmRows(
           children: [
-            _sticker,
-            const SizedBox(width: 34 / 3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (openDebtRows.isEmpty) ...[
-                    Row(
+            // The mark stands beside the first line.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(
+                  width: RiderCalmLook.lead,
+                  height: RiderCalmLook.rowHeight,
+                  child: Center(child: _mark),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      end: switchWidget == null ? 15 : 10,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: _creditLine(
-                            context,
-                            title,
-                            shown,
-                            RiderRow.titleStyle.copyWith(height: 1.25),
+                        if (openDebtRows.isEmpty) ...[
+                          const SizedBox(height: 6),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              minHeight: RiderCalmLook.rowHeight - 12,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _creditLine(
+                                    context,
+                                    title,
+                                    shown,
+                                    RiderCalmLook.title,
+                                  ),
+                                ),
+                                ?switchWidget,
+                              ],
+                            ),
                           ),
-                        ),
-                        if (switchWidget != null) switchWidget,
+                          ...paidDebtRows,
+                        ] else ...[
+                          const SizedBox(height: 12),
+                          ...openDebtRows,
+                        ],
+                        _smallLines(l10n),
                       ],
                     ),
-                    ...paidDebtRows,
-                  ] else
-                    ...openDebtRows,
-                  const SizedBox(height: 4),
-                  Text(
-                    l10n.usedFirstYourMethod,
-                    key: const ValueKey('movera-used-first'),
-                    style: paymentText(
-                      12,
-                      weight: FontWeight.w500,
-                      color: _grey,
-                    ),
                   ),
-                  // Owner-approved wallet picture: the gift line sits under
-                  // "Used first", aligned with it, with a small gift icon.
-                  const SizedBox(
-                    key: ValueKey('movera-gift-spacer'),
-                    height: 4,
-                  ),
-                  Text.rich(
-                    key: const ValueKey('movera-gift-hint'),
-                    TextSpan(
-                      children: [
-                        const WidgetSpan(
-                          alignment: PlaceholderAlignment.middle,
-                          child: Padding(
-                            padding: EdgeInsets.only(right: 5),
-                            child: RiderSmallMark.gift(box: 12, size: 18),
-                          ),
-                        ),
-                        TextSpan(text: l10n.walletGiftHint),
-                      ],
-                    ),
-                    style: paymentText(12, color: _grey),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
+            if (onAddVoucher != null)
+              RiderCalmRow.link(
+                key: const ValueKey('movera-add-voucher'),
+                leading: const RiderFlatIcon(RiderFlatMark.plus),
+                title: l10n.addVoucherCode,
+                onTap: onAddVoucher,
+              ),
           ],
         ),
-        if (onAddVoucher != null) ...[
-          const Padding(
-            padding: EdgeInsets.only(top: 12),
-            child: Divider(height: 1, thickness: 1, color: RiderLook.cardLine),
-          ),
-          _voucherRow(context),
-        ],
       ],
     );
   }
+
+  static final _small = moveraFont(
+    fontSize: 12.3,
+    height: 16 / 12.3,
+    letterSpacing: 0,
+    color: RiderCalmLook.grey,
+  );
+
+  /// "Used first", and the small white gift with its words.
+  static Widget _smallLines(AppLocalizations l10n) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const SizedBox(height: 1),
+      Text(
+        l10n.usedFirstYourMethod,
+        key: const ValueKey('movera-used-first'),
+        style: _small.copyWith(fontWeight: FontWeight.w500),
+      ),
+      const SizedBox(key: ValueKey('movera-gift-spacer'), height: 6),
+      Text.rich(
+        key: const ValueKey('movera-gift-hint'),
+        TextSpan(
+          children: [
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Image.asset(
+                  'assets/images/wallet_gift.png',
+                  width: 15,
+                  height: 15,
+                  excludeFromSemantics: true,
+                ),
+              ),
+            ),
+            TextSpan(text: l10n.walletGiftHint),
+          ],
+        ),
+        style: _small,
+      ),
+      const SizedBox(height: 12),
+    ],
+  );
 }
 
 class _QuietAmount extends StatelessWidget {

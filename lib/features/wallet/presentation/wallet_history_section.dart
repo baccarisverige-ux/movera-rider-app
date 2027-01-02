@@ -6,6 +6,7 @@ import 'package:movera_rider/features/wallet/domain/wallet_history.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet_activity_scroll.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_calm_rows.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 
@@ -31,8 +32,10 @@ class WalletHistorySection extends StatefulWidget {
   static Widget heading(AppLocalizations l10n) => Text(
     l10n.walletHistoryTitle,
     style: moveraFont(
-      fontSize: 16,
-      fontWeight: FontWeight.w700,
+      fontSize: 17,
+      height: 22 / 17,
+      letterSpacing: 0,
+      fontWeight: FontWeight.w600,
       color: RiderLook.ink,
     ),
   );
@@ -196,14 +199,7 @@ class _WalletHistorySectionState extends State<WalletHistorySection> {
         compact: true,
       );
     } else if (_items.isEmpty) {
-      body = MoveraEmptyState(
-        key: const ValueKey('wallet-history-empty'),
-        drawing: RiderSticker.document.asset,
-        title: l10n.walletHistoryEmpty,
-        message: l10n.walletHistoryEmptyBody,
-        compact: true,
-        dense: true,
-      );
+      body = const _NoActivity(key: ValueKey('wallet-history-empty'));
     } else {
       body = null;
     }
@@ -264,6 +260,52 @@ class _WalletHistorySectionState extends State<WalletHistorySection> {
         const SizedBox(height: 6),
         for (var i = 0; i < rows + after.length; i++) item(context, i),
       ],
+    );
+  }
+}
+
+/// Nothing yet (owner 2027-01-02): two arrows, and what comes here.
+class _NoActivity extends StatelessWidget {
+  const _NoActivity({super.key});
+
+  static final _title = moveraFont(
+    fontSize: 15.5,
+    height: 20 / 15.5,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    color: RiderLook.ink,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Semantics(
+      container: true,
+      label: '${l10n.walletHistoryEmpty}. ${l10n.walletHistoryEmptyBody}',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 33, bottom: 10),
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(
+            children: [
+              const RiderFlatIcon(RiderFlatMark.toAndFrom),
+              const SizedBox(height: 13),
+              Text(
+                l10n.walletHistoryEmpty,
+                textAlign: TextAlign.center,
+                style: _title,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                l10n.walletHistoryEmptyBody,
+                textAlign: TextAlign.center,
+                style: RiderCalmLook.subtitle.copyWith(fontSize: 13.4),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

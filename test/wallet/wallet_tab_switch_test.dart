@@ -144,32 +144,26 @@ void main() {
     }
   });
 
-  testWidgets('no wallet drawing at the top; the lighter grey only here', (
-    t,
-  ) async {
-    await _pump(t);
-    expect(
-      find.byWidgetPredicate(
-        (w) => w is RiderStickerIcon && w.sticker == RiderSticker.wallet,
-        skipOffstage: false,
-      ),
-      findsNothing,
-    );
-    final card = t.widget<Material>(
-      find
-          .descendant(
-            of: find.byType(RiderGreyCard).first,
-            matching: find.byType(Material),
-          )
-          .first,
-    );
-    expect(card.color, const Color(0xFFF8F8FB));
-    await t.pumpWidget(
-      const MaterialApp(home: RiderGreyCard(child: SizedBox(height: 40))),
-    );
-    expect(
-      t.widget<Material>(find.byType(Material).first).color,
-      const Color(0xFFF1F2F7),
-    );
-  });
+  testWidgets(
+    'no wallet drawing at the top, no boxes; the grey card elsewhere',
+    (t) async {
+      await _pump(t);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is RiderStickerIcon && w.sticker == RiderSticker.wallet,
+          skipOffstage: false,
+        ),
+        findsNothing,
+      );
+      // Owner 2027-01-02: the calm look has no boxes.
+      expect(find.byType(RiderGreyCard), findsNothing);
+      await t.pumpWidget(
+        const MaterialApp(home: RiderGreyCard(child: SizedBox(height: 40))),
+      );
+      expect(
+        t.widget<Material>(find.byType(Material).first).color,
+        const Color(0xFFF1F2F7),
+      );
+    },
+  );
 }

@@ -188,7 +188,7 @@ class _WalletActivityListState extends State<WalletActivityList> {
               physics: const _RowsPhysics(),
               // All its rows where the whole page scrolls as one.
               shrinkWrap: true,
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
               itemCount: widget.count,
               itemBuilder: widget.item,
             ),

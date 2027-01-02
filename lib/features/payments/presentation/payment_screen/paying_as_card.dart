@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_calm_rows.dart';
 
 /// Payment screens D-2 (pictures 1a / 1i): "Paying as Personal / Business"
 /// with "Switch" and, small and grey under it, the other profile. Business
@@ -139,29 +140,36 @@ class _PayingAsCardState extends State<PayingAsCard>
     // goes under "Paying as" and the profile's name may wrap, so nothing
     // overflows. Below, one row as before.
     final stacked = MediaQuery.textScalerOf(context).scale(1) >= _stackedFrom;
-    final icon = _soft(
-      (business) => RiderStickerIcon(
-        business ? RiderSticker.business : RiderSticker.person,
-        size: 30,
-      ),
-      move: false,
-      shrink: .13,
-    );
-    const gap = SizedBox(width: 11.25);
-    final texts = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(l10n.payingAs, style: RiderRow.subtitleStyle),
-        _soft(
-          (business) => Text(
-            _nameOf(business),
-            maxLines: stacked ? null : 1,
-            overflow: stacked ? null : TextOverflow.ellipsis,
-            style: RiderRow.titleStyle,
+    final icon = SizedBox(
+      width: RiderCalmLook.lead,
+      child: Center(
+        child: _soft(
+          (business) => RiderFlatIcon(
+            business ? RiderFlatMark.business : RiderFlatMark.person,
           ),
-          move: !stacked,
+          move: false,
+          shrink: .13,
         ),
-      ],
+      ),
+    );
+    final texts = Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.payingAs, style: RiderCalmLook.subtitle),
+          const SizedBox(height: 1),
+          _soft(
+            (business) => Text(
+              _nameOf(business),
+              maxLines: stacked ? null : 1,
+              overflow: stacked ? null : TextOverflow.ellipsis,
+              style: RiderCalmLook.title,
+            ),
+            move: !stacked,
+          ),
+        ],
+      ),
     );
     final switchButton = Semantics(
       container: true,
@@ -188,8 +196,8 @@ class _PayingAsCardState extends State<PayingAsCard>
       container: true,
       child: Container(
         key: ValueKey(business ? 'paying-as-business' : 'paying-as-personal'),
-        padding: const EdgeInsetsDirectional.only(start: 11.375, end: 40 / 3),
-        constraints: const BoxConstraints(minHeight: 54),
+        padding: const EdgeInsetsDirectional.only(end: 15),
+        constraints: const BoxConstraints(minHeight: RiderCalmLook.rowHeight),
         child: stacked
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -198,7 +206,6 @@ class _PayingAsCardState extends State<PayingAsCard>
                   Row(
                     children: [
                       icon,
-                      gap,
                       Expanded(child: texts),
                     ],
                   ),
@@ -208,7 +215,6 @@ class _PayingAsCardState extends State<PayingAsCard>
             : Row(
                 children: [
                   icon,
-                  gap,
                   Expanded(child: texts),
                   const SizedBox(width: 8),
                   // Half the room each, so a long word wraps in its own half.
@@ -224,10 +230,11 @@ class _PayingAsCardState extends State<PayingAsCard>
     );
   }
 
-  static final _switchStyle = RiderRow.titleStyle.copyWith(
-    color: const Color(0xFF1B65C5),
+  static final _switchStyle = RiderCalmLook.title.copyWith(
+    color: RiderCalmLook.blue,
     fontWeight: FontWeight.w600,
-    fontSize: 44 / 3,
+    fontSize: 15.5,
+    height: 19 / 15.5,
   );
 
   /// "Switch" and the small word, in their two places. The room is that of
@@ -256,7 +263,7 @@ class _PayingAsCardState extends State<PayingAsCard>
     Widget word(bool business) => Text(
       _nameOf(business),
       textAlign: TextAlign.end,
-      style: RiderRow.subtitleStyle,
+      style: RiderCalmLook.subtitle,
     );
     Widget room(String text, TextStyle style) => RichText(
       text: TextSpan(
@@ -282,7 +289,7 @@ class _PayingAsCardState extends State<PayingAsCard>
                 alignment: AlignmentDirectional.centerEnd,
                 children: [
                   for (final business in const [true, false])
-                    room(_nameOf(business), RiderRow.subtitleStyle),
+                    room(_nameOf(business), RiderCalmLook.subtitle),
                 ],
               ),
             ],

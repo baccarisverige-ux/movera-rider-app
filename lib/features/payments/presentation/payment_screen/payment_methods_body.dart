@@ -1,4 +1,5 @@
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_calm_rows.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
@@ -49,6 +50,7 @@ class PaymentMethodsBody extends StatelessWidget {
     this.top,
     this.refunds = const [],
     this.padding = const EdgeInsets.only(bottom: 30),
+    this.headingTop = 16,
     this.picked,
     this.onPick,
     this.lockedBrands = const {},
@@ -66,6 +68,9 @@ class PaymentMethodsBody extends StatelessWidget {
 
   /// Above and under; the cards keep their own sides.
   final EdgeInsets padding;
+
+  /// The room over "Payment methods".
+  final double headingTop;
 
   /// W2 switch confirm mode (booked ride): the brand the radio is on; null
   /// = the controller's selection (the Payment sheet as before).
@@ -122,8 +127,9 @@ class PaymentMethodsBody extends StatelessWidget {
                 // D-V: only where vouchers are on in this zone.
                 onAddVoucher: c.canAddVoucher ? onAddVoucher : null,
               ),
-              RiderGroupHeading(
+              RiderCalmHeading(
                 l10n.paymentMethods,
+                top: headingTop,
                 key: const ValueKey('payment-methods-heading'),
               ),
               _SavedLine(
@@ -136,7 +142,7 @@ class PaymentMethodsBody extends StatelessWidget {
               // D-3: only where a card can be added now (card off: none).
               if (c.rows.isNotEmpty ||
                   (onAddPaymentMethod != null && c.canAddCard))
-                RiderRowCard(
+                RiderCalmRows(
                   children: [
                     for (final row in c.rows) _row(context, row),
                     if (onAddPaymentMethod != null && c.canAddCard)
@@ -176,7 +182,7 @@ class PaymentMethodsBody extends StatelessWidget {
             child: c.business
                 ? Padding(
                     key: const ValueKey('payment-receipts'),
-                    padding: const EdgeInsets.only(top: 44 / 3),
+                    padding: const EdgeInsets.only(top: 16),
                     child: receipts,
                   )
                 : const SizedBox(width: double.infinity),
@@ -216,7 +222,7 @@ class PaymentMethodsBody extends StatelessWidget {
         null,
       ),
       PaymentRowKind.cash => (
-        const RiderStickerIcon(RiderSticker.cash, size: 30),
+        const RiderFlatIcon(RiderFlatMark.cash),
         l10n.payCash,
         l10n.payInCarCashOrCard,
       ),
@@ -241,8 +247,8 @@ class PaymentMethodsBody extends StatelessWidget {
     // the name has the row's whole width ("Mastercard" stays one word).
     final stacked = scale >= _stackedFrom;
     final titleStyle = muted
-        ? RiderRow.titleStyle.copyWith(color: RiderLook.muted)
-        : RiderRow.titleStyle;
+        ? RiderCalmLook.title.copyWith(color: RiderLook.muted)
+        : RiderCalmLook.title;
     return Semantics(
       button: tappable,
       selected: selected,
@@ -255,12 +261,12 @@ class PaymentMethodsBody extends StatelessWidget {
             : () => controller.select(row),
         child: _dimmed(
           locked,
-          RiderFreeRow(
+          RiderCalmRow(
             leading: stacked
                 ? null
                 : Opacity(opacity: muted ? 0.45 : 1, child: leading),
             trailing: selected
-                ? const RiderBlueCheck(key: ValueKey('payment-row-selected'))
+                ? const RiderCalmCheck(key: ValueKey('payment-row-selected'))
                 : null,
             children: [
               if (stacked) ...[
@@ -282,18 +288,18 @@ class PaymentMethodsBody extends StatelessWidget {
                   lockedReason!,
                   key: ValueKey('payment-locked-${row.value.brand}'),
                   maxLines: 3,
-                  style: RiderRow.subtitleStyle,
+                  style: RiderCalmLook.subtitle,
                 )
               else if (row.comingSoon)
-                Text(l10n.paymentComingSoon, style: RiderRow.subtitleStyle)
+                Text(l10n.paymentComingSoon, style: RiderCalmLook.subtitle)
               else if (row.expired)
                 Text(
                   l10n.cardExpiredUpdate,
                   key: ValueKey('payment-expired-${row.value.brand}'),
-                  style: RiderRow.subtitleStyle.copyWith(color: _red),
+                  style: RiderCalmLook.subtitle.copyWith(color: _red),
                 )
               else if (subtitle != null)
-                Text(subtitle, maxLines: 2, style: RiderRow.subtitleStyle),
+                Text(subtitle, maxLines: 2, style: RiderCalmLook.subtitle),
             ],
           ),
         ),
@@ -310,9 +316,9 @@ class PaymentMethodsBody extends StatelessWidget {
       locked ? Opacity(opacity: 0.5, child: child) : child;
 
   /// "Add payment method", the last row of the card.
-  Widget _addButton(BuildContext context) => RiderRow(
+  Widget _addButton(BuildContext context) => RiderCalmRow.link(
     key: const ValueKey('payment-add-method'),
-    leading: const RiderStickerIcon(RiderSticker.plusWhite, size: 30),
+    leading: const RiderFlatIcon(RiderFlatMark.plus),
     title: context.l10n.addPaymentMethod,
     onTap: onAddPaymentMethod,
   );

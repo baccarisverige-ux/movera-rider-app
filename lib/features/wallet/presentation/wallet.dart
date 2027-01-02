@@ -1,6 +1,6 @@
 import 'package:movera_rider/shared/rider_look/rider_plain_sheet.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_fixed_top.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_calm_top.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'package:movera_rider/features/home/presentation/widgets/rider_tab_scope.dart';
@@ -247,7 +247,7 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen>
       // The track and the outlines are 42 pt (the pictures); each tab
       // keeps its 48 pt tap target (Material's padding around it).
       Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 19),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         child: AnimatedBuilder(
           animation: _move,
           builder: (context, _) => Stack(
@@ -325,43 +325,20 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen>
         ),
       ),
     ];
-    // From the menu it is one of the inside pages: the fixed top (owner
-    // 2026-12-24). The tab of the bottom bar keeps its own approved head.
-    if (scope == null) {
-      return RiderCardGround(
-        color: RiderLook.clearCard,
-        child: RiderFixedTopPage(
-          title: context.l10n.walletAndPayments,
-          backLabel: context.l10n.back,
-          onBack: back,
-          child: Padding(
-            padding: EdgeInsets.only(top: RiderFixedTopPage.over(context) + 16),
-            child: SafeArea(top: false, child: Column(children: body)),
-          ),
-        ),
-      );
-    }
+    // The calm top (owner 2027-01-02), from the menu and as a tab.
     return RiderCardGround(
       color: RiderLook.clearCard,
-      child: RiderPageFrame(
-        backLabel: context.l10n.back,
+      child: RiderCalmTopPage(
+        title: context.l10n.walletAndPayments,
         onBack: back,
-        // White up to the top edge, as rider Home (owner 2026-12-27).
-        sky: const RiderSky.white(59),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            children: [
-              // It stands over the tabs, so its text is held at 2.0 as theirs.
-              MediaQuery.withClampedTextScaling(
-                maxScaleFactor: _tabMaxTextScale,
-                child: RiderPageHead(
-                  title: context.l10n.walletAndPayments,
-                  below: 8,
-                ),
-              ),
-              ...body,
-            ],
+        list: _tab,
+        child: Padding(
+          padding: EdgeInsets.only(top: RiderCalmTopPage.over(context) + 16),
+          // The top has taken the phone's own bar.
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: SafeArea(top: false, child: Column(children: body)),
           ),
         ),
       ),

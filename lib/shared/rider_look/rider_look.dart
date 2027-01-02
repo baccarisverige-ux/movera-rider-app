@@ -7,6 +7,7 @@ export 'rider_cards.dart';
 export 'rider_thin_icon.dart';
 export 'rider_look_colors.dart';
 export 'rider_marks.dart';
+export 'rider_flat_mark.dart';
 export 'rider_page_title.dart';
 export 'rider_sky.dart';
 export 'rider_sticker.dart';

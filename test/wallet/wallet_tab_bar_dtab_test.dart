@@ -21,7 +21,7 @@ import '../ride_selection/real_fonts.dart';
 
 // Rider look 2026-12-24: new colours, round ends; sizes and places as before.
 // Owner 2026-12-27: lighter; the white pill is the track's own and glides.
-const _track = RiderLook.clearGround;
+const _track = Color(0xFFF4F5F7);
 const _radius = 21.0;
 
 Finder _tab(int index) => find.byKey(ValueKey('wallet-tab-$index'));
@@ -151,13 +151,13 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('D-tab: the track sits 19 pt from each side at 402 pt (1a)', (
+  testWidgets('D-tab: the track sits 20 pt from each side at 402 pt (1a)', (
     tester,
   ) async {
     await _pump(tester);
     final rect = tester.getRect(find.byKey(const ValueKey('wallet-tab-track')));
-    expect(rect.left, 19);
-    expect(rect.right, 402 - 19.0);
+    expect(rect.left, 20);
+    expect(rect.right, 402 - 20.0);
   });
 
   for (final lang in const ['en', 'sv', 'fr']) {

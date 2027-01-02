@@ -423,27 +423,30 @@ class _ClosePainter extends CustomPainter {
 
 /// The blue round mark on the chosen payment method.
 class RiderBlueCheck extends StatelessWidget {
-  const RiderBlueCheck({super.key, this.size = 64 / 3});
+  const RiderBlueCheck({
+    super.key,
+    this.size = 64 / 3,
+    this.color = const Color(0xFF2F7FD6),
+  });
 
   final double size;
+  final Color color;
 
   @override
   Widget build(BuildContext context) =>
-      CustomPaint(size: Size.square(size), painter: const _CheckPainter());
+      CustomPaint(size: Size.square(size), painter: _CheckPainter(color));
 }
 
 class _CheckPainter extends CustomPainter {
-  const _CheckPainter();
+  const _CheckPainter(this.color);
+
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final unit = size.width / 24;
     canvas
-      ..drawCircle(
-        Offset(12, 12) * unit,
-        11 * unit,
-        Paint()..color = const Color(0xFF2F7FD6),
-      )
+      ..drawCircle(Offset(12, 12) * unit, 11 * unit, Paint()..color = color)
       ..drawPath(
         Path()
           ..moveTo(7 * unit, 12.3 * unit)
@@ -459,7 +462,7 @@ class _CheckPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CheckPainter old) => false;
+  bool shouldRepaint(_CheckPainter old) => old.color != color;
 }
 
 /// A row of a [RiderRowCard] whose words the page builds itself: coloured

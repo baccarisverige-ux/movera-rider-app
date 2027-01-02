@@ -2342,8 +2342,8 @@
   "tripInvoiceReceiptNotReady": "Ditt kvitto är inte klart än. Försök igen om några minuter.",
   "tripInvoiceFailed": "Fakturan kunde inte hämtas. Försök igen.",
   "walletHistoryTitle": "Plånbokshändelser",
-  "walletHistoryEmpty": "Inga händelser i plånboken än",
-  "walletHistoryEmptyBody": "Återbetalningar, betalningar för resor och kredit från Movera visas här.",
+  "walletHistoryEmpty": "Inga händelser än",
+  "walletHistoryEmptyBody": "Betalningar och kredit visas här.",
   "walletHistoryLoadFailed": "Det gick inte att läsa plånbokshändelserna",
   "walletHistoryLoadFailedBody": "Kontrollera anslutningen och försök igen.",
   "walletHistoryMore": "Visa fler",
@@ -2356,9 +2356,9 @@
   "walletEntryDebtPaid": "Obetald avgift betald",
   "walletEntryOther": "Ändring i plånboken",
   "walletTabTitle": "Din plånbok",
-  "walletTabSubtitle": "Kredit och värdekoder för dina Movera-resor.",
-  "walletGiftHint": "Presentkort och återbetalningar läggs till här.",
-  "usedFirstYourMethod": "Används först. Resten betalas med ditt betalsätt.",
+  "walletTabSubtitle": "Kredit och värdekoder",
+  "walletGiftHint": "Presentkort och återbetalningar",
+  "usedFirstYourMethod": "Används först",
   "paymentsTabTitle": "Hur vill du betala?",
   "paymentsTabSubtitle": "Välj standardsätt för dina Movera-resor."
 }

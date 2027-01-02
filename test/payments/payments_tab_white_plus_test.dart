@@ -8,7 +8,7 @@ import 'package:movera_rider/features/payments/presentation/payment_screen/mover
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/wallet_payments_tab.dart';
 import 'package:movera_rider/features/saved_places/presentation/saved_places.dart';
-import 'package:movera_rider/shared/rider_look/rider_sticker.dart';
+import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ride_selection/real_fonts.dart';
@@ -19,7 +19,8 @@ import 'payment_screen_fakes.dart';
 /// on the Payments tab of Wallet & Payments and on the Payment page of a
 /// booking every plus is white with a thin black ring and plus: "Add voucher
 /// code", "Add payment method", "Work e-mail". Every other page stays blue.
-const _white = 'assets/images/rider_look/plus_white.svg';
+/// Owner 2027-01-02 (new design): a plain plus without the ring.
+const _plain = 'assets/images/rider_look/flat_plus.svg';
 const _blue = 'assets/images/rider_look/plus.svg';
 
 const _rows = ['movera-add-voucher', 'payment-add-method', 'receipts-add'];
@@ -31,6 +32,15 @@ RiderStickerIcon _icon(WidgetTester tester, String row) =>
         matching: find.byType(RiderStickerIcon),
       ),
     );
+
+void _expectPlain(WidgetTester tester, String row) {
+  final plus = find.descendant(
+    of: find.byKey(ValueKey(row)),
+    matching: find.byType(RiderFlatIcon),
+  );
+  expect(tester.widget<RiderFlatIcon>(plus).mark.asset, _plain, reason: row);
+  expect(tester.getSize(plus), const Size(16, 16), reason: row);
+}
 
 void main() {
   setUpAll(() async {
@@ -61,7 +71,7 @@ void main() {
   }
 
   testWidgets(
-    'the Payments tab: the plus of the three rows is white, same size '
+    'the Payments tab: the plus of the three rows is plain, same size '
     'and place',
     (tester) async {
       // No receipts given: the tab's own, as the app ships it.
@@ -77,9 +87,7 @@ void main() {
         ),
       );
       for (final row in _rows) {
-        final icon = _icon(tester, row);
-        expect(icon.sticker.asset, _white, reason: row);
-        expect(icon.size, 30, reason: row);
+        _expectPlain(tester, row);
       }
       await expectLater(
         find.byType(WalletPaymentsTab),
@@ -88,7 +96,7 @@ void main() {
     },
   );
 
-  testWidgets('the Payment page of a booking: the same three rows, white', (
+  testWidgets('the Payment page of a booking: the same three rows, plain', (
     tester,
   ) async {
     await open(
@@ -101,13 +109,11 @@ void main() {
       ),
     );
     for (final row in _rows) {
-      final icon = _icon(tester, row);
-      expect(icon.sticker.asset, _white, reason: row);
-      expect(icon.size, 30, reason: row);
+      _expectPlain(tester, row);
     }
   });
 
-  group('the other pages keep the blue plus:', () {
+  group('the other pages:', () {
     Widget sized(Widget home) => ScreenUtilInit(
       designSize: const Size(390, 844),
       builder: (_, _) => home,
@@ -128,7 +134,7 @@ void main() {
           ),
         ),
       );
-      expect(_icon(tester, 'movera-add-voucher').sticker.asset, _blue);
+      _expectPlain(tester, 'movera-add-voucher');
     });
 
     testWidgets('Saved places', (tester) async {

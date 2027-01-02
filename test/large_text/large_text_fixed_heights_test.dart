@@ -13,7 +13,6 @@ import 'package:movera_rider/features/ride_selection/presentation/ride_badge.dar
 import 'package:movera_rider/features/wallet/application/card_debt_pay_now.dart';
 import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 import 'package:movera_rider/features/wallet/presentation/card_debt_balance_row.dart';
-import 'package:movera_rider/features/wallet/presentation/wallet_tab_header.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 import '../responsive/responsive_harness.dart';
@@ -175,7 +174,7 @@ void main() {
                 tester,
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: walletTab ? WalletTabCard(child: section) : section,
+                  child: section,
                 ),
                 language: language,
                 text: text,
@@ -218,7 +217,7 @@ void main() {
               tester,
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: walletTab ? WalletTabCard(child: section) : section,
+                child: section,
               ),
               language: language,
               text: text,

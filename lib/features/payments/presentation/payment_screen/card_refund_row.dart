@@ -3,7 +3,7 @@ import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_calm_rows.dart';
 
 /// Job 13 (owner 2026-12-22, picture job-13-approved-row.png): a refund that
 /// goes back to the card, one plain row in "Movera balance": a card with an
@@ -38,8 +38,7 @@ class CardRefundRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return MergeSemantics(
-      child: RiderFreeRow(
-        minHeight: 54,
+      child: RiderCalmRow(
         leading: Container(
           width: 30,
           height: 30,
@@ -62,18 +61,18 @@ class CardRefundRow extends StatelessWidget {
                     formatMoneyFull(amount),
                     methodName!,
                   ),
-            style: RiderRow.titleStyle.copyWith(fontSize: 43 / 3),
+            style: RiderCalmLook.title,
           ),
           const SizedBox(height: 2),
           Text(
             givenBack
                 ? l10n.cardRefundRowGivenBackHelp
                 : l10n.cardRefundRowDays,
-            style: RiderRow.subtitleStyle,
+            style: RiderCalmLook.subtitle,
           ),
           if (loweredDebt && !givenBack) ...[
             const SizedBox(height: 2),
-            Text(l10n.cardRefundRowRest, style: RiderRow.subtitleStyle),
+            Text(l10n.cardRefundRowRest, style: RiderCalmLook.subtitle),
           ],
         ],
       ),

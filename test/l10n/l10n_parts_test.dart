@@ -379,17 +379,19 @@ void main() {
     // Train C join 2026-12-30: rider main b617097b (contract 0.18.293, a
     // refund given back by hand, + 2 texts) merged in: en 3399 -> 3403, fr
     // and sv 2360 -> 2362; hashes recomputed on the merged files.
+    // New rider design (owner 2027-01-02): the five short wallet texts of his
+    // picture (wallet_tab, wallet_history); hashes recomputed.
     const before = {
       'en': (
-        '96f40291db1eddb412d5e8d17748ac35d457e0edf8aa6dcb7160956054bca1d8',
+        '04ac9c5de818a6dbb36f76ce70ee6dc6493309bd62ab688699fbaf26880a4be0',
         3403,
       ),
       'fr': (
-        '1aaa27aaf72f945cd0ff54a801680117bcf37f1fe281de07603c21de6e4c3a22',
+        'bf4373a840f9d802362ea32751d36ee92a957db755d81c0d8c39e6531bc19d5a',
         2362,
       ),
       'sv': (
-        '19865dbe05438b94e444cd53c65f8bc90a69a7410b628c6883995f35597bcafa',
+        '31bb2bffabf21f7ce8b2994ec4052af94b5e8ab962d325e4ac029b5307480723',
         2362,
       ),
     };

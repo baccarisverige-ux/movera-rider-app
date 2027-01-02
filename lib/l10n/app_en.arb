@@ -6496,11 +6496,11 @@
   "@walletHistoryTitle": {
     "description": "BQ-V41 = BQ-V20 (owner G12 Q5, decisions/driver-g12.md:12): heading of the wallet history on the Wallet page, read from GET /wallet/entries."
   },
-  "walletHistoryEmpty": "No wallet activity yet",
+  "walletHistoryEmpty": "No activity yet",
   "@walletHistoryEmpty": {
     "description": "BQ-V41: the wallet history has no entries."
   },
-  "walletHistoryEmptyBody": "Refunds, trip payments and credits from Movera show here.",
+  "walletHistoryEmptyBody": "Payments and credit show here.",
   "@walletHistoryEmptyBody": {
     "description": "BQ-V41: under walletHistoryEmpty."
   },
@@ -6552,15 +6552,15 @@
   "@walletTabTitle": {
     "description": "Wave 2 (e) Wallet tab heading (picture e-wallet)"
   },
-  "walletTabSubtitle": "Credit and vouchers for your Movera rides.",
+  "walletTabSubtitle": "Credit and vouchers",
   "@walletTabSubtitle": {
     "description": "Wave 2 (e) Wallet tab line under the heading"
   },
-  "walletGiftHint": "Gift cards and refunds are added here.",
+  "walletGiftHint": "Gift cards and refunds",
   "@walletGiftHint": {
     "description": "Wave 2 (e) grey line under Add voucher code in the Movera balance card"
   },
-  "usedFirstYourMethod": "Used first. The rest is paid with your payment method.",
+  "usedFirstYourMethod": "Used first",
   "@usedFirstYourMethod": {
     "description": "Wave 2 (e) grey line under the Movera credit on the Wallet tab"
   },
