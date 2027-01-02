@@ -11,6 +11,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/home/presentation/widgets/places_popup.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_design.dart';
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
 import 'package:movera_rider/shared/widgets/later_calendar_icon.dart';
@@ -101,8 +102,8 @@ void main() {
     await v38Close(t);
   });
 
-  testWidgets('2: Home "Later": 14.5, 6 from the word, on its line, the '
-      'same space left and right', (t) async {
+  testWidgets('2: Home "Later": the calendar with its word, in the '
+      'middle of the box', (t) async {
     await _pump(
       t,
       Scaffold(
@@ -116,15 +117,16 @@ void main() {
         ),
       ),
     );
-    final icon = t.getRect(_icon);
-    final word = t.getRect(find.text('Later'));
-    expect(icon.size, const Size(14.5, 14.5));
-    expect(word.left - icon.right, closeTo(6, 0.01));
-    expect(icon.center.dy, closeTo(word.center.dy, 0.5));
-    final pill = t.getRect(
-      find.ancestor(of: _icon, matching: find.byType(Container)).first,
-    );
-    expect(icon.left - pill.left, closeTo(pill.right - word.right, 0.01));
+    // The new rider design (owner 2027-01-02): one red calendar with the
+    // word in it, in place of the small icon and the word beside it.
+    final later = find.byType(HomeCalendar);
+    expect(_icon, findsNothing);
+    expect(t.widget<HomeCalendar>(later).word, 'Later');
+    final icon = t.getRect(later);
+    final box = t.getRect(find.byType(WhereToCard));
+    expect(icon.size, const Size(31, 31));
+    expect(icon.center.dy, closeTo(box.center.dy, 1));
+    expect(box.right - icon.right, closeTo(18, 0.01));
     await _shot(t, 'icon-2-home', const Rect.fromLTRB(0, 0, 402, 110));
   });
 
