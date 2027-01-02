@@ -10,6 +10,26 @@ import 'package:flutter/material.dart';
 /// offline and on the web.
 const String moveraFontFamily = 'Inter';
 
+/// Inter's display cut, narrower for larger words (owner 2027-01-02, "New
+/// rider design", Saved Places). In weights 400 and 600 only; a letter it
+/// does not have comes from Inter.
+TextStyle moveraDisplayFont({
+  required double fontSize,
+  required double line,
+  required Color color,
+  FontWeight fontWeight = FontWeight.w400,
+  double letterSpacing = 0,
+}) => TextStyle(
+  fontFamily: 'Inter Display',
+  fontFamilyFallback: const [moveraFontFamily],
+  fontSize: fontSize,
+  height: line / fontSize,
+  leadingDistribution: TextLeadingDistribution.even,
+  fontWeight: fontWeight,
+  letterSpacing: letterSpacing,
+  color: color,
+);
+
 TextStyle moveraFont({
   TextStyle? textStyle,
   Color? color,

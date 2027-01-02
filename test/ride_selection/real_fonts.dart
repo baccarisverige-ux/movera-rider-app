@@ -76,4 +76,12 @@ Future<void> loadAppInter() async {
     loader.addFont(Future.value(ByteData.sublistView(bytes)));
   }
   await loader.load();
+  final display = FontLoader('Inter Display');
+  for (final w in const ['Regular', 'SemiBold']) {
+    final bytes = File(
+      'assets/fonts/inter_display/InterDisplay-$w.otf',
+    ).readAsBytesSync();
+    display.addFont(Future.value(ByteData.sublistView(bytes)));
+  }
+  await display.load();
 }

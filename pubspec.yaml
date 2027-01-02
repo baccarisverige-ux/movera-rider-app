@@ -169,6 +169,14 @@ flutter:
           weight: 700
         - asset: assets/fonts/inter/Inter-ExtraBold.ttf
           weight: 800
+    # Inter's own display cut (SIL OFL 1.1), Latin, Greek and Cyrillic: Saved
+    # Places in the new rider design (owner 2027-01-02).
+    - family: Inter Display
+      fonts:
+        - asset: assets/fonts/inter_display/InterDisplay-Regular.otf
+          weight: 400
+        - asset: assets/fonts/inter_display/InterDisplay-SemiBold.otf
+          weight: 600
   # fonts:
   #   - family: Schyler
   #     fonts:

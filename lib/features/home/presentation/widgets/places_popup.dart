@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:movera_rider/core/constants/appassets.dart';
-import 'package:movera_rider/features/home/presentation/menu_look.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
+import 'package:movera_rider/features/home/presentation/widgets/premium_top_actions.dart';
+import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
 import 'package:movera_rider/features/saved_places/application/quick_save.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -61,6 +61,7 @@ class PickLater extends PlacesPopupChoice {
 /// plats", "Senaste adresser" and the "Vart vill du åka?" bar with
 /// "Senare" at the bottom. The list scrolls; the map behind is dimmed. A
 /// tap on the dim, the capsule, the grab handle or a swipe up closes it.
+/// The look: owner 2027-01-02, "New rider design", 15-sparade-platser.png.
 class PlacesPopup extends StatelessWidget {
   const PlacesPopup({
     super.key,
@@ -75,10 +76,6 @@ class PlacesPopup extends StatelessWidget {
 
   static const _ink = RiderLook.ink;
   static const _muted = RiderLook.muted;
-
-  /// The bottom edge of the panel: straight (owner 2026-12-24,
-  /// rpp4-pin.png; it was 28 round).
-  static const double bottomRadius = 0;
 
   /// Opens the pop-up over [context]; answers the rider's choice or null.
   static Future<PlacesPopupChoice?> open(
@@ -123,21 +120,20 @@ class PlacesPopup extends StatelessWidget {
         onVerticalDragEnd: (d) {
           if ((d.primaryVelocity ?? 0) < -100) Navigator.of(context).pop();
         },
-        child: Material(
-          key: const ValueKey('places-popup'),
-          color: Colors.white,
-          elevation: 12,
-          borderRadius: const BorderRadius.vertical(
-            bottom: Radius.circular(bottomRadius),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x40000000),
+                blurRadius: 14,
+                offset: Offset(0, 4),
+              ),
+            ],
           ),
-          clipBehavior: Clip.antiAlias,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              // T15 (APPROVED-saved-places): a very light top, no blue.
-              gradient: RiderSky.lightTop(media.padding.top),
-            ),
+          child: ClipRect(
             child: Material(
-              type: MaterialType.transparency,
+              key: const ValueKey('places-popup'),
+              color: Colors.white,
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   maxHeight: media.size.height * 0.72,
@@ -149,21 +145,29 @@ class PlacesPopup extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 14, 14, 6),
+                        padding: const EdgeInsets.fromLTRB(20, 16.7, 16.3, 6.3),
                         child: Row(
                           children: [
                             Expanded(
                               child: Text(
                                 l10n.menuSavedPlaces,
-                                style: const TextStyle(
+                                // The longest word keeps to one line at large text.
+                                textScaler: MediaQuery.textScalerOf(
+                                  context,
+                                ).clamp(maxScaleFactor: 1.6),
+                                style: moveraDisplayFont(
                                   fontSize: 26,
-                                  fontWeight: FontWeight.w700,
+                                  line: 34,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: -.6,
                                   color: _ink,
-                                  letterSpacing: -0.3,
                                 ),
                               ),
                             ),
-                            _TopPill(
+                            const SizedBox(width: 8),
+                            // Home's own button, its arrow up.
+                            PremiumTopActions(
+                              placesOpen: true,
                               onMenuTap: () {
                                 Navigator.of(context).pop();
                                 onMenuTap?.call();
@@ -197,15 +201,15 @@ class PlacesPopup extends StatelessWidget {
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(
                                   20,
-                                  14,
+                                  14.8,
                                   20,
-                                  4,
+                                  4.2,
                                 ),
                                 child: Text(
                                   l10n.recentAddresses,
-                                  style: const TextStyle(
+                                  style: moveraDisplayFont(
                                     fontSize: 13.5,
-                                    letterSpacing: 0,
+                                    line: 17,
                                     fontWeight: FontWeight.w600,
                                     color: _muted,
                                   ),
@@ -225,15 +229,16 @@ class PlacesPopup extends StatelessWidget {
                         ),
                       ),
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-                        // T15: the Where to of the approved Home (grey box,
-                        // white Later square).
+                        padding: const EdgeInsets.fromLTRB(20, 4.3, 20, 7.1),
                         child: KeyedSubtree(
                           key: const ValueKey('places-popup-where-to'),
-                          child: MenuWhereTo(
-                            onWhereTo: () => pick(const PickWhereTo()),
-                            onLater: () => pick(const PickLater()),
+                          child: WhereToCard(
+                            whereToKey: const ValueKey('places-popup-search'),
                             laterKey: const ValueKey('places-popup-later'),
+                            laterLabel: l10n.scheduleForLaterChip,
+                            destinationAddress: null,
+                            onDestinationTap: () => pick(const PickWhereTo()),
+                            onOpenSchedule: () => pick(const PickLater()),
                           ),
                         ),
                       ),
@@ -245,7 +250,7 @@ class PlacesPopup extends StatelessWidget {
                             height: 4,
                             margin: const EdgeInsets.symmetric(vertical: 10),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFC9D3E0),
+                              color: const Color(0xFFD9DDE2),
                               borderRadius: BorderRadius.circular(2),
                             ),
                           ),
@@ -280,79 +285,114 @@ class PlacesPopup extends StatelessWidget {
     required bool chevron,
     required VoidCallback onTap,
   }) {
+    // The words' start; the soft line starts there too.
+    final words = sticker == null ? 68.0 : 58.0;
     return InkWell(
       key: key,
       onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: Stack(
         children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(sticker == null ? 16 : 20, 9, 16, 9),
-            child: Row(
-              children: [
-                if (sticker != null) ...[
-                  RiderStickerInRoom(sticker, room: 24, size: 34),
-                  const SizedBox(width: 14),
-                ] else ...[
-                  // T15: the thin clock of Home's recent places; the words
-                  // start where they did.
-                  SvgPicture.asset(
-                    AppAssets.clockLine,
-                    width: 32,
-                    height: 32,
-                    excludeFromSemantics: true,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 60),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 11, 16, 11),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: words - 20,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: sticker != null
+                          ? RiderStickerInRoom(sticker, room: 24, size: 34)
+                          : const CustomPaint(
+                              key: ValueKey('places-popup-clock'),
+                              size: Size.square(19),
+                              painter: _ThinClock(),
+                            ),
+                    ),
                   ),
-                  const SizedBox(width: 20),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 15.5,
-                          letterSpacing: 0,
-                          fontWeight: FontWeight.w500,
-                          color: _ink,
-                        ),
-                      ),
-                      if (subtitle.isNotEmpty)
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          subtitle,
+                          title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            letterSpacing: 0,
-                            color: _muted,
+                          style: moveraDisplayFont(
+                            fontSize: 16,
+                            line: 20,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -.3,
+                            color: _ink,
                           ),
                         ),
-                    ],
+                        if (subtitle.isNotEmpty)
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: moveraDisplayFont(
+                              fontSize: 13.5,
+                              line: 17,
+                              letterSpacing: -.1,
+                              color: _muted,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                if (chevron)
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: _ink,
-                    size: 20,
-                  ),
-              ],
+                  if (chevron)
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: _ink,
+                      size: 20,
+                    ),
+                ],
+              ),
             ),
           ),
-          const Divider(
-            height: 1,
-            thickness: 1,
-            indent: 20,
-            endIndent: 20,
-            color: Color(0xFFE6E8EC),
+          Positioned(
+            left: words,
+            right: 20,
+            bottom: 0,
+            child: const ColoredBox(
+              color: Color(0xFFF1F2F4),
+              child: SizedBox(height: 1),
+            ),
           ),
         ],
       ),
     );
   }
+}
+
+/// The small thin clock of a recent address (a drawing of 24 units).
+class _ThinClock extends CustomPainter {
+  const _ThinClock();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24);
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.75
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = const Color(0xFF3D4046);
+    canvas
+      ..drawCircle(const Offset(12, 12), 10, line)
+      ..drawPath(
+        Path()
+          ..moveTo(12, 7)
+          ..lineTo(12, 12)
+          ..lineTo(15, 14),
+        line,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_ThinClock old) => false;
 }
 
 /// The pop-up's list from Home's places: Hem, Jobb, then the others.
@@ -383,108 +423,6 @@ List<PopupPlace> popupPlaces({
       ),
 ];
 
-/// T15 (owner, APPROVED-saved-places.png): the menu lines and the pin with
-/// its small arrow up in ONE grey pill (#EAEBEE), no white around it and no
-/// shadow. 90.5 x 35.3 in the picture; each half answers its own tap in the
-/// header's full height.
-class _TopPill extends StatelessWidget {
-  const _TopPill({required this.onMenuTap, required this.onPlacesTap});
-
-  final VoidCallback onMenuTap;
-  final VoidCallback onPlacesTap;
-
-  static const Color fill = Color(0xFFEAEBEE);
-  static const double width = 272 / 3;
-  static const double height = 106 / 3;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return SizedBox(
-      width: width,
-      height: 46,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          ExcludeSemantics(
-            child: Container(
-              key: const ValueKey('home-top-capsule'),
-              width: width,
-              height: height,
-              decoration: const ShapeDecoration(
-                color: fill,
-                shape: StadiumBorder(),
-              ),
-              child: const Stack(
-                children: [
-                  // Measured on the picture: the lines' middle 23 pt from
-                  // the pill's left, the pin's 59.5, the arrow's 77.5.
-                  Positioned(
-                    left: 23 - 19 / 2,
-                    top: (height - 19) / 2,
-                    child: Icon(
-                      Icons.menu_rounded,
-                      size: 19,
-                      color: RiderLook.ink,
-                    ),
-                  ),
-                  Positioned(
-                    left: 59.5 - 12,
-                    top: (height - 24) / 2,
-                    child: SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: RiderStickerInRoom(
-                        RiderSticker.pin,
-                        room: 24,
-                        size: 25,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 77.5 - 6,
-                    top: (height - 12) / 2,
-                    child: Icon(
-                      Icons.keyboard_arrow_up_rounded,
-                      key: ValueKey('home-places-up'),
-                      size: 12,
-                      color: RiderLook.ink,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: MoveraHitArea(
-                  key: const ValueKey('home-menu'),
-                  label: l10n.menu,
-                  onTap: onMenuTap,
-                  minWidth: 0,
-                  minHeight: 46,
-                  child: const SizedBox.expand(),
-                ),
-              ),
-              Expanded(
-                child: MoveraHitArea(
-                  key: const ValueKey('home-places'),
-                  label: l10n.menuSavedPlaces,
-                  onTap: onPlacesTap,
-                  minWidth: 0,
-                  minHeight: 46,
-                  child: const SizedBox.expand(),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// T15 (owner, APPROVED-saved-places.png): "Add location" is a white pill
 /// with a thin black line, a black plus and black words and a soft shadow;
 /// no blue. 28 pt high to look at, 44 or more to tap.
@@ -507,15 +445,15 @@ class _AddLocation extends StatelessWidget {
           minHeight: 44,
           child: Container(
             key: const ValueKey('places-popup-add'),
-            height: 28,
-            // 153 wide in English, as in the picture.
-            padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 22.5, 0),
+            // Grows with large text.
+            constraints: const BoxConstraints(minHeight: 28),
+            padding: const EdgeInsetsDirectional.fromSTEB(13, 0, 23.5, 0),
             decoration: const ShapeDecoration(
               color: Colors.white,
               shape: StadiumBorder(side: BorderSide(color: RiderLook.ink)),
               shadows: [
                 BoxShadow(
-                  color: Color(0x24000000),
+                  color: Color(0x1A000000),
                   blurRadius: 8,
                   offset: Offset(0, 2),
                 ),
@@ -524,17 +462,29 @@ class _AddLocation extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.add, size: 14, color: RiderLook.ink),
-                const SizedBox(width: 8.5),
-                ExcludeSemantics(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    style: const TextStyle(
-                      color: RiderLook.ink,
-                      fontSize: 15.5,
-                      letterSpacing: 0,
-                      fontWeight: FontWeight.w600,
+                const CustomPaint(
+                  key: ValueKey('places-popup-plus'),
+                  size: Size.square(14),
+                  painter: _PlainPlus(),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: ExcludeSemantics(
+                    child: Padding(
+                      // The words one point above the middle, as the picture.
+                      padding: const EdgeInsets.only(bottom: 2),
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: moveraDisplayFont(
+                          fontSize: 15.5,
+                          line: 20,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -.2,
+                          color: RiderLook.ink,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -545,4 +495,23 @@ class _AddLocation extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A plain black plus, 12 points from end to end.
+class _PlainPlus extends CustomPainter {
+  const _PlainPlus();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round
+      ..color = RiderLook.ink;
+    canvas
+      ..drawLine(const Offset(7, 1), const Offset(7, 13), line)
+      ..drawLine(const Offset(1, 7), const Offset(13, 7), line);
+  }
+
+  @override
+  bool shouldRepaint(_PlainPlus old) => false;
 }

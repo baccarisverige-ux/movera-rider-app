@@ -30,9 +30,10 @@ class PremiumTopActions extends StatelessWidget {
   static const Color ink = Color(0xFF111614);
   static const Color pinBlue = Color(0xFF1A73E8);
 
-  /// The places chip's ground; a little darker while the pop-up is open.
+  /// The places chip's ground; the same while the pop-up is open
+  /// (15-sparade-platser.png).
   static const Color chip = Color(0xFFF3F4F6);
-  static const Color chipOpen = Color(0xFFE9EBEE);
+  static const Color chipOpen = chip;
 
   final VoidCallback onMenuTap;
   final VoidCallback onPlacesTap;
@@ -132,8 +133,8 @@ class _Tap extends StatelessWidget {
   }
 }
 
-/// Light grey chip, red pin, small arrow; a little darker with the arrow
-/// up while the pop-up is open.
+/// Light grey chip, red pin, small arrow; the arrow up while the pop-up is
+/// open.
 class _PlacesChip extends StatelessWidget {
   const _PlacesChip({required this.open});
 

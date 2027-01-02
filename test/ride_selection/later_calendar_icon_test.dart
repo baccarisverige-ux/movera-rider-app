@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
 import 'package:movera_rider/app/screen_scale.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_design.dart';
 import 'package:movera_rider/features/home/presentation/widgets/places_popup.dart';
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
@@ -150,7 +151,9 @@ void main() {
     await t.pump(const Duration(seconds: 5));
   });
 
-  testWidgets('5: "Later" in the places pop-up (14.5)', (t) async {
+  testWidgets('5: "Later" in the places pop-up: the red calendar of Home', (
+    t,
+  ) async {
     await _pump(
       t,
       Builder(
@@ -166,11 +169,18 @@ void main() {
     );
     await t.tap(find.text('open'));
     await v38Frames(t, 10);
-    expect(t.widget<LaterCalendarIcon>(_icon).size, 14.5);
-    final icon = t.getRect(_icon);
+    // New rider design (owner 2027-01-02): the search box of Home itself.
+    expect(_icon, findsNothing);
+    final later = find.byKey(const ValueKey('places-popup-later'));
+    final calendar = find.descendant(
+      of: later,
+      matching: find.byType(HomeCalendar),
+    );
+    expect(calendar, findsOneWidget);
+    final icon = t.getRect(calendar);
     expect(
       icon.center.dy,
-      closeTo(t.getRect(find.text('Later')).center.dy, 0.5),
+      closeTo(t.getRect(find.byType(WhereToCard)).center.dy, 1.5),
     );
     await _shot(
       t,
