@@ -292,7 +292,7 @@ class MoveraBalanceSection extends StatelessWidget {
       Text(
         l10n.usedFirstYourMethod,
         key: const ValueKey('movera-used-first'),
-        style: _small.copyWith(fontWeight: FontWeight.w500),
+        style: _small,
       ),
       const SizedBox(key: ValueKey('movera-gift-spacer'), height: 6),
       Text.rich(
