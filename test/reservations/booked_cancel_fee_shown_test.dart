@@ -58,6 +58,19 @@ class _Server {
   int posts = 0;
   final shownFees = <Object?>[];
 
+  /// Every cancel's key and body, and the answers the server keeps: a key
+  /// again with another body is refused, without the ride.
+  final sent = <({String key, String body})>[];
+  final _stored = <String, ({String body, String answer})>{};
+
+  /// A cancel arrives and counts, but its answer never reaches the phone.
+  bool answersLost = false;
+  bool readsFail = false;
+  String overCode = 'version_mismatch';
+
+  /// Free until then, 50 kr from then on, as the ride says it.
+  DateTime? freeUntil;
+
   /// Every read of the ride hangs until [freed] completes, and then brings
   /// the ride as it was when it was asked.
   bool hangs = false;
@@ -88,7 +101,14 @@ class _Server {
     if (const ['accepted', 'driver_to_pickup'].contains(status))
       'driver': {'driverId': 'drv_1', 'firstName': 'Ali'},
     if (says && !status.startsWith('cancelled'))
-      'cancelPreview': {'feeNow': money(fee), 'kind': 'cancel'},
+      'cancelPreview': {
+        'feeNow': money(fee),
+        'kind': 'cancel',
+        if (freeUntil case final until?) ...{
+          'freeUntil': until.toUtc().toIso8601String(),
+          'feeAfterFree': money(5000),
+        },
+      },
     if (status.startsWith('cancelled'))
       'cancellation': {
         'actor': 'rider',
@@ -104,7 +124,33 @@ class _Server {
   );
 
   Future<http.Response> call(http.Request r) async {
-    if (!online) throw http.ClientException('no line');
+    if (!online || (readsFail && r.method == 'GET')) {
+      throw http.ClientException('no line');
+    }
+    if (r.method != 'POST' || !r.url.path.endsWith('/cancel')) return _on(r);
+    final key = r.headers['Idempotency-Key']!;
+    final before = _stored[key];
+    final http.Response answer;
+    if (before == null) {
+      answer = await _on(r);
+      if (answer.statusCode == 200) {
+        _stored[key] = (body: r.body, answer: answer.body);
+      }
+    } else if (before.body == r.body) {
+      answer = _json(jsonDecode(before.answer) as Object);
+    } else {
+      answer = _json({
+        'code': 'conflict',
+        'message': '',
+        'reason': 'idempotency_key_reused',
+      }, 409);
+    }
+    sent.add((key: key, body: r.body));
+    if (answersLost) throw http.ClientException('no answer');
+    return answer;
+  }
+
+  Future<http.Response> _on(http.Request r) async {
     final path = r.url.path;
     if (r.method == 'POST' && path.endsWith('/cancel')) {
       posts++;
@@ -113,7 +159,9 @@ class _Server {
       shownFees.add(shown);
       if (jsonDecode(r.body)['expectedVersion'] != version) {
         return _json({
-          'code': 'version_mismatch',
+          'code': status.startsWith('cancelled')
+              ? overCode
+              : 'version_mismatch',
           'message': '',
           'projection': trip,
         }, 409);
@@ -803,6 +851,44 @@ void main() {
       expect(find.textContaining('Cancelling now costs'), findsOneWidget);
       await close(t);
     });
+
+    for (final over in ['version_mismatch', 'invalid_transition']) {
+      testWidgets('confirmed again with the fee, the ride is already cancelled '
+          '($over): taken quietly', (t) async {
+        server.freeUntil = now.add(const Duration(minutes: 2));
+        await ask(t, step: true);
+        server
+          ..overCode = over
+          ..readsFail = true
+          ..answersLost = true;
+        await press(t);
+        expect(server.status, 'cancelled_by_rider');
+        expect(await PendingCancelStore.all(), hasLength(1));
+
+        now = now.add(const Duration(minutes: 3));
+        server.answersLost = false;
+        final first = server.sent.last;
+        await openCancelViaMenu(t);
+        await settle(t, 10);
+        expect(find.textContaining('Cancelling now costs'), findsOneWidget);
+        await press(t);
+        expect(
+          find.textContaining('A driver already accepted your ride'),
+          findsNothing,
+          reason: 'it is cancelled',
+        );
+        await t.tap(find.byKey(const ValueKey('cancelled-home')));
+        await settle(t);
+        expect(find.byType(FindingDrivers), findsNothing);
+        expect(find.text('root'), findsOneWidget);
+        expect(server.sent.last.body, isNot(first.body));
+        expect(server.sent.last.key, isNot(first.key));
+        expect(AppScope.instance.ride.status, RideStatus.cancelledByRider);
+        expect(server.charged, 0);
+        expect(await PendingCancelStore.all(), isEmpty);
+        await close(t);
+      });
+    }
 
     testWidgets('control: kept without a line, the fee he was shown: sent', (
       t,

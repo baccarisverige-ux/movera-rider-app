@@ -15,6 +15,7 @@ import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/config/live_data_only.dart';
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/active_ride/application/active_ride_controller.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
@@ -64,6 +65,18 @@ class _Server {
   /// `priceDisplay.cancelPreview.shownFee`).
   final shown = <Object?>[];
 
+  /// Every cancel's key and body, and what the server keeps of them: a key
+  /// again with the same body gets its stored answer, with another body it is
+  /// refused (`idempotency_key_reused`, without the trip).
+  final sent = <({String key, String body})>[];
+  final _stored = <String, ({String body, String answer})>{};
+
+  /// A cancel arrives and counts, but its answer never reaches the phone.
+  bool answersLost = false;
+
+  /// How a cancel of a ride that is over is refused.
+  String overCode = 'version_mismatch';
+
   /// What a cancel costs when the trip itself says less, or nothing.
   int? chargedNow;
   _Trip get trip => trips[_id]!;
@@ -96,6 +109,33 @@ class _Server {
   }
 
   Future<http.Response> call(http.Request r) async {
+    if (r.method != 'POST' || !r.url.path.endsWith('/cancel')) return _on(r);
+    final key = r.headers['Idempotency-Key']!;
+    final before = _stored[key];
+    final http.Response answer;
+    if (before == null || !online) {
+      answer = await _on(r);
+      if (answer.statusCode == 200) {
+        _stored[key] = (body: r.body, answer: answer.body);
+      }
+    } else if (before.body == r.body) {
+      answer = http.Response(before.answer, 200);
+    } else {
+      answer = http.Response(
+        jsonEncode({
+          'code': 'conflict',
+          'message': '',
+          'reason': 'idempotency_key_reused',
+        }),
+        409,
+      );
+    }
+    sent.add((key: key, body: r.body));
+    if (answersLost) throw http.ClientException('no answer');
+    return answer;
+  }
+
+  Future<http.Response> _on(http.Request r) async {
     final cancel = r.method == 'POST' && r.url.path.endsWith('/cancel');
     if (hold case final wait? when cancel) {
       hold = null;
@@ -127,7 +167,12 @@ class _Server {
       if (t.status.startsWith('cancelled') ||
           jsonDecode(r.body)['expectedVersion'] != t.version) {
         return http.Response(
-          jsonEncode({'code': 'version_mismatch', 'projection': json(id)}),
+          jsonEncode({
+            'code': t.status.startsWith('cancelled')
+                ? overCode
+                : 'version_mismatch',
+            'projection': json(id),
+          }),
           409,
         );
       }
@@ -237,7 +282,12 @@ void main() {
     }
   }
 
-  Future<void> open(WidgetTester t, {Map<String, Object?>? preview}) async {
+  Future<void> open(
+    WidgetTester t, {
+    Map<String, Object?>? preview,
+    bool booked = false,
+    bool onHome = false,
+  }) async {
     t.view.physicalSize = const Size(1080, 2400);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
@@ -252,31 +302,45 @@ void main() {
       ..authoritativeUpdatedAt = null
       ..restoreFromBackend(status, id: _id)
       ..observeProjection(server.json(_id).cast());
+    final page = WaitingForDriver(
+      pickupAddress: 'Sveavägen 1',
+      destinationAddress: 'Hornsgatan 2',
+      pickupPosition: const LatLng(59.34, 18.05),
+      destinationPosition: const LatLng(59.31, 18.04),
+      rideType: 'Movera',
+      categoryId: 'economy',
+      price: 259,
+      currency: 'SEK',
+      paymentMethod: 'Cash',
+      rideId: _id,
+      driver: const MatchedDriver(id: 'd1', firstName: 'Anna'),
+      realtime: feed,
+      persistRideSnapshot: false,
+      controller: ActiveRideController(api: api),
+    );
     await t.pumpWidget(
       MaterialApp(
         key: UniqueKey(),
-        home: WaitingForDriver(
-          pickupAddress: 'Sveavägen 1',
-          destinationAddress: 'Hornsgatan 2',
-          pickupPosition: const LatLng(59.34, 18.05),
-          destinationPosition: const LatLng(59.31, 18.04),
-          rideType: 'Movera',
-          categoryId: 'economy',
-          price: 259,
-          currency: 'SEK',
-          paymentMethod: 'Cash',
-          rideId: _id,
-          driver: const MatchedDriver(id: 'd1', firstName: 'Anna'),
-          realtime: feed,
-          persistRideSnapshot: false,
-          controller: ActiveRideController(api: api),
-        ),
+        home: onHome ? const Scaffold(body: Text('root')) : page,
       ),
     );
+    if (onHome) {
+      unawaited(
+        t
+            .state<NavigatorState>(find.byType(Navigator))
+            .push(MaterialPageRoute<void>(builder: (_) => page)),
+      );
+      await settle(t, 10);
+    }
     await settle(t, 2);
     feed.add(status, {
       wholeProjectionKey: true,
       cancelPreviewKey: preview ?? server.json(_id)['cancelPreview'],
+      if (booked)
+        bookedPickupAtKey: DateTime.now()
+            .add(const Duration(minutes: 30))
+            .toUtc()
+            .toIso8601String(),
     });
     await settle(t, 8);
   }
@@ -914,6 +978,82 @@ void main() {
     expect(submit, findsOneWidget);
     expect(find.textContaining('Cancelling now costs'), findsOneWidget);
     await close(t);
+  });
+
+  // The first cancel arrived and its answer was lost; the free time ends and
+  // the rider confirms again, now with the fee.
+  for (final booked in [false, true]) {
+    for (final over in ['version_mismatch', 'invalid_transition']) {
+      testWidgets('confirmed again with the fee, the ride is already cancelled '
+          '(${booked ? 'booked' : 'live'}, $over): taken quietly', (t) async {
+        var now = DateTime.now();
+        WaitingForDriver.cancelFeeClock = () => now;
+        await open(
+          t,
+          booked: booked,
+          onHome: true,
+          preview: {
+            'feeNow': {'amountMinor': 0, 'currency': 'SEK'},
+            'kind': 'cancel',
+            'freeUntil': now
+                .add(const Duration(minutes: 1))
+                .toUtc()
+                .toIso8601String(),
+            'feeAfterFree': {'amountMinor': 5000, 'currency': 'SEK'},
+          },
+        );
+        server
+          ..overCode = over
+          ..readFails = (() => true)
+          ..answersLost = true;
+        await openCancelViaMenu(t);
+        await settle(t, 10);
+        await confirm(t);
+        expect(server.trip.status, 'cancelled_by_rider');
+        expect(await PendingCancelStore.all(), hasLength(1));
+        expect(find.byType(WaitingForDriver), findsOneWidget);
+
+        now = now.add(const Duration(minutes: 2));
+        server.answersLost = false;
+        final first = server.sent.last;
+        await openCancelViaMenu(t);
+        await settle(t, 10);
+        expect(find.textContaining('Cancelling now costs'), findsOneWidget);
+        await confirm(t);
+        expect(
+          find.text('This ride can no longer be cancelled.'),
+          findsNothing,
+          reason: 'it is cancelled',
+        );
+        expect(find.byType(WaitingForDriver), findsNothing);
+        expect(find.text('root'), findsOneWidget);
+        expect(server.sent.last.body, isNot(first.body));
+        expect(server.sent.last.key, isNot(first.key));
+        expect(AppScope.instance.ride.status, RideStatus.cancelledByRider);
+        expect(server.trip.charged, 0);
+        expect(await PendingCancelStore.all(), isEmpty);
+        await close(t);
+      });
+    }
+  }
+
+  test('a kept cancel has a new key for another fee, and only then', () async {
+    Future<PendingCancel> again(Money? fee) => PendingCancelStore.enqueue(
+      rideId: _id,
+      reasonId: 'plans_changed',
+      expectedVersion: 4,
+      feeShown: fee,
+    );
+    final free = await again(null);
+    final alsoFree = await again(const Money(0));
+    expect(alsoFree.body(), free.body());
+    expect(alsoFree.idempotencyKey, free.idempotencyKey);
+    final fee = await again(const Money(5000));
+    expect(fee.body(), isNot(free.body()));
+    expect(fee.idempotencyKey, isNot(free.idempotencyKey));
+    expect((await again(const Money(5000))).idempotencyKey, fee.idempotencyKey);
+    final less = await again(const Money(3000));
+    expect(less.idempotencyKey, isNot(fee.idempotencyKey));
   });
 
   testWidgets('control: the driver cancelled meanwhile: nothing is sent or '
