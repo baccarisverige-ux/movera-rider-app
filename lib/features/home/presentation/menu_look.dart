@@ -248,8 +248,8 @@ class MenuWhereTo extends StatelessWidget {
 
   Widget _laterSquare(BuildContext context) => Material(
     key: laterKey,
-    color: WhereToCard.laterFill,
-    borderRadius: BorderRadius.circular(WhereToCard.laterCorner),
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(6.5),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onLater,

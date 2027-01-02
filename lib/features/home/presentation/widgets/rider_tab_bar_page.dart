@@ -14,11 +14,11 @@ class RiderTabBarPage extends StatelessWidget {
   final Widget child;
 
   /// [ResSize.h], or 1 before ScreenUtil is set up (bare widget tests).
-  static double _scale() {
+  static (double, double) _scale() {
     try {
-      return ResSize.h;
+      return (ResSize.w, ResSize.h);
     } on Error {
-      return 1;
+      return (1, 1);
     }
   }
 
@@ -31,13 +31,13 @@ class RiderTabBarPage extends StatelessWidget {
 
   Widget _build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final h = _scale();
+    final (w, h) = _scale();
     final inset = media.padding.bottom;
     final keyboard = media.viewInsets.bottom > 0;
-    final barGap = HomeSheetScroll.barGap(inset, h: h);
     final contentEnd =
         (NativeGlassTabBar.barTop.value ??
-            barGap + h * HomeSheetScroll.barVisible) +
+            HomeSheetScroll.barGap(inset, w: w) +
+                HomeSheetScroll.barHeight(w: w)) +
         HomeSheetScroll.barClear;
     final fade = h * HomeSheetScroll.fade;
     // The page keeps its full height (so its own open/close slide is the

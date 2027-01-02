@@ -1,0 +1,62 @@
+{
+  "homePlaceNew": "New",
+  "@homePlaceNew": {
+    "description": "Home, top row: a new saved place (\"+ New\")"
+  },
+  "homeForYou": "For you",
+  "@homeForYou": {
+    "description": "Home: heading over the round pictures"
+  },
+  "homeMoreForYou": "More for you",
+  "@homeMoreForYou": {
+    "description": "Home: heading over the photo cards"
+  },
+  "homeBookTime": "Schedule",
+  "@homeBookTime": {
+    "description": "Home, For you: book a ride for a later time"
+  },
+  "homeDelivery": "Delivery",
+  "@homeDelivery": {
+    "description": "Home, For you: send a parcel"
+  },
+  "homeSafety": "Safety",
+  "@homeSafety": {
+    "description": "Home, photo card"
+  },
+  "homeSafetyBody": "Share the trip and get help right away",
+  "@homeSafetyBody": {
+    "description": "Home, photo card: under \"Safety\""
+  },
+  "homeYourPlaces": "Your places",
+  "@homeYourPlaces": {
+    "description": "Home, photo card: the saved places"
+  },
+  "homeYourPlacesBody": "Save home, work and more",
+  "@homeYourPlacesBody": {
+    "description": "Home, photo card: under \"Your places\""
+  },
+  "homePaymentBody": "Choose how you want to pay",
+  "@homePaymentBody": {
+    "description": "Home, photo card: under \"Payment\""
+  },
+  "homeRideElectric": "Electric",
+  "@homeRideElectric": {
+    "description": "Home, ride card: an electric car"
+  },
+  "homeRideElectricBody": "Quiet and fossil-free",
+  "@homeRideElectricBody": {
+    "description": "Home, ride card: under \"Electric\""
+  },
+  "homeRideXlBody": "Room for more",
+  "@homeRideXlBody": {
+    "description": "Home, ride card: under \"XL\""
+  },
+  "homeRidePremiumBody": "Elegant and comfortable",
+  "@homeRidePremiumBody": {
+    "description": "Home, ride card: under \"Premium\""
+  },
+  "homeChoose": "Choose",
+  "@homeChoose": {
+    "description": "Home, ride card: the button"
+  }
+}

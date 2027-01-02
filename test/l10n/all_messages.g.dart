@@ -830,6 +830,21 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'guestAddRider': l.guestAddRider,
   'guestInvalidName': l.guestInvalidName,
   'guestTag': l.guestTag,
+  'homePlaceNew': l.homePlaceNew,
+  'homeForYou': l.homeForYou,
+  'homeMoreForYou': l.homeMoreForYou,
+  'homeBookTime': l.homeBookTime,
+  'homeDelivery': l.homeDelivery,
+  'homeSafety': l.homeSafety,
+  'homeSafetyBody': l.homeSafetyBody,
+  'homeYourPlaces': l.homeYourPlaces,
+  'homeYourPlacesBody': l.homeYourPlacesBody,
+  'homePaymentBody': l.homePaymentBody,
+  'homeRideElectric': l.homeRideElectric,
+  'homeRideElectricBody': l.homeRideElectricBody,
+  'homeRideXlBody': l.homeRideXlBody,
+  'homeRidePremiumBody': l.homeRidePremiumBody,
+  'homeChoose': l.homeChoose,
   'termRequestEnded': l.termRequestEnded,
   'termNoDriverFound': l.termNoDriverFound,
   'termNoDriverFoundBody': l.termNoDriverFoundBody,
@@ -4422,6 +4437,36 @@ class _Exhaustive implements AppLocalizations {
   String get guestInvalidName => '';
   @override
   String get guestTag => '';
+  @override
+  String get homePlaceNew => '';
+  @override
+  String get homeForYou => '';
+  @override
+  String get homeMoreForYou => '';
+  @override
+  String get homeBookTime => '';
+  @override
+  String get homeDelivery => '';
+  @override
+  String get homeSafety => '';
+  @override
+  String get homeSafetyBody => '';
+  @override
+  String get homeYourPlaces => '';
+  @override
+  String get homeYourPlacesBody => '';
+  @override
+  String get homePaymentBody => '';
+  @override
+  String get homeRideElectric => '';
+  @override
+  String get homeRideElectricBody => '';
+  @override
+  String get homeRideXlBody => '';
+  @override
+  String get homeRidePremiumBody => '';
+  @override
+  String get homeChoose => '';
   @override
   String get termRequestEnded => '';
   @override

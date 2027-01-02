@@ -65,24 +65,25 @@ import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/features/reservations/presentation/home_reservation_chrono.dart';
 import 'package:movera_rider/features/reservations/presentation/ride_scheduled.dart';
 import 'package:movera_rider/features/home/presentation/side_menu.dart';
-import 'package:movera_rider/features/home/presentation/widgets/home_journey_section.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_address_card.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_design.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_for_you.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_glass_bar.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_place_tabs.dart';
+import 'package:movera_rider/features/safety/presentation/safety_hub.dart';
+import 'package:movera_rider/features/saved_places/presentation/saved_places.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_location_notice.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_tab_page.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_edge.dart';
-import 'package:movera_rider/core/logging/app_log.dart';
-import 'package:movera_rider/features/home/presentation/widgets/home_sheet_layout.dart';
 import 'package:movera_rider/shared/widgets/horizontal_swipe.dart';
-import 'package:movera_rider/features/home/presentation/widgets/advance_booking_card.dart';
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
-import 'package:movera_rider/features/home/presentation/widgets/lens_tab_bar.dart';
 import 'package:movera_rider/features/home/presentation/widgets/map_more_lift.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_top_actions.dart';
 import 'package:movera_rider/features/home/presentation/widgets/places_popup.dart';
 import 'package:movera_rider/features/saved_places/application/quick_save.dart';
-import 'package:movera_rider/features/home/presentation/widgets/saved_places_row.dart';
 import 'package:movera_rider/features/destination_search/presentation/address_suggestion_list.dart';
 import 'package:movera_rider/features/saved_places/presentation/saved_places_style.dart';
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
@@ -193,6 +194,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// page covers Home, the rider is back on Home under it.
   bool _homeWhenCovered = false;
 
+  /// A page runs on behind the glass bar now (Home's sheet above LOW).
+  final ValueNotifier<bool> _behindBar = ValueNotifier(false);
+
   /// The tab bar widget, reused while nothing in its cache key changes, so
   /// a rebuild of Home never rebuilds the bar.
   Widget? _tabBarCache;
@@ -221,8 +225,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   late final HomeSheetController _sheetCtl = HomeSheetController(
     controller: _homeSheetController,
     minPixels: () => _sheetMinPixels,
-    midPixels: () => _sheetMidPixels,
-    mid2Pixels: () => _sheetMid2Pixels,
+    midPixels: () => _sheetMinPixels,
     fullPixels: () => _sheetFullPixels,
     lowPixels: () => _sheetLowPixels,
     // A programmatic move during a held glide wins (Fable, final read).
@@ -290,15 +293,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   BitmapDescriptor? _halo;
   bool _tiltPinsStarted = false;
   int? _paintedPinBucket;
-
-  // The search card ends around 113 logical px from the top of the sheet.
-  // Leave space for the floating navigation bar below it at the collapsed snap.
-  // Owner 2026-12-03: 8 more so the whole card clears the content fade
-  // above the floating pill on small phones too.
-  // Home sheet v3e step 2 (owner-approved 2026-12-04): the collapsed sheet
-  // is 31.4 design px shorter with the tight 23 pt gap (sheet top 659.6 at 402 x 874).
-  static const double _sheetMinHeight = 190.6;
-  static const double _sheetMaxHeight = 294;
 
   bool _destinationSheetOpen = false;
   set _locationHeading(double value) => _locationCtl.heading = value;
@@ -492,6 +486,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _screenHeight = MediaQuery.sizeOf(context).height;
+    _safeBottom = MediaQuery.paddingOf(context).bottom;
     _homeRoute = ModalRoute.of(context);
     // A route over Home ends a held glide (Fable, final read).
     if (_homeRoute?.isCurrent == false) _endHold();
@@ -636,6 +632,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     _locationCtl.dispose();
     _mapParked.dispose();
     _livePickup.dispose();
+    _bodyScroll.dispose();
+    _behindBar.dispose();
     AppScope.instance.maps.detach(owner: MapOwners.home);
     setWebOverlayOpen(false);
     _homeSheetController
@@ -774,29 +772,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   double _lowSeen = 0;
   double? _lowStopSeen;
 
-  /// v3e step 4: how far the page's picture and journey cards shrink to
-  /// fit at full (0 largest, 1 smallest), whether the banner row is left out
-  /// so nothing scrolls at normal text size, and whether the page cannot
-  /// fit at all (large text).
-  double _fitShrink = 0;
-
-  /// Fable fix 1: px taken off the plan-ahead picture so the whole card
-  /// fits at the down stop under the 65 % cap (0 when it fits).
-  double _downPictureCut = 0;
-
-  /// The cut seen on the last frame, applied only when the next frame at
-  /// the down stop asks for the same.
-  double? _downCutPending;
-
-  /// Owner "Hide card on small phones": the down stop ends with Home/Work/
-  /// Add (the card cannot fit whole under the cap).
-  bool _downShort = false;
-  bool? _downShortPending;
-
-  /// Frames left to look again for the down stop while a re-seat lands.
-  int _downRetries = 10;
-  bool _hideBanners = false;
+  /// The page is taller than its room at full, so it scrolls there.
   bool _contentOverflows = false;
+
+  /// How far the page is scrolled at full: the line under the top row.
+  final ValueNotifier<double> _bodyScroll = ValueNotifier(0);
+
+  /// The place chosen in Home's top row, by [HomePlace.id].
+  String _placeChosen = 'home';
   bool _fitScheduled = false;
 
   /// True while the sheet rests at full (set when it settles).
@@ -806,24 +789,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// full; below full it never scrolls.
   bool get _sheetScrolls => _contentOverflows && _restingAtFull;
   final GlobalKey _sheetContentKey = GlobalKey();
-  final GlobalKey _fitSavedKey = GlobalKey();
-  final GlobalKey _fitDetailKey = GlobalKey();
-  final GlobalKey _recentRowsKey = GlobalKey();
-  final GlobalKey _recentListKey = GlobalKey();
-  double? _recentListMax;
+  final GlobalKey _addressCardKey = GlobalKey();
+  final GlobalKey _promotionKey = GlobalKey();
 
-  /// APPLEBAR 1.3: the content column and the Plan ahead card, to size the
-  /// down stop from the laid-out content.
-  final GlobalKey _fitColumnKey = GlobalKey();
-  final GlobalKey _planAheadKey = GlobalKey();
+  /// The measured heights the sheet's stops are made of; null until the
+  /// first measure.
+  ({double search, double card, double promotion})? _sheetBoxes;
 
-  /// The content column's top to the Plan ahead card's bottom, in px, as
-  /// laid out at the down stop; null until the first measure.
-  double? _downContentPx;
-
-  /// HOME-LOW-STOP-TUCK: the column top to the "Where to?" bottom (LOW), and
-  /// the stop the map padding was last settled for.
-  double? _lowContentPx;
+  /// The stop the map padding was last settled for.
   double? _mapPadStop;
 
   /// The stop the sheet last settled on (any height): the Google logo's.
@@ -831,6 +804,16 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   /// Home has made its one move to LOW on opening ([Home.opensAtLow]).
   bool _openedAtLow = false;
+
+  /// The screen as last built: the stops are still asked for while Home is
+  /// being taken down, when [context] may no longer be read.
+  double _screenHeight = 0;
+  double _safeBottom = 0;
+
+  /// Where the sheet was launched or last seated by Home itself; null once
+  /// a finger has touched it. The stops may change more than once while
+  /// Home's first content comes in.
+  double? _seat;
   late bool _hiddenUntilLow = Home.opensAtLow && Home.hideUntilLow;
   Timer? _lowRevealTimer; // [_untilLow]
   int _measureQuiet = 0;
@@ -1135,12 +1118,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                     height: 44,
                                     child: Center(
                                       child: Container(
-                                        width: ResSize.w * 42,
-                                        height: ResSize.h * 4,
+                                        width: HomeDesign.s(42),
+                                        height: HomeDesign.s(4),
                                         decoration: BoxDecoration(
                                           color: HomeSheetEdge.handle,
                                           borderRadius: BorderRadius.circular(
-                                            11,
+                                            2,
                                           ),
                                         ),
                                       ),
@@ -1155,49 +1138,16 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               onDestinationTap: _handleDestinationTap,
                               onOpenSchedule: _openSchedule,
                             );
-                            // Owner round 1: one gap between every section of
-                            // the expanded sheet (HomeSheetLayout).
-                            Widget premiumSavedPlacesContent(
-                              double reveal,
-                            ) => Column(
-                              children: [
-                                SizedBox(height: HomeSheetLayout.sectionGap),
-                                SavedPlacesRow(
-                                  homeAddress: _placeOrNull(_homeAddress),
-                                  workAddress: _placeOrNull(_workAddress),
-                                  savedPlaces: _savedPlaces,
-                                  reveal: reveal,
-                                  onUseSavedPlace: _useSavedPlaceAsDestination,
-                                  onEditSavedPlace: _editSavedPlace,
-                                  onEditCustomPlace: _editCustomPlace,
-                                  onAddPlace: _openAddPlacePicker,
-                                ),
-                              ],
-                            );
-                            final premiumDetailContent = Column(
-                              children: [
-                                // v0.10.0: the admin's rider banners (Content).
-                                // v3e step 4: left out when they would make
-                                // the full page scroll at normal text size.
-                                if (!_hideBanners)
-                                  ContentBanners(
-                                    controller: AppScope.instance.content,
-                                  ),
-                                AdvanceBookingCard(
-                                  key: _planAheadKey,
-                                  onOpenSchedule: _openSchedule,
-                                ),
-                                // HOME-RECENT: Recent, or today's sections.
-                                ..._sectionsBelowPlanAhead(),
-                              ],
-                            );
+                            final topRow = _placesRow();
+                            final addressCard = _addressCard();
+                            final below = _belowAddressCard();
                             return NotificationListener<SheetNotification>(
                               onNotification: _onHomeSheetNotification,
                               child: Sheet(
                                 controller: _homeSheetController,
                                 // Launch at the low stop, as before.
                                 initialOffset: SheetOffset.absolute(
-                                  _sheetMinPixels,
+                                  _seat ??= _sheetMinPixels,
                                 ),
                                 physics: _homeSheetPhysics,
                                 // 3 rests (owner 2026-12-07): low, the
@@ -1207,6 +1157,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                 child: Listener(
                                   behavior: HitTestBehavior.translucent,
                                   onPointerDown: (e) {
+                                    _seat = null;
                                     _pointersOnSheet++;
                                     _pointerDownY = e.position.dy;
                                     _catchGlide(e.pointer);
@@ -1244,13 +1195,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                                             ?.offset ??
                                                         _sheetMinPixels)
                                                   : _sheetMinPixels;
-                                              // APPLEBAR 1.3 (owner, 2 stops):
-                                              // the chips and the Plan ahead
-                                              // card are fully shown from the
-                                              // down stop (they no longer fade
-                                              // in on the way up).
-                                              const sheetProgress = 1.0;
-                                              const detailProgress = 1.0;
                                               // 0 at the down stop, 1 at full.
                                               final toFull =
                                                   ((sheetHeight -
@@ -1263,20 +1207,17 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                                       .clamp(0.0, 1.0);
                                               _scheduleSheetFit();
                                               return _premiumCollapsedSheet(
-                                                sheetProgress,
-                                                detailProgress,
-                                                sheetHeight,
+                                                sheetHeight: sheetHeight,
                                                 toFull: toFull,
                                                 handleLabel: context
                                                     .l10n
                                                     .homeTogglePanel,
                                                 toggleHandle:
                                                     premiumToggleHandle,
+                                                topRow: topRow,
                                                 whereToCard: premiumWhereToCard,
-                                                savedPlacesContent:
-                                                    premiumSavedPlacesContent,
-                                                detailContent:
-                                                    premiumDetailContent,
+                                                addressCard: addressCard,
+                                                below: below,
                                               );
                                             },
                                           ),
@@ -1311,7 +1252,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                       // offstage under a tab. Same position as before.
                       Positioned(
                         top: ResSize.h * PremiumTopActions.topDesign,
-                        right: screenHorizPadding,
+                        right: HomeDesign.s(16.3),
                         child: PointerInterceptor(
                           child: PremiumTopActions(
                             onMenuTap: _openMenu,
@@ -1322,50 +1263,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                     ],
                   ),
                 ),
-                // APPLEBAR 1.4 (owner 2026-12-08), from the bar's visible top
-                // line down to the screen bottom, full width. Since the rider
-                // look it paints nothing: the sheet's own ground (blue to
-                // white) goes on behind the bar. Only on Home while the
-                // sheet is there: the tab pages cover it on Payment and
-                // Account, and it is not built there or during a route flow
-                // (a bare map). It takes every touch, so the hidden part of
-                // the sheet never reacts; only inside the bar's own slot a
-                // vertical drag still reaches the sheet (condition L: a drag
-                // from the bar moves the sheet; the content there is clipped
-                // above the bar, so only the sheet itself can react).
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: ValueListenableBuilder<int>(
-                    valueListenable: _tab,
-                    builder: (context, tab, _) =>
-                        ValueListenableBuilder<double?>(
-                          valueListenable: NativeGlassTabBar.barTop,
-                          builder: (context, _, _) {
-                            if (tab != HomeTabs.home || _routeFlowOpen) {
-                              return const SizedBox.shrink();
-                            }
-                            final inset = MediaQuery.paddingOf(context).bottom;
-                            final whiteTop =
-                                MediaQuery.sizeOf(context).height -
-                                HomeSheetScroll.barTopFromBottom(inset);
-                            return _WhiteBelowBar(
-                              key: const ValueKey('home-bar-white'),
-                              side: ResSize.w * 30,
-                              barBottom: HomeSheetScroll.barGap(inset),
-                              glass: NativeGlassTabBar.glassRect.value?.shift(
-                                Offset(0, -whiteTop),
-                              ),
-                              child: SizedBox(
-                                width: double.infinity,
-                                height: HomeSheetScroll.barTopFromBottom(inset),
-                              ),
-                            );
-                          },
-                        ),
-                  ),
-                ),
+                // A soft grey at the screen's lower edge, under the glass bar
+                // (the page runs on behind it).
+                _bottomFade(),
                 HomeTabLayer(
                   tab: _tab,
                   onSelect: _selectTab,

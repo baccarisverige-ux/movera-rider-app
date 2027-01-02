@@ -24,14 +24,9 @@ extension _HomeSheetMechanics on _HomeState {
       // touch slop and drops that distance; give it back to the sheet once,
       // so the finger keeps its grab point.
       final down = _pointerDownY;
-      // Not while the content scrolls (large text at full), nor on the
-      // capped Recent list: there the scroll view drives the drag; the
-      // list's drag starts at the finger's down point, so it loses no slop
-      // (a carry would also break smooth_sheets' |applied| <= |delta|).
-      if (down != null &&
-          !_glideCaught &&
-          !_sheetScrolls &&
-          !_onRecentList(down)) {
+      // Not while the page scrolls at full: there the scroll view drives the
+      // drag (a carry would also break smooth_sheets' |applied| <= |delta|).
+      if (down != null && !_glideCaught && !_sheetScrolls) {
         final lost = down - n.dragDetails.globalPosition.dy;
         if (lost.abs() <= 48) _homeSheetPhysics.carryOnce(lost);
       }
@@ -148,8 +143,12 @@ extension _HomeSheetMechanics on _HomeState {
         );
         return;
       }
-      if (offset == null || (offset - oldLow).abs() > 1.5) return;
+      final seat = _seat;
+      final seated =
+          seat != null && offset != null && (offset - seat).abs() <= 1.5;
+      if (offset == null || (!seated && (offset - oldLow).abs() > 1.5)) return;
       if ((offset - _sheetMinPixels).abs() <= 0.5) return;
+      if (seated) _seat = _sheetMinPixels;
       unawaited(
         _homeSheetController.animateTo(
           SheetOffset.absolute(_sheetMinPixels),
@@ -165,7 +164,7 @@ extension _HomeSheetMechanics on _HomeState {
   /// never after the rider moved the sheet, never with a flow on top.
   void _openAtLowOnce([int tries = 20]) {
     if (_openedAtLow || !Home.opensAtLow) return;
-    if (_downContentPx == null || _lowContentPx == null) return;
+    if (_sheetBoxes == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _openedAtLow || !_homeSheetController.hasClient) return;
       if (_destinationSheetOpen) {
@@ -251,6 +250,8 @@ extension _HomeSheetMechanics on _HomeState {
         if (atFull != _restingAtFull) {
           // ignore: invalid_use_of_protected_member
           setState(() => _restingAtFull = atFull);
+          // The page is back at its start (see [_sheetContentHost]).
+          if (!atFull) _bodyScroll.value = 0;
         }
         // At rest: the gesture is over, so a programmatic move (animateTo
         // ends with a release at zero speed) snaps from where it lands.
@@ -377,6 +378,18 @@ extension _HomeSheetMechanics on _HomeState {
     });
   }
 
+  /// Whether the glass bar has a page behind it to blur.
+  void _syncBehindBar() {
+    final offset = _homeSheetController.hasClient
+        ? _homeSheetController.metrics?.offset
+        : null;
+    final low = _sheetLowPixels;
+    _behindBar.value =
+        _tab.value == HomeTabs.home &&
+        offset != null &&
+        (low == null || offset > low + 1.5);
+  }
+
   void _syncHomeSheetState() {
     if (!mounted || !_homeSheetController.hasClient) return;
     final offset = _homeSheetController.metrics?.offset;
@@ -384,6 +397,7 @@ extension _HomeSheetMechanics on _HomeState {
     if (offset == null) return;
 
     _scheduleSettleCheck();
+    _syncBehindBar();
 
     // Home sheet v3e (Fable on step 1): "open" (the white wash, back
     // lowers it) is above the old stop 2, so the middle stop and full are

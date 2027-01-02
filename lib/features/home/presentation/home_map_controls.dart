@@ -146,70 +146,35 @@ extension _HomeMapControls on _HomeState {
     _locationCtl.clearOverlays();
   }
 
-  /// Room the promotion ticket takes at the low and middle snaps.
-  double get _promotionExtra =>
-      _promotion == null ? 0 : PromotionTicket.height + ResSize.h * 10;
-
-  /// APPLEBAR 1.3 (owner 2026-12-08, IMG_9670/9671): the down stop shows
-  /// Where to?, Home/Work/Add and the whole Plan ahead card, the card's
-  /// bottom 12 pt above the bar's visible top. Its height comes from the
-  /// laid-out content ([_downContentPx], measured after a frame): the 23 pt
-  /// top gap with the grab line, the content down to the card's bottom, and
-  /// the screen bottom to the content end (bar top + 12). It never rises
-  /// above [_downCapFraction] of the screen; above that the card is cut at
-  /// the content end (never under the bar) and is reached at full.
+  /// MIDDLE (owner, "New rider design"): the top row, "Where to?" and the
+  /// address card, its edge 35 over the bar, so the next heading already
+  /// shows behind the glass. From the two measured boxes; never above
+  /// [_downCapFraction] of the screen.
   double get _sheetMinPixels {
-    final content = _downContentPx;
-    if (content == null) return _sheetMinPixelsBeforeMeasure;
-    return math.min(_downUncappedPixels(content), _downCapPixels);
+    final boxes = _sheetBoxes ?? _designBoxes;
+    return math.min(
+      HomePlaceTabs.height +
+          HomeDesign.s(10 + 14 + 35) +
+          boxes.promotion +
+          boxes.search +
+          boxes.card +
+          _barTop,
+      _screenHeight * _downCapFraction,
+    );
   }
 
-  double _downUncappedPixels(double content) =>
-      HomeSheetGap.collapsed +
-      content +
-      HomeSheetScroll.contentEndFromBottom(
-        MediaQuery.paddingOf(context).bottom,
-      );
+  /// The boxes as designed, until the first frame is measured.
+  ({double search, double card, double promotion}) get _designBoxes => (
+    search: HomeDesign.s(WhereToCard.heightDesign),
+    card: HomeDesign.s(174),
+    promotion: 0,
+  );
 
-  /// The down stop's top limit: 65 % of the screen, so at least 35 % of the
+  double get _barTop => HomeSheetScroll.barTopFromBottom(_safeBottom);
+
+  /// MIDDLE's top limit: 65 % of the screen, so at least 35 % of the
   /// map (the pin, the start of a route) stays in view (Fable 2026-12-08).
   static const double _downCapFraction = 0.65;
-
-  double get _downCapPixels =>
-      MediaQuery.sizeOf(context).height * _downCapFraction;
-
-  /// True when the content is taller than the cap allows (the card is cut).
-  bool get _downCapped {
-    final content = _downContentPx;
-    return content != null && _downUncappedPixels(content) > _downCapPixels;
-  }
-
-  // Owner 2026-12-03: plus however much higher the floating pill sits on a
-  // phone with a bottom inset, so the "Where to?" card stays clear of it.
-  // APPLEBAR 1.3: only the first frame, before the content is measured.
-  double get _sheetMinPixelsBeforeMeasure =>
-      ResSize.h * _HomeState._sheetMinHeight +
-      _promotionExtra +
-      HomeSheetScroll.barRise(MediaQuery.paddingOf(context).bottom);
-
-  // Owner 2026-12-03 (Fable round 2): the middle stop grows by the same
-  // rise, so the saved-place chips stay clear of the fade too.
-  double get _sheetMidPixels =>
-      ResSize.h * _HomeState._sheetMaxHeight +
-      _promotionExtra +
-      HomeSheetScroll.barRise(MediaQuery.paddingOf(context).bottom);
-
-  /// Home sheet v3e (Fable on step 1): stop 3's top is the midpoint between
-  /// stop 2's top and the status bar + 8. It never depends on where full is
-  /// (step 3 moves full to the very top).
-  /// Not a rest since the 2 stops (APPLEBAR 1.3); kept for #766's
-  /// three-rest code (Rule 21).
-  double get _sheetMid2Pixels {
-    final screen = MediaQuery.sizeOf(context).height;
-    final ceiling = MediaQuery.paddingOf(context).top + ResSize.h * 8;
-    final stop2Top = screen - _sheetMidPixels;
-    return screen - (stop2Top + ceiling) / 2;
-  }
 
   /// Owner round 1: the web map ignores pointers while the sheet covers it.
   /// Told once the sheet settles, not on every drag offset (each call
@@ -245,6 +210,7 @@ extension _HomeMapControls on _HomeState {
     _endHold();
     final from = _tab.value;
     _tab.value = tab;
+    _syncBehindBar();
     // A tab change is a screen change (tracking, as a route change was).
     moveraNavigationEpoch.value += 1;
     RestartWatch.touch();
@@ -328,18 +294,16 @@ extension _HomeMapControls on _HomeState {
 /// HOME-LOW-STOP-TUCK (Fable PLAN OK 3): the map controls and the camera
 /// padding with the LOW stop.
 extension _HomeLowStopMap on _HomeState {
-  /// LOW's height: the 23 pt gap, the column down to the "Where to?"
-  /// bottom (with the promotion row when one shows), and the content end
-  /// (bar top + 12). Null until measured.
+  /// LOW's height: the grab line, "Where to?" and the bar under it. Null
+  /// until measured.
   double? get _sheetLowPixels {
-    final content = _lowContentPx;
-    if (content == null) return null;
+    final boxes = _sheetBoxes;
+    if (boxes == null) return null;
     final low =
-        HomeSheetGap.collapsed +
-        content +
-        HomeSheetScroll.contentEndFromBottom(
-          MediaQuery.paddingOf(context).bottom,
-        );
+        HomeDesign.s(HomeSheetGap.collapsed + HomeSheetGap.overBar) +
+        boxes.promotion +
+        boxes.search +
+        _barTop;
     return low < _sheetMinPixels - 1.5 ? low : null;
   }
 
