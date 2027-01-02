@@ -3,10 +3,12 @@ import 'dart:convert';
 
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/idempotency.dart';
+import 'package:movera_rider/core/contracts/cancel_preview.dart';
 import 'package:movera_rider/core/contracts/cancel_reasons.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/ride_status.dart';
 import 'package:movera_rider/core/contracts/trip_status.dart';
+import 'package:movera_rider/core/contracts/trip_transitions.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/storage/preferences_store.dart';
 
@@ -28,6 +30,8 @@ class PendingCancel {
     this.command = PendingCancelCommand.cancel,
     this.expectedVersion,
     this.whileSearching = false,
+    this.feeShown,
+    this.sendsShownFee = true,
   });
 
   final String rideId;
@@ -52,6 +56,54 @@ class PendingCancel {
   /// (RC-03) and it is never replayed on the matched trip.
   final bool whileSearching;
 
+  /// The fee the rider was shown when they confirmed. Null: none was named
+  /// (free, or an entry written before the field existed). The flush never
+  /// sends a cancel that would cost more than this.
+  final Money? feeShown;
+
+  /// False for a cancel the app sends by itself (a duplicate booking that is
+  /// stood down): no fee was shown, so its request names none and it is not
+  /// held back for one. The kept request is then the one that was sent.
+  final bool sendsShownFee;
+
+  /// True when [now] is more than what the rider was shown. An amount in
+  /// another currency cannot be compared, so it counts as more.
+  bool costsMoreThanShown(Money now) {
+    if (!now.isPositive) return false;
+    final shown = feeShown;
+    return shown == null ||
+        shown.currency != now.currency ||
+        now.amountMinor > shown.amountMinor;
+  }
+
+  /// What [trip], the server's trip of this moment, says about the fee of
+  /// this cancel: the one check before every try that leaves the phone. The
+  /// server takes the fee of the moment the cancel arrives and says it on
+  /// the trip (`cancelPreview`). A live trip without a driver is always free
+  /// and has none; a trip that is over or under way is not the fee's to
+  /// decide; any other trip without it does not say what the cancel costs.
+  CancelFeeCheck feeCheck(Map<dynamic, dynamic>? trip) {
+    if (command != PendingCancelCommand.cancel || !sendsShownFee) {
+      return CancelFeeCheck.asShown;
+    }
+    final status = TripStatusWire.parse(trip?['status']);
+    if (status == null) return CancelFeeCheck.unknown;
+    if (status.isTerminal || tripRiderOnboardStatuses.contains(status)) {
+      return CancelFeeCheck.asShown;
+    }
+    final preview = CancelPreview.fromWire(trip?['cancelPreview']);
+    if (preview != null) {
+      return costsMoreThanShown(preview.feeNow)
+          ? CancelFeeCheck.higher
+          : CancelFeeCheck.asShown;
+    }
+    final live =
+        (TripKindWire.parse(trip?['kind']) ?? TripKind.live) == TripKind.live;
+    return live && !tripDriverAssignedStatuses.contains(status)
+        ? CancelFeeCheck.asShown
+        : CancelFeeCheck.unknown;
+  }
+
   PendingCancel withKey(String key) => PendingCancel(
     rideId: rideId,
     reasonId: reasonId,
@@ -59,6 +111,8 @@ class PendingCancel {
     command: command,
     expectedVersion: expectedVersion,
     whileSearching: whileSearching,
+    feeShown: feeShown,
+    sendsShownFee: sendsShownFee,
   );
 
   PendingCancel withReason(String? reason) => PendingCancel(
@@ -68,6 +122,8 @@ class PendingCancel {
     command: command,
     expectedVersion: expectedVersion,
     whileSearching: whileSearching,
+    feeShown: feeShown,
+    sendsShownFee: sendsShownFee,
   );
 
   /// The same command for a newer trip [version] the outbox re-read before
@@ -81,13 +137,25 @@ class PendingCancel {
     command: command,
     expectedVersion: version,
     whileSearching: whileSearching,
+    feeShown: feeShown,
+    sendsShownFee: sendsShownFee,
   );
 
-  /// The request body: the rider's reason and, when known, the version.
-  /// Always the same for one entry, so its key never covers two bodies.
+  /// The most this cancel may cost (contract
+  /// `priceDisplay.cancelPreview.shownFee`): the fee the rider was shown, 0
+  /// when none was. An end-early has no cancel fee.
+  static Map<String, dynamic> shownFeeOf(Money? feeShown) =>
+      (feeShown ?? const Money(0)).toJson();
+
+  /// The request body: the rider's reason, the fee they were shown and, when
+  /// known, the version. Another reason, version or shown fee is another
+  /// body, so [PendingCancelStore.enqueue] and [forVersion] give it a new
+  /// key: the server refuses a key it knows with another body.
   Map<String, dynamic> body([String? fallbackReason]) => {
     ...CancelReasonCodes.riderCancelBody(reasonId ?? fallbackReason),
     'expectedVersion': ?expectedVersion,
+    if (command == PendingCancelCommand.cancel && sendsShownFee)
+      'shownFee': shownFeeOf(feeShown),
   };
 
   Map<String, dynamic> toJson() => {
@@ -97,6 +165,8 @@ class PendingCancel {
     'command': command.pathSegment,
     'expectedVersion': ?expectedVersion,
     if (whileSearching) 'whileSearching': true,
+    'feeShown': ?feeShown?.toJson(),
+    if (!sendsShownFee) 'sendsShownFee': false,
   };
 
   factory PendingCancel.fromJson(Map<String, dynamic> json) => PendingCancel(
@@ -106,6 +176,8 @@ class PendingCancel {
     command: PendingCancelCommand.parse(json['command']),
     expectedVersion: (json['expectedVersion'] as num?)?.toInt(),
     whileSearching: json['whileSearching'] == true,
+    feeShown: Money.fromWire(json['feeShown']),
+    sendsShownFee: json['sendsShownFee'] != false,
   );
 }
 
@@ -155,6 +227,24 @@ enum PendingCancelResult {
   /// end-early for a trip not started): it was dropped, never sent, and
   /// the ride goes on. The rider is told their ride changed.
   stale,
+
+  /// Re-read before replaying, the cancel would cost more than the rider
+  /// was shown (or the trip does not say what it costs): it was dropped,
+  /// never sent, and the ride goes on. The ride's screen asks again with
+  /// the fee of that moment ([PendingCancelStore.takeAskAgain]).
+  askAgain,
+}
+
+/// What the trip of this moment says about the fee of a cancel.
+enum CancelFeeCheck {
+  /// No more than the rider was shown: it may go.
+  asShown,
+
+  /// More than the rider was shown: not sent, they are asked again.
+  higher,
+
+  /// The trip does not say.
+  unknown,
 }
 
 /// A flush outcome for one ride, as reported on [PendingCancelStore.outcomes].
@@ -215,6 +305,63 @@ bool alreadyCancelledByRider(Object error) {
 class PendingCancelStore {
   static const _key = 'movera_pending_cancels';
 
+  /// Rides whose kept cancel was not sent because of its fee, until their
+  /// screen has asked the rider again. Stored: the app can be closed before.
+  static const _askKey = 'movera_cancel_ask_again';
+
+  static Future<void> markAskAgain(String rideId) async {
+    final prefs = await PreferencesStore.load();
+    final marked = prefs.getStringList(_askKey) ?? const <String>[];
+    if (marked.contains(rideId)) return;
+    await prefs.setStringList(_askKey, [...marked, rideId]);
+  }
+
+  /// The fee of now in the server's own refusal (`cancel_fee_changed`): what
+  /// the trip says by itself can be less, or nothing.
+  static final Map<String, CancelPreview> _named = {};
+
+  static void nameFee(String rideId, Map<dynamic, dynamic>? trip) {
+    final fee = CancelPreview.fromWire(trip?['cancelPreview']);
+    if (fee != null) _named[rideId] = fee;
+  }
+
+  static CancelPreview? takeNamedFee(String rideId) => _named.remove(rideId);
+
+  /// Whether [rideId]'s rider must be asked again, once.
+  static Future<bool> takeAskAgain(String rideId) async {
+    final prefs = await PreferencesStore.load();
+    final marked = prefs.getStringList(_askKey) ?? const <String>[];
+    if (!marked.contains(rideId)) return false;
+    await prefs.setStringList(_askKey, [
+      for (final id in marked)
+        if (id != rideId) id,
+    ]);
+    return true;
+  }
+
+  /// Rides whose own cancel is on its way from the screen: the flush leaves
+  /// their entry alone until that one has ended.
+  static final Map<String, int> _out = {};
+
+  static bool isOut(String rideId) => _out.containsKey(rideId);
+
+  /// Of those, the ones a flush passed by: it is owed to them afterwards.
+  static final Set<String> _passedBy = {};
+
+  static void passBy(String rideId) => _passedBy.add(rideId);
+
+  static bool takePassedBy(String rideId) => _passedBy.remove(rideId);
+
+  static Future<T> whileOut<T>(String rideId, Future<T> Function() send) async {
+    _out.update(rideId, (n) => n + 1, ifAbsent: () => 1);
+    try {
+      return await send();
+    } finally {
+      final left = _out[rideId]! - 1;
+      left == 0 ? _out.remove(rideId) : _out[rideId] = left;
+    }
+  }
+
   static final StreamController<PendingCancelOutcome> _outcomes =
       StreamController<PendingCancelOutcome>.broadcast();
 
@@ -274,6 +421,8 @@ class PendingCancelStore {
         command: PendingCancelCommand.parse(decoded['command']),
         expectedVersion: (decoded['expectedVersion'] as num?)?.toInt(),
         whileSearching: decoded['whileSearching'] == true,
+        feeShown: Money.fromWire(decoded['feeShown']),
+        sendsShownFee: decoded['sendsShownFee'] != false,
       );
     } catch (_) {
       return null;
@@ -345,10 +494,12 @@ class PendingCancelStore {
   /// so it replaces the entry with its own key.
   ///
   /// rider-u104: a new tap that names a different [expectedVersion] (the
-  /// trip moved on) or a different [reasonId] is a new body, so the entry
-  /// is refreshed with them under a new key, as the flush does with
-  /// [PendingCancel.forVersion]. The first tap's version would be refused
-  /// as stale, and its reason would differ from the one History files.
+  /// trip moved on), a different [reasonId] or a different [feeShown] is a
+  /// new body, so the entry is refreshed with them under a new key, as the
+  /// flush does with [PendingCancel.forVersion]. The first tap's version
+  /// would be refused as stale, and its reason would differ from the one
+  /// History files. When the first request did arrive, the server answers
+  /// the new one with the cancelled trip ([alreadyCancelledByRider]).
   static Future<PendingCancel> enqueue({
     required String rideId,
     String? reasonId,
@@ -356,7 +507,11 @@ class PendingCancelStore {
     PendingCancelCommand command = PendingCancelCommand.cancel,
     int? expectedVersion,
     bool whileSearching = false,
+    Money? feeShown,
+    bool sendsShownFee = true,
   }) async {
+    // A new answer of the rider: an older question is settled by it.
+    await takeAskAgain(rideId);
     final existing = await find(rideId);
     if (existing != null &&
         existing.command == command &&
@@ -366,7 +521,11 @@ class PendingCancelStore {
           expectedVersion != null &&
           expectedVersion != existing.expectedVersion;
       final newReason = reasonId != null && reasonId != existing.reasonId;
-      if (!newVersion && !newReason) return existing;
+      // No fee named and a fee of 0 are the same request.
+      final newFee =
+          sendsShownFee != existing.sendsShownFee ||
+          (feeShown ?? const Money(0)) != (existing.feeShown ?? const Money(0));
+      if (!newVersion && !newReason && !newFee) return existing;
       final refreshed = PendingCancel(
         rideId: rideId,
         reasonId: reasonId ?? existing.reasonId,
@@ -374,6 +533,8 @@ class PendingCancelStore {
         command: command,
         expectedVersion: expectedVersion ?? existing.expectedVersion,
         whileSearching: whileSearching,
+        feeShown: feeShown,
+        sendsShownFee: sendsShownFee,
       );
       await add(refreshed);
       return refreshed;
@@ -385,6 +546,8 @@ class PendingCancelStore {
       command: command,
       expectedVersion: expectedVersion,
       whileSearching: whileSearching,
+      feeShown: feeShown,
+      sendsShownFee: sendsShownFee,
     );
     await add(entry);
     return entry;

@@ -40,6 +40,12 @@ class ApiError implements Exception {
   /// since the caller last read it. Nothing was applied; read it again.
   bool get isVersionMismatch => statusCode == 409 && code == 'version_mismatch';
 
+  /// Contract `priceDisplay.cancelPreview.shownFee`: a cancel
+  /// costs more now than its `shownFee`. Nothing was cancelled; the
+  /// projection's `cancelPreview` is the fee of now.
+  bool get isCancelFeeChanged =>
+      statusCode == 409 && reason == 'cancel_fee_changed';
+
   /// [reason] when the server sent one, else [code], in lower case: what
   /// screens match on (R-O4: the contract's codes are lower case).
   String get detail => (reason ?? code).trim().toLowerCase();

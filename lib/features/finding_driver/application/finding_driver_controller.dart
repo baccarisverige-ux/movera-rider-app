@@ -37,6 +37,7 @@ import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/payments/application/card_checked_send.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/payments/domain/wallet_agreement.dart';
+import 'package:movera_rider/features/finding_driver/application/cancel_send_guard.dart';
 import 'package:movera_rider/features/finding_driver/data/finding_driver_repository.dart';
 import 'package:movera_rider/features/finding_driver/data/pending_cancel_store.dart';
 import 'package:movera_rider/features/finding_driver/domain/nearby_vehicle.dart';
@@ -92,6 +93,10 @@ enum SearchCancelResult {
   /// would retry it. Nothing was committed; the search goes on and the
   /// rider can try again.
   unsent,
+
+  /// The cancel costs more now than the rider was shown: not sent and not
+  /// kept; the screen asks again with the fee of now.
+  feeRose,
 
   /// Nothing to do: already cancelled, finished, matched or disposed.
   ignored,
@@ -168,6 +173,11 @@ class FindingDriverController {
   /// because the trip changed first, not a server refusal.
   bool get lastRefusalWasStale => _lastRefusalStale;
   bool _lastRefusalStale = false;
+
+  /// The queued cancel was not sent: it costs more than the rider was shown,
+  /// so the screen asks again.
+  bool get lastRefusalAsksAgain => _lastRefusalAsksAgain;
+  bool _lastRefusalAsksAgain = false;
   bool _terminated = false;
   bool _disposed = false;
 
@@ -242,6 +252,23 @@ class FindingDriverController {
   /// searched (a booked cancel under 1 h before the pickup costs the
   /// booking fee); null for a live search, which cancels free.
   CancelPreview? cancelPreview;
+
+  /// The ride a kept or refused cancel was asked again for: it has a cancel
+  /// fee, also while the projection has not said yet that it is booked.
+  String? _feeAskedFor;
+
+  /// Whether a cancel of this search goes by the server's fee ([booked], or
+  /// the server said one when a cancel was not taken). False: free.
+  bool get cancelHasFee =>
+      booked || (_feeAskedFor != null && _feeAskedFor == _cancelRideId);
+
+  String? get _cancelRideId => (ownedRideId ?? ride.rideId)?.trim();
+
+  /// The cancel is asked again with [preview], the server's fee of now.
+  void askCancelWith(CancelPreview preview) {
+    cancelPreview = preview;
+    _feeAskedFor = _cancelRideId;
+  }
 
   /// What the server charged for the rider's cancel; null: it has not said.
   RiderCancelOutcomeFee? cancelOutcome;
@@ -992,7 +1019,12 @@ class FindingDriverController {
   ///
   /// [reasonId], picked before the cancel, goes in its body; one picked
   /// afterwards is sent with [sendCancelReason].
-  Future<SearchCancelResult> cancelSearch({String? reasonId}) async {
+  ///
+  /// [feeShown]: the fee the rider was shown (a booked ride's); null = free.
+  Future<SearchCancelResult> cancelSearch({
+    String? reasonId,
+    Money? feeShown,
+  }) async {
     if (_cancelled ||
         _cancelInFlight ||
         _terminated ||
@@ -1017,7 +1049,11 @@ class FindingDriverController {
       );
       result = SearchCancelResult.confirmed;
     } else {
-      result = await _requestServerCancel(id, reasonId: reasonId);
+      result = await _requestServerCancel(
+        id,
+        reasonId: reasonId,
+        feeShown: feeShown,
+      );
     }
     if (result == SearchCancelResult.confirmed) {
       await _commitCancelled(reasonId: reasonId);
@@ -1128,11 +1164,13 @@ class FindingDriverController {
         }
       case PendingCancelResult.refused:
       case PendingCancelResult.stale:
+      case PendingCancelResult.askAgain:
         // The server kept the ride (a driver accepted first), or the trip
         // moved on before the queued cancel could be sent (R-O2). Pick the
         // search back up; the match arrives on realtime.
         _cancelQueued = false;
         _lastRefusalStale = outcome.result == PendingCancelResult.stale;
+        _lastRefusalAsksAgain = outcome.result == PendingCancelResult.askAgain;
         _onCancelRefused?.call();
         final id = ownedRideId;
         if (_assignmentPending && !_editInFlight) {

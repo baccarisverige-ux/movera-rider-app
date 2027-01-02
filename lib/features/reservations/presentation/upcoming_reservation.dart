@@ -25,6 +25,7 @@ import 'package:movera_rider/features/payments/presentation/ride_payment_switch.
     deferred as pay_switch;
 import 'package:movera_rider/features/reservations/presentation/card_renewal_note.dart';
 import 'package:movera_rider/features/reservations/presentation/plan_return_ride.dart';
+import 'package:movera_rider/features/reservations/presentation/reservation_cancel_asked.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_edit_sheets.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_live_ride.dart';
@@ -299,11 +300,16 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
       // rider-u170: the ride may have moved on while the sheets were open.
       final current = _reservations.byId(ride.reservationId);
       if (current == null || !current.status.canCancel) return;
-      await _reservations.cancel(
-        ride.reservationId,
-        reason: outcome.reasonId,
-        fee: terms.fee,
+      if (!mounted) return;
+      await cancelReservationAsShown(
+        context,
+        _reservations,
+        current,
+        shown: terms,
+        reasonId: outcome.reasonId,
       );
+    } on ReservationCancelKept {
+      return;
     } catch (error, stack) {
       AppScope.instance.crashes.record(
         error,
