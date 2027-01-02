@@ -10,7 +10,7 @@ import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
-import 'package:movera_rider/features/home/presentation/widgets/advance_booking_card.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_address_card.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -76,7 +76,7 @@ void main() {
   /// The whole Plan ahead card above the sheet's content end (the shape:
   /// whole card vs short).
   bool cardShown(WidgetTester t) {
-    final card = find.byType(AdvanceBookingCard, skipOffstage: false);
+    final card = find.byType(HomeAddressCard, skipOffstage: false);
     if (card.evaluate().isEmpty) return false;
     return t.getRect(card.first).bottom <= size.height - 34;
   }
@@ -110,7 +110,7 @@ void main() {
         );
         await frames(t, 40);
       }
-      await t.tap(find.text('Later').last);
+      await t.tap(find.byKey(const ValueKey('home-schedule-later')));
       await t.pump();
       await frames(t, 60);
       expect(find.byType(RoutePickerPage), findsOneWidget);
@@ -138,7 +138,7 @@ void main() {
     var bogus = false;
     Home.debugDownMeasure = (px) => bogus ? 3675 : px;
     // ACTIVITY-TAB: old bar Schedule tab -> Home's Later button.
-    await t.tap(find.text('Later').last);
+    await t.tap(find.byKey(const ValueKey('home-schedule-later')));
     await t.pump();
     await frames(t, 60);
     expect(find.byType(RoutePickerPage), findsOneWidget);

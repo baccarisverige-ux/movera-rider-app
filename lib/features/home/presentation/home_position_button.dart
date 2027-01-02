@@ -172,31 +172,51 @@ extension _HomePositionButton on _HomeState {
   /// running recenter.
   static const double _recenterRefineMeters = 15;
 
+  /// From the down stop up to full the button goes away with the map.
+  double get _positionButtonSeen {
+    final way = _sheetFullPixels - _sheetMinPixels;
+    final sheet = _homeSheetController.hasClient
+        ? _homeSheetController.metrics?.offset
+        : null;
+    if (way <= 0 || sheet == null || !sheet.isFinite) return 1;
+    return 1 -
+        HomeDesign.clamp01(((sheet - _sheetMinPixels) / way - .25) / .35);
+  }
+
   Widget _positionButton(double sheet) => Positioned(
     right: ResSize.w * 18,
     bottom: _recenterBottom(sheet),
-    child: PointerInterceptor(
-      child: Tooltip(
-        message: context.l10n.homeRecenterMap,
-        child: Semantics(
-          button: true,
-          label: context.l10n.homeRecenterMap,
-          child: Material(
-            color: Colors.white,
-            shape: const CircleBorder(),
-            elevation: 8,
-            shadowColor: Colors.black26,
-            child: InkWell(
-              onTap: _recenterOnUser,
-              customBorder: const CircleBorder(),
-              child: const SizedBox(
-                width: 48,
-                height: 48,
-                child: Icon(
-                  Icons.near_me_outlined,
-                  color: _HomeState._premiumInk,
-                  size: 22,
-                ),
+    child: _seenOnly(_positionButtonSeen, _positionButtonDrawn()),
+  );
+
+  /// [child], see-through by [seen]; gone altogether (no tap, not read out)
+  /// at 0.
+  static Widget _seenOnly(double seen, Widget child) => Visibility(
+    visible: seen > 0,
+    child: Opacity(opacity: seen, child: child),
+  );
+
+  Widget _positionButtonDrawn() => PointerInterceptor(
+    child: Tooltip(
+      message: context.l10n.homeRecenterMap,
+      child: Semantics(
+        button: true,
+        label: context.l10n.homeRecenterMap,
+        child: Material(
+          color: Colors.white,
+          shape: const CircleBorder(),
+          elevation: 8,
+          shadowColor: Colors.black26,
+          child: InkWell(
+            onTap: _recenterOnUser,
+            customBorder: const CircleBorder(),
+            child: const SizedBox(
+              width: 48,
+              height: 48,
+              child: Icon(
+                Icons.near_me_outlined,
+                color: _HomeState._premiumInk,
+                size: 22,
               ),
             ),
           ),

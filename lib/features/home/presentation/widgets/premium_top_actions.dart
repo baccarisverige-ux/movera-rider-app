@@ -1,17 +1,16 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_design.dart';
 import 'package:movera_rider/shared/accessibility/a11y.dart';
 import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
-import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
-/// Home's top-right capsule (saved-places design step 1, owner 2026-11-18:
-/// B11 "clear glass" at 85 %, menu left, places button P3 = a blue round
-/// push-pin and a small down arrow in a grey chip; mock/B11-bluepin.png).
-/// Step 8: the profile button is gone; the profile is under "Konto".
-/// Owner 2026-12-24 (home-top-button.png): the same button, white, the places
-/// chip with the drawn red pin, on light grey (2026-12-27).
-/// While the places pop-up is open ([placesOpen]) the chip turns black and
-/// the arrow points up (step 2, mock/step2-popup.png P2-3).
+/// Home's top-right capsule: the menu at the left, the places button with the
+/// red pin and a small down arrow in a light grey chip at the right.
+/// Owner, "New rider design": 46 points high, the pin in the red of "Later".
+/// While the places pop-up is open ([placesOpen]) the arrow points up.
 class PremiumTopActions extends StatelessWidget {
   const PremiumTopActions({
     super.key,
@@ -20,21 +19,24 @@ class PremiumTopActions extends StatelessWidget {
     this.placesOpen = false,
   });
 
-  /// The capsule is drawn at this scale (approved footprint on Home).
-  static const double _scale = 0.82;
-
   /// Where Home places the capsule's top, in design px (ResSize.h).
   static const double topDesign = 50;
 
-  /// The capsule's drawn height (56 laid out, scaled).
-  static const double visibleHeight = 56 * _scale;
+  /// The capsule's height.
+  static const double visibleHeight = 46;
+
+  /// How far the taps reach over and under the drawn capsule.
+  static const double tapEdge = 1;
+
+  /// Its width, for what stands beside it at the top.
+  static const double visibleWidth = 99;
   static const Color ink = Color(0xFF111614);
   static const Color pinBlue = Color(0xFF1A73E8);
 
-  /// The places chip's ground: the light grey of Home's boxes, no light blue
-  /// (owner 2026-12-27); a little darker while the pop-up is open.
-  static const Color chip = RiderLook.clearGround;
-  static const Color chipOpen = Color(0xFFF0F1F3);
+  /// The places chip's ground; the same while the pop-up is open
+  /// (15-sparade-platser.png).
+  static const Color chip = Color(0xFFF3F4F6);
+  static const Color chipOpen = chip;
 
   final VoidCallback onMenuTap;
   final VoidCallback onPlacesTap;
@@ -42,73 +44,37 @@ class PremiumTopActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final capsule = Transform.scale(
-      scale: _scale,
-      alignment: Alignment.topRight,
-      child: ExcludeSemantics(
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: [
-              // The same clean light as the bar, softer (owner 2026-12-27).
-              const BoxShadow(
-                color: Color(0x213C465F),
-                blurRadius: 10.5 / _scale,
-                offset: Offset(0, 6 / _scale),
-              ),
-              const BoxShadow(
-                color: Color(0x143C465F),
-                blurRadius: .5 / _scale,
-                offset: Offset(0, 1 / _scale),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(28),
-            // No BackdropFilter: the map under it is a platform view that a
-            // blur cannot sample, and Home bans BackdropFilter over the map
-            // (audit_fix_home_sheet_wash_test).
-            child: Container(
-              key: const ValueKey('home-top-capsule'),
-              height: 56,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: Colors.white),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _Tap(
-                    key: const ValueKey('home-menu'),
-                    onTap: onMenuTap,
-                    child: const SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Icon(
-                        Icons.menu_rounded,
-                        size: 24,
-                        color: RiderLook.ink,
-                      ),
-                    ),
-                  ),
-                  _Tap(
-                    key: const ValueKey('home-places'),
-                    onTap: onPlacesTap,
-                    // 48 x 48 or more to tap; the chip drawn is 44 high.
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minWidth: 48),
-                        child: _PlacesChip(open: placesOpen),
-                      ),
-                    ),
-                  ),
-                ],
+    final capsule = ExcludeSemantics(
+      child: Container(
+        key: const ValueKey('home-top-capsule'),
+        height: visibleHeight,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(visibleHeight / 2),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x1A1E2432),
+              blurRadius: 14,
+              offset: Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(
+              width: 42,
+              height: visibleHeight,
+              child: Center(
+                child: HomeGlyphIcon(HomeGlyph.menu, size: 24 * .84),
               ),
             ),
-          ),
+            SizedBox(
+              height: visibleHeight,
+              child: Center(child: _PlacesChip(open: placesOpen)),
+            ),
+          ],
         ),
       ),
     );
@@ -126,7 +92,28 @@ class PremiumTopActions extends StatelessWidget {
             ],
           ),
         ),
-        capsule,
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: tapEdge),
+          child: capsule,
+        ),
+        // The taps: 48 or more each way, a little past the drawing.
+        Positioned.fill(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: A11y.minTap,
+                child: _Tap(key: const ValueKey('home-menu'), onTap: onMenuTap),
+              ),
+              Expanded(
+                child: _Tap(
+                  key: const ValueKey('home-places'),
+                  onTap: onPlacesTap,
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -143,10 +130,9 @@ class PremiumTopActions extends StatelessWidget {
 }
 
 class _Tap extends StatelessWidget {
-  const _Tap({super.key, required this.onTap, required this.child});
+  const _Tap({super.key, required this.onTap});
 
   final VoidCallback onTap;
-  final Widget child;
 
   @override
   Widget build(BuildContext context) {
@@ -156,14 +142,13 @@ class _Tap extends StatelessWidget {
         onTap: onTap,
         excludeFromSemantics: true,
         borderRadius: BorderRadius.circular(22),
-        child: child,
       ),
     );
   }
 }
 
-/// Light grey chip, red pin, small arrow; a little darker with the arrow
-/// up while the pop-up is open.
+/// Light grey chip, red pin, small arrow; the arrow up while the pop-up is
+/// open.
 class _PlacesChip extends StatelessWidget {
   const _PlacesChip({required this.open});
 
@@ -173,34 +158,75 @@ class _PlacesChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
-      height: 44,
-      padding: const EdgeInsets.fromLTRB(10, 0, 3.5, 0),
+      height: 38,
+      padding: const EdgeInsets.fromLTRB(11, 0, 9, 0),
       decoration: BoxDecoration(
         color: open ? PremiumTopActions.chipOpen : PremiumTopActions.chip,
-        borderRadius: BorderRadius.circular(22),
-        // Layout only: the chip has no line, its size is as before.
-        border: Border.all(color: Colors.transparent),
+        borderRadius: BorderRadius.circular(19),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           const SizedBox(
-            width: 20,
-            child: RiderStickerInRoom(RiderSticker.pin, room: 20, size: 31),
+            width: 21 * 16 / 26,
+            height: 21,
+            child: CustomPaint(painter: RedPinPainter()),
           ),
-          const SizedBox(width: 3.5),
-          Icon(
-            open
-                ? Icons.keyboard_arrow_up_rounded
-                : Icons.keyboard_arrow_down_rounded,
-            key: ValueKey(open ? 'home-places-up' : 'home-places-down'),
-            size: 17,
-            color: RiderLook.ink,
+          const SizedBox(width: 3),
+          RotatedBox(
+            quarterTurns: open ? 2 : 0,
+            child: HomeGlyphIcon(
+              HomeGlyph.arrowDown,
+              key: ValueKey(open ? 'home-places-up' : 'home-places-down'),
+              size: 14,
+            ),
           ),
         ],
       ),
     );
   }
+}
+
+/// The round pin in the red of "Later", with its needle (a drawing of
+/// 14.77 x 24).
+class RedPinPainter extends CustomPainter {
+  const RedPinPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = size.height / 24;
+    canvas
+      ..translate((size.width - 14.77 * k) / 2, 0)
+      ..scale(k)
+      ..drawLine(
+        const Offset(7.385, 13),
+        const Offset(7.385, 23),
+        Paint()
+          ..color = const Color(0xFF5A6B75)
+          ..strokeWidth = 1.7
+          ..strokeCap = StrokeCap.round,
+      )
+      ..drawCircle(
+        const Offset(7.385, 7.2),
+        6.6,
+        Paint()
+          ..shader = ui.Gradient.radial(
+            const Offset(5.54, 4.56),
+            9.9,
+            const [Color(0xFFF4704A), Color(0xFFF06640), Color(0xFFEC5C37)],
+            const [0, .45, 1],
+          ),
+      )
+      ..translate(5.185, 4.8)
+      ..rotate(-35 * math.pi / 180)
+      ..drawOval(
+        const Rect.fromLTRB(-1.9, -1.3, 1.9, 1.3),
+        Paint()..color = const Color(0x8CFFFFFF),
+      );
+  }
+
+  @override
+  bool shouldRepaint(RedPinPainter oldDelegate) => false;
 }
 
 /// The round blue push-pin (#1A73E8, lit from the top left) with its needle.

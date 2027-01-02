@@ -93,13 +93,9 @@ void main() {
       );
       await frames(25);
       if (full) {
+        // LOW, the down stop, full (a drag at full would scroll the page).
         for (var d = 0; d < 2; d++) {
-          await t.timedDrag(
-            find.byKey(const ValueKey('home-where-to')),
-            Offset(0, -size.height * .8),
-            const Duration(milliseconds: 300),
-            warnIfMissed: false,
-          );
+          await t.tap(find.byTooltip(L10n.current.homeTogglePanel).first);
           await frames(15);
         }
       }
@@ -186,9 +182,10 @@ void main() {
         top: size.height > 600 ? 59 : 0,
         full: true,
         look: () async {
-          await t.ensureVisible(find.text(L10n.current.placeAdd).first);
+          final add = find.byKey(const ValueKey('home-place-tab-add'));
+          await t.ensureVisible(add);
           await t.pump();
-          await t.tap(find.text(L10n.current.placeAdd).first);
+          await t.tap(add);
           for (var i = 0; i < 12; i++) {
             await t.pump(const Duration(milliseconds: 100));
           }

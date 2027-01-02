@@ -114,8 +114,8 @@ void main() {
     required bool open,
   }) async {
     await pumpHome(tester);
-    // Home sheet v3e step 1: one stop per drag; "UP" is three drags.
-    for (var i = 0; i < (drag <= -400 ? 3 : (drag != 0 ? 1 : 0)); i++) {
+    // Home sheet v3e step 1: one stop per drag; "UP" is one drag.
+    for (var i = 0; i < (drag != 0 ? 1 : 0); i++) {
       await tester.drag(find.byType(WhereToCard), Offset(0, drag));
       await frames(tester, 10);
     }
@@ -215,11 +215,9 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester);
-    // Home sheet v3e step 1: one stop per drag, three to full.
-    for (var i = 0; i < 3; i++) {
-      await tester.drag(find.byType(WhereToCard), const Offset(0, -400));
-      await frames(tester, 10);
-    }
+    // One drag from the down stop to full (a second would scroll the page).
+    await tester.drag(find.byType(WhereToCard), const Offset(0, -400));
+    await frames(tester, 10);
     expect(homeSheetOpen(tester), isTrue);
     final before = sheetTop(tester);
     await tester.tap(find.text('Where to?'));
@@ -245,9 +243,9 @@ void main() {
     await pumpHome(tester);
     final low = sheetTop(tester);
     // A short drag up from the bar settles on the middle snap (v3e step
-    // 2: the low stop is lower, so the drag is 100, was 60).
+    // 2: the low stop is lower, so the drag is longer: past half of the way).
     // 3 rests (owner 2026-12-07): the middle rest is the 312 stop.
-    await tester.drag(find.byType(WhereToCard), const Offset(0, -250));
+    await tester.drag(find.byType(WhereToCard), const Offset(0, -300));
     await frames(tester, 10);
     final middle = sheetTop(tester);
     // The 312 stop is above main's open line (old middle + 8).

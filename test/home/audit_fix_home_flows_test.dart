@@ -6,7 +6,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
@@ -196,7 +195,10 @@ void main() {
     // Raise the Home sheet so the saved places row is on screen.
     await tester.drag(find.byType(WhereToCard), const Offset(0, -400));
     await frames(tester, 10);
-    await tester.tap(find.text('Set Work'));
+    // Work first in the top row; its address is set in the card under it.
+    await tester.tap(find.byKey(const ValueKey('home-place-tab-work')));
+    await frames(tester, 6);
+    await tester.tap(find.text('Set Work').last);
     await frames(tester, 6);
     final field = find.byType(TextField).last;
     await tester.enterText(field, 'Kungs');
@@ -238,8 +240,11 @@ void main() {
       await waitForLiveTracking(tester, gps);
       await tester.drag(find.byType(WhereToCard), const Offset(0, -400));
       await frames(tester, 10);
-      final work = find.text('Work');
-      expect(work, findsWidgets);
+      // Work in the top row, then its address in the card under it.
+      await tester.tap(find.byKey(const ValueKey('home-place-tab-work')));
+      await frames(tester, 6);
+      final work = find.byKey(const ValueKey('home-address-place'));
+      expect(work, findsOneWidget);
       await tester.tap(work.first);
       await tester.tap(work.first, warnIfMissed: false);
       final error = find.text(
@@ -352,12 +357,7 @@ void main() {
       await frames(tester, 10);
 
       // The card now shows the last destination instead of "Where to?".
-      await tester.tap(
-        find.descendant(
-          of: find.byType(WhereToCard),
-          matching: find.byType(RiderSearchMark),
-        ),
-      );
+      await tester.tap(find.byKey(const ValueKey('home-where-to')));
       await frames(tester, 20);
       final picker = tester.widget<RoutePickerPage>(
         find.byType(RoutePickerPage),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
+import 'package:movera_rider/features/home/presentation/widgets/menu_robot.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_wiring.dart';
 import 'package:movera_rider/features/promotions/presentation/promo_tab.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
@@ -14,6 +15,7 @@ import 'harness/iphone_interceptor.dart';
 /// settles; their own tests switch them on.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   SlotMotion.enabled = false;
+  MenuRobot.moves = false;
   // No map service answers in widget tests (see TopBarAddressLookup).
   TopBarAddressLookup.enabled = false;
   // Owner 2026-12-10: Home opens at the LOW stop. The Home tests written for

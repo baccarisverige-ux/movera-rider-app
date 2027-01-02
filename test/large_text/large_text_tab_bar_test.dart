@@ -7,7 +7,6 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/theme/app_theme.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
-import 'package:movera_rider/features/home/presentation/widgets/premium_bottom_nav_item.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -59,27 +58,29 @@ void main() {
               for (var i = 0; i < 10; i++) {
                 await tester.pump(const Duration(milliseconds: 100));
               }
-              final items = find.byType(PremiumBottomNavItem);
-              if (items.evaluate().length != 4) {
-                faults.add('$where: ${items.evaluate().length} tabs');
+              final bar = find.byKey(const ValueKey('home-tab-bar-surface'));
+              final names = tester
+                  .widgetList<Text>(
+                    find.descendant(of: bar, matching: find.byType(Text)),
+                  )
+                  .map((w) => w.data!)
+                  .toList();
+              if (names.length != 4) {
+                faults.add('$where: ${names.length} tabs');
               }
-              for (var i = 0; i < items.evaluate().length; i++) {
-                final item = tester.widget<PremiumBottomNavItem>(items.at(i));
+              for (final name in names) {
                 final paragraph = tester.renderObject<RenderParagraph>(
-                  find.descendant(
-                    of: items.at(i),
-                    matching: find.text(item.label),
-                  ),
+                  find.descendant(of: bar, matching: find.text(name)),
                 );
                 if (paragraph.didExceedMaxLines) {
-                  faults.add('$where: "${item.label}" ends in "…"');
+                  faults.add('$where: "$name" ends in "…"');
                 }
                 final grown = paragraph.textScaler.scale(1);
                 if (grown < 1) {
-                  faults.add('$where: "${item.label}" under 1.0 ($grown)');
+                  faults.add('$where: "$name" under 1.0 ($grown)');
                 }
                 if (text < 1.6 && grown != text) {
-                  faults.add('$where: "${item.label}" changed below 1.6');
+                  faults.add('$where: "$name" changed below 1.6');
                 }
               }
             });

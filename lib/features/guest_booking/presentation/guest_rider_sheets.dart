@@ -1,6 +1,5 @@
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/features/guest_booking/application/contact_name_picker.dart';
 import 'package:movera_rider/features/guest_booking/domain/guest_name.dart';
@@ -59,16 +58,6 @@ Widget _blackButton({
   ),
 );
 
-/// The account holder's initial for the Me row (mockup: "H").
-String? _holderInitial() {
-  try {
-    final name = AppScope.instance.profile.profile.name.trim();
-    return name.isEmpty ? null : name.characters.first.toUpperCase();
-  } catch (_) {
-    return null;
-  }
-}
-
 /// Guest booking R3 (mockup v8 steps 2 and 5): "Who is riding?" Me, the
 /// guest of this booking, Add someone; black radio, black Done. Closing
 /// without Done changes nothing.
@@ -76,11 +65,8 @@ Future<void> showWhoIsRidingSheet(BuildContext context) async {
   final draft = GuestRiderDraft.instance;
   final result = await MoveraSheet.show<_WhoResult>(
     context: context,
-    builder: (_) => _WhoIsRidingSheet(
-      chosen: draft.name,
-      offered: draft.offered,
-      holderInitial: _holderInitial(),
-    ),
+    builder: (_) =>
+        _WhoIsRidingSheet(chosen: draft.name, offered: draft.offered),
   );
   if (result == null || !context.mounted) return;
   if (result.addSomeone) {
@@ -98,15 +84,10 @@ class _WhoResult {
 }
 
 class _WhoIsRidingSheet extends StatefulWidget {
-  const _WhoIsRidingSheet({
-    required this.chosen,
-    required this.offered,
-    required this.holderInitial,
-  });
+  const _WhoIsRidingSheet({required this.chosen, required this.offered});
 
   final String? chosen;
   final String? offered;
-  final String? holderInitial;
 
   @override
   State<_WhoIsRidingSheet> createState() => _WhoIsRidingSheetState();
@@ -115,18 +96,17 @@ class _WhoIsRidingSheet extends StatefulWidget {
 class _WhoIsRidingSheetState extends State<_WhoIsRidingSheet> {
   late String? _value = widget.chosen;
 
-  Widget _avatar(String? letter) => letter == null
-      ? const RiderStickerIcon(RiderSticker.person, size: 36)
-      : Container(
-          width: 36,
-          height: 36,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            color: RiderLook.card,
-            shape: BoxShape.circle,
-          ),
-          child: Text(letter, style: _t(13, w: FontWeight.w600)),
-        );
+  /// The guest's first letter.
+  Widget _avatar(String letter) => Container(
+    width: 36,
+    height: 36,
+    alignment: Alignment.center,
+    decoration: const BoxDecoration(
+      color: RiderLook.card,
+      shape: BoxShape.circle,
+    ),
+    child: Text(letter, style: _t(13, w: FontWeight.w600)),
+  );
 
   Widget _row({
     required Key key,
@@ -209,7 +189,22 @@ class _WhoIsRidingSheetState extends State<_WhoIsRidingSheet> {
               const Divider(height: 1, color: _line),
               _row(
                 key: const ValueKey('guest-who-me'),
-                leading: _avatar(widget.holderInitial),
+                // Movera's own face instead of the letter (owner 2027-01-02,
+                // 06-vem-aker), in the room the circle had.
+                leading: const SizedBox(
+                  width: 36,
+                  child: Center(
+                    child: Image(
+                      key: ValueKey('guest-who-face'),
+                      image: AssetImage(
+                        'assets/images/rider_home/rider_face.webp',
+                      ),
+                      width: 21.6,
+                      height: 21.6,
+                      excludeFromSemantics: true,
+                    ),
+                  ),
+                ),
                 label: l10n.guestMe,
                 onTap: () => setState(() => _value = null),
                 trailing: _radio(null),
@@ -224,12 +219,16 @@ class _WhoIsRidingSheetState extends State<_WhoIsRidingSheet> {
                 ),
               _row(
                 key: const ValueKey('guest-who-add'),
+                // A plain plus, no circle (owner 2027-01-02).
                 leading: const SizedBox(
                   width: 36,
                   height: 24,
-                  child: OverflowBox(
-                    maxHeight: 32,
-                    child: RiderStickerIcon(RiderSticker.plus, size: 32),
+                  child: Center(
+                    child: CustomPaint(
+                      key: ValueKey('guest-who-plus'),
+                      size: Size.square(41 / 3),
+                      painter: _PlainPlus(),
+                    ),
                   ),
                 ),
                 label: l10n.guestAddSomeone,
@@ -249,6 +248,25 @@ class _WhoIsRidingSheetState extends State<_WhoIsRidingSheet> {
       ),
     );
   }
+}
+
+/// The plus of the picture: 41 pixels wide, 5 thick, at 3 a point.
+class _PlainPlus extends CustomPainter {
+  const _PlainPlus();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = _ink
+      ..strokeWidth = 5 / 3;
+    final middle = size.center(Offset.zero);
+    canvas
+      ..drawLine(Offset(0, middle.dy), Offset(size.width, middle.dy), paint)
+      ..drawLine(Offset(middle.dx, 0), Offset(middle.dx, size.height), paint);
+  }
+
+  @override
+  bool shouldRepaint(_PlainPlus old) => false;
 }
 
 /// Guest booking R4 (mockup v8 "Add someone"): the contacts card on top,

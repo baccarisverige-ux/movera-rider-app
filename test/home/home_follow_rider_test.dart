@@ -260,18 +260,21 @@ void main() {
       await walk(t, 14);
       final g = await t.startGesture(onMap);
       final before = maps.cameraUpdates.length;
-      await walk(t, 14);
-      await walk(t, 14);
+      // Wider steps since the map opens farther out (zoom 13.77): as many
+      // points on the screen as it takes for a glide. 60 m are now the 10
+      // points that 10 m were at zoom 16.37; the whole way is 90 m.
+      await walk(t, 30);
+      await walk(t, 30);
       expect(maps.cameraUpdates.length, before);
       await g.up();
       gps
-        ..lat += metre(14)
+        ..lat += metre(30)
         ..live.add(gps.position);
       var last = pose().target.latitude;
       for (var i = 0; i < 60; i++) {
         await t.pump(const Duration(milliseconds: 16));
         final now = pose().target.latitude;
-        expect(now - last, lessThan(metre(10)), reason: 'step $i');
+        expect(now - last, lessThan(metre(60)), reason: 'step $i');
         last = now;
       }
       await frames(t, 20);

@@ -2,7 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:movera_rider/features/home/presentation/widgets/lens_tab_bar.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_design.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_glass_bar.dart';
 import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
@@ -20,7 +21,6 @@ import 'package:movera_rider/features/home/presentation/widgets/premium_bottom_n
 import 'package:movera_rider/features/profile/presentation/account_home.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/design_system/tokens.dart';
-import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -88,8 +88,8 @@ void main() {
     }
   }
 
-  LensTabBar bar(WidgetTester t) =>
-      t.widget<LensTabBar>(find.byType(LensTabBar, skipOffstage: false));
+  HomeGlassBar bar(WidgetTester t) =>
+      t.widget<HomeGlassBar>(find.byType(HomeGlassBar, skipOffstage: false));
 
   Finder inBar(String label) =>
       find.descendant(of: barFinder, matching: find.text(label));
@@ -188,10 +188,7 @@ void main() {
         await frames(t, 40);
       }
       final all = find.byWidgetPredicate(
-        (w) =>
-            w is AppIconAsset &&
-            (w.asset == AppAssets.tabPersonLine ||
-                w.asset == AppAssets.tabPersonFilled),
+        (w) => w is HomeGlyphIcon && w.glyph == HomeGlyph.tabPerson,
         skipOffstage: false,
       );
       final inside = find.descendant(

@@ -134,6 +134,8 @@ flutter:
     - assets/images/searching/
     # The new rider look (approved 2026-12-24): stickers and pictures.
     - assets/images/rider_look/
+    # Home in the new rider design (owner 2027-01-02).
+    - assets/images/rider_home/
     # UI-15: Poppins for offline use; see assets/google_fonts/README.md.
     - assets/google_fonts/
     # Chat message sound and incoming-call ring (own generated tones).
@@ -167,6 +169,16 @@ flutter:
           weight: 700
         - asset: assets/fonts/inter/Inter-ExtraBold.ttf
           weight: 800
+    # Inter Display, as drawn in the new rider design (owner 2027-01-02):
+    # Latin letters only, OFL beside it; Inter takes the rest.
+    - family: Inter Display
+      fonts:
+        - asset: assets/fonts/inter_display/InterDisplay-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/inter_display/InterDisplay-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/inter_display/InterDisplay-SemiBold.ttf
+          weight: 600
   # fonts:
   #   - family: Schyler
   #     fonts:

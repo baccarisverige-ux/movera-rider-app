@@ -137,7 +137,7 @@ void main() {
         zoom: homeOpeningZoom,
       );
       expect(_tilt(fake.poses.single), 0);
-      expect(_zoom(fake.poses.single), 16.37);
+      expect(_zoom(fake.poses.single), 13.77);
     });
 
     test('Home\'s city at zoom 11.7 is flat', () async {

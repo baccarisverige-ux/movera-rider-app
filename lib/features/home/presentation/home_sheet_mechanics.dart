@@ -24,14 +24,9 @@ extension _HomeSheetMechanics on _HomeState {
       // touch slop and drops that distance; give it back to the sheet once,
       // so the finger keeps its grab point.
       final down = _pointerDownY;
-      // Not while the content scrolls (large text at full), nor on the
-      // capped Recent list: there the scroll view drives the drag; the
-      // list's drag starts at the finger's down point, so it loses no slop
-      // (a carry would also break smooth_sheets' |applied| <= |delta|).
-      if (down != null &&
-          !_glideCaught &&
-          !_sheetScrolls &&
-          !_onRecentList(down)) {
+      // Not while the page scrolls at full: there the scroll view drives the
+      // drag (a carry would also break smooth_sheets' |applied| <= |delta|).
+      if (down != null && !_glideCaught && !_sheetScrolls) {
         final lost = down - n.dragDetails.globalPosition.dy;
         if (lost.abs() <= 48) _homeSheetPhysics.carryOnce(lost);
       }
@@ -120,42 +115,53 @@ extension _HomeSheetMechanics on _HomeState {
     WidgetsBinding.instance.scheduleFrame();
   }
 
+  /// Puts the sheet at [pixels] (1 ms). Not in the frame's own callbacks: on
+  /// the web a move that ends in this frame has not been told so yet, and a
+  /// new move started before that makes the sheet package throw.
+  Future<void> _putSheetAt(double pixels) async {
+    await Future<void>.microtask(() {});
+    if (!mounted || !_homeSheetController.hasClient) return;
+    await _homeSheetController.animateTo(
+      SheetOffset.absolute(pixels),
+      duration: const Duration(milliseconds: 1),
+    );
+  }
+
   /// Moves a sheet resting at [oldLow] to today's low stop (1 ms).
   /// HOME-LOW-STOP-TUCK (PLAN OK 1): one resting at [oldLowStop] (LOW) goes
   /// to the new LOW, never MIDDLE.
   void _reseatLowFrom(double oldLow, [double? oldLowStop]) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_homeSheetController.hasClient) return;
-      if (_destinationSheetOpen) return;
+      final offset = _homeSheetController.metrics?.offset;
+      // Still where Home itself put it: it goes along with the stop, also
+      // when the new, lower stop made it look open for a moment.
+      final seat = _seat;
+      final seated =
+          seat != null && offset != null && (offset - seat).abs() <= 1.5;
+      if (_destinationSheetOpen && !seated) return;
       // Fable item 7: never move a sheet under a finger (a late system bar
       // measure); the re-seat waits for the finger to lift.
       if (_sheetFingerDown || _pointersOnSheet > 0) {
         _reseatDeferredFrom ??= (oldLow, oldLowStop);
         return;
       }
-      final offset = _homeSheetController.metrics?.offset;
       final low = _sheetLowPixels;
       if (offset != null &&
           oldLowStop != null &&
           low != null &&
           (offset - oldLowStop).abs() <= 1.5) {
         if ((offset - low).abs() <= 0.5) return;
-        unawaited(
-          _homeSheetController.animateTo(
-            SheetOffset.absolute(low),
-            duration: const Duration(milliseconds: 1),
-          ),
-        );
+        unawaited(_putSheetAt(low));
         return;
       }
-      if (offset == null || (offset - oldLow).abs() > 1.5) return;
-      if ((offset - _sheetMinPixels).abs() <= 0.5) return;
-      unawaited(
-        _homeSheetController.animateTo(
-          SheetOffset.absolute(_sheetMinPixels),
-          duration: const Duration(milliseconds: 1),
-        ),
-      );
+      if (offset == null || (!seated && (offset - oldLow).abs() > 1.5)) return;
+      if ((offset - _sheetMinPixels).abs() <= 0.5) {
+        _syncHomeSheetState();
+        return;
+      }
+      if (seated) _seat = _sheetMinPixels;
+      unawaited(_putSheetAt(_sheetMinPixels));
     });
   }
 
@@ -165,10 +171,12 @@ extension _HomeSheetMechanics on _HomeState {
   /// never after the rider moved the sheet, never with a flow on top.
   void _openAtLowOnce([int tries = 20]) {
     if (_openedAtLow || !Home.opensAtLow) return;
-    if (_downContentPx == null || _lowContentPx == null) return;
+    if (_sheetBoxes == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _openedAtLow || !_homeSheetController.hasClient) return;
-      if (_destinationSheetOpen) {
+      // Open by the rider, not by a stop that moved under a sheet Home
+      // itself had seated there.
+      if (_destinationSheetOpen && _seat == null) {
         _revealAtLow();
         return;
       }
@@ -196,14 +204,7 @@ extension _HomeSheetMechanics on _HomeState {
       _mapPadStop = low;
       _logoStop = low;
       // Unseen ([_hiddenUntilLow]): Home shows once the sheet is there.
-      unawaited(
-        _homeSheetController
-            .animateTo(
-              SheetOffset.absolute(low),
-              duration: const Duration(milliseconds: 1),
-            )
-            .whenComplete(_revealAtLow),
-      );
+      unawaited(_putSheetAt(low).whenComplete(_revealAtLow));
     });
     // The settled measure needs no new frame of its own: ask for one so the
     // move runs now.
@@ -245,12 +246,15 @@ extension _HomeSheetMechanics on _HomeState {
     if (_homeSheetController.metrics == null) return;
     final stops = _sheetCtl.stops;
     for (final snap in stops) {
-      if ((offset - snap).abs() > 1.5) continue;
       final atFull = snap == stops.last;
+      // Past full (the rubber edge) is still full: the page stays scrolled.
+      if (atFull ? offset < snap - 1.5 : (offset - snap).abs() > 1.5) continue;
       if (!_sheetFingerDown) {
         if (atFull != _restingAtFull) {
           // ignore: invalid_use_of_protected_member
           setState(() => _restingAtFull = atFull);
+          // The page is back at its start (see [_sheetContentHost]).
+          if (!atFull) _bodyScroll.value = 0;
         }
         // At rest: the gesture is over, so a programmatic move (animateTo
         // ends with a release at zero speed) snaps from where it lands.
@@ -309,6 +313,7 @@ extension _HomeSheetMechanics on _HomeState {
     final resting = _sheetCtl.stops.any((s) => (offset - s).abs() <= 1.5);
     if (resting) return;
     _glideCaught = true;
+    _touchCaughtGlide = true;
     _holdPointer = pointer;
     _heldAt = offset;
     _dragDuringHold = false;
@@ -372,9 +377,24 @@ extension _HomeSheetMechanics on _HomeState {
       if (!mounted || !_homeSheetController.hasClient) return;
       final settled = _homeSheetController.metrics?.offset;
       if (settled == null) return;
+      // A drag that the page's scroll view handed to the sheet may end
+      // without the sheet's own notice: no finger down, no drag.
+      if (_pointersOnSheet == 0) _sheetFingerDown = false;
       _trackSettledSnap(settled);
       _syncWebOverlay(settled);
     });
+  }
+
+  /// Whether the glass bar has a page behind it to blur.
+  void _syncBehindBar() {
+    final offset = _homeSheetController.hasClient
+        ? _homeSheetController.metrics?.offset
+        : null;
+    final low = _sheetLowPixels;
+    _behindBar.value =
+        _tab.value == HomeTabs.home &&
+        offset != null &&
+        (low == null || offset > low + 1.5);
   }
 
   void _syncHomeSheetState() {
@@ -384,6 +404,7 @@ extension _HomeSheetMechanics on _HomeState {
     if (offset == null) return;
 
     _scheduleSettleCheck();
+    _syncBehindBar();
 
     // Home sheet v3e (Fable on step 1): "open" (the white wash, back
     // lowers it) is above the old stop 2, so the middle stop and full are

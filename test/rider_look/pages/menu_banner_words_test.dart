@@ -1,13 +1,9 @@
-// Owner 2026-12-27 via the boss (plan B): the banner's words are real text
-// in each language, no longer baked into the picture. Keys menuBannerTitle
-// and menuBannerBody, the button scheduleARide. Same look, size and place as
-// the words were in the picture (measured on it, 3 px per pt at 402 pt), and
-// they scale with the picture, so the 320 pt rule (the back arrow never
-// touches the title) still holds.
+// Owner 2027-01-02 ("New rider design", section 10): the menu's top is his own
+// picture of the road. "Plan your evening", the line under it and the button
+// have no place on it any more (before, owner 2026-12-27 plan B, they were
+// real text on the evening banner). What the button did, Later does.
 import 'dart:io';
 import 'dart:ui' as ui;
-
-import 'package:flutter/rendering.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,173 +36,83 @@ void main() {
   );
   setUp(asked.clear);
 
-  Finder title() => find.text(L10n.current.menuBannerTitle);
-  Finder body() => find.text(L10n.current.menuBannerBody);
-  // The pill: the box round the button's words.
-  Finder button() => find
-      .ancestor(
-        of: find.text(L10n.current.scheduleARide),
-        matching: find.byType(Container),
-      )
-      .first;
-
-  bool near(Color a, Color b, [double by = 6]) =>
-      ((a.r - b.r).abs() * 255) <= by &&
-      ((a.g - b.g).abs() * 255) <= by &&
-      ((a.b - b.b).abs() * 255) <= by;
-
-  test('the picture has no words and no button left in it', () async {
+  test('the picture: the road with a green pin at its start and a red one at '
+      'its end, white at the lower end', () async {
     final bytes = File(MenuBanner.asset).readAsBytesSync();
     final codec = await ui.instantiateImageCodec(bytes);
     final image = (await codec.getNextFrame()).image;
-    expect((image.width, image.height), (1206, 720));
+    expect((image.width, image.height), (1206, 690));
     final data = (await image.toByteData())!;
-    var darkest = 255;
-    for (var y = 200; y < 535; y++) {
-      for (var x = 65; x < 480; x++) {
-        final i = (y * image.width + x) * 4;
-        final low = [
-          data.getUint8(i),
-          data.getUint8(i + 1),
-          data.getUint8(i + 2),
-        ].reduce((a, b) => a < b ? a : b);
-        if (low < darkest) darkest = low;
-      }
+    (int, int, int) at(int x, int y) {
+      final i = (y * image.width + x) * 4;
+      return (data.getUint8(i), data.getUint8(i + 1), data.getUint8(i + 2));
     }
-    // Only the light ground: no dark word, no blue button.
-    expect(darkest, greaterThan(200));
+
+    final (gr, gg, gb) = at(137, 215);
+    expect(gg, greaterThan(gr + 60), reason: '${at(137, 215)}');
+    expect(gg, greaterThan(gb + 30), reason: '${at(137, 215)}');
+    final (rr, rg, _) = at(1020, 335);
+    expect(rr, greaterThan(rg + 100), reason: '${at(1020, 335)}');
+    for (var x = 0; x < 1206; x += 60) {
+      expect(at(x, 689), (255, 255, 255));
+    }
   });
 
   for (final language in const ['en', 'fr', 'sv']) {
-    testWidgets('$language: the words are real text from the translations', (
-      t,
-    ) async {
+    testWidgets('$language: no words and no button on the road', (t) async {
       await pumpLook(t, page, language: language, inset: _inset);
       final l = L10n.current;
-      expect(title(), findsOneWidget);
-      expect(body(), findsOneWidget);
-      expect(
-        find.descendant(of: button(), matching: find.text(l.scheduleARide)),
-        findsOneWidget,
-      );
-      // Left of the car and above the sheet.
-      for (final f in [title(), body(), button()]) {
-        expect(t.getRect(f).right, lessThan(545 / 3), reason: '$f');
+      for (final words in [
+        l.menuBannerTitle,
+        l.menuBannerBody,
+        l.scheduleARide,
+      ]) {
+        expect(find.text(words), findsNothing);
       }
-      expect(
-        t.getRect(button()).bottom,
-        lessThan(MenuBanner.sheetTop(_inset, 402) - 4),
-      );
+      expect(find.byKey(const ValueKey('menu-banner-schedule')), findsNothing);
+      final road = t.getRect(find.byKey(const ValueKey('menu-banner-picture')));
+      for (final e in find.byType(Text).evaluate()) {
+        final r = t.getRect(find.byWidget(e.widget));
+        // Where to's own words stand in its box over the road's end.
+        expect(
+          r.top,
+          greaterThan(MenuBanner.fieldTop(road.width)),
+          reason: '${(e.widget as Text).data}',
+        );
+      }
       expect(t.takeException(), isNull);
     });
   }
 
-  testWidgets('en at 402 pt: the same place, size and colours as in the '
-      'picture', (t) async {
-    await pumpLook(t, page, inset: _inset);
-    const top = 30.0; // the picture's top at a bar of 62
-    final at = await readPixels(t);
-    // The title: its first capital's top at 211 px, the left at 75 px.
-    int? firstDark;
-    // Right of the back arrow.
-    for (var y = top + 60; y < top + 120 && firstDark == null; y += .5) {
-      for (var x = 30.0; x < 140; x += .5) {
-        if (near(at(x, y), const Color(0xFF1F2639), 40)) {
-          firstDark = (y * 2).round();
-          break;
-        }
-      }
-    }
-    expect(firstDark! / 2, closeTo(top + 211 / 3, 1.2));
-    expect(t.getRect(title()).left, closeTo(75 / 3, 1.5));
-    expect(t.getRect(body()).left, closeTo(75 / 3, 1.5));
-    // The pill: 72..349 x 460..524 px, its blue.
-    final pill = t.getRect(button());
-    expect(pill.left, closeTo(72 / 3, 1.5));
-    expect(pill.top, closeTo(top + 460 / 3, 1.5));
-    expect(pill.width, closeTo(277 / 3, 3));
-    expect(pill.height, closeTo(64 / 3, 1.2));
-    expect(
-      near(at(pill.left + 4, pill.center.dy), const Color(0xFF5056E8), 8),
-      isTrue,
-      reason: '${at(pill.left + 4, pill.center.dy)}',
-    );
-    final style = t.widget<Text>(title()).style!;
-    expect(style.fontWeight, FontWeight.w700);
-    expect(style.color, const Color(0xFF1F2639));
-  });
-
-  testWidgets('the button\'s words: white on #5056E8, at least 4.5 : 1, on '
-      'their own pixels at 3 px per pt (as an iPhone paints them)', (t) async {
-    await pumpLook(t, page, inset: _inset);
-    final words = t.getRect(
-      find.descendant(of: button(), matching: find.byType(Text)),
-    );
-    final counts = <int, int>{};
-    late int width;
-    await t.runAsync(() async {
-      final layer = t.binding.renderViews.first.debugLayer! as OffsetLayer;
-      final image = await layer.toImage(words, pixelRatio: 3);
-      width = image.width;
-      final data = (await image.toByteData())!;
-      for (var i = 0; i < data.lengthInBytes; i += 4) {
-        final c = data.getUint32(i);
-        counts[c] = (counts[c] ?? 0) + 1;
-      }
-    });
-    expect(width, greaterThan(100));
-    Color colour(int c) =>
-        Color.fromARGB(c & 0xFF, c >> 24 & 0xFF, c >> 16 & 0xFF, c >> 8 & 0xFF);
-    // The same reading as Flutter's check: the most frequent colour above
-    // and below the mean luminance.
-    var sum = 0.0;
-    var n = 0;
-    counts.forEach((c, k) {
-      sum += colour(c).computeLuminance() * k;
-      n += k;
-    });
-    final mean = sum / n;
-    int? light, dark;
-    counts.forEach((c, k) {
-      final l = colour(c).computeLuminance();
-      if (l < mean) {
-        if (dark == null || k > counts[dark]!) dark = c;
-      } else if (light == null || k > counts[light]!) {
-        light = c;
-      }
-    });
-    expect(colour(light!), Colors.white);
-    expect(colour(dark!), const Color(0xFF5056E8));
-    final ratio =
-        (colour(light!).computeLuminance() + .05) /
-        (colour(dark!).computeLuminance() + .05);
-    expect(ratio, greaterThanOrEqualTo(4.5));
-  });
-
-  testWidgets('320 pt, fr: the back arrow never touches the title', (t) async {
-    await pumpLook(t, page, language: 'fr', inset: _inset, width: 320);
-    final arrow = t.getRect(find.byType(RiderBackMark));
-    expect(arrow.bottom, lessThan(t.getRect(title()).top + 4));
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('the button leaves the menu for Later; heard as one button', (
+  testWidgets('the back arrow stands free of Where to, also at 320 pt', (
     t,
   ) async {
+    for (final width in [402.0, 320.0]) {
+      await pumpLook(t, page, language: 'fr', inset: _inset, width: width);
+      final arrow = t.getRect(find.byType(RiderBackMark));
+      expect(arrow.bottom, lessThan(MenuBanner.fieldTop(width)));
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('Later: a touch of at least 44, heard as one button, leaves the '
+      'menu for Later', (t) async {
     await pumpLook(t, page, inset: _inset);
+    final later = find.byKey(const ValueKey('menu-later-square'));
     final handle = t.ensureSemantics();
     expect(
-      t.getSemantics(find.byKey(const ValueKey('menu-banner-schedule'))),
-      matchesSemantics(
-        label: L10n.current.scheduleARide,
+      t.getSemantics(find.bySemanticsLabel(L10n.current.scheduleForLaterChip)),
+      isSemantics(
+        label: L10n.current.scheduleForLaterChip,
         isButton: true,
         hasTapAction: true,
       ),
     );
     handle.dispose();
-    final r = t.getRect(find.byKey(const ValueKey('menu-banner-schedule')));
-    expect(r.height, greaterThanOrEqualTo(44));
-    await t.tap(button());
+    expect(t.getSize(later).height, greaterThanOrEqualTo(44));
+    expect(t.getSize(later).width, greaterThanOrEqualTo(44));
+    await t.tap(later);
     await t.pump();
     expect(asked, ['later']);
   });

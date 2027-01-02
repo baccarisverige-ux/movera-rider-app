@@ -133,17 +133,17 @@ extension _RoutePickerRows on _RoutePickerPageState {
       leading: airport != null
           ? _airportPlane()
           // The thin clock of the Home sheet (owner 2026-12-27,
-          // APPROVED-plan-your-ride).
+          // APPROVED-plan-your-ride), 11 % smaller (owner 2027-01-02).
           : SizedBox.square(
               key: const ValueKey('route-picker-recent-clock'),
               dimension: 24,
               child: OverflowBox(
-                maxWidth: 92 / 3,
-                maxHeight: 92 / 3,
+                maxWidth: 92 / 3 * .89,
+                maxHeight: 92 / 3 * .89,
                 child: SvgPicture.asset(
                   AppAssets.clockLine,
-                  width: 92 / 3,
-                  height: 92 / 3,
+                  width: 92 / 3 * .89,
+                  height: 92 / 3 * .89,
                   excludeFromSemantics: true,
                 ),
               ),

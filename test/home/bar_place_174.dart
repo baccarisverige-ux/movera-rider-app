@@ -15,3 +15,11 @@ Rect barSince174(Rect was, {required double screen, required double inset}) {
     height,
   );
 }
+
+/// Our own bar in the new rider design (2027-01-02): 296 x 62 of 402, in the
+/// middle, 17 over the phone's bottom line area, 25 over a plain edge.
+Rect barOfDesign(Size screen, double inset) {
+  final pt = screen.width / 402;
+  final bottom = screen.height - math.max(25 * pt, inset + 17 * pt);
+  return Rect.fromLTRB(53 * pt, bottom - 62 * pt, 349 * pt, bottom);
+}

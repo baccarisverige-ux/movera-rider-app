@@ -89,24 +89,27 @@ extension _HomeRouteFlow on _HomeState {
     }
   }
 
-  Future<void> _handleDestinationTap({String? initialRideId}) =>
-      _runRouteFlow(() async {
-        // Capture from the tap itself: anything typed before the field is
-        // attached would otherwise be lost.
-        final capture = EarlyInputCapture()..start();
-        try {
-          // Owner 2026-11-17 ("like the example"): the picker slides up out of
-          // the bar at the tap; Home's sheet no longer expands first.
-          await _showRouteAddressPicker(
-            fromBar: true,
-            initialField: 'destination',
-            capture: capture,
-            initialRideId: initialRideId,
-          );
-        } finally {
-          capture.stop();
-        }
-      });
+  Future<void> _handleDestinationTap({
+    String? initialRideId,
+    bool askWhoRides = false,
+  }) => _runRouteFlow(() async {
+    // Capture from the tap itself: anything typed before the field is
+    // attached would otherwise be lost.
+    final capture = EarlyInputCapture()..start();
+    try {
+      // Owner 2026-11-17 ("like the example"): the picker slides up out of
+      // the bar at the tap; Home's sheet no longer expands first.
+      await _showRouteAddressPicker(
+        fromBar: true,
+        initialField: 'destination',
+        capture: capture,
+        initialRideId: initialRideId,
+        askWhoRides: askWhoRides,
+      );
+    } finally {
+      capture.stop();
+    }
+  });
 
   /// RIDES-EXPAND (owner approved 2026-12-10): Rebook on a past ride in
   /// Activity > Rides. Home shows again, then Choose a ride opens with that
@@ -733,6 +736,24 @@ extension _HomeRouteFlow on _HomeState {
     };
   }
 
+  /// "Book for someone" on Home: "Who is riding?" comes up over Plan your
+  /// ride once that page stands there, unless the rider has left it.
+  Future<void> _askWhoRides(PageRoute<dynamic> page) async {
+    final coming = page.animation;
+    if (coming != null && !coming.isCompleted) {
+      final there = Completer<void>();
+      void look(AnimationStatus status) {
+        if (!status.isAnimating && !there.isCompleted) there.complete();
+      }
+
+      coming.addStatusListener(look);
+      await there.future;
+      coming.removeStatusListener(look);
+    }
+    if (!mounted || !page.isCurrent) return;
+    await showWhoIsRidingSheet(context);
+  }
+
   Future<void> _showRouteAddressPicker({
     required String initialField,
     EarlyInputCapture? capture,
@@ -741,6 +762,7 @@ extension _HomeRouteFlow on _HomeState {
     GeoPoint? pickupPoint,
     bool fromBar = false,
     bool openWithNewStop = false,
+    bool askWhoRides = false,
     DateTime? keepScheduledAt,
     Future<void> Function()? onClosedUnchanged,
     Route<dynamic>? replacing,
@@ -867,6 +889,7 @@ extension _HomeRouteFlow on _HomeState {
           if (!ready.isCompleted) ready.complete(v);
         }),
       );
+      if (askWhoRides) unawaited(_askWhoRides(route));
       final old = replacing;
       if (old != null && old.isActive) Navigator.of(context).removeRoute(old);
       draft = await ready.future;

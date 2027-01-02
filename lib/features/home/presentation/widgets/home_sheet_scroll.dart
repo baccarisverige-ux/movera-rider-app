@@ -13,14 +13,19 @@ import 'package:movera_rider/shared/widgets/responsive_size.dart';
 /// It uses the sheet's [PrimaryScrollController], so a drag first moves the
 /// sheet to the top stop, then scrolls, and a drag down at the top of the
 /// content moves the sheet down again.
-class HomeSheetScroll extends StatelessWidget {
-  const HomeSheetScroll({super.key, required this.child});
+class HomeSheetScroll extends StatefulWidget {
+  const HomeSheetScroll({super.key, this.from = 0, required this.child});
 
-  /// The floating pill's gap above the screen bottom (owner 2026-12-03:
-  /// the same place at every sheet position). Owner 2026-12-26: [lower] than
-  /// before, never into the home indicator's area. [h]: [ResSize.h].
-  static double barGap(double inset, {double? h}) =>
-      math.max(appleBarGap(inset, h: h), inset);
+  /// The drawn bar's gap above the screen bottom (owner, "New rider
+  /// design"): 51 of 874, 17 over the home indicator's area. [w]:
+  /// [ResSize.w].
+  static double barGap(double inset, {double? w}) {
+    final unit = (w ?? ResSize.w) * 375 / 402;
+    return math.max(unit * 25, inset + unit * 17);
+  }
+
+  /// The drawn bar's height.
+  static double barHeight({double? w}) => (w ?? ResSize.w) * 375 / 402 * 62;
 
   /// Apple's bar is a taller frame with its glass at the top: 21 pt below
   /// the glass are empty, so its full 13 pt are free on every phone.
@@ -29,20 +34,8 @@ class HomeSheetScroll extends StatelessWidget {
     return math.max(unit * 31, inset + unit * 8) - lower;
   }
 
-  /// How much lower the bar stands since 2026-12-26 (owner).
+  /// How much lower Apple's bar stands since 2026-12-26 (owner).
   static const double lower = 13;
-
-  /// How much higher than on main the sheet's content end sits on this
-  /// phone (main: 31 pt gap, the 52.08 pill, 2 pt clear).
-  static double barRise(double inset) =>
-      contentEndFromBottom(inset) - ResSize.h * (31 + 52.08 + 2);
-
-  /// Today's bar is laid out 62 pt high and drawn at 84 %, 7 % bigger since
-  /// 2026-12-26 (owner). Apple's bar keeps its own size.
-  static const double barScale = 0.84 * 1.07;
-
-  /// The pill's visible height.
-  static const double barVisible = 62 * barScale;
 
   /// Owner 2026-12-07: a clear 12 pt between the bar's visible top and the
   /// sheet's last content, at every stop and for both bars.
@@ -52,7 +45,7 @@ class HomeSheetScroll extends StatelessWidget {
   /// system bar's measured glass top ([NativeGlassTabBar.barTop]), else
   /// today's Flutter bar's own visible top (owner: "Yes, same for all").
   static double barTopFromBottom(double inset) =>
-      NativeGlassTabBar.barTop.value ?? barGap(inset) + ResSize.h * barVisible;
+      NativeGlassTabBar.barTop.value ?? barGap(inset) + barHeight();
 
   /// The soft fade at the bottom of the sheet's content.
   static const double fade = 16;
@@ -62,23 +55,54 @@ class HomeSheetScroll extends StatelessWidget {
   static double contentEndFromBottom(double inset) =>
       barTopFromBottom(inset) + barClear;
 
-  static double navClearance(double inset) =>
-      contentEndFromBottom(inset) + ResSize.h * fade - inset;
+  /// The page's own end at full: this much white under its last card, so it
+  /// can be scrolled clear of the glass bar.
+  static double pageEnd(double inset) =>
+      barTopFromBottom(inset) + ResSize.w * 375 / 402 * 44;
 
+  /// Where the page stands when it starts to scroll: a sheet pulled down a
+  /// little and let go again keeps its place in the page.
+  final double from;
   final Widget child;
 
   @override
+  State<HomeSheetScroll> createState() => _HomeSheetScrollState();
+}
+
+class _HomeSheetScrollState extends State<HomeSheetScroll> {
+  /// The sheet owns the scroll controller, so the start is given to the
+  /// scroll view the way a list remembers its place.
+  final PageStorageBucket _place = PageStorageBucket();
+  bool _placed = false;
+
+  @override
   Widget build(BuildContext context) {
-    final inset = MediaQuery.paddingOf(context).bottom;
     // Home's Scaffold has taken the phone's own inset out of [context].
     final view = View.of(context);
+    final inset = view.padding.bottom / view.devicePixelRatio;
     return PullEndFloor(
-      height: contentEndFromBottom(view.padding.bottom / view.devicePixelRatio),
-      child: SingleChildScrollView(
-        primary: true,
-        physics: const ClampingScrollPhysics(),
-        padding: EdgeInsets.only(bottom: navClearance(inset)),
-        child: child,
+      height: HomeSheetScroll.contentEndFromBottom(inset),
+      child: PageStorage(
+        bucket: _place,
+        child: KeyedSubtree(
+          key: const PageStorageKey('home-page'),
+          child: Builder(
+            builder: (context) {
+              if (!_placed && widget.from > 0) {
+                _place.writeState(context, widget.from);
+              }
+              _placed = true;
+              return SingleChildScrollView(
+                primary: true,
+                physics: const ClampingScrollPhysics(),
+                padding: EdgeInsets.only(
+                  bottom: HomeSheetScroll.pageEnd(inset),
+                ),
+                child: widget.child,
+              );
+            },
+          ),
+        ),
       ),
     );
   }

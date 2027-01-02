@@ -13,6 +13,7 @@ import 'package:movera_rider/features/finding_driver/application/finding_driver_
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_top_actions.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_place_tabs.dart';
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -113,11 +114,6 @@ void main() {
   BoxDecoration surface(WidgetTester tester) =>
       tester.widget<Container>(sheetFinder).decoration! as BoxDecoration;
 
-  double radius(WidgetTester tester) {
-    final r = surface(tester).borderRadius;
-    return r == null ? 0 : (r as BorderRadius).topLeft.x;
-  }
-
   double shadowAlpha(WidgetTester tester) {
     final s = surface(tester).boxShadow;
     return s == null || s.isEmpty ? 0 : s.first.color.a;
@@ -141,9 +137,9 @@ void main() {
   }
 
   const phones = <(Size, double, double, Rect)>[
-    (Size(402, 874), 62, 34, Rect.fromLTRB(291.4, 53.8, 384.8, 99.7)),
-    (Size(390, 844), 47, 34, Rect.fromLTRB(279.9, 52.0, 373.4, 97.9)),
-    (Size(375, 667), 20, 0, Rect.fromLTRB(265.5, 42.5, 359.0, 88.4)),
+    (Size(402, 874), 62, 34, Rect.fromLTRB(285.78, 53.8, 385.74, 99.8)),
+    (Size(390, 844), 47, 34, Rect.fromLTRB(274.26, 52.0, 374.22, 98.0)),
+    (Size(375, 667), 20, 0, Rect.fromLTRB(259.87, 42.5, 359.83, 88.5)),
   ];
 
   void expectRect(Rect a, Rect w, String at) {
@@ -155,7 +151,9 @@ void main() {
 
   for (final (size, top, bottom, capsule) in phones) {
     testWidgets('$size: full is one plain screen from y = 0; the '
-        'capsule stays; Where to? 18 pt below it', (tester) async {
+        'capsule stays; the top row beside it, Where to? below', (
+      tester,
+    ) async {
       await pumpHome(tester, size, top, bottom);
       final tops = <double>[sheetTop(tester)];
       expectRect(tester.getRect(capsuleFinder), capsule, 'stop 1');
@@ -165,7 +163,6 @@ void main() {
       expect(tops[0], greaterThan(200));
       final r = tester.getRect(sheetFinder);
       final g = await tester.startGesture(Offset(r.left + 30, r.top + 40));
-      final radii = <double>[radius(tester)];
       final alphas = <double>[shadowAlpha(tester)];
       final opacities = <double>[handleOpacity(tester)];
       // 85 % of the way: the finger never runs past full into the content
@@ -176,7 +173,6 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
         expectRect(tester.getRect(capsuleFinder), capsule, 'drag $k');
         expectCardClear(tester, capsule, top, 'drag $k');
-        radii.add(radius(tester));
         alphas.add(shadowAlpha(tester));
         opacities.add(handleOpacity(tester));
       }
@@ -185,7 +181,6 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
         expectRect(tester.getRect(capsuleFinder), capsule, 'glide $k');
         expectCardClear(tester, capsule, top, 'glide $k');
-        radii.add(radius(tester));
         alphas.add(shadowAlpha(tester));
         opacities.add(handleOpacity(tester));
       }
@@ -193,7 +188,6 @@ void main() {
       expect(sheetTop(tester), closeTo(0, 0.01), reason: 'full at y = 0');
       // Smooth: never rises again, no jump over a quarter in one frame.
       for (final (name, list, full) in [
-        ('radius', radii, 22.0),
         ('shadow', alphas, alphas.first),
         ('grab line', opacities, 1.0),
       ]) {
@@ -217,11 +211,17 @@ void main() {
           findsNothing,
         );
       }
-      // Where to? 18 pt below the capsule.
+      // The new design: the top row stands beside the capsule, never under
+      // it, and Where to? 10 of 402 pt under the row.
+      final row = tester.getRect(find.byType(HomePlaceTabs));
+      final cap = tester.getRect(capsuleFinder);
+      expect(row.right, lessThanOrEqualTo(cap.left + 0.01));
+      expect(row.center.dy, closeTo(cap.center.dy, 12));
       expect(
         tester.getRect(cardFinder).top,
-        closeTo(tester.getRect(capsuleFinder).bottom + 18, 0.5),
+        closeTo(row.bottom + 10 * size.width / 402, 0.5),
       );
+      expect(surface(tester).borderRadius, isNull);
       // Owner 2026-12-24: the sheet's light blue behind the status bar.
       final boundary =
           shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -247,15 +247,26 @@ void main() {
           reason: 'the blue at $p',
         );
       }
-      // Tab bar still where it was; the content ends above the fade.
+      // The page runs on behind the glass bar, but a tap on the bar reaches
+      // nothing of the page.
       final bar = tester.getRect(barFinder);
-      final clip = tester.renderObject<RenderClipRect>(
+      final page = tester.renderObject(
         find.byKey(const ValueKey('home-sheet-content-clip')),
       );
-      final end = clip
-          .localToGlobal(Offset(0, clip.clipper!.getClip(clip.size).bottom))
-          .dy;
-      expect(end, lessThanOrEqualTo(bar.top + 0.01));
+      expect(
+        tester
+            .hitTestOnBinding(bar.center)
+            .path
+            .map((e) => e.target)
+            .whereType<RenderObject>()
+            .any((o) {
+              for (RenderObject? up = o; up != null; up = up.parent) {
+                if (up == page) return true;
+              }
+              return false;
+            }),
+        isFalse,
+      );
       // The capsule is painted above the sheet and its buttons work.
       final hit = tester
           .hitTestOnBinding(
@@ -382,7 +393,8 @@ void main() {
     await done(tester);
   });
 
-  testWidgets('down <-> full lands within 300 ms', (tester) async {
+  // The same spring; the way is a quarter longer in the new design.
+  testWidgets('down <-> full lands within 340 ms', (tester) async {
     await pumpHome(tester, p402, 62, 34);
     final stop3 = sheetTop(tester);
     final times = <int>[];
@@ -403,7 +415,7 @@ void main() {
     }
     // ignore: avoid_print
     print('LANDING down->full ${times[0]} ms, full->down ${times[1]} ms');
-    expect(times.every((t) => t <= 300), isTrue, reason: '$times');
+    expect(times.every((t) => t <= 340), isTrue, reason: '$times');
     await done(tester);
   });
 

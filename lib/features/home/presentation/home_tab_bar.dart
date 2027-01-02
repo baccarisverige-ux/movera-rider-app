@@ -21,6 +21,45 @@ extension _HomeTabBar on _HomeState {
     );
   }
 
+  /// The soft grey at the screen's lower edge while Home's sheet shows its
+  /// page; nothing at LOW, where the ground itself has it.
+  Widget _bottomFade() => Positioned(
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: HomeDesign.s(60),
+    child: IgnorePointer(
+      child: AnimatedBuilder(
+        animation: Listenable.merge([_tab, _homeSheetController]),
+        builder: (context, _) {
+          final low = _sheetLowPixels;
+          final offset = _homeSheetController.hasClient
+              ? _homeSheetController.metrics?.offset
+              : null;
+          final seen = low == null || offset == null
+              ? 1.0
+              : HomeDesign.clamp01((offset - low) / (_sheetMinPixels - low));
+          if (_tab.value != HomeTabs.home || _routeFlowOpen || seen == 0) {
+            return const SizedBox.shrink();
+          }
+          return Opacity(
+            opacity: seen,
+            child: const DecoratedBox(
+              key: ValueKey('home-bottom-fade'),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x00F4F5F7), Color(0xBFF4F5F7)],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    ),
+  );
+
   Widget _tabBar(BuildContext context) {
     final viewportHeight = MediaQuery.sizeOf(context).height;
     final inset = MediaQuery.paddingOf(context).bottom;
@@ -81,30 +120,28 @@ extension _HomeTabBar on _HomeState {
         onTap: () => _selectTab(HomeTabs.account),
       ),
     ];
-    // LENS-BAR (owner approved mockup 2026-12-13): today's bar on older
-    // iOS, Android, web, as the system bar's backup, and on iOS 26 with
-    // MOVERA_FORCE_FALLBACK_TABBAR=true (test build). A floating capsule
-    // with a grey bubble at rest and a glass lens on touch.
-    // Its own layer so the lens repaints without the sheet. The previous
-    // bar (FrostedTabBarSurface + LiquidGlassNavRow) is kept unused, Rule 21.
-    // Drawn at [HomeSheetScroll.barScale] from its bottom edge in the
-    // 62-unit slot (the sheet's stops and the white below are measured
-    // against it).
-    final Widget todayBar = Transform.scale(
-      scale: HomeSheetScroll.barScale,
-      alignment: Alignment.bottomCenter,
-      child: SizedBox(
-        height: ResSize.h * 62,
-        child: RepaintBoundary(
-          child: ValueListenableBuilder<int>(
-            valueListenable: _tab,
-            builder: (context, tab, _) => LensTabBar(
-              surfaceKey: const ValueKey('home-tab-bar-surface'),
-              selectedIndex: tab,
-              selectedInk: NativeGlassTabBar.tabBlue,
-              unselectedInk: NativeGlassTabBar.tabBlack,
-              entries: entries,
-            ),
+    // Owner, "New rider design": the drawn bar on older iOS, Android and the
+    // web, as the system bar's backup, and on iOS 26 with
+    // MOVERA_FORCE_FALLBACK_TABBAR=true (test build). The bars before it
+    // (LensTabBar; FrostedTabBarSurface + LiquidGlassNavRow) are kept
+    // unused, Rule 21.
+    final barHeight = HomeGlassBar.height;
+    final Widget todayBar = Center(
+      heightFactor: 1,
+      child: RepaintBoundary(
+        child: ValueListenableBuilder<int>(
+          valueListenable: _tab,
+          builder: (context, tab, _) => HomeGlassBar(
+            surfaceKey: const ValueKey('home-tab-bar-surface'),
+            selectedIndex: tab,
+            contentBehind: _behindBar,
+            glyphs: const [
+              HomeGlyph.tabHouse,
+              HomeGlyph.tabCard,
+              HomeGlyph.tabClock,
+              HomeGlyph.tabPerson,
+            ],
+            entries: entries,
           ),
         ),
       ),
@@ -116,26 +153,30 @@ extension _HomeTabBar on _HomeState {
     // when the system bar can show; the bar, its frame and its look stay
     // where they are (bottom-pinned), and today's bar keeps its exact rect
     // (padded down by the same amount).
-    final grow = NativeGlassTabBar.inUse
-        ? math.max(0.0, NativeGlassTabBar.barFrameHeight - ResSize.h * 62)
-        : 0.0;
-    // Apple's slot may stand a little lower than today's bar may: today's
-    // bar is lifted by the difference, so it never moves between the two.
+    // Apple's slot may stand a little lower than the drawn bar may: the
+    // drawn bar is lifted by the difference, so it never moves between the
+    // two.
     final gap = NativeGlassTabBar.inUse
         ? HomeSheetScroll.appleBarGap(inset)
         : HomeSheetScroll.barGap(inset);
     final lift = HomeSheetScroll.barGap(inset) - gap;
+    final slot = NativeGlassTabBar.inUse
+        ? math.max(
+            math.max(NativeGlassTabBar.barFrameHeight, ResSize.h * 62),
+            lift + barHeight,
+          )
+        : barHeight;
     final Widget slotTodayBar = Padding(
-      padding: EdgeInsets.only(top: math.max(0, grow - lift), bottom: lift),
+      padding: EdgeInsets.only(top: slot - lift - barHeight, bottom: lift),
       child: todayBar,
     );
     return _tabBarCache = Positioned(
       left: ResSize.w * 30,
       right: ResSize.w * 30,
-      top: viewportHeight - gap - ResSize.h * 62 - grow,
+      top: viewportHeight - gap - slot,
       child: AnimatedOpacity(
         opacity: keyboard ? 0 : 1,
-        duration: reduced ? Duration.zero : HomeTabLayer.fade,
+        duration: reduced ? Duration.zero : const Duration(milliseconds: 120),
         child: IgnorePointer(
           ignoring: keyboard,
           child: ExcludeSemantics(
@@ -156,11 +197,11 @@ extension _HomeTabBar on _HomeState {
                   // Owner 2026-12-07 (prototype): iOS 26+ shows Apple's
                   // system Liquid Glass bar; older iOS keeps this bar.
                   native: (context) => SizedBox(
-                    height: ResSize.h * 62 + grow,
+                    height: slot,
                     child: GlassBarGround(
                       origin: Offset(
                         ResSize.w * 30,
-                        viewportHeight - gap - ResSize.h * 62 - grow,
+                        viewportHeight - gap - slot,
                       ),
                       child: ValueListenableBuilder<int>(
                         valueListenable: _tab,
@@ -219,63 +260,5 @@ class _RenderPassThroughBox extends RenderProxyBox {
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
     final hit = super.hitTest(result, position: position);
     return passThrough ? false : hit;
-  }
-}
-
-/// APPLEBAR 1.4: the white below the bar's top line. It takes every touch
-/// (opaque) except inside the bar's slot ([side] from each edge, down to
-/// [barBottom] above the screen bottom), where the bar already passes its
-/// drags to the sheet (condition L).
-class _WhiteBelowBar extends SingleChildRenderObjectWidget {
-  const _WhiteBelowBar({
-    super.key,
-    required this.side,
-    required this.barBottom,
-    this.glass,
-    super.child,
-  });
-
-  final double side;
-  final double barBottom;
-
-  /// Fable fix 5: the measured glass rect in this box's own coordinates;
-  /// when set, the touch hole is no wider than it.
-  final Rect? glass;
-
-  @override
-  _RenderWhiteBelowBar createRenderObject(BuildContext context) =>
-      _RenderWhiteBelowBar(side, barBottom, glass);
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderWhiteBelowBar renderObject,
-  ) {
-    renderObject
-      ..side = side
-      ..barBottom = barBottom
-      ..glass = glass;
-  }
-}
-
-class _RenderWhiteBelowBar extends RenderProxyBox {
-  _RenderWhiteBelowBar(this.side, this.barBottom, this.glass);
-
-  double side;
-  double barBottom;
-  Rect? glass;
-
-  @override
-  bool hitTest(BoxHitTestResult result, {required Offset position}) {
-    if (!size.contains(position)) return false;
-    final g = glass;
-    final inBar = g != null
-        ? g.contains(position)
-        : position.dx >= side &&
-              position.dx <= size.width - side &&
-              position.dy <= size.height - barBottom;
-    if (inBar) return false;
-    result.add(BoxHitTestEntry(this, position));
-    return true;
   }
 }

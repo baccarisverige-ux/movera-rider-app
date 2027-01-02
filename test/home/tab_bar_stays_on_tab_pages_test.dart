@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:movera_rider/features/home/presentation/widgets/lens_tab_bar.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_glass_bar.dart';
 import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
@@ -17,7 +17,6 @@ import 'package:movera_rider/features/finding_driver/application/finding_driver_
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_map_layer.dart';
-import 'package:movera_rider/features/home/presentation/widgets/home_tab_page.dart';
 import 'package:movera_rider/features/notifications/application/notification_navigation.dart';
 import 'package:movera_rider/features/profile/presentation/account_home.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -50,7 +49,7 @@ void main() {
   });
 
   // Step 4 constant: the bar at 390x844, no insets.
-  const barRect = Rect.fromLTRB(47.78, 766.86, 342.22, 824.78);
+  const barRect = Rect.fromLTRB(51.42, 759.60, 338.58, 819.75);
   final barFinder = find.byKey(const ValueKey('home-tab-bar-surface'));
 
   late _Routes routes;
@@ -85,21 +84,19 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   }
 
-  LensTabBar bar(WidgetTester tester) =>
-      tester.widget<LensTabBar>(find.byType(LensTabBar, skipOffstage: false));
+  HomeGlassBar bar(WidgetTester tester) => tester.widget<HomeGlassBar>(
+    find.byType(HomeGlassBar, skipOffstage: false),
+  );
   int tab(WidgetTester tester) => bar(tester).selectedIndex;
   double lens(WidgetTester tester) => tester
-      .state<LensTabBarState>(find.byType(LensTabBar, skipOffstage: false))
+      .state<HomeGlassBarState>(find.byType(HomeGlassBar, skipOffstage: false))
       .position;
 
   /// The tab layer's opacity (0 when it shows nothing).
   double layer(WidgetTester tester) {
-    final fade = find.descendant(
-      of: find.byType(HomeTabLayer),
-      matching: find.byType(FadeTransition),
-    );
+    final fade = find.byKey(const ValueKey('home-tab-layer-fade'));
     if (fade.evaluate().isEmpty) return 0;
-    return tester.widget<FadeTransition>(fade.first).opacity.value;
+    return tester.widget<Opacity>(fade).opacity;
   }
 
   bool mapParked(WidgetTester tester) => tester
@@ -111,7 +108,7 @@ void main() {
       find.byType(CustomGoogleMap, skipOffstage: false).evaluate().length;
 
   void expectOneStillBar(WidgetTester tester, String where) {
-    expect(find.byType(LensTabBar), findsOneWidget, reason: where);
+    expect(find.byType(HomeGlassBar), findsOneWidget, reason: where);
     expect(barFinder, findsOneWidget, reason: where);
     final r = tester.getRect(barFinder);
     expect(r.left, closeTo(barRect.left, 0.06), reason: '$where $r');
@@ -179,6 +176,39 @@ void main() {
       await frames(tester, 30, (i) {
         expect(layer(tester), 1, reason: '$label frame $i');
       });
+    }
+    await done(tester);
+  });
+
+  // "New rider design" (film hem-jobb-and-tab): the new page comes out of a
+  // soft blur, .34 s, and nothing is blurred once it is there.
+  testWidgets('a page comes out of a soft blur: from Home and from another '
+      'tab', (tester) async {
+    (double, bool) soft(String name) {
+      final fade = find.byKey(ValueKey('home-tab-layer-$name'));
+      final blur = find.descendant(
+        of: fade,
+        matching: find.byType(ImageFiltered),
+      );
+      return (
+        tester.widget<Opacity>(fade).opacity,
+        tester.widget<ImageFiltered>(blur.first).enabled,
+      );
+    }
+
+    await pumpHome(tester);
+    for (final (label, name) in [('Payment', 'fade'), ('Account', 'turn')]) {
+      await tapTab(tester, label);
+      await tester.pump();
+      var last = 0.0;
+      await frames(tester, 20, (i) {
+        final (seen, blurred) = soft(name);
+        expect(seen, greaterThan(last), reason: '$label $i');
+        expect(blurred, isTrue, reason: '$label $i');
+        last = seen;
+      });
+      await frames(tester, 3);
+      expect(soft(name), (1.0, false), reason: label);
     }
     await done(tester);
   });
@@ -450,7 +480,7 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester);
-    await tester.tap(find.text('Later'));
+    await tester.tap(find.byKey(const ValueKey('home-schedule-later')));
     await tester.pump();
     await frames(tester, 60);
     expect(find.byType(RoutePickerPage), findsOneWidget);
@@ -533,7 +563,7 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester);
-    await tester.tap(find.text('Later'));
+    await tester.tap(find.byKey(const ValueKey('home-schedule-later')));
     final seen = <double>[lens(tester)];
     var most = maps();
     await tester.pump();
@@ -571,7 +601,7 @@ void main() {
     Home.debugBookLaterAvailable = false;
     addTearDown(() => Home.debugBookLaterAvailable = null);
     await pumpHome(tester);
-    await tester.tap(find.text('Later'));
+    await tester.tap(find.byKey(const ValueKey('home-schedule-later')));
     await tester.pump();
     expect(
       find.text(

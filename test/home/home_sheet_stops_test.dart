@@ -13,14 +13,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
 /// Home sheet v3e, step 1 (owner-approved 2026-12-04, motion), rewritten for
-/// APPLEBAR 1.3 (owner 2026-12-08, "Only 2 stops"): the down stop (Where
-/// to?, chips and the whole Plan ahead card) and full. Flick up from down =
+/// APPLEBAR 1.3 (owner 2026-12-08, "Only 2 stops") and measured for the new
+/// rider design (2027-01-02): the down stop (top row, Where to? and the
+/// address card) and full. Flick up from down =
 /// full; flick down from full = down; a still release in between = the
 /// nearest stop; Back from full = down. No auto-move; the grab line moves up
 /// one stop. The tab bar never moves.
 void main() {
-  // HOME-RECENT: this file pins today's Home (the journey sections below
-  // Plan ahead), so it runs with the Recent flag off.
+  // This file starts with the Recent flag off; the groups below set it.
   final recentWas = HomeRecentPlaces.enabled;
   setUp(() => HomeRecentPlaces.enabled = false);
   tearDown(() => HomeRecentPlaces.enabled = recentWas);
@@ -126,15 +126,14 @@ void main() {
     }
   }
 
-  // APPLEBAR 1.3, 402x874 insets 62/34, today's bar: the down stop's top
-  // comes from its content (the Plan ahead card ends 12 pt above the bar
-  // top, 780.0 - 12); full at y = 0 (v3e step 3).
-  // HOME-RECENT: the same with the Recent flag on (0 or 3 places). Before the
-  // bar's new place (owner 2026-12-26): 334.9, and 332.1 with the flag on.
+  // 402x874 insets 62/34: the down stop's top comes from its content, the
+  // address card's edge 35 above the bar (761). With the chosen place and two
+  // recents it is 400, as in the approved picture; the place alone is 116.7
+  // lower. Full is at y = 0. Before the new design: 336.8 for all three.
   for (final (recentOn, count, spec) in const [
-    (false, 0, <double>[336.8, 0]),
-    (true, 0, <double>[336.8, 0]),
-    (true, 3, <double>[336.8, 0]),
+    (false, 0, <double>[516.7, 0]),
+    (true, 0, <double>[516.7, 0]),
+    (true, 3, <double>[400, 0]),
   ]) {
     group(recentOn ? 'Recent on, $count recent' : 'Recent off', () {
       setUp(() {
@@ -155,7 +154,7 @@ void main() {
           await pumpHome(tester);
           expect(sheetTop(tester), closeTo(spec[0], 1));
           expect(
-            find.byKey(const ValueKey('home-recent-2'), skipOffstage: false),
+            find.byKey(const ValueKey('home-recent-1'), skipOffstage: false),
             recentOn && count == 3 ? findsOneWidget : findsNothing,
           );
           for (var s = 1; s < 2; s++) {
@@ -270,7 +269,7 @@ void main() {
 
         testWidgets('the bar holds at both stops; a drag up from the bar '
             'moves one stop', (tester) async {
-          const want = Rect.fromLTRB(49.25, 780.02, 352.75, 840.0);
+          const want = Rect.fromLTRB(53, 761, 349, 823);
           await pumpHome(tester);
           for (var s = 0; s < 2; s++) {
             if (s > 0) await goTo(tester, 1, [sheetTop(tester), spec[s]]);
@@ -361,9 +360,17 @@ void main() {
           final times = <String>[];
           Future<void> move(int from, int to) async {
             final dir = to > from ? -1.0 : 1.0;
-            await tester.flingFrom(grab(tester), Offset(0, dir * 50), 2000);
+            // The fling and "landed" this was set for, on a way of 336.8,
+            // both scaled to today's longer way (the spring is the same).
+            final way = (spec[0] - spec[1]) / 336.8;
+            await tester.flingFrom(
+              grab(tester),
+              Offset(0, dir * 50 * way),
+              2000 * way,
+            );
             var ms = 0;
-            while ((sheetTop(tester) - spec[to]).abs() > 0.5 && ms < 3000) {
+            while ((sheetTop(tester) - spec[to]).abs() > 0.5 * way &&
+                ms < 3000) {
               await tester.pump(const Duration(milliseconds: 4));
               ms += 4;
             }

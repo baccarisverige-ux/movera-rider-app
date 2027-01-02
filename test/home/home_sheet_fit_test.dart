@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -14,25 +13,23 @@ import 'package:movera_rider/core/content/rider_content.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
-import 'package:movera_rider/features/home/presentation/widgets/advance_booking_card.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_address_card.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_for_you.dart';
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
-import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
-import 'package:movera_rider/features/home/presentation/widgets/home_journey_section.dart';
 import '../ride_selection/real_fonts.dart';
 
-/// Home sheet v3e, step 4 (owner "ALL must be on the screen"): at full the
-/// page fits between the capsule and the tab bar with no scrolling at
-/// normal text size (the picture 66 -> 58 and the journey cards 80 -> 72
-/// take what the fixed parts leave), and a drag that starts on the content
-/// moves the sheet one stop, on iOS and Android alike. Only large text that
-/// cannot fit scrolls, and only at full.
+/// Home's sheet in the new rider design (owner 2027-01-02): at full the page
+/// under the top row scrolls, down to its last card, which then stands clear
+/// of the glass bar; below full nothing scrolls and a drag that starts on
+/// the content moves the sheet one stop, on iOS and Android alike.
+/// (Before: the whole page had to fit at full, pictures shrinking for it.)
 void main() {
-  // HOME-RECENT: the tests above the last loop pin today's Home (the
-  // journey cards) with the Recent flag off; the last loop runs flag on.
+  // The tests above the last loop run with the Recent flag off; the last
+  // loop runs flag on.
   final recentWas = HomeRecentPlaces.enabled;
   setUp(() => HomeRecentPlaces.enabled = false);
   tearDown(() => HomeRecentPlaces.enabled = recentWas);
@@ -150,38 +147,25 @@ void main() {
     return tops;
   }
 
-  double fadeStart(WidgetTester tester) {
-    final clip = tester.renderObject<RenderClipRect>(
-      find.byKey(const ValueKey('home-sheet-content-clip')),
-    );
-    final end = clip
-        .localToGlobal(Offset(0, clip.clipper!.getClip(clip.size).bottom))
-        .dy;
-    // APPLEBAR 1.3: the 12 pt white gap above the bar replaces the soft
-    // fade when the page fits, so content may reach the content end.
-    return end;
-  }
-
   Iterable<ScrollableState> verticalScrollables(WidgetTester tester) => tester
       .stateList<ScrollableState>(
         find.descendant(of: sheetFinder, matching: find.byType(Scrollable)),
       )
       .where((s) => s.axisDirection == AxisDirection.down);
 
-  Rect journeyCard(WidgetTester tester, String title) => tester.getRect(
-    find.ancestor(of: find.text(title), matching: find.byType(InkWell)).first,
-  );
+  double barTop(WidgetTester tester) =>
+      tester.getRect(find.byKey(const ValueKey('home-tab-bar-surface'))).top;
 
-  double pictureHeight(WidgetTester tester) => tester
-      .getSize(
-        find
-            .descendant(
-              of: find.byType(AdvanceBookingCard),
-              matching: find.byType(Image),
-            )
-            .first,
-      )
-      .height;
+  final lastCard = find.byKey(const ValueKey('home-ride-electric'));
+
+  /// Scrolls the page at full to its end and reads the last card there.
+  Future<Rect> endOfPage(WidgetTester tester) async {
+    final page = verticalScrollables(tester).single.position;
+    page.jumpTo(page.maxScrollExtent);
+    await frames(tester, 2);
+    expect(page.maxScrollExtent, greaterThan(0));
+    return tester.getRect(lastCard);
+  }
 
   const platforms = [TargetPlatform.iOS, TargetPlatform.android];
   const phones = <(Size, double, double)>[
@@ -193,12 +177,11 @@ void main() {
   for (final platform in platforms) {
     final p = platform.name;
     for (final (size, top, bottom) in phones) {
-      final small = size.height < 800;
       for (final promotion in [false, true]) {
         for (final banner in [false, true]) {
           final name =
               '$p $size${promotion ? ' promotion' : ''}${banner ? ' banner' : ''}';
-          testWidgets('$name: full fits with no scrolling', (tester) async {
+          testWidgets('$name: full scrolls to the last card', (tester) async {
             await pumpHome(
               tester,
               platform: platform,
@@ -211,113 +194,50 @@ void main() {
             await stopsOf(tester);
             expect(sheetTop(tester), closeTo(0, 0.5), reason: 'at full');
             expect(tester.takeException(), isNull, reason: 'no overflow');
-            expect(verticalScrollables(tester), isEmpty, reason: 'no scroll');
-            final last = journeyCard(tester, 'Highly rated chauffeur');
-            expect(last.bottom, lessThanOrEqualTo(fadeStart(tester) + 0.01));
-            final h = ResSize.h;
-            final picture = pictureHeight(tester);
-            final journey = last.height;
-            expect(picture, inInclusiveRange(58 * h - 0.01, 66 * h + 0.01));
-            expect(journey, inInclusiveRange(72 * h - 0.01, 80 * h + 0.01));
-            if (!promotion && !banner) {
-              // The largest sizes, on 375x667 too since the bar stands lower
-              // (owner 2026-12-26) with this test's stand-in Roboto, a
-              // little narrower than the real Poppins.
-              expect(picture, closeTo(66 * h, 0.5));
-              expect(journey, closeTo(80 * h, 0.5));
-              final bar = tester.getRect(
-                find.byKey(const ValueKey('home-tab-bar-surface')),
-              );
-              final spare = bar.top - last.bottom;
-              // ignore: avoid_print
-              print(
-                'FITREPORT $name picture ${(picture / h).toStringAsFixed(1)} '
-                'journey ${(journey / h).toStringAsFixed(1)} design pt, '
-                'ends ${spare.toStringAsFixed(1)} pt above the bar',
-              );
-              if (small) expect(spare, inInclusiveRange(10, 40));
-            }
-            // Never stretched: the picture covers its box.
-            final image = tester.widget<Image>(
-              find
-                  .descendant(
-                    of: find.byType(AdvanceBookingCard),
-                    matching: find.byType(Image),
-                  )
-                  .first,
+            // Promotion and banner have their own place on the page.
+            expect(
+              find.byKey(const Key('content-banners')),
+              banner ? findsOneWidget : findsNothing,
             );
-            expect(image.fit, BoxFit.cover);
-            // Section gap: 9 design pt between Where to? and the places.
             final card = tester.getRect(cardFinder);
-            final places = tester.getRect(find.text('Set Home').first);
-            expect(places.top - card.bottom, greaterThan(9 * h - 0.5));
+            final places = tester.getRect(find.byType(HomeAddressCard));
+            expect(places.top, greaterThan(card.bottom), reason: 'no overlap');
+            final last = await endOfPage(tester);
+            expect(
+              last.bottom,
+              lessThan(barTop(tester)),
+              reason: 'the last card ends clear of the bar',
+            );
+            expect(tester.takeException(), isNull, reason: 'at the end');
             await done(tester);
           });
         }
       }
     }
 
-    // Fable, final read: at full the promotion row has faded out and takes
-    // no height, so it does not change the picture sizes.
-    for (final (size, top, bottom) in phones) {
-      testWidgets('$p $size: at full, a promotion does not change the '
-          'picture sizes', (tester) async {
-        Future<(double, double)> sizes(bool promotion) async {
-          await pumpHome(
-            tester,
-            platform: platform,
-            size: size,
-            top: top,
-            bottom: bottom,
-            promotion: promotion,
-          );
-          await stopsOf(tester);
-          final r = (
-            pictureHeight(tester),
-            journeyCard(tester, 'Highly rated chauffeur').height,
-          );
-          await done(tester);
-          return r;
-        }
-
-        final without = await sizes(false);
-        final withPromo = await sizes(true);
-        expect(withPromo.$1, closeTo(without.$1, 0.01));
-        expect(withPromo.$2, closeTo(without.$2, 0.01));
-      });
-    }
-
-    // Fable, final read: where the banner row is left out (the owner
-    // decides on banners). Logged as home.sheet_fit.banners_hidden.
-    testWidgets('$p: where the banner row is left out at full', (tester) async {
-      final hidden = <String>[];
+    // A promotion or a banner never takes a card away: everything stays on
+    // the page, on every phone. (Before: the banner row was left out at
+    // full where it did not fit.)
+    testWidgets('$p: a promotion and a banner take nothing off the page', (
+      tester,
+    ) async {
       for (final (size, top, bottom) in phones) {
-        for (final promotion in [false, true]) {
-          await pumpHome(
-            tester,
-            platform: platform,
-            size: size,
-            top: top,
-            bottom: bottom,
-            promotion: promotion,
-            banner: true,
-          );
-          await stopsOf(tester);
-          final shown = find
-              .byKey(const Key('content-banners'))
-              .evaluate()
-              .isNotEmpty;
-          if (!shown) hidden.add('$size${promotion ? ' promotion' : ''}');
-          expect(verticalScrollables(tester), isEmpty);
-          await done(tester);
-        }
+        await pumpHome(
+          tester,
+          platform: platform,
+          size: size,
+          top: top,
+          bottom: bottom,
+          promotion: true,
+          banner: true,
+        );
+        await stopsOf(tester);
+        expect(find.byKey(const Key('content-banners')), findsOneWidget);
+        expect(find.byType(HomeAddressCard), findsOneWidget);
+        expect(find.byType(HomeForYou), findsOneWidget);
+        expect(lastCard, findsOneWidget, reason: '$size');
+        await done(tester);
       }
-      // ignore: avoid_print
-      print('BANNERS-HIDDEN $p ${hidden.isEmpty ? 'none' : hidden.join('; ')}');
-      // Recorded 2026-12-05: with today's page the 126 pt banner row does
-      // not fit at full on any of these phones, so it is left out on all
-      // six (reported to the owner). A change to this list must be seen.
-      expect(hidden, hasLength(6), reason: '$hidden');
     });
 
     for (final down in [false, true]) {
@@ -339,7 +259,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
         for (var k = 0; k < 6; k++) {
           // 2 stops: the drag up goes past half way to full.
-          await g.moveBy(Offset(0, down ? 8 : -30));
+          await g.moveBy(Offset(0, down ? 8 : -45));
           await tester.pump(const Duration(milliseconds: 8));
         }
         await g.up();
@@ -447,26 +367,30 @@ void main() {
       await done(tester);
     });
 
-    // Confirm (Fable): the fit does not jump. The sizes are fitted to full,
-    // so they are the same on every frame from stop 3 to full.
-    testWidgets('$p: no size jump from stop 3 to full, frame by frame', (
-      tester,
-    ) async {
+    // Confirm (Fable): nothing jumps. The parts of the page keep their size
+    // and their distance on every frame from the middle stop to full.
+    testWidgets('$p: no size jump from the middle stop to full, frame by '
+        'frame', (tester) async {
       await pumpHome(tester, platform: platform);
-      for (var s = 0; s < 1; s++) {
-        await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
-        await frames(tester, 15);
+      (double, double, double) parts() {
+        final search = tester.getRect(cardFinder);
+        final card = tester.getRect(find.byType(HomeAddressCard));
+        return (search.height, card.height, card.top - search.bottom);
       }
-      final first = pictureHeight(tester);
+
+      final first = parts();
       await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
       for (var k = 0; k < 40; k++) {
         await tester.pump(const Duration(milliseconds: 16));
-        expect(pictureHeight(tester), closeTo(first, 0.01), reason: 'frame $k');
+        final now = parts();
+        expect(now.$1, closeTo(first.$1, 0.01), reason: 'frame $k');
+        expect(now.$2, closeTo(first.$2, 0.01), reason: 'frame $k');
+        expect(now.$3, closeTo(first.$3, 0.01), reason: 'frame $k');
       }
       await done(tester);
     });
 
-    // Confirm (Fable): at large text the switch to a scroll view at full
+    // Confirm (Fable): the switch to a scroll view at full
     // keeps the pictures and the banners (no reload).
     testWidgets('$p: the scroll view at large text keeps the content', (
       tester,
@@ -481,12 +405,7 @@ void main() {
         banner: true,
       );
       final imageBefore = tester.state(
-        find
-            .descendant(
-              of: find.byType(AdvanceBookingCard),
-              matching: find.byType(Image),
-            )
-            .first,
+        find.descendant(of: lastCard, matching: find.byType(Image)).first,
       );
       final bannerBefore = tester.state(
         find
@@ -502,12 +421,7 @@ void main() {
       expect(
         identical(
           tester.state(
-            find
-                .descendant(
-                  of: find.byType(AdvanceBookingCard),
-                  matching: find.byType(Image),
-                )
-                .first,
+            find.descendant(of: lastCard, matching: find.byType(Image)).first,
           ),
           imageBefore,
         ),
@@ -532,27 +446,16 @@ void main() {
       await done(tester);
     });
 
-    testWidgets('$p 402x874: at both stops nothing is cut mid-element at '
-        'the content edge', (tester) async {
+    testWidgets('$p 402x874: at both stops Where to? and the addresses stand '
+        'whole above the bar', (tester) async {
       await pumpHome(tester, platform: platform);
       for (var s = 0; s < 2; s++) {
-        final end = fadeStart(tester);
-        for (final f in [
-          cardFinder,
-          find.byType(AdvanceBookingCard),
-          find.text('Highly rated chauffeur'),
-        ]) {
-          if (f.evaluate().isEmpty) continue;
-          // Only what is drawn: the detail fades in toward full.
-          final faded = tester
-              .widgetList<Opacity>(
-                find.ancestor(of: f.first, matching: find.byType(Opacity)),
-              )
-              .any((o) => o.opacity < 0.05);
-          if (faded) continue;
-          final r = tester.getRect(f.first);
-          final cut = r.top < end - 1 && r.bottom > end + 1;
-          expect(cut, isFalse, reason: 'stop ${s + 1}: $r cut at $end');
+        for (final f in [cardFinder, find.byType(HomeAddressCard)]) {
+          expect(
+            tester.getRect(f).bottom,
+            lessThan(barTop(tester)),
+            reason: 'stop ${s + 1}',
+          );
         }
         await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
         await frames(tester, 15);
@@ -599,7 +502,7 @@ void main() {
           }
           // From full, a drag down on the content lands on the down stop.
           await tester.flingFrom(
-            tester.getCenter(find.byType(AdvanceBookingCard)),
+            tester.getCenter(cardFinder),
             Offset(0, dy),
             3000,
           );
@@ -625,7 +528,8 @@ void main() {
       await done(tester);
       await pumpHome(tester, platform: platform);
       await stopsOf(tester);
-      await tester.tap(find.text('Comfort car'));
+      await endOfPage(tester);
+      await tester.tapAt(tester.getTopLeft(lastCard) + const Offset(40, 30));
       await frames(tester, 10);
       expect(find.byType(RoutePickerPage), findsOneWidget);
       await done(tester);
@@ -650,7 +554,7 @@ void main() {
       expect(verticalScrollables(tester), hasLength(1), reason: 'at full');
       // Every element can be reached.
       await tester.scrollUntilVisible(
-        find.text('Highly rated chauffeur'),
+        lastCard,
         100,
         scrollable: find.byWidgetPredicate(
           (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
@@ -674,22 +578,21 @@ void main() {
         const Offset(0, 900),
         3000,
       );
-      await frames(tester, 15);
+      // The spring's tail runs about 2 s at 100 ms frames.
+      await frames(tester, 30);
       expect(sheetTop(tester), closeTo(stop3, 0.5));
       expect(verticalScrollables(tester), isEmpty, reason: 'below full');
       await done(tester);
     });
   }
-  // HOME-RECENT, the Home riders will see (flag on): with 0 or 3 recent
-  // places, full shows no overflow on every phone, with and without a
-  // promotion and a banner; it fits with no scrolling except 3 rows on
-  // 375x667 (see OPEN below); the last item (the last Recent row, or Plan
-  // ahead with none) ends above the content end.
+  // The Home riders will see (Recent flag on): with 0 or 3 recent places the
+  // address card shows the chosen place and at most two of them, and full
+  // scrolls to the last card on every phone, with and without a promotion
+  // and a banner. (Before: three recents, in their own little scroll area
+  // on small phones.)
   for (final platform in platforms) {
     for (final (size, top, bottom) in [
       ...phones,
-      // On 375x667 three Recent rows scroll on iOS and fit on Android
-      // since the bar stands lower (owner 2026-12-26); here both scroll.
       (const Size(375, 640), 20.0, 0.0),
     ]) {
       for (final count in const [0, 3]) {
@@ -697,7 +600,7 @@ void main() {
           final name =
               'Recent on, $count recent: ${platform.name} $size'
               '${extras ? ' promotion banner' : ''}';
-          testWidgets('$name: full fits with no scrolling', (tester) async {
+          testWidgets('$name: full scrolls to the last card', (tester) async {
             HomeRecentPlaces.enabled = true;
             if (count > 0) {
               SharedPreferences.setMockInitialValues({
@@ -720,59 +623,15 @@ void main() {
             await stopsOf(tester);
             expect(sheetTop(tester), closeTo(0, 0.5), reason: 'at full');
             expect(tester.takeException(), isNull, reason: 'no overflow');
-            expect(find.byType(HomeJourneySection), findsNothing);
-            // Owner 2026-12-12 ("A but scroll only the addresses"): on
-            // 375x667 (iOS, whose rows are taller) and on a 640 high phone
-            // three Recent rows do not fit at full even with the Plan
-            // ahead picture at its 58 pt floor, so the rows scroll inside
-            // their own area and the page does not scroll. Everywhere else
-            // the rows are not capped and Plan ahead keeps its largest
-            // picture on tall phones.
-            final small = size.height == 667 && count == 3;
-            final short =
-                count == 3 &&
-                (size.height < 660 || small && platform == TargetPlatform.iOS);
-            final list = find.byKey(const ValueKey('home-recent-list'));
-            final inner = find.byKey(const ValueKey('home-recent-list-scroll'));
-            final pageScrolls = verticalScrollables(tester).where(
-              (s) => find
-                  .ancestor(of: find.byWidget(s.widget), matching: inner)
-                  .evaluate()
-                  .isEmpty,
-            );
-            expect(pageScrolls, isEmpty, reason: 'the page never scrolls');
-            if (short) {
-              expect(list, findsOneWidget, reason: 'the rows scroll inside');
-              // The picture at its floor (the list keeps 1 pt to spare).
+            for (var i = 0; i < 3; i++) {
               expect(
-                pictureHeight(tester),
-                inInclusiveRange(58 * ResSize.h - 0.5, 58 * ResSize.h + 1.5),
+                find.byKey(ValueKey('home-recent-$i')),
+                count > 0 && i < 2 ? findsOneWidget : findsNothing,
               );
-              final area = tester.getRect(list);
-              expect(area.bottom, lessThanOrEqualTo(fadeStart(tester) + 0.01));
-            } else {
-              expect(list, findsNothing);
-              final last = tester.getRect(
-                count > 0
-                    ? find.byKey(ValueKey('home-recent-${count - 1}'))
-                    : find.byType(AdvanceBookingCard),
-              );
-              final past = last.bottom - fadeStart(tester);
-              if (small) {
-                // Android: the measured number, inside the app's own rule
-                // that a page may pass by half a point before it is capped.
-                expect(past, closeTo(extras ? 0.030 : 0.061, 0.01));
-              } else {
-                expect(past, lessThanOrEqualTo(0.01));
-              }
-              if (size.height >= 800) {
-                expect(
-                  pictureHeight(tester),
-                  closeTo(66 * ResSize.h, 0.5),
-                  reason: 'Plan ahead keeps its largest picture',
-                );
-              }
             }
+            final last = await endOfPage(tester);
+            expect(last.bottom, lessThan(barTop(tester)));
+            expect(tester.takeException(), isNull, reason: 'at the end');
             await done(tester);
           });
         }

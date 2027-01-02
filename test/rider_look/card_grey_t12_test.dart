@@ -12,16 +12,19 @@ import 'package:movera_rider/shared/rider_look/rider_look.dart';
 void main() {
   test('the cards are 248 248 251', () {
     expect(RiderLook.clearCard, const Color(0xFFF8F8FB));
-    expect(menuCard, const Color(0xFFF8F8FB));
+  });
+
+  test('the menu cards are white (owner 2027-01-02, new rider design)', () {
+    expect(menuCard, Colors.white);
   });
 
   test(
     'what is not a card stays: Where to, the tab tracks, the places chip',
     () {
-      expect(WhereToCard.fill, const Color(0xFFEFEEF1));
-      expect(WhereToCard.laterFill, Colors.white);
+      // New rider design (2027-01-02): a white box; the chip a little darker.
+      expect(WhereToCard.fill, Colors.white);
       expect(RiderLook.clearGround, const Color(0xFFFAFAFB));
-      expect(PremiumTopActions.chip, const Color(0xFFFAFAFB));
+      expect(PremiumTopActions.chip, const Color(0xFFF3F4F6));
       expect(RiderLook.clearBoxLine, const Color(0xFFE8E9EC));
       expect(RiderLook.ink, const Color(0xFF1B1C20));
     },

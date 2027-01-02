@@ -24,7 +24,10 @@ void main() {
       ..suppressRestore = false;
   });
 
-  testWidgets('expanded sheet: no BackdropFilter over the map', (tester) async {
+  testWidgets('expanded sheet: no BackdropFilter over the map; only '
+      'the glass bar has one, and only over the page (new rider design)', (
+    tester,
+  ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -41,6 +44,22 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.byKey(const ValueKey('home-sheet-open-wash')), findsNothing);
+      void onlyTheBar() {
+        final bar = find.byKey(const ValueKey('home-tab-bar-surface'));
+        final all = find.byType(BackdropFilter).evaluate().length;
+        final ofBar = find
+            .descendant(of: bar, matching: find.byType(BackdropFilter))
+            .evaluate()
+            .length;
+        expect(all, ofBar, reason: 'nothing else on Home blurs');
+        expect(all, lessThanOrEqualTo(1));
+        for (final f in find.byType(BackdropFilter).evaluate()) {
+          final blur = tester.getRect(find.byWidget(f.widget));
+          expect(blur, tester.getRect(bar), reason: 'as big as the bar');
+        }
+      }
+
+      onlyTheBar();
       // Home sheet v3e: one stop per drag; stop 3 is open (two drags).
       for (var d = 0; d < 2; d++) {
         await tester.timedDrag(
@@ -57,7 +76,7 @@ void main() {
         find.byKey(const ValueKey('home-sheet-open-wash')),
         findsOneWidget,
       );
-      expect(find.byType(BackdropFilter), findsNothing);
+      onlyTheBar();
     } finally {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 2));

@@ -164,11 +164,13 @@ void main() {
         find.descendant(of: add, matching: find.byType(RiderStickerIcon)),
         findsNothing,
       );
+      // New rider design, Saved Places: the plain plus is drawn.
       expect(
-        tester
-            .widget<Icon>(find.descendant(of: add, matching: find.byType(Icon)))
-            .icon,
-        Icons.add,
+        find.descendant(
+          of: add,
+          matching: find.byKey(const ValueKey('places-popup-plus')),
+        ),
+        findsOneWidget,
       );
     });
   });

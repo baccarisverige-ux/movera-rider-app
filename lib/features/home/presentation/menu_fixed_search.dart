@@ -3,20 +3,18 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show ValueListenable, clampDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:movera_rider/app/theme/app_font.dart';
-import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_design.dart';
 import 'package:movera_rider/shared/widgets/pull_end.dart';
 
 enum MenuSlot { head, back, body, field }
 
-/// The menu's page inside its scroll view (owner, APPROVED-menu-page-2.png
-/// and APPROVED-menu-scroll-animation.mp4): the banner ([head]) at the top
-/// and the white sheet with round top corners and a small handle over it,
-/// Where to ([field]) on the sheet. On scroll the sheet slides over the
-/// banner, which goes up at half the speed and fades to white; the corners
-/// and the handle melt away; Where to stops under the phone's bar and stays,
-/// and the list goes under a white top with a soft shadow. All of it follows
-/// the scroll itself, nothing runs on a clock.
+/// The menu's page inside its scroll view (owner, "New rider design",
+/// 04-menu.png and the film menu-scroll): the road ([head]) at the top, its
+/// lower end white, and Where to ([field]) over it. On scroll the road goes
+/// up at a little over half the speed and fades away; Where to stops under
+/// the phone's bar and stays, and only then the line comes under it and the
+/// list goes under the white top. All of it follows the scroll itself,
+/// nothing runs on a clock.
 class MenuFixedSearch
     extends SlottedMultiChildRenderObjectWidget<MenuSlot, RenderBox> {
   const MenuFixedSearch({
@@ -29,57 +27,48 @@ class MenuFixedSearch
     required this.stretch,
   });
 
-  /// The banner, down under the sheet's corners, and [stretch] more.
+  /// The road, and [stretch] more.
   final Widget head;
 
-  /// The back arrow on the banner.
+  /// The back arrow on the road.
   final Widget back;
 
-  /// The sheet's cards and rows, with an empty room where [field] rests.
+  /// The cards and rows, with an empty room where [field] rests.
   final Widget body;
   final Widget field;
 
   /// The phone's own bar over the page.
   final double inset;
 
-  /// A pull down at the top: the banner stretches by this much and the
-  /// sheet follows. The scroll position never moves for it.
+  /// A pull down at the top: the road stretches by this much and the
+  /// page follows. The scroll position never moves for it.
   final ValueListenable<double> stretch;
 
-  /// Where to, at rest and fixed: always as high.
-  static const double fieldHeight = 176 / 3;
+  /// Where to, at rest and fixed: always as high, and its sides.
+  static const double fieldHeight = 61.5;
+  static const double fieldSide = 16.17;
 
-  /// Where to's sides and its room under the sheet's top (measured on the
-  /// approved picture: 60 px at 3 px a point).
-  static const double fieldSide = 20;
-  static const double fieldDown = 20;
+  /// Where to's top when it stays: 54 pt on the film's phone, whose bar is
+  /// 59 high; on a phone with a low bar just under it.
+  static double fixedTop(double inset) => inset >= 44 ? inset - 5 : inset + 4;
 
-  /// Where to fixed: its top under the phone's bar, and the white top's
-  /// lower edge under it (measured on the approved film).
-  static const double fixedTop = 11;
-  static const double coverBelow = 6;
+  /// The room under it, down to the line's lower edge.
+  static const double coverBelow = 8.5;
 
-  /// The sheet's corners and its handle (47, 80 x 11 and 16 px).
-  static const double corner = 47 / 3;
-  static const double handleWidth = 80 / 3;
-  static const double handleHeight = 11 / 3;
-  static const double handleDown = 16 / 3;
-  static const Color handleColor = Color(0xFFDEE0E6);
-
-  /// The scroll before Where to stops in which the corners and the handle
-  /// melt away.
-  static const double meltWay = 40;
-
-  /// The most the banner stretches (the approved film: about 24 pt).
+  /// The most the road stretches.
   static const double stretchMost = 24;
+
+  /// The film's way of Where to from rest to its place at the top; the
+  /// numbers of the film are points of this way.
+  static const double filmWay = 107.33;
 
   /// The white top's lower edge, from the screen's top, once fixed.
   static double coverEnd(double inset) =>
-      inset + fixedTop + fieldHeight + coverBelow;
+      fixedTop(inset) + fieldHeight + coverBelow;
 
   /// The scroll at which Where to stops under the phone's bar.
   static double pinScroll(double inset, double width) =>
-      MenuBanner.sheetTop(inset, width) + fieldDown - inset - fixedTop;
+      math.max(0, MenuBanner.fieldTop(width) - fixedTop(inset));
 
   @override
   Iterable<MenuSlot> get slots => MenuSlot.values;
@@ -114,71 +103,30 @@ class MenuFixedSearch
     ..direction = Directionality.of(context);
 }
 
-/// The owner's banner (owner-banner-plan-your-evening.png): full width from
-/// 32 pt above the phone's bar's end; above it its first line goes on to the
-/// top edge. Its words and button are real text in each language (owner
-/// 2026-12-27, plan B), at the place and size they had in the picture, and
-/// they scale with it. [onSchedule] is the button.
+/// The owner's picture of the road (source/road.png): full width from the
+/// screen's top, its lower end runs out into white.
 class MenuBanner extends StatelessWidget {
-  const MenuBanner({super.key, required this.inset, required this.onSchedule});
+  const MenuBanner({super.key});
 
-  static const String asset = 'assets/images/menu/menu_banner_evening.jpg';
+  static const String asset = 'assets/images/menu/menu_road.webp';
 
   /// The picture's own size in pixels.
-  static const Size _pixels = Size(1206, 720);
-
-  /// How far over the picture's lower end the sheet starts.
-  static const double _under = 20;
-
-  final double inset;
-  final VoidCallback onSchedule;
-
-  /// The top of the words "Plan your" in the picture (px).
-  static const double _wordsTop = 211;
-
-  /// On the approved 402 pt page the words start 15.3 pt under the back
-  /// arrow's middle. On a narrower phone the picture comes down just enough
-  /// to keep that, so the arrow never touches the words (boss 2026-12-27);
-  /// from 402 pt up nothing moves.
-  static double pictureTop(double inset, double width) => math.max(
-    math.max(0, inset - 32),
-    inset +
-        23 +
-        (27 + _wordsTop / 3 - (59 + 23)) -
-        width * _wordsTop / _pixels.width,
-  );
+  static const Size _pixels = Size(1206, 690);
 
   static double pictureHeight(double width) =>
       width * _pixels.height / _pixels.width;
 
-  /// The picture's lower end on the page, under the sheet's corners.
-  static double pictureBottom(double inset, double width) =>
-      pictureTop(inset, width) + pictureHeight(width);
-
-  /// The sheet's top on the page.
-  static double sheetTop(double inset, double width) =>
-      pictureBottom(inset, width) - _under;
+  /// Where to's top over the picture.
+  static double fieldTop(double width) => width * 484 / _pixels.width;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final width = box.maxWidth;
-      final top = pictureTop(inset, width);
-      final height = pictureHeight(width);
-      final natural = pictureBottom(inset, width);
+      final natural = pictureHeight(box.maxWidth);
       // Stretched: larger from its top middle.
       final scale = box.maxHeight.isFinite && natural > 0
           ? math.max(1.0, box.maxHeight / natural)
           : 1.0;
-      final perPixel = width / _pixels.width;
-      Widget picture({Key? key}) => Image.asset(
-        asset,
-        key: key,
-        width: width,
-        height: height,
-        fit: BoxFit.fill,
-        excludeFromSemantics: true,
-      );
       return ClipRect(
         child: OverflowBox(
           alignment: Alignment.topCenter,
@@ -187,219 +135,19 @@ class MenuBanner extends StatelessWidget {
           child: Transform.scale(
             scale: scale,
             alignment: Alignment.topCenter,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                if (top > 0)
-                  // The picture's first line, up to the top edge.
-                  Positioned(
-                    left: 0,
-                    top: 0,
-                    width: width,
-                    height: top + 1,
-                    child: ClipRect(
-                      child: OverflowBox(
-                        alignment: Alignment.topCenter,
-                        maxHeight: double.infinity,
-                        child: Transform(
-                          alignment: Alignment.topCenter,
-                          transform: Matrix4.diagonal3Values(
-                            1,
-                            (top + 1) / perPixel,
-                            1,
-                          ),
-                          child: picture(),
-                        ),
-                      ),
-                    ),
-                  ),
-                Positioned(
-                  left: 0,
-                  top: top,
-                  width: width,
-                  height: height,
-                  child: picture(key: const ValueKey('menu-banner-picture')),
-                ),
-                Positioned(
-                  left: 72 * perPixel,
-                  top: top + _Words.titleTop * perPixel,
-                  // Down to 4 pt above the sheet.
-                  height: math.max(
-                    0,
-                    (720 - _Words.titleTop) * perPixel - _under - 4,
-                  ),
-                  child: _bannerWords(
-                    context,
-                    perPixel,
-                    onSchedule,
-                    (520 - 72) * perPixel,
-                  ),
-                ),
-              ],
+            child: Image.asset(
+              asset,
+              key: const ValueKey('menu-banner-picture'),
+              width: box.maxWidth,
+              height: natural,
+              fit: BoxFit.fill,
+              excludeFromSemantics: true,
             ),
           ),
         ),
       );
     },
   );
-}
-
-/// The banner's words, measured on the owner's picture in its own pixels
-/// (1206 wide): the title Inter Bold, its capitals 54 px high from 211 px,
-/// lines 83 px apart, #1F2639; the line under it 33 px, its capitals from
-/// 388 px, #3D4456; the button a #5056E8 pill 64 px high from 460 px, its
-/// calendar and words white, 24.5 px semibold.
-abstract final class _Words {
-  /// The top of the title's first line box (its capitals start at 211 px).
-  static const double titleTop = 211 - 12.5;
-}
-
-Widget _bannerWords(
-  BuildContext context,
-  double px,
-  VoidCallback onSchedule,
-  double width,
-) {
-  final l = context.l10n;
-  const noScale = TextScaler.noScaling;
-  final tap = math.max(44.0, 64 * px);
-  // The pill 40 px under the line; its touch at least 44 pt high.
-  final gap = 41.2 * px - (tap - 64 * px) / 2;
-  // The title and the line under it. Longer words than the picture's wrap;
-  // should they still not fit above the sheet, they get smaller, never cut,
-  // so the button stays whole above the sheet.
-  final words = SizedBox(
-    width: width,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          l.menuBannerTitle,
-          textScaler: noScale,
-          style: moveraFont(
-            fontSize: 74 * px,
-            fontWeight: FontWeight.w700,
-            height: 80 / 74,
-            letterSpacing: -1.8 * px,
-            color: const Color(0xFF1F2639),
-          ),
-        ),
-        SizedBox(height: 18.7 * px),
-        Text(
-          l.menuBannerBody,
-          textScaler: noScale,
-          style: moveraFont(
-            fontSize: 33 * px,
-            height: 1.2,
-            letterSpacing: -.5 * px,
-            color: const Color(0xFF3D4456),
-          ),
-        ),
-      ],
-    ),
-  );
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Flexible(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.topLeft,
-          child: words,
-        ),
-      ),
-      SizedBox(height: math.max(0, gap)),
-      Transform.translate(
-        // On a narrow phone the 44 pt touch reaches over the gap above.
-        offset: Offset(0, math.min(0, gap)),
-        child: Semantics(
-          button: true,
-          label: l.scheduleARide,
-          onTap: onSchedule,
-          excludeSemantics: true,
-          child: GestureDetector(
-            key: const ValueKey('menu-banner-schedule'),
-            behavior: HitTestBehavior.opaque,
-            onTap: onSchedule,
-            child: SizedBox(
-              height: tap,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                widthFactor: 1,
-                child: Container(
-                  height: 64 * px,
-                  padding: EdgeInsets.only(left: 32 * px, right: 30 * px),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF5056E8),
-                    borderRadius: BorderRadius.circular(32 * px),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0x2E000000),
-                        blurRadius: 18 * px,
-                        offset: Offset(0, 6 * px),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CustomPaint(
-                        size: Size(24 * px, 26 * px),
-                        painter: const _BannerCalendar(),
-                      ),
-                      SizedBox(width: 17 * px),
-                      Text(
-                        l.scheduleARide,
-                        maxLines: 1,
-                        textScaler: noScale,
-                        style: moveraFont(
-                          fontSize: 24.5 * px,
-                          fontWeight: FontWeight.w600,
-                          height: 1,
-                          letterSpacing: -.5 * px,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ],
-  );
-}
-
-/// The button's white calendar as drawn in the picture: a round box with a
-/// line under its top and two rings, about 3 px lines (24 x 26 px).
-class _BannerCalendar extends CustomPainter {
-  const _BannerCalendar();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final u = size.width / 24;
-    final line = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6 * u
-      ..strokeCap = StrokeCap.round;
-    final box = Rect.fromLTWH(1.3 * u, 4.5 * u, 21.4 * u, 20.2 * u);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(box, Radius.circular(4.5 * u)),
-      line,
-    );
-    canvas.drawLine(Offset(box.left, 11 * u), Offset(box.right, 11 * u), line);
-    for (final x in [7.5, 16.5]) {
-      canvas.drawLine(Offset(x * u, 1.3 * u), Offset(x * u, 6.5 * u), line);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_BannerCalendar oldDelegate) => false;
 }
 
 class RenderMenuFixedSearch extends RenderBox
@@ -466,20 +214,18 @@ class RenderMenuFixedSearch extends RenderBox
   }
 
   double _scrolled = 0;
-  double _sheetTop = 0;
-  double _pin = 0;
 
-  /// The banner faded to white: 0 not at all, 1 whole.
+  /// The road faded to white: 0 not at all, 1 whole.
   double _fade = 0;
-
-  /// The corners and the handle: 1 whole, 0 gone.
-  double _melt = 1;
 
   /// Where to fixed under the phone's bar.
   bool _fixed = false;
 
-  /// The shadow under the white top: 0 none, 1 whole.
-  double _shadow = 0;
+  /// The white top and its line: 0 none, 1 whole.
+  double _cover = 0;
+
+  /// The white page's top, from Where to's.
+  static const double _whiteDown = 69.3;
 
   @override
   void attach(PipelineOwner owner) {
@@ -515,22 +261,26 @@ class RenderMenuFixedSearch extends RenderBox
     final stretch = _scrolled > 0
         ? 0.0
         : clampDouble(_stretch.value, 0, MenuFixedSearch.stretchMost);
-    _sheetTop = MenuBanner.sheetTop(_inset, wide);
-    _pin = MenuFixedSearch.pinScroll(_inset, wide);
-    _fade = _pin <= 0 ? 1 : _smooth(_scrolled / _pin);
-    _melt = clampDouble((_pin - _scrolled) / MenuFixedSearch.meltWay, 0, 1);
-    _fixed = _scrolled >= _pin;
-    _shadow = clampDouble((_scrolled - _pin) / 20, 0, 1);
+    final top = MenuBanner.fieldTop(wide);
+    final pin = MenuFixedSearch.pinScroll(_inset, wide);
+    _fixed = _scrolled >= pin;
+    // The film: the road is gone at 105 of its way, the top is white and
+    // has its line at 110.
+    final film = pin <= 0
+        ? MenuFixedSearch.filmWay + _scrolled
+        : _scrolled / pin * MenuFixedSearch.filmWay;
+    _fade = _smooth((film - 35) / 70);
+    _cover = _smooth((film - 88) / 22);
 
-    // The banner, at half the speed of the page.
+    // The road, at a little over half the speed of the page.
     final head = childForSlot(MenuSlot.head)!
       ..layout(
         BoxConstraints.tightFor(
           width: wide,
-          height: MenuBanner.pictureBottom(_inset, wide) + stretch,
+          height: MenuBanner.pictureHeight(wide) + stretch,
         ),
       );
-    _put(head, Offset(0, _scrolled / 2));
+    _put(head, Offset(0, _scrolled * .45));
 
     final back = childForSlot(MenuSlot.back)!
       ..layout(BoxConstraints.loose(Size(wide, 48)), parentUsesSize: true);
@@ -540,13 +290,13 @@ class RenderMenuFixedSearch extends RenderBox
       back,
       Offset(
         ltr ? 1 : wide - 1 - back.size.width,
-        _scrolled / 2 + _inset + 23 - back.size.height / 2,
+        _scrolled * .45 + _inset + 23 - back.size.height / 2,
       ),
     );
 
     final body = childForSlot(MenuSlot.body)!
       ..layout(BoxConstraints.tightFor(width: wide), parentUsesSize: true);
-    _put(body, Offset(0, _sheetTop + stretch));
+    _put(body, Offset(0, top + stretch));
 
     final field = childForSlot(MenuSlot.field)!
       ..layout(
@@ -559,13 +309,10 @@ class RenderMenuFixedSearch extends RenderBox
       field,
       Offset(
         MenuFixedSearch.fieldSide,
-        math.max(
-          _sheetTop + stretch + MenuFixedSearch.fieldDown,
-          _scrolled + _inset + MenuFixedSearch.fixedTop,
-        ),
+        math.max(top + stretch, _scrolled + MenuFixedSearch.fixedTop(_inset)),
       ),
     );
-    size = constraints.constrain(Size(wide, _sheetTop + body.size.height));
+    size = constraints.constrain(Size(wide, top + body.size.height));
   }
 
   Offset _at(MenuSlot slot) =>
@@ -594,78 +341,60 @@ class RenderMenuFixedSearch extends RenderBox
       );
     }
 
-    // The white sheet, its corners and its handle.
     final body = childForSlot(MenuSlot.body)!;
-    final sheetAt = offset + _at(MenuSlot.body);
-    final radius = Radius.circular(MenuFixedSearch.corner * _melt);
-    context.canvas.drawRRect(
-      RRect.fromRectAndCorners(
-        Rect.fromLTWH(
-          sheetAt.dx,
-          sheetAt.dy,
-          size.width,
-          body.size.height + 4000,
-        ),
-        topLeft: radius,
-        topRight: radius,
+    final bodyAt = offset + _at(MenuSlot.body);
+    context.canvas.drawRect(
+      Rect.fromLTWH(
+        bodyAt.dx,
+        bodyAt.dy + _whiteDown,
+        size.width,
+        body.size.height + 4000,
       ),
       Paint()..color = Colors.white,
     );
-    if (_melt > 0) {
-      final handle = Rect.fromCenter(
-        center: Offset(
-          sheetAt.dx + size.width / 2,
-          sheetAt.dy +
-              MenuFixedSearch.handleDown +
-              MenuFixedSearch.handleHeight / 2,
-        ),
-        width: MenuFixedSearch.handleWidth,
-        height: MenuFixedSearch.handleHeight,
-      );
-      context.canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          handle,
-          const Radius.circular(MenuFixedSearch.handleHeight / 2),
-        ),
-        Paint()
-          ..color = MenuFixedSearch.handleColor.withValues(
-            alpha: MenuFixedSearch.handleColor.a * _melt,
-          ),
-      );
-    }
-    context.paintChild(body, sheetAt);
-    if (_fixed) _paintCover(context.canvas, offset);
     final field = childForSlot(MenuSlot.field)!;
-    context.paintChild(field, offset + _at(MenuSlot.field));
+    final fieldAt = offset + _at(MenuSlot.field);
+    // Under the cards: they stand on the same white.
+    _paintFieldShadow(context.canvas, fieldAt & field.size, .11 * (1 - _cover));
+    context.paintChild(body, bodyAt);
+    if (_cover > 0) _paintCover(context.canvas, offset);
+    _paintFieldShadow(context.canvas, fieldAt & field.size, .03 * _cover);
+    context.paintChild(field, fieldAt);
   }
 
-  /// The white top over the list once Where to is fixed, and its soft
-  /// shadow once the list goes under it.
+  /// Where to's shadow: on the road, almost gone on the white top.
+  static void _paintFieldShadow(Canvas canvas, Rect field, double alpha) {
+    if (alpha <= 0) return;
+    final shadow = BoxShadow(
+      color: const Color(0xFF323C5A).withValues(alpha: alpha),
+      blurRadius: 16,
+    );
+    canvas.drawRRect(
+      RRect.fromLTRBR(
+        field.left + 6.7,
+        field.top + 10,
+        field.right - 6.7,
+        field.bottom + 5.3,
+        const Radius.circular(20),
+      ),
+      shadow.toPaint(),
+    );
+  }
+
+  /// The white top over the list and the line under it.
   void _paintCover(Canvas canvas, Offset offset) {
-    final box = Rect.fromLTRB(
+    final box = Rect.fromLTWH(
       offset.dx,
       offset.dy + _scrolled,
-      offset.dx + size.width,
-      offset.dy + _scrolled + MenuFixedSearch.coverEnd(_inset),
+      size.width,
+      MenuFixedSearch.coverEnd(_inset),
     );
-    if (_shadow > 0) {
-      canvas
-        ..save()
-        ..clipRect(Rect.fromLTWH(box.left, box.bottom, box.width, 40));
-      const shadow = BoxShadow(
-        color: Color(0x161B1C20),
-        blurRadius: 10,
-        offset: Offset(0, 2),
+    canvas
+      ..drawRect(box, Paint()..color = Colors.white.withValues(alpha: _cover))
+      ..drawRect(
+        Rect.fromLTRB(box.left, box.bottom - 1, box.right, box.bottom),
+        Paint()..color = HomeDesign.lineScrolled.withValues(alpha: _cover),
       );
-      canvas
-        ..drawRect(
-          box.shift(shadow.offset),
-          shadow.toPaint()
-            ..color = shadow.color.withValues(alpha: shadow.color.a * _shadow),
-        )
-        ..restore();
-    }
-    canvas.drawRect(box, Paint()..color = Colors.white);
   }
 
   @override
@@ -678,7 +407,7 @@ class RenderMenuFixedSearch extends RenderBox
           position.dy < _scrolled + MenuFixedSearch.coverEnd(_inset)) {
         return true;
       }
-      // The banner and its arrow under the sheet are not touched through it.
+      // The road and its arrow under the page are not touched through it.
       if ((slot == MenuSlot.head || slot == MenuSlot.back) &&
           position.dy >= _at(MenuSlot.body).dy) {
         continue;
