@@ -130,8 +130,9 @@ class PendingCancel {
     feeShown: feeShown,
   );
 
-  /// The most this cancel may cost (contract v0.18.370): the fee the rider
-  /// was shown, 0 when none was. An end-early has no cancel fee.
+  /// The most this cancel may cost (contract
+  /// `priceDisplay.cancelPreview.shownFee`): the fee the rider was shown, 0
+  /// when none was. An end-early has no cancel fee.
   static Map<String, dynamic> shownFeeOf(Money? feeShown) =>
       (feeShown ?? const Money(0)).toJson();
 

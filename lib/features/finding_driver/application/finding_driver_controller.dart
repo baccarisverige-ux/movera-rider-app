@@ -253,6 +253,23 @@ class FindingDriverController {
   /// booking fee); null for a live search, which cancels free.
   CancelPreview? cancelPreview;
 
+  /// The ride a kept or refused cancel was asked again for: it has a cancel
+  /// fee, also while the projection has not said yet that it is booked.
+  String? _feeAskedFor;
+
+  /// Whether a cancel of this search goes by the server's fee ([booked], or
+  /// the server said one when a cancel was not taken). False: free.
+  bool get cancelHasFee =>
+      booked || (_feeAskedFor != null && _feeAskedFor == _cancelRideId);
+
+  String? get _cancelRideId => (ownedRideId ?? ride.rideId)?.trim();
+
+  /// The cancel is asked again with [preview], the server's fee of now.
+  void askCancelWith(CancelPreview preview) {
+    cancelPreview = preview;
+    _feeAskedFor = _cancelRideId;
+  }
+
   /// What the server charged for the rider's cancel; null: it has not said.
   RiderCancelOutcomeFee? cancelOutcome;
   bool keepWaitingInFlight = false;

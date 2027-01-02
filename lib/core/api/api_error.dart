@@ -40,7 +40,7 @@ class ApiError implements Exception {
   /// since the caller last read it. Nothing was applied; read it again.
   bool get isVersionMismatch => statusCode == 409 && code == 'version_mismatch';
 
-  /// Contract v0.18.370 (`priceDisplay.cancelPreview.shownFee`): a cancel
+  /// Contract `priceDisplay.cancelPreview.shownFee`: a cancel
   /// costs more now than its `shownFee`. Nothing was cancelled; the
   /// projection's `cancelPreview` is the fee of now.
   bool get isCancelFeeChanged =>

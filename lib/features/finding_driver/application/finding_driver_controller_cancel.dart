@@ -54,7 +54,7 @@ extension FindingDriverCancel on FindingDriverController {
     // final and is never sent again.
     for (var attempt = 1; attempt <= 2; attempt += 1) {
       // A booked ride has a fee; a live search is free and goes at once.
-      if (booked && await cancelCostsMoreNow(api, entry)) {
+      if (cancelHasFee && await cancelCostsMoreNow(api, entry)) {
         await dropCancelToAskAgain(entry);
         return SearchCancelResult.feeRose;
       }
@@ -75,7 +75,8 @@ extension FindingDriverCancel on FindingDriverController {
           'ride.cancel.adapter_failed',
           extra: {'rideId': id, 'error': error.toString(), 'attempt': attempt},
         );
-        if (booked && error is ApiError && error.isCancelFeeChanged) {
+        // Whatever the page knows of the ride: the server named a fee.
+        if (error is ApiError && error.isCancelFeeChanged) {
           PendingCancelStore.nameFee(id, error.projection);
           await dropCancelToAskAgain(entry);
           return SearchCancelResult.feeRose;
@@ -114,7 +115,7 @@ extension FindingDriverCancel on FindingDriverController {
   /// about to open. Not read: it stays as last said.
   Future<void> readBookedCancelFee() async {
     final id = ownedRideId;
-    if (!booked || !api.contractWire || id == null || id.isEmpty) return;
+    if (!cancelHasFee || !api.contractWire || id == null || id.isEmpty) return;
     final said = (await readCancelCost(api, id))?.preview;
     if (said != null) cancelPreview = said;
   }

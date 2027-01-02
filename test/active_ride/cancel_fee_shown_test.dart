@@ -60,7 +60,8 @@ class _Server {
   final trips = {_id: _Trip()};
   final posts = <String>[];
 
-  /// The `shownFee` of every cancel that arrived (contract v0.18.370).
+  /// The `shownFee` of every cancel that arrived (contract
+  /// `priceDisplay.cancelPreview.shownFee`).
   final shown = <Object?>[];
 
   /// What a cancel costs when the trip itself says less, or nothing.

@@ -155,7 +155,7 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     if (preview == null) {
       return _showCancelNotice(context.l10n.routeCouldNotReach);
     }
-    _match.cancelPreview = preview;
+    _match.askCancelWith(preview);
     await _confirmCancel(feeRead: true);
   }
 
@@ -231,7 +231,7 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
         // Never "free" when the server has not said so for a booked ride.
         note:
             _bookedCancelNote() ??
-            (_match.booked
+            (_match.cancelHasFee
                 ? context.l10n.stillLooking
                 : context.l10n.lateCancelBody),
         driverMatched: _driverMatched,
@@ -276,7 +276,7 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
             ? null
             : () => change = RouteChangeEntry.destination,
         // A booked ride without the server's preview: nothing says free.
-        free: !_match.booked,
+        free: !_match.cancelHasFee,
         commit: commit,
       );
     }
@@ -336,14 +336,14 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
   /// preview line ("Cancelling now costs …" under 1 h before the pickup);
   /// without a preview no line at all, never "free". A live search: none.
   String? _bookedCancelNote() {
-    if (!_match.booked) return null;
+    if (!_match.cancelHasFee) return null;
     final preview = _match.cancelPreview;
     if (preview == null) return null;
     return cancelPreviewNote(preview, FindingDrivers.cancelFeeClock()).text;
   }
 
   /// The fee [_bookedCancelNote] names, by the server's preview.
-  Money? _bookedCancelFee() => _match.booked
+  Money? _bookedCancelFee() => _match.cancelHasFee
       ? _match.cancelPreview?.at(FindingDrivers.cancelFeeClock()).fee
       : null;
 
@@ -352,7 +352,7 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
   String? _cancelledFee() {
     final said = riderCancelFeeText(_match.cancelOutcome);
     if (said != null) return said;
-    if (!_match.booked) return context.l10n.cancelledNoFee;
+    if (!_match.cancelHasFee) return context.l10n.cancelledNoFee;
     final now = _match.cancelPreview?.at(FindingDrivers.cancelFeeClock());
     if (now == null) return null;
     return riderCancelFeeText(
