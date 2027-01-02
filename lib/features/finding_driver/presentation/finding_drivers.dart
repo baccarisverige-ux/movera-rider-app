@@ -508,6 +508,8 @@ class _FindingDriversState extends State<FindingDrivers>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final id = (_match.ownedRideId ?? AppScope.instance.ride.rideId)?.trim();
       if (!mounted || id == null || id.isEmpty) return;
+      _cancelAskResume;
+      unawaited(_askCancelAgain());
       final stale = ActiveRideController.takeQueuedCancelNotice(id);
       if (stale == true) {
         _showCancelNotice(rideJustChangedMessage);
@@ -625,6 +627,7 @@ class _FindingDriversState extends State<FindingDrivers>
       onCancelRefused: () {
         if (!mounted) return;
         setState(() {});
+        if (_match.lastRefusalAsksAgain) return unawaited(_askCancelAgain());
         final id = _match.ownedRideId;
         if (id != null) ActiveRideController.takeQueuedCancelNotice(id);
         _showCancelNotice(
@@ -1017,8 +1020,14 @@ class _FindingDriversState extends State<FindingDrivers>
     if (_payInCarCard) preparePayCardImage(context);
   }
 
+  late final _cancelAskResume = AppLifecycleListener(
+    onShow: () => unawaited(_askCancelAgain()),
+    onResume: () => unawaited(_askCancelAgain()),
+  );
+
   @override
   void dispose() {
+    _cancelAskResume.dispose();
     _match.onPayment = null;
     _match.onLostRaiseMade = null;
     _payName.dispose();

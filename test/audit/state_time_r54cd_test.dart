@@ -355,6 +355,7 @@ void main() {
         'reasonCode': 'driver_not_suitable',
         'reason': 'driver_not_suitable',
         'expectedVersion': 5,
+        'shownFee': {'amountMinor': 0, 'currency': 'SEK'},
       });
       expect(again.idempotencyKey, isNot(first.idempotencyKey));
       expect((await PendingCancelStore.find('ride_u104'))!.expectedVersion, 5);

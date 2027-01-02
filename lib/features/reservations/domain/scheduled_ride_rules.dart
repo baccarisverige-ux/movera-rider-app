@@ -1,3 +1,4 @@
+import 'package:movera_rider/core/contracts/cancel_preview.dart';
 import 'package:movera_rider/core/config/live_data_only.dart';
 import 'package:movera_rider/core/contracts/cancel_fee.dart';
 import 'package:movera_rider/core/contracts/money.dart';
@@ -113,23 +114,7 @@ class ScheduledRideRules {
     // feeAfterFree (a clock compare); the rule below is for demo builds.
     final preview = ride.cancelPreview;
     if (preview != null) {
-      final current = preview.at(now);
-      final until = preview.freeUntil;
-      return ReservationCancelTerms(
-        at: now,
-        // No step ahead (supervisor S6): the free cancel has ended (or it
-        // stays free); no moment is named as its end.
-        freeUntil: until ?? now,
-        freeEndKnown: until != null,
-        // How long before pickup the server's free cancel ends (a time,
-        // not money).
-        window: until == null
-            ? Duration.zero
-            : ride.scheduledPickupAt.difference(until),
-        lateFee: preview.feeAfterFree ?? preview.feeNow,
-        fee: current.fee.isPositive ? current.fee : null,
-        timeZone: ride.timeZone,
-      );
+      return ReservationCancelTerms.said(preview, ride, now);
     }
     // Supervisor MF1 (contract priceDisplay.cancelPreview.apps: "Absent →
     // no amount on the sheet, never a worked-out fee"; owner: the apps never
@@ -197,6 +182,25 @@ class ScheduledRideRules {
   );
 }
 
+/// The cancel was not sent: it costs more now than the rider was shown.
+/// [terms] are the ones of now, to ask again with.
+class ReservationCancelFeeRose implements Exception {
+  const ReservationCancelFeeRose(this.terms);
+
+  final ReservationCancelTerms terms;
+}
+
+/// The cancel was not sent: the ride, read just before, no longer says what
+/// it costs, as it did when the rider was asked.
+class ReservationCancelFeeUnknown implements Exception {
+  const ReservationCancelFeeUnknown();
+}
+
+/// Asked again with the fee of now, the rider kept the ride.
+class ReservationCancelKept implements Exception {
+  const ReservationCancelKept();
+}
+
 /// The cost of cancelling one scheduled ride at one moment.
 class ReservationCancelTerms {
   const ReservationCancelTerms({
@@ -208,7 +212,39 @@ class ReservationCancelTerms {
     this.timeZone,
     this.freeEndKnown = true,
     this.known = true,
+    this.byRefusal = false,
   });
+
+  /// The server named the fee in its refusal; the ride itself may not.
+  final bool byRefusal;
+
+  /// What the server's [preview] says for [ride]. [byRefusal]: it came with
+  /// its refusal of a cancel (`cancel_fee_changed`).
+  factory ReservationCancelTerms.said(
+    CancelPreview preview,
+    Reservation ride,
+    DateTime now, {
+    bool byRefusal = false,
+  }) {
+    final current = preview.at(now);
+    final until = preview.freeUntil;
+    return ReservationCancelTerms(
+      at: now,
+      // No step ahead (supervisor S6): the free cancel has ended (or it
+      // stays free); no moment is named as its end.
+      freeUntil: until ?? now,
+      freeEndKnown: until != null,
+      // How long before pickup the server's free cancel ends (a time,
+      // not money).
+      window: until == null
+          ? Duration.zero
+          : ride.scheduledPickupAt.difference(until),
+      lateFee: preview.feeAfterFree ?? preview.feeNow,
+      fee: current.fee.isPositive ? current.fee : null,
+      timeZone: ride.timeZone,
+      byRefusal: byRefusal,
+    );
+  }
 
   /// BQ-M22 supervisor MF1: a real build without the server's
   /// `cancelPreview`: no amount and no free line (never a phone-worked fee).
@@ -221,7 +257,31 @@ class ReservationCancelTerms {
        lateFee = Money(0, currency),
        fee = null,
        freeEndKnown = false,
-       known = false;
+       known = false,
+       byRefusal = false;
+
+  /// Whether the rider who confirmed against [shown] must be asked again
+  /// with these terms: a higher fee.
+  bool mustAskAgainAfter(ReservationCancelTerms shown) {
+    final now = fee;
+    if (now == null || !now.isPositive) return false;
+    final before = shown.fee;
+    return before == null ||
+        before.currency != now.currency ||
+        now.amountMinor > before.amountMinor;
+  }
+
+  /// The same terms without a fee: what "no fee" on the page said. A ride
+  /// that names no fee stays so: its cancel is not held back for that.
+  ReservationCancelTerms asFree() => ReservationCancelTerms(
+    at: at,
+    freeUntil: freeUntil,
+    window: window,
+    lateFee: lateFee,
+    timeZone: timeZone,
+    freeEndKnown: freeEndKnown,
+    known: known,
+  );
 
   /// When these terms were worked out.
   final DateTime at;

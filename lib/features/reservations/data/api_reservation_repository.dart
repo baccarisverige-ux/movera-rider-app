@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:movera_rider/features/finding_driver/data/pending_cancel_store.dart';
 import 'package:movera_rider/features/reservations/domain/card_renewal.dart';
 import 'dart:convert';
 
@@ -566,8 +568,9 @@ class ApiReservationRepository
   Future<Map<String, dynamic>> _sendKept(
     Map<String, _Sent> kept,
     String reservationId,
-    _Sent sent,
-  ) async {
+    _Sent sent, {
+    Money? fee,
+  }) async {
     final cancel = identical(kept, _cancels);
     kept[reservationId] = sent;
     try {
@@ -577,6 +580,10 @@ class ApiReservationRepository
       if (error.code != 'version_mismatch' || fresh is! num) rethrow;
       if (cancel && _isCancelled(error.projection!)) rethrow;
       _versions[reservationId] = fresh.toInt();
+      // The changed ride costs more to cancel: not again.
+      if (cancel && _costsMore(reservationId, fee, error.projection!)) {
+        rethrow;
+      }
       final again = _Sent(
         attempt: BookingAttempt(
           intentKey: sent.attempt.intentKey,
@@ -592,6 +599,14 @@ class ApiReservationRepository
     }
   }
 
+  static bool _costsMore(
+    String reservationId,
+    Money? fee,
+    Map<String, dynamic> trip,
+  ) =>
+      PendingCancel(rideId: reservationId, feeShown: fee).feeCheck(trip) ==
+      CancelFeeCheck.higher;
+
   @override
   Future<Reservation> cancelReservation(
     String reservationId, {
@@ -603,25 +618,30 @@ class ApiReservationRepository
       await getReservation(reservationId);
     }
     final account = await _account();
-    // Cancel again after a lost answer: the same request.
+    final shownFee = PendingCancel.shownFeeOf(fee);
+    // Cancel again after a lost answer: the same request, unless another fee
+    // was shown since.
+    final earlier = _fresh(_cancels[reservationId], account);
     final sent =
-        _fresh(_cancels[reservationId], account) ??
-        _Sent(
-          attempt: BookingAttempt(
-            intentKey: 'cancel $reservationId',
-            startedAt: _now(),
-          ),
-          account: account,
-          path: '$tripsPath/${Uri.encodeComponent(reservationId)}/cancel',
-          signIn: signIn,
-          body: {
-            'expectedVersion': _versions[reservationId] ?? 1,
-            'reasonCode': riderReasonCode(reason),
-          },
-        );
+        earlier != null && mapEquals(earlier.body['shownFee'] as Map?, shownFee)
+        ? earlier
+        : _Sent(
+            attempt: BookingAttempt(
+              intentKey: 'cancel $reservationId',
+              startedAt: _now(),
+            ),
+            account: account,
+            path: '$tripsPath/${Uri.encodeComponent(reservationId)}/cancel',
+            signIn: signIn,
+            body: {
+              'expectedVersion': _versions[reservationId] ?? 1,
+              'reasonCode': riderReasonCode(reason),
+              'shownFee': shownFee,
+            },
+          );
     final Map<String, dynamic> trip;
     try {
-      trip = await _sendKept(_cancels, reservationId, sent);
+      trip = await _sendKept(_cancels, reservationId, sent, fee: fee);
     } on Object catch (error) {
       final now = signIn == _signIn
           ? await _cancelledNow(reservationId, error, signIn: signIn)
@@ -679,6 +699,16 @@ class ApiReservationRepository
       '$tripsPath/${Uri.encodeComponent(reservationId)}',
     );
     if (trip['tripId'] is! String) return null;
+    // An answer that came late (a cancel no longer waits for it) is older
+    // than the ride kept here: it does not take its place.
+    final held = _byId[reservationId];
+    final version = trip['version'];
+    if (held != null &&
+        signIn == _signIn &&
+        version is num &&
+        version < (_versions[reservationId] ?? 0)) {
+      return held;
+    }
     return _keep(trip, signIn: signIn);
   }
 

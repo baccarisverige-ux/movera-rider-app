@@ -228,6 +228,7 @@ void main() {
       expect(jsonDecode(requests.last.body), {
         'expectedVersion': 2,
         'reasonCode': 'plans_changed',
+        'shownFee': {'amountMinor': 0, 'currency': 'SEK'},
       });
     },
   );

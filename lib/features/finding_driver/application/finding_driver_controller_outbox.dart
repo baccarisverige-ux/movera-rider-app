@@ -14,6 +14,10 @@ Future<Map<String, PendingCancelResult>> _flushPendingCancels(
   if (pending.isEmpty) return results;
   for (var cancel in pending) {
     if (over()) return results;
+    if (PendingCancelStore.isOut(cancel.rideId)) {
+      PendingCancelStore.passBy(cancel.rideId);
+      continue;
+    }
     if (cancel.idempotencyKey == null) {
       // Entry from before D-020: mint its one key now and keep it.
       cancel = cancel.withKey(newIdempotencyKey('ride-cancel'));
@@ -24,6 +28,11 @@ Future<Map<String, PendingCancelResult>> _flushPendingCancels(
     final current = await _rereadForReplay(client, cancel);
     if (over()) return results;
     if (current == null) continue; // Still unreachable: kept for later.
+    // The rider's own try is out: it carries on.
+    if (PendingCancelStore.isOut(cancel.rideId)) {
+      PendingCancelStore.passBy(cancel.rideId);
+      continue;
+    }
     PendingCancelResult? result = current.result;
     // rider-u32: what the server answered a delivered command with.
     Map<String, dynamic>? answered = current.projection;
@@ -58,12 +67,21 @@ Future<Map<String, PendingCancelResult>> _flushPendingCancels(
           continue;
         }
         if (over()) return results;
-        final refusal = await _refusalResult(client, cancel, error);
+        final feeChanged = error is ApiError && error.isCancelFeeChanged;
+        if (feeChanged) {
+          PendingCancelStore.nameFee(cancel.rideId, error.projection);
+        }
+        final refusal = feeChanged
+            ? (result: PendingCancelResult.askAgain, endedAs: null)
+            : await _refusalResult(client, cancel, error);
         if (over()) return results;
         result = refusal.result;
         endedAs = refusal.endedAs;
         answered = (error as ApiError).projection;
       }
+    }
+    if (result == PendingCancelResult.askAgain) {
+      await PendingCancelStore.markAskAgain(cancel.rideId);
     }
     await PendingCancelStore.remove(cancel.rideId);
     results[cancel.rideId] = result;
@@ -197,6 +215,21 @@ _rereadForReplay(ApiClient client, PendingCancel cancel) async {
     );
     return (
       result: PendingCancelResult.stale,
+      version: version,
+      projection: projection,
+    );
+  }
+  // A trip that never named a fee, when the rider was asked nor now, goes as
+  // it is.
+  final fee = cancel.feeCheck(projection);
+  if (fee == CancelFeeCheck.higher ||
+      (fee == CancelFeeCheck.unknown && cancel.feeShown != null)) {
+    AppLog.warning(
+      'ride.cancel.flush_dropped_fee_not_shown',
+      extra: {'rideId': cancel.rideId, 'status': status.wireName},
+    );
+    return (
+      result: PendingCancelResult.askAgain,
       version: version,
       projection: projection,
     );

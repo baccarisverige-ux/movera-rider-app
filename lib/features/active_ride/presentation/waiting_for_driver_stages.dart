@@ -362,8 +362,16 @@ extension _WaitingStages on _WaitingForDriverState {
   /// v0.3.0 §5), from the shared calculator and the rider config. Null when
   /// on board (that is end-early: the distance driven) or when no rule
   /// applies.
-  Future<String?> _cancelFeeNote() async {
+  ///
+  /// On the real server every question reads the fee as it opens: [ask] when
+  /// it was read already, [again] for the same question's answer (the clock
+  /// only; the cancel itself reads once more before it goes).
+  Future<String?> _cancelFeeNote({
+    CancelPreview? ask,
+    bool again = false,
+  }) async {
     _cancelFeeChargedNow = false;
+    _cancelFeeShown = null;
     if (_isInTrip) {
       // UI-01: end-early. The amount is the server's (the trip's `fare`
       // once it ends); the receipt that follows shows it.
@@ -371,12 +379,33 @@ extension _WaitingStages on _WaitingForDriverState {
         formatMoney(Money.fromLegacyMajor(_price, widget.currency)),
       );
     }
+    final asked = _rideId?.trim() ?? '';
+    if (_ride.api.contractWire &&
+        widget.cancelFeeNote == null &&
+        asked.isNotEmpty) {
+      final cost = ask == null && !again
+          ? await readCancelCost(_ride.api, asked)
+          : null;
+      if (!mounted) return null;
+      final read = ask ?? cost?.preview;
+      if (read != null) return _previewNote(_tracking.cancelPreview = read);
+      // Not read, or not said by the trip: what the page knows, below. The
+      // trip is read once for a question, its heading check with it.
+      final free = cost?.headingFree;
+      if (free != null &&
+          !_tracking.booked &&
+          (_tracking.status == RideStatus.driverAssigned ||
+              _tracking.status == RideStatus.driverArriving)) {
+        _tracking.headingFreeCancel = free;
+      }
+    }
     // Live 5+5 run 2: the check changes on the server's ETA tick with no
     // event that carries it, so the sheet reads the trip once as it opens
     // (a live trip on its way to the pickup only; no polling).
     final realtime = _realtime;
     final rideId = _rideId;
-    if (realtime is ApiRideRealtime &&
+    if (!_ride.api.contractWire &&
+        realtime is ApiRideRealtime &&
         rideId != null &&
         !_tracking.booked &&
         (_tracking.status == RideStatus.driverAssigned ||
@@ -418,9 +447,7 @@ extension _WaitingStages on _WaitingForDriverState {
       // `chain.freeCancelAt`. The preview has no step for that moment, so
       // an earlier one still names a fee the server no longer charges.
       if (_tracking.chainCancelFree(now)) return L10n.current.noFeeToCancel;
-      final note = cancelPreviewNote(preview, now);
-      if (note.charged) _cancelFeeChargedNow = true;
-      return note.text;
+      return _previewNote(preview);
     }
     // Supervisor MF1 (contract priceDisplay.cancelPreview.apps: "Absent → no
     // amount on the sheet, never a worked-out fee"; owner: the apps never
@@ -465,6 +492,7 @@ extension _WaitingStages on _WaitingForDriverState {
       if (preview == null) return null;
       if (preview.fee.isPositive) {
         _cancelFeeChargedNow = true;
+        _cancelFeeShown = preview.fee;
         return L10n.current.cancelCostsNow(formatMoney(preview.fee));
       }
       final left = preview.freeMinutesLeft;
@@ -476,6 +504,15 @@ extension _WaitingStages on _WaitingForDriverState {
     } catch (_) {
       return null;
     }
+  }
+
+  /// The server's preview as the line, and its fee as the one shown.
+  String _previewNote(CancelPreview preview) {
+    final now = WaitingForDriver.cancelFeeClock();
+    final note = cancelPreviewNote(preview, now);
+    _cancelFeeChargedNow = note.charged;
+    _cancelFeeShown = preview.at(now).fee;
+    return note.text;
   }
 
   /// The cancel line from `TripProjection.terms` (v0.18.7
@@ -519,6 +556,7 @@ extension _WaitingStages on _WaitingForDriverState {
     }
     if (fee.isPositive) {
       _cancelFeeChargedNow = true;
+      _cancelFeeShown = fee;
       return L10n.current.cancelCostsNow(formatMoney(fee));
     }
     return L10n.current.noFeeToCancel;
@@ -542,6 +580,7 @@ extension _WaitingStages on _WaitingForDriverState {
     );
     if (fee.isPositive) {
       _cancelFeeChargedNow = true;
+      _cancelFeeShown = fee;
       return L10n.current.cancelCostsNow(formatMoney(fee));
     }
     return L10n.current.noFeeToCancel;
@@ -598,15 +637,24 @@ extension _WaitingStages on _WaitingForDriverState {
       // R-O2 (owner's words): the trip changed just before the tap.
       RideCancelOutcome.stale => rideJustChangedMessage,
       // rider-r5-21: neither sent nor queued; nothing will retry it.
-      RideCancelOutcome.unsent => context.l10n.cancelFailedTryAgain,
+      RideCancelOutcome.unsent ||
+      RideCancelOutcome.feeRose => context.l10n.cancelFailedTryAgain,
       _ => context.l10n.cancelUnconfirmedOffline,
     };
-    ScaffoldMessenger.of(context).showSnackBar(
+    _retryNotice?.close();
+    final notice = ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 6),
       ),
+    );
+    if (result != RideCancelOutcome.pendingRetry) return;
+    _retryNotice = notice;
+    unawaited(
+      notice.closed.then((_) {
+        if (identical(_retryNotice, notice)) _retryNotice = null;
+      }),
     );
   }
 
