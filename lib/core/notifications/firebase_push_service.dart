@@ -306,6 +306,9 @@ class FirebasePushService implements PushService {
 
   @override
   Future<void> register() async {
+    // A sign-out still removing this phone's address ends first: it never
+    // takes the one registered here.
+    if (_leaving case final leaving?) await leaving;
     final environment = await _firebaseEnvironment();
 
     await _gateway.initialize(environment);
@@ -438,8 +441,22 @@ class FirebasePushService implements PushService {
     if (_registeredToken == token) _registeredToken = null;
   }
 
+  /// The [unregister] under way; done when it ended, also in an error.
+  Future<void>? _leaving;
+
   @override
-  Future<void> unregister() async {
+  Future<void> unregister() {
+    final run = _unregister();
+    final leaving = _leaving = run.then((_) {}, onError: (Object _) {});
+    unawaited(
+      leaving.then((_) {
+        if (identical(_leaving, leaving)) _leaving = null;
+      }),
+    );
+    return run;
+  }
+
+  Future<void> _unregister() async {
     await _tokenSub?.cancel();
     await _foregroundSub?.cancel();
     await _openedSub?.cancel();
