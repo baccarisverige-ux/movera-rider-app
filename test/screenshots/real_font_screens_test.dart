@@ -234,13 +234,12 @@ void fullAddressTopBar() {
       ),
     );
     expect(pickup.data, 'Genetaleden 9, Södertälje');
-    final dropoff = tester.widget<Text>(
-      find.descendant(
-        of: find.byKey(const ValueKey('select-ride-top-bar-dropoff-address')),
-        matching: find.byType(Text),
-      ),
+    // New rider design (owner 2027-01-02), 07-category.png: only the pickup.
+    expect(
+      find.byKey(const ValueKey('select-ride-top-bar-dropoff-address')),
+      findsNothing,
     );
-    expect(dropoff.data, 'Södra Förstadsgatan 12, Malmö');
+    expect(find.textContaining('Malmö'), findsNothing);
     await precacheShownImages(tester);
     await expectLater(
       find.byKey(v38Shot),

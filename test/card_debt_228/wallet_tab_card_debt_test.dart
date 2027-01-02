@@ -24,7 +24,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// the tab changes: with no card debt it is pixel-identical to main (the
 /// goldens below were taken from main's wallet.dart, before this change).
 ///
-/// Update the no-debt goldens ONLY from main's code:
+/// Made again on 2027-01-02 for the new rider design (owner; 11-planbok.png),
+/// look only. Update the no-debt goldens ONLY from main's code:
 ///   flutter test --update-goldens test/card_debt_228/wallet_tab_card_debt_test.dart
 Map<String, dynamic> _debt(String trip, int minor, String status, String at) =>
     {

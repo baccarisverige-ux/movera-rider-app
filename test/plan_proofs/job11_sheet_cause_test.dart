@@ -113,7 +113,9 @@ Future<_Run> _drag(WidgetTester t, {required double step}) async {
     }
     if (frame == 0) run.firstFramePx = now - last;
     if (frame == 1) run.secondFramePx = now - last;
-    if ((now - last).abs() < 0.01) {
+    // The 560 ms end very softly: read finer than 0.01 (before), or the
+    // sheet counts as still while it, and the map with it, still moves.
+    if ((now - last).abs() < 0.0001) {
       still++;
     } else if (still < 3) {
       still = 0;
@@ -157,11 +159,14 @@ void main() {
       fast.platformAfterRelease.last,
       lessThanOrEqualTo(fast.settleFrames),
     );
-    // 3. About a quarter faster: 340 ms, to one frame.
-    expect(slow.settleFrames * 16, lessThanOrEqualTo(356));
-    expect(fast.settleFrames * 16, lessThanOrEqualTo(356));
+    // 3. 560 ms, to one frame: the new rider design's own film (owner
+    //    2027-01-02); was 340.
+    expect(slow.settleFrames * 16, lessThanOrEqualTo(576));
+    expect(fast.settleFrames * 16, lessThanOrEqualTo(576));
     // 4. No standstill at the release: on at about the finger's speed.
     expect(fast.firstFramePx, greaterThan(fast.fingerPxPerFrame * 0.4));
-    expect(fast.secondFramePx, greaterThan(fast.fingerPxPerFrame * 0.6));
+    //    (0.6 before: the last 49 points take 560 ms now and never shoot past
+    //    the stop, so they begin at 10.5 of the finger's 20 a frame.)
+    expect(fast.secondFramePx, greaterThan(fast.fingerPxPerFrame * 0.5));
   });
 }

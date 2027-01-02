@@ -26,7 +26,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// ACTIVITY-TAB (owner 2026-12-08): Home's 3rd tab is Activity, a real tab
 /// like Payment and Account: the Rides page in Home's tab layer under the
-/// one bar, Activity selected, no back arrow, opening on Completed.
+/// one bar, Activity selected, opening on Completed. New rider design (owner
+/// 2027-01-02, 14-aktivitet.png): the arrow and the X stand on the tab too;
+/// they go to Home (tab_back_test.dart).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -120,7 +122,7 @@ void main() {
   });
 
   testWidgets('tap Activity: Rides in the tab layer on Completed, no push, '
-      'bar stays, Activity selected, no back arrow', (t) async {
+      'bar stays, Activity selected, the arrow and the X', (t) async {
     await pumpHome(t);
     await t.tap(inBar('Activity'));
     await t.pump();
@@ -135,7 +137,11 @@ void main() {
     expect(barFinder.hitTestable(), findsOneWidget);
     expect(
       find.descendant(of: page, matching: find.byTooltip('Back')),
-      findsNothing,
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: page, matching: find.byTooltip('Close')),
+      findsOneWidget,
     );
     expect(
       find.descendant(of: page, matching: find.text('No completed rides yet')),
