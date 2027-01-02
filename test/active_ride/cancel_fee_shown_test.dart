@@ -468,6 +468,25 @@ void main() {
       });
     }
 
+    testWidgets('Cancel pressed twice while the fee is read: one question; '
+        'kept, it can be asked again', (t) async {
+      await open(t);
+      server.readsLeft = 0;
+      await openCancelViaMenu(t);
+      await openCancelViaMenu(t);
+      await limit(t);
+      await settle(t, 10);
+      expect(submit, findsOneWidget);
+      Navigator.of(t.element(submit)).pop();
+      await settle(t, 10);
+      expect(submit, findsNothing);
+      expect(server.posts, isEmpty);
+      await openCancelViaMenu(t);
+      await limit(t);
+      expect(submit, findsOneWidget);
+      await end(t);
+    });
+
     testWidgets('only after the question opened: his yes leaves within 3 s', (
       t,
     ) async {
