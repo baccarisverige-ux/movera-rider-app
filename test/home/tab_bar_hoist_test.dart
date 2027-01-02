@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:movera_rider/features/home/presentation/widgets/lens_tab_bar.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_glass_bar.dart';
 import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -32,12 +32,12 @@ void main() {
       ..suppressRestore = false;
   });
 
-  // The bar's rect, the same at every sheet position (owner 2026-12-26: 7 %
-  // bigger and lower than the rects recorded on 9eecad2).
+  // The bar's rect, the same at every sheet position (new rider design:
+  // 296 x 62 of 402, 17 over the home indicator).
   const phones = <(Size, double, double, Rect)>[
-    (Size(402, 874), 62, 34, Rect.fromLTRB(49.25, 780.02, 352.75, 840)),
-    (Size(390, 844), 0, 0, Rect.fromLTRB(47.78, 766.86, 342.22, 824.78)),
-    (Size(390, 844), 0, 34, Rect.fromLTRB(47.78, 752.08, 342.22, 810)),
+    (Size(402, 874), 62, 34, Rect.fromLTRB(53, 761, 349, 823)),
+    (Size(390, 844), 0, 0, Rect.fromLTRB(51.42, 759.60, 338.58, 819.75)),
+    (Size(390, 844), 0, 34, Rect.fromLTRB(51.42, 733.36, 338.58, 793.51)),
   ];
 
   final barFinder = find.byKey(const ValueKey('home-tab-bar-surface'));
@@ -149,18 +149,22 @@ void main() {
     await done(tester);
   });
 
+  // The words in the bar (Home's page has a "Payment" card too).
+  Finder inBar(String label) =>
+      find.descendant(of: barFinder, matching: find.text(label));
+
   // Condition L: a vertical drag that starts on the bar moves the sheet.
   Offset iconOf(WidgetTester tester, String label) {
-    final r = tester.getRect(find.text(label).first);
+    final r = tester.getRect(inBar(label));
     return Offset(r.center.dx, r.top - 12);
   }
 
   Offset labelOf(WidgetTester tester, String label) =>
-      tester.getCenter(find.text(label).first);
+      tester.getCenter(inBar(label));
 
   Offset gapOf(WidgetTester tester) {
-    final p = tester.getRect(find.text('Payment').first);
-    final s = tester.getRect(find.text('Activity').first);
+    final p = tester.getRect(inBar('Payment'));
+    final s = tester.getRect(inBar('Activity'));
     return Offset((p.right + s.left) / 2, p.center.dy);
   }
 
@@ -216,7 +220,7 @@ void main() {
     testWidgets('tap $label triggers only $label', (tester) async {
       await pumpHome(tester);
       final low = sheetTop(tester);
-      await tester.tap(find.text(label).first);
+      await tester.tap(inBar(label));
       await tester.pump();
       expect(
         tester
@@ -247,7 +251,7 @@ void main() {
       'the sheet\'s left swipe', (tester) async {
     await pumpHome(tester);
     final g = await tester.startGesture(labelOf(tester, 'Account'));
-    final state = tester.state<LensTabBarState>(find.byType(LensTabBar));
+    final state = tester.state<HomeGlassBarState>(find.byType(HomeGlassBar));
     expect(state.position, 0);
     final home = labelOf(tester, 'Home');
     final account = labelOf(tester, 'Account');
@@ -267,14 +271,14 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester);
-    final before = tester.widget<LensTabBar>(find.byType(LensTabBar));
+    final before = tester.widget<HomeGlassBar>(find.byType(HomeGlassBar));
     final from = tester.getCenter(find.byKey(const ValueKey('home-where-to')));
     final g = await tester.startGesture(from);
     var rebuilds = 0;
     for (var i = 0; i < 20; i++) {
       await g.moveBy(const Offset(0, -20));
       await tester.pump(const Duration(milliseconds: 16));
-      final now = tester.widget<LensTabBar>(find.byType(LensTabBar));
+      final now = tester.widget<HomeGlassBar>(find.byType(HomeGlassBar));
       if (!identical(now, before)) rebuilds++;
     }
     await g.up();
@@ -287,15 +291,15 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester);
-    final before = tester.widget<LensTabBar>(find.byType(LensTabBar));
+    final before = tester.widget<HomeGlassBar>(find.byType(HomeGlassBar));
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pump();
-    final after = tester.widget<LensTabBar>(find.byType(LensTabBar));
+    final after = tester.widget<HomeGlassBar>(find.byType(HomeGlassBar));
     expect(identical(before, after), isFalse);
     expect(
       MediaQuery.textScalerOf(
-        tester.element(find.byType(LensTabBar)),
+        tester.element(find.byType(HomeGlassBar)),
       ).scale(10),
       closeTo(13, 0.01),
     );

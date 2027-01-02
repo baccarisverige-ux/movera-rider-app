@@ -2,16 +2,16 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
-import 'package:movera_rider/features/home/presentation/widgets/lens_tab_bar.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_glass_bar.dart';
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
-import 'package:movera_rider/features/home/presentation/widgets/premium_bottom_nav_item.dart';
+import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_design.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -33,28 +33,48 @@ void main() {
 
   // LENS-BAR (owner 2026-12-13): at rest the selection is the flat grey
   // bubble (the lens shows only under a finger).
-  final lens = find.byKey(const ValueKey('lens-tab-bubble'));
+  final lens = find.byKey(const ValueKey('home-bar-bubble'));
   final surface = find.byKey(const ValueKey('home-sheet-surface'));
   final barSurface = find.byKey(const ValueKey('home-tab-bar-surface'));
 
-  /// Where the sheet's content is cut off (global y).
-  double contentEnd(WidgetTester tester) {
-    final clip = tester.renderObject<RenderClipRect>(
+  /// What lies behind the glass is seen, never tapped: no tap inside the bar
+  /// reaches the sheet's page. (Before the new design: the page ended above
+  /// the bar.)
+  void expectNothingTappedBehind(WidgetTester tester) {
+    final bar = tester.getRect(barSurface);
+    final page = tester.renderObject(
       find.byKey(const ValueKey('home-sheet-content-clip')),
     );
-    final end = clip.clipper!.getClip(clip.size).bottom;
-    return clip.localToGlobal(Offset(0, end)).dy;
+    for (final x in [bar.left + 8, bar.center.dx, bar.right - 8]) {
+      for (final y in [bar.top + 4, bar.center.dy, bar.bottom - 4]) {
+        final behind = <RenderObject>[];
+        void visit(RenderObject o) {
+          behind.add(o);
+          o.visitChildren(visit);
+        }
+
+        page.visitChildren(visit);
+        final hits = tester
+            .hitTestOnBinding(Offset(x, y))
+            .path
+            .map((e) => e.target)
+            .toSet();
+        expect(
+          behind.whereType<RenderSemanticsGestureHandler>().any(hits.contains),
+          isFalse,
+          reason: 'a tap at $x, $y',
+        );
+      }
+    }
   }
 
   Future<void> expectGlass(WidgetTester tester, {required bool open}) async {
     expect(lens, findsOneWidget);
-    final opacity = tester
-        .widget<Opacity>(
-          // The bubble's own fade (the nearest).
-          find.ancestor(of: lens, matching: find.byType(Opacity)).first,
-        )
-        .opacity;
-    expect(opacity, 1, reason: 'the lens is painted');
+    for (final fade in tester.widgetList<Opacity>(
+      find.ancestor(of: lens, matching: find.byType(Opacity)),
+    )) {
+      expect(fade.opacity, 1, reason: 'the bubble is painted');
+    }
     final rect = tester.getRect(lens);
     expect(rect.width, greaterThan(40));
     expect(rect.height, greaterThan(40));
@@ -62,7 +82,7 @@ void main() {
     expect(rect.top, greaterThanOrEqualTo(0));
     expect(rect.bottom, lessThanOrEqualTo(844));
     // Within the bar row, and nothing between it and the screen clips it.
-    final row = tester.getRect(find.byType(LensTabBar));
+    final row = tester.getRect(find.byType(HomeGlassBar));
     expect(rect.bottom, lessThanOrEqualTo(row.bottom + 2.01));
     RenderObject? r = tester.renderObject(lens).parent;
     while (r != null) {
@@ -78,27 +98,18 @@ void main() {
       r = r.parent;
     }
     // Same glass as with the sheet down.
-    final glass = tester.widget<DecoratedBox>(lens);
-    expect((glass.decoration as BoxDecoration).color, LensTabBar.bubble);
-    // TAB-BAR-ICONS (owner approved 2026-12-10, v8): the selected tab's
-    // label is blue #0A84FF, the same with the sheet open or down (was
-    // black).
-    final item = tester.widget<PremiumBottomNavItem>(
-      find.ancestor(
-        of: find.text('Home').last,
-        matching: find.byType(PremiumBottomNavItem),
-      ),
+    final glass = tester.widget<DecoratedBox>(
+      find.descendant(of: lens, matching: find.byType(DecoratedBox)),
     );
-    expect(item.active, isTrue);
+    expect((glass.decoration as BoxDecoration).color, HomeGlassBar.bubble);
+    // The chosen tab's label is the design's blue, the same with the sheet
+    // open or down.
     final label = tester.widget<Text>(
-      find.descendant(of: find.byWidget(item), matching: find.text('Home')),
+      find.descendant(of: barSurface, matching: find.text('Home')),
     );
     expect(
-      label.style?.color ??
-          DefaultTextStyle.of(
-            tester.element(find.text('Home').last),
-          ).style.color,
-      NativeGlassTabBar.tabBlue,
+      label.style?.color,
+      HomeDesign.blue,
       reason: open ? 'not teal with the sheet open' : 'blue with it down',
     );
   }
@@ -135,7 +146,7 @@ void main() {
         );
         await expectGlass(tester, open: false);
         final barDown = tester.getRect(barSurface);
-        expect(contentEnd(tester), lessThanOrEqualTo(barDown.top));
+        expectNothingTappedBehind(tester);
 
         // Pull the sheet from its handle to the top: home sheet v3e step 1,
         // one stop per drag; 2 stops since APPLEBAR 1.3, so one pull.
@@ -160,15 +171,14 @@ void main() {
         // Owner 2026-12-03: the bar stays the floating frosted pill around
         // all icons with the sheet up: same rounded ends and side gaps.
         final barUp = tester.getRect(barSurface);
-        // Nothing of the sheet's content paints in or below the bar.
-        expect(contentEnd(tester), lessThanOrEqualTo(barUp.top));
+        expectNothingTappedBehind(tester);
         expect(barUp.left, closeTo(barDown.left, 0.5));
         expect(barUp.width, closeTo(barDown.width, 0.5));
         expect(barUp.height, closeTo(barDown.height, 0.5));
         expect(barUp.top, closeTo(barDown.top, 0.5));
         expect(barUp.left, greaterThan(20), reason: 'side gap kept');
         expect(
-          find.descendant(of: find.byType(LensTabBar), matching: barSurface),
+          find.descendant(of: find.byType(HomeGlassBar), matching: barSurface),
           findsOneWidget,
           reason: 'the capsule (ends rounded at half its height)',
         );
@@ -178,14 +188,17 @@ void main() {
             of: barSurface,
             matching: find.byType(BackdropFilter),
           ),
-          findsNothing,
-          reason: 'nothing behind the bar to blur',
+          findsOneWidget,
+          reason: 'the page behind the glass is blurred, by one filter',
         );
         // Owner "Yes, move it up": the docked bar sits above the bottom
         // safe area and the lower half of every tab takes the tap.
-        final row = tester.getRect(find.byType(LensTabBar));
+        final row = tester.getRect(find.byType(HomeGlassBar));
         expect(row.bottom, lessThanOrEqualTo(844 - inset + 0.01));
-        final items = find.byType(PremiumBottomNavItem);
+        final items = find.descendant(
+          of: barSurface,
+          matching: find.byType(MoveraHitArea),
+        );
         expect(items, findsNWidgets(4));
         for (var i = 0; i < 4; i++) {
           final item = items.at(i);

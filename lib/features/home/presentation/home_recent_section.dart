@@ -48,6 +48,7 @@ extension _HomePageParts on _HomeState {
   }
 
   void _editPlace(HomePlace p) {
+    if (_touchCaughtGlide) return;
     final saved = p.saved;
     unawaited(
       saved == null ? _editSavedPlace(p.target) : _editCustomPlace(saved),

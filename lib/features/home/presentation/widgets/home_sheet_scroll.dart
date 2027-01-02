@@ -13,8 +13,8 @@ import 'package:movera_rider/shared/widgets/responsive_size.dart';
 /// It uses the sheet's [PrimaryScrollController], so a drag first moves the
 /// sheet to the top stop, then scrolls, and a drag down at the top of the
 /// content moves the sheet down again.
-class HomeSheetScroll extends StatelessWidget {
-  const HomeSheetScroll({super.key, required this.child});
+class HomeSheetScroll extends StatefulWidget {
+  const HomeSheetScroll({super.key, this.from = 0, required this.child});
 
   /// The drawn bar's gap above the screen bottom (owner, "New rider
   /// design"): 51 of 874, 17 over the home indicator's area. [w]:
@@ -60,7 +60,20 @@ class HomeSheetScroll extends StatelessWidget {
   static double pageEnd(double inset) =>
       barTopFromBottom(inset) + ResSize.w * 375 / 402 * 44;
 
+  /// Where the page stands when it starts to scroll: a sheet pulled down a
+  /// little and let go again keeps its place in the page.
+  final double from;
   final Widget child;
+
+  @override
+  State<HomeSheetScroll> createState() => _HomeSheetScrollState();
+}
+
+class _HomeSheetScrollState extends State<HomeSheetScroll> {
+  /// The sheet owns the scroll controller, so the start is given to the
+  /// scroll view the way a list remembers its place.
+  final PageStorageBucket _place = PageStorageBucket();
+  bool _placed = false;
 
   @override
   Widget build(BuildContext context) {
@@ -68,12 +81,28 @@ class HomeSheetScroll extends StatelessWidget {
     final view = View.of(context);
     final inset = view.padding.bottom / view.devicePixelRatio;
     return PullEndFloor(
-      height: contentEndFromBottom(inset),
-      child: SingleChildScrollView(
-        primary: true,
-        physics: const ClampingScrollPhysics(),
-        padding: EdgeInsets.only(bottom: pageEnd(inset)),
-        child: child,
+      height: HomeSheetScroll.contentEndFromBottom(inset),
+      child: PageStorage(
+        bucket: _place,
+        child: KeyedSubtree(
+          key: const PageStorageKey('home-page'),
+          child: Builder(
+            builder: (context) {
+              if (!_placed && widget.from > 0) {
+                _place.writeState(context, widget.from);
+              }
+              _placed = true;
+              return SingleChildScrollView(
+                primary: true,
+                physics: const ClampingScrollPhysics(),
+                padding: EdgeInsets.only(
+                  bottom: HomeSheetScroll.pageEnd(inset),
+                ),
+                child: widget.child,
+              );
+            },
+          ),
+        ),
       ),
     );
   }

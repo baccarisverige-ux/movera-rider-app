@@ -14,7 +14,7 @@ import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
-import 'package:movera_rider/features/home/presentation/widgets/advance_booking_card.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_address_card.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
@@ -59,8 +59,7 @@ void main() {
         'top; content ends 12 pt above it at $size', (t) async {
       await scale(t, size);
       final todayTop =
-          HomeSheetScroll.barGap(inset) +
-          ResSize.h * HomeSheetScroll.barVisible;
+          HomeSheetScroll.barGap(inset) + HomeSheetScroll.barHeight();
       expect(NativeGlassTabBar.barTop.value, isNull);
       expect(HomeSheetScroll.barTopFromBottom(inset), closeTo(todayTop, 1e-9));
       final endOld = HomeSheetScroll.contentEndFromBottom(inset);
@@ -70,10 +69,8 @@ void main() {
       NativeGlassTabBar.barTop.value = measured;
       final end = HomeSheetScroll.contentEndFromBottom(inset);
       expect(end, closeTo(measured + 12, 1e-9));
-      expect(
-        HomeSheetScroll.barRise(inset),
-        closeTo(end - ResSize.h * (31 + 52.08 + 2), 1e-9),
-      );
+      // And the page's own end at full clears that bar.
+      expect(HomeSheetScroll.pageEnd(inset), greaterThan(measured + 12));
       // ignore: avoid_print
       print(
         'APPLEBAR 1.1 $size: content end from bottom '
@@ -85,9 +82,9 @@ void main() {
     for (final textScale in const [1.0, 1.3]) {
       for (final measured in const [true, false]) {
         testWidgets('1.3 two stops at $size text x$textScale '
-            '${measured ? 'system bar' : 'today\'s bar'}: down = Where to? + '
-            'chips + whole Plan ahead card ending 12 pt above the bar top '
-            '(or the 65 % cap); full; content end = bar top - 12', (t) async {
+            '${measured ? 'system bar' : 'today\'s bar'}: down = the '
+            'top row, Where to? and the whole address card above the bar top '
+            '(or the 65 % cap); full', (t) async {
           debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
           t.view.physicalSize = size;
           t.view.devicePixelRatio = 1;
@@ -116,40 +113,23 @@ void main() {
                 size.height - HomeSheetScroll.barTopFromBottom(inset);
             final sheet = find.byKey(const ValueKey('home-sheet-surface'));
             for (final stop in ['down', 'full']) {
-              final clip = t.renderObject<RenderClipRect>(
-                find.byKey(const ValueKey('home-sheet-content-clip')),
-              );
-              final end = clip
-                  .localToGlobal(
-                    Offset(0, clip.clipper!.getClip(clip.size).bottom),
-                  )
-                  .dy;
-              // Owner: a clear 12 pt between the bar top and the content.
-              expect(end, closeTo(barTop - 12, 0.01), reason: stop);
               if (stop == 'down') {
                 final top = t.getRect(sheet).top;
                 final cap = size.height * (1 - 0.65);
-                final card = t.getRect(find.byType(AdvanceBookingCard).first);
+                final card = t.getRect(find.byType(HomeAddressCard));
                 final where = t.getRect(
                   find.byKey(const ValueKey('home-where-to')),
                 );
                 expect(where.bottom, lessThan(barTop - 12));
-                if ((card.bottom - (barTop - 12)).abs() <= 0.6) {
-                  // Not capped (fix 1: the picture may have shrunk to reach
-                  // the cap exactly): the whole card, its bottom at bar
-                  // top - 12.
-                  expect(card.bottom, closeTo(barTop - 12, 0.6));
-                } else {
-                  // Owner "Hide card on small phones": the short stop, Home/
-                  // Work/Add 12 pt above the bar, the card wholly below the
-                  // content end (never a half card).
-                  final chips = t.getRect(
-                    find.byKey(const ValueKey('home-saved-places-row')),
+                expect(top, greaterThanOrEqualTo(cap - 0.6));
+                // Not capped: 35 of 402 pt between the card and the bar.
+                if (top > cap + 0.6) {
+                  expect(
+                    card.bottom,
+                    closeTo(barTop - 35 * size.width / 402, 0.6),
                   );
-                  expect(top, greaterThanOrEqualTo(cap - 0.6));
-                  expect(chips.bottom, closeTo(barTop - 12, 0.6));
-                  expect(card.top, greaterThanOrEqualTo(barTop - 12 - 0.6));
                 }
+                expect(card.bottom, lessThan(barTop), reason: 'never cut');
                 // ignore: avoid_print
                 print(
                   'APPLEBAR 1.3 $size x$textScale '
@@ -177,8 +157,8 @@ void main() {
     }
   }
 
-  // Fable fix 1: on 375x812 and up the down stop shows the WHOLE Plan
-  // ahead card under the 65 % cap: its picture shrinks first. The bar top
+  // On 375x812 and up the down stop shows the WHOLE address card under
+  // the 65 % cap. The bar top
   // is the glass top the simulator measured (run 48001833150: 402x874 glass
   // at y 748.39 = 125.61 from the bottom; Face ID phones share the bar).
   for (final (size, inset, glassTop) in const [
@@ -186,8 +166,9 @@ void main() {
     (Size(393, 852), 34.0, 125.61),
     (Size(402, 874), 34.0, 125.61),
   ]) {
-    testWidgets('fix 1: whole card at the down stop on $size (picture '
-        'shrinks, never cut)', (t) async {
+    testWidgets('fix 1: whole address card at the down stop on $size', (
+      t,
+    ) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       t.view.physicalSize = size;
       t.view.devicePixelRatio = 1;
@@ -211,14 +192,14 @@ void main() {
         final top = t
             .getRect(find.byKey(const ValueKey('home-sheet-surface')))
             .top;
-        final card = t.getRect(find.byType(AdvanceBookingCard).first);
+        final card = t.getRect(find.byType(HomeAddressCard));
         // ignore: avoid_print
         print(
           'FIX1 $size: sheet top ${top.toStringAsFixed(1)} card bottom '
           '${card.bottom.toStringAsFixed(1)} bar top ${barTop.toStringAsFixed(1)}',
         );
         expect(top, greaterThanOrEqualTo(size.height * 0.35 - 0.6));
-        expect(card.bottom, closeTo(barTop - 12, 0.6));
+        expect(card.bottom, closeTo(barTop - 35 * size.width / 402, 0.6));
       } finally {
         await t.pumpWidget(const SizedBox.shrink());
         await t.pump(const Duration(seconds: 2));
@@ -228,78 +209,74 @@ void main() {
   }
 
   for (final measured in const [false, true]) {
-    testWidgets('1.4 white from the bar top down, full width, takes the taps '
-        'beside the bar; not on Payment or Account '
-        '(${measured ? 'system bar top' : 'today\'s bar'})', (t) async {
-      const size = Size(402, 874), inset = 34.0;
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      t.view.physicalSize = size;
-      t.view.devicePixelRatio = 1;
-      t.view.padding = const FakeViewPadding(bottom: inset);
-      t.view.viewPadding = const FakeViewPadding(bottom: inset);
-      addTearDown(t.view.reset);
-      try {
-        await t.pumpWidget(
-          MoveraScreenUtilInit(
-            builder: (_, __) => MaterialApp(
-              navigatorKey: moveraNavigatorKey,
-              home: const Home(),
-            ),
-          ),
-        );
-        if (measured) {
-          NativeGlassTabBar.barTop.value = HomeSheetScroll.barGap(inset) + 77;
-        }
-        for (var i = 0; i < 10; i++) {
-          await t.pump(const Duration(milliseconds: 100));
-        }
-        final white = find.byKey(const ValueKey('home-bar-white'));
-        final r = t.getRect(white);
-        final barTop = size.height - HomeSheetScroll.barTopFromBottom(inset);
-        expect(r.top, closeTo(barTop, 0.01));
-        expect(r.bottom, size.height);
-        expect(r.left, 0);
-        expect(r.right, size.width);
-        // Beside the bar and below it: the white takes the tap.
-        for (final p in [
-          Offset(4, barTop + 10),
-          Offset(size.width - 4, barTop + 10),
-          Offset(size.width / 2, size.height - 4),
-        ]) {
-          final hits = t.hitTestOnBinding(p).path.map((e) => e.target).toList();
-          expect(hits, contains(t.renderObject(white)), reason: '$p');
-          expect(
-            hits,
-            isNot(
-              contains(
-                t.renderObject(
-                  find.byKey(const ValueKey('home-sheet-surface')),
-                ),
+    testWidgets(
+      '1.4 (new rider design: no white band; the page is seen behind the '
+      'glass) a tap on the bar\'s own place reaches nothing of the page '
+      '(${measured ? 'system bar top' : 'today\'s bar'})',
+      (t) async {
+        const size = Size(402, 874), inset = 34.0;
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        t.view.physicalSize = size;
+        t.view.devicePixelRatio = 1;
+        t.view.padding = const FakeViewPadding(bottom: inset);
+        t.view.viewPadding = const FakeViewPadding(bottom: inset);
+        addTearDown(t.view.reset);
+        try {
+          await t.pumpWidget(
+            MoveraScreenUtilInit(
+              builder: (_, __) => MaterialApp(
+                navigatorKey: moveraNavigatorKey,
+                home: const Home(),
               ),
             ),
-            reason: '$p: the sheet below gets nothing',
           );
-        }
-        for (final tab in ['Payment', 'Account']) {
-          await t.tap(
-            find
-                .descendant(
-                  of: find.byKey(const ValueKey('home-tab-bar-surface')),
-                  matching: find.text(tab),
-                )
-                .first,
-          );
+          if (measured) {
+            NativeGlassTabBar.barTop.value = HomeSheetScroll.barGap(inset) + 77;
+          }
           for (var i = 0; i < 10; i++) {
             await t.pump(const Duration(milliseconds: 100));
           }
-          expect(white, findsNothing, reason: tab);
+          expect(find.byKey(const ValueKey('home-bar-white')), findsNothing);
+          // The bar's own place (with a system bar: where its glass is).
+        final drawn = t.getRect(
+          find.byKey(const ValueKey('home-tab-bar-surface')),
+        );
+        final bar = Rect.fromLTWH(
+          drawn.left,
+          size.height - HomeSheetScroll.barTopFromBottom(inset),
+          drawn.width,
+          drawn.height,
+        );
+        final page = t.renderObject(
+            find.byKey(const ValueKey('home-sheet-content-clip')),
+          );
+          final inPage = <RenderObject>{};
+          void visit(RenderObject o) {
+            inPage.add(o);
+            o.visitChildren(visit);
+          }
+
+          page.visitChildren(visit);
+          for (var x = bar.left + 2; x < bar.right; x += 12) {
+            for (var y = bar.top + 2; y < bar.bottom; y += 8) {
+              final hits = t
+                  .hitTestOnBinding(Offset(x, y))
+                  .path
+                  .map((e) => e.target);
+              expect(
+                hits.whereType<RenderPointerListener>().any(inPage.contains),
+                isFalse,
+                reason: '$x, $y: nothing behind the bar is tapped',
+              );
+            }
+          }
+        } finally {
+          await t.pumpWidget(const SizedBox.shrink());
+          await t.pump(const Duration(seconds: 2));
+          debugDefaultTargetPlatformOverride = null;
         }
-      } finally {
-        await t.pumpWidget(const SizedBox.shrink());
-        await t.pump(const Duration(seconds: 2));
-        debugDefaultTargetPlatformOverride = null;
-      }
-    });
+      },
+    );
   }
 
   // Fable 2026-12-08: today's bar in both places (the direct fallback, and
@@ -339,7 +316,7 @@ void main() {
     for (final inBox in const [false, true]) {
       testWidgets(
         'today\'s bar ${inBox ? 'in the 62 box (system bar being '
-                  'made)' : 'direct (fallback)'} at $size = main\'s rectangle',
+                  'made)' : 'direct (fallback)'} at $size = the design\'s rectangle',
         (t) async {
           debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
           t.view.physicalSize = size;
@@ -380,7 +357,7 @@ void main() {
             final r = t.getRect(
               find.byKey(const ValueKey('home-tab-bar-surface')).last,
             );
-            final want = barSince174(main, screen: size.height, inset: bottom);
+            final want = barOfDesign(size, bottom);
             expect(r.left, closeTo(want.left, 1e-6));
             expect(r.top, closeTo(want.top, 1e-6));
             expect(r.right, closeTo(want.right, 1e-6));

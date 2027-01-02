@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
-import 'package:movera_rider/features/home/presentation/widgets/lens_tab_bar.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_glass_bar.dart';
 import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
@@ -51,7 +51,7 @@ void main() {
   });
 
   // Step 4 constant: the bar at 390x844, no insets.
-  const barRect = Rect.fromLTRB(47.78, 766.86, 342.22, 824.78);
+  const barRect = Rect.fromLTRB(51.42, 759.60, 338.58, 819.75);
   final barFinder = find.byKey(const ValueKey('home-tab-bar-surface'));
 
   late _Routes routes;
@@ -86,11 +86,12 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   }
 
-  LensTabBar bar(WidgetTester tester) =>
-      tester.widget<LensTabBar>(find.byType(LensTabBar, skipOffstage: false));
+  HomeGlassBar bar(WidgetTester tester) => tester.widget<HomeGlassBar>(
+    find.byType(HomeGlassBar, skipOffstage: false),
+  );
   int tab(WidgetTester tester) => bar(tester).selectedIndex;
   double lens(WidgetTester tester) => tester
-      .state<LensTabBarState>(find.byType(LensTabBar, skipOffstage: false))
+      .state<HomeGlassBarState>(find.byType(HomeGlassBar, skipOffstage: false))
       .position;
 
   /// The tab layer's opacity (0 when it shows nothing).
@@ -112,7 +113,7 @@ void main() {
       find.byType(CustomGoogleMap, skipOffstage: false).evaluate().length;
 
   void expectOneStillBar(WidgetTester tester, String where) {
-    expect(find.byType(LensTabBar), findsOneWidget, reason: where);
+    expect(find.byType(HomeGlassBar), findsOneWidget, reason: where);
     expect(barFinder, findsOneWidget, reason: where);
     final r = tester.getRect(barFinder);
     expect(r.left, closeTo(barRect.left, 0.06), reason: '$where $r');
@@ -451,7 +452,7 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester);
-    await tester.tap(find.text('Later'));
+    await tester.tap(find.byKey(const ValueKey('home-schedule-later')));
     await tester.pump();
     await frames(tester, 60);
     expect(find.byType(RoutePickerPage), findsOneWidget);
@@ -534,7 +535,7 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester);
-    await tester.tap(find.text('Later'));
+    await tester.tap(find.byKey(const ValueKey('home-schedule-later')));
     final seen = <double>[lens(tester)];
     var most = maps();
     await tester.pump();
@@ -572,7 +573,7 @@ void main() {
     Home.debugBookLaterAvailable = false;
     addTearDown(() => Home.debugBookLaterAvailable = null);
     await pumpHome(tester);
-    await tester.tap(find.text('Later'));
+    await tester.tap(find.byKey(const ValueKey('home-schedule-later')));
     await tester.pump();
     expect(
       find.text(
