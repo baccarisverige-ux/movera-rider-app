@@ -18,7 +18,6 @@ import 'package:movera_rider/core/api/mutation_attempt.dart';
 import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/core/contracts/cancel_reasons.dart';
 import 'package:movera_rider/core/contracts/money.dart';
-import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/features/promotions/data/trip_discount_refresh.dart';
 import 'package:movera_rider/core/contracts/raise_limit.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
@@ -45,6 +44,7 @@ import 'package:movera_rider/features/finding_driver/domain/search_copy.dart';
 import 'package:movera_rider/features/history/data/on_demand_ride_history_store.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_projection.dart';
+import 'package:movera_rider/features/ride_booking/data/trip_price.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
@@ -211,6 +211,14 @@ class FindingDriverController {
   int elapsedSeconds = 0;
   String? offerConfirmation;
   String? editFeedback;
+
+  /// The last raise got no answer: the fare it would make, in minor units.
+  /// A trip with that fare says it was made after all.
+  int? _lostRaiseMinor;
+
+  /// Called when such a raise turns out to be made: "Couldn't update offer"
+  /// is no longer true; [editFeedback] says what is, when there is a word.
+  void Function()? onLostRaiseMade;
   MatchedDriver? matchedDriver;
   List<NearbyVehicle> nearby = const [];
 
@@ -573,6 +581,7 @@ class FindingDriverController {
     timeoutLogs = 0;
     offerConfirmation = null;
     editFeedback = null;
+    _lostRaiseMinor = null;
     matchedDriver = snapshot.driver;
     nearby = const [];
     if (ride.status != snapshot.status || ride.rideId != snapshot.rideId) {
@@ -628,6 +637,7 @@ class FindingDriverController {
         cancelPreview = event.cancelPreview?.onDevice(ServerClock.toDevice);
       }
       _takePayment(event, ride);
+      _takeEventPrice(event);
       if (event.searchStep case final step?
           when event.status.isSearching &&
               !_answeredSteps.contains(step.id) &&
@@ -769,6 +779,13 @@ class FindingDriverController {
       }
       final raw = tripProjectionOf(json);
       if (raw == null || tripIdOf(raw) != id) return;
+      final found = TripPrice.read(raw, currency: currency);
+      final at = RideStatusWire.fromProjection(raw);
+      if (found != null && at != null && found.shownAt(at)) {
+        await _takePrice(found);
+        ride.observeProjectionVersion(id, found.version);
+        _onTick?.call(elapsedSeconds);
+      }
       // ARCH-10 / contract v0.3.0: the one wire parser (`expired` means
       // what it means everywhere: no driver found).
       final status = RideStatusWire.fromProjection(raw);
@@ -883,7 +900,7 @@ class FindingDriverController {
       if (_editInvalid(editToken) || updateEpoch != _pickupUpdateEpoch) {
         return false;
       }
-      final updated = snapshot.copyWith(
+      final updated = (_snapshot ?? snapshot).copyWith(
         status: ride.status,
         savedAt: DateTime.now(),
         pickupAddress: address,
@@ -949,13 +966,6 @@ class FindingDriverController {
   /// Called when the server refused a raise as above the zone's limit, so
   /// the screen reads the zone's config (and its limit) again.
   void Function()? onRaiseLimitRefused;
-
-  /// The offer ceiling the server says the ride has, when it says.
-  static int? _serverMaxOfferMinor(Map<String, dynamic> response) {
-    final ride = response['ride'];
-    final raw = ride is Map ? ride['maxOfferMinor'] : null;
-    return raw is num && raw > 0 ? raw.round() : null;
-  }
 
   void dismissPriceBump() {
     if (_terminated) return;

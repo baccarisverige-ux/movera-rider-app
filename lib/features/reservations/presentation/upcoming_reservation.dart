@@ -62,6 +62,12 @@ class UpcomingReservationPage extends StatefulWidget {
   final Future<RiderAppConfig?> Function(double? lat, double? lng)?
   pickupZoneConfig;
 
+  static final _rides = Expando<String>();
+
+  /// The booked ride whose page [route] is, whoever opened it; null for
+  /// another page.
+  static String? rideOn(Route<dynamic> route) => _rides[route];
+
   /// Opens the ride's page over Home; the booking pages close.
   static Future<void> openFromHome(
     BuildContext context, {
@@ -97,6 +103,15 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
     RiderModeration.current.addListener(_refresh);
     moveraNavigationEpoch.addListener(_onNavigationChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handoffIfLive());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null) {
+      UpcomingReservationPage._rides[route] = widget.reservationId;
+    }
   }
 
   /// Row L-RENEWAL-NOTE-NO-CASH-ZONE: does the ride's pickup zone offer pay

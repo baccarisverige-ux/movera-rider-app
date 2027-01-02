@@ -81,27 +81,73 @@ extension _FindingDriverEdits on FindingDriverController {
     return true;
   }
 
-  /// The booked fare the server's answer carries, when it says.
-  int? _serverBookedFareMinor(Map<String, dynamic> response) {
-    final ride = response['ride'];
-    return RaiseLimit.bookedFareMinorOf(
-      ride is Map ? ride : response,
-      currency,
+  /// The price and car class of a live [event], whatever the ordering
+  /// verdict on its status: only an older trip is ignored.
+  void _takeEventPrice(RideRealtimeEvent event) {
+    if (_assigned) return;
+    final price = TripPrice.ofEvent(event, currency: currency);
+    if (price == null || !price.shownAt(event.status)) return;
+    if (event.version == null &&
+        ride.isOlderTrip(event.tripId, event.sequence)) {
+      return;
+    }
+    unawaited(
+      _takePrice(price)
+          .then((changed) {
+            if (changed) _onTick?.call(elapsedSeconds);
+          })
+          .catchError((Object error) {
+            AppLog.warning(
+              'ride.price.save_failed',
+              extra: {'rideId': event.tripId, 'error': error.toString()},
+            );
+          }),
     );
   }
 
-  /// The fare the server says the ride now has, from a PATCH response's
-  /// `ride.price` (or a top-level `price`). Null when absent or unusable.
-  double? _serverPrice(Map<String, dynamic> response) {
-    final ride = response['ride'];
-    final fare = Money.fromWire(ride is Map ? ride['fare'] : response['fare']);
-    // A fare in another currency is not this trip's price.
-    if (fare != null) {
-      return fare.isPositive && fare.currency == currency ? fare.major : null;
+  /// The raise was made: the rider reads what they pay now.
+  void _sayOfferUpdated() {
+    _bumpDismissed = true;
+    _bumpOpened = false;
+    offerConfirmation = L10n.current.offerUpdatedTo(
+      formatMoney(Money.fromLegacyMajor(payPrice, currency)),
+    );
+    editFeedback = offerConfirmation;
+  }
+
+  /// This search shows and saves [price] from now on, and everything that
+  /// counts from it (the raise and its limit, the ride page, "Try again")
+  /// does too. False when nothing changed: the same price, or an older trip.
+  /// [discountMinor]: see [TripPrice.onto].
+  Future<bool> _takePrice(TripPrice price, {int? discountMinor}) async {
+    final current = _snapshot;
+    if (current == null || _cancelled || _terminated || _disposed) {
+      return false;
     }
-    final raw = ride is Map ? ride['price'] : response['price'];
-    if (raw is! num) return null;
-    final value = raw.toDouble();
-    return value.isFinite && value > 0 ? value : null;
+    if (ride.isOlderTrip(current.rideId, price.version)) return false;
+    final updated = price.onto(current, discountMinor: discountMinor);
+    ride.observeTripPrice(price);
+    if (TripPrice.same(updated, current)) return false;
+    _snapshot = updated.copyWith(
+      status: ride.status.isSearching ? ride.status : current.status,
+      savedAt: DateTime.now(),
+    );
+    // "Updated offer" names the price of the moment it was said.
+    offerConfirmation = null;
+    if (_lostRaiseMinor case final int made
+        when updated.fare.amountMinor >= made) {
+      _lostRaiseMinor = null;
+      _priceMutation.reset();
+      editFeedback = null;
+      // Another fare or car than the raise makes: more happened than the
+      // raise, so only the false words go away.
+      if (updated.fare.amountMinor == made &&
+          updated.categoryId == current.categoryId) {
+        _sayOfferUpdated();
+      }
+      onLostRaiseMade?.call();
+    }
+    await _store.save(_snapshot!);
+    return true;
   }
 }
