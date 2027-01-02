@@ -117,32 +117,24 @@ void main() {
     await _pump(tester, _wallet(shown: 0));
     expect(find.byKey(const ValueKey('movera-gift-gap')), findsNothing);
     expect(find.text('Your wallet'), findsOneWidget);
-    expect(
-      find.text('Credit and vouchers for your Movera rides.'),
-      findsOneWidget,
-    );
+    expect(find.text('Credit and vouchers'), findsOneWidget);
     expect(find.text('MOVERA BALANCE'), findsOneWidget);
     expect(
       find.text('Movera credit: ${formatMoneyFull(const Money(0, 'SEK'))}'),
       findsOneWidget,
     );
-    expect(
-      find.text('Used first. The rest is paid with your payment method.'),
-      findsOneWidget,
-    );
+    expect(find.text('Used first'), findsOneWidget);
     expect(find.text('Add voucher code'), findsOneWidget);
     expect(
-      find.textContaining(
-        'Gift cards and refunds are added here.',
-        findRichText: true,
-      ),
+      find.textContaining('Gift cards and refunds', findRichText: true),
       findsOneWidget,
     );
     expect(
       find.text(
         'Your payment preferences are protected and can be changed anytime.',
       ),
-      findsOneWidget,
+      // The lock line is gone (owner 2027-01-02).
+      findsNothing,
     );
     final s = _switch(tester);
     expect(s.value, isFalse);
@@ -194,7 +186,7 @@ void main() {
     expect(find.byKey(const ValueKey('wallet-tab-debt-trp_a')), findsOneWidget);
     expect(
       find.descendant(
-        of: find.byKey(const ValueKey('wallet-tab-card')),
+        of: find.byKey(const ValueKey('movera-balance-section')),
         matching: find.byKey(const ValueKey('wallet-tab-debt-trp_a')),
       ),
       findsOneWidget,
@@ -227,13 +219,10 @@ void main() {
     await _pump(tester, _wallet(shown: 0), vouchers: false);
     expect(find.text('Add voucher code'), findsNothing);
     expect(
-      find.textContaining(
-        'Gift cards and refunds are added here.',
-        findRichText: true,
-      ),
+      find.textContaining('Gift cards and refunds', findRichText: true),
       findsOneWidget,
     );
-    // Approved wallet picture: the hint is under "Used first…", 4 pt below,
+    // Approved wallet picture: the hint is under "Used first", 6 pt below,
     // aligned with it.
     final used = tester.getBottomLeft(
       find.byKey(const ValueKey('movera-used-first')),
@@ -241,7 +230,7 @@ void main() {
     final hint = tester.getTopLeft(
       find.byKey(const ValueKey('movera-gift-hint')),
     );
-    expect(hint.dy - used.dy, moreOrLessEquals(4, epsilon: 0.5));
+    expect(hint.dy - used.dy, moreOrLessEquals(6, epsilon: 0.5));
     expect(hint.dx, used.dx);
   });
 
@@ -251,7 +240,7 @@ void main() {
     expect(find.text('Din plånbok'), findsOneWidget);
     expect(
       find.textContaining(
-        'Presentkort och återbetalningar läggs till här.',
+        'Presentkort och återbetalningar',
         findRichText: true,
       ),
       findsOneWidget,

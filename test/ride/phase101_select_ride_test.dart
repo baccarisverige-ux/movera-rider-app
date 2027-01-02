@@ -128,8 +128,8 @@ void main() {
     // Exact-v2 mockup (owner after TestFlight 92, deliberate): fully up, the
     // sheet's top is 4 pt above the safe area's top, so no strip of map is
     // left above it any more (was a 108 pt strip, before that 52).
-    test('exact-v2: fully up, the sheet goes 4 pt above the safe area '
-        '(no strip of map)', () {
+    test('fully up, the sheet stands under the top box, 62 pt under the '
+        'safe area', () {
       const media = MediaQueryData(
         size: Size(390, 844),
         padding: EdgeInsets.only(top: 47),
@@ -138,8 +138,9 @@ void main() {
       expect(844 - 47 - maxSheet, selectRideFullTopGap);
       // RIDER-CHOOSE-RIDE-V38 (owner mockup v38): 108 (was 52).
       // Exact-v2 mockup (owner after TestFlight 92): was 108.
-      expect(selectRideFullTopGap, -4);
-      expect(maxSheet, 844 - 47 + 4);
+      // New rider design (owner 2027-01-02), 08b-category-full.png: was -4.
+      expect(selectRideFullTopGap, 62);
+      expect(maxSheet, 844 - 47 - 62);
       expect(maxSheet, lessThanOrEqualTo(844));
     });
 

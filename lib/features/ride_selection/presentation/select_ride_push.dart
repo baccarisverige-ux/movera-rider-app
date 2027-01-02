@@ -24,8 +24,12 @@ extension _SelectRidePush on _SelectRideState {
     final push = _r5.push;
     final position = scroll.positions.last;
     final chosen = _r5.swapItems.indexOf(_selection.selectedRideId);
-    final rows = _pushRows(position);
-    if (chosen < 0 || rows == null || chosen >= rows.length) return;
+    final laid = _pushRows(position);
+    if (chosen < 0 || laid == null || chosen >= laid.length) return;
+    // The rows as this frame lays them out, and as they are at full (where
+    // the list's own scroll counts).
+    final rows = _rowsAt(laid, media, _r5.grow.value);
+    final atFull = _rowsAt(laid, media, 1);
 
     final list = _r5.swapItems.join('|');
     if (push.list != list) {
@@ -53,14 +57,23 @@ extension _SelectRidePush on _SelectRideState {
     final top = rows[chosen].at;
     final room = chosen == 0 && push.home == 0
         ? 0.0
-        : ((top + rows[chosen].height + 40) / 80).ceilToDouble() * 80;
+        : ((atFull[chosen].at + rows[chosen].height + 40) / 80).ceilToDouble() *
+              80;
     if (room > _r5.swapRoom.value) _r5.swapRoom.value = room;
 
     if (px >= full - 0.2) {
       if (!push.full) {
         push.full = true;
         push.settle = push.ownHome ? 0 : 4;
-        final home = push.home.clamp(0.0, position.maxScrollExtent);
+        // The rows grow in this very frame: the end of the list too.
+        final home = push.home.clamp(
+          0.0,
+          position.maxScrollExtent +
+              atFull.last.at +
+              atFull.last.height -
+              laid.last.at -
+              laid.last.height,
+        );
         push.chain.clear();
         if ((position.pixels - home).abs() > 0.05) position.forcePixels(home);
       }
@@ -70,7 +83,7 @@ extension _SelectRidePush on _SelectRideState {
         push.settle--;
         final need = _pushNeeded(
           media,
-          rows[chosen],
+          atFull[chosen],
           full,
         ).clamp(0.0, position.maxScrollExtent);
         if (position.pixels < need - 0.5) position.forcePixels(need);
@@ -101,10 +114,13 @@ extension _SelectRidePush on _SelectRideState {
       push.under = (
         by: math.max(
           0,
-          top +
-              _chosenHeight(rows[chosen].height, media, full) -
+          atFull[chosen].at +
+              _chosenHeight(rows[chosen].height) -
               push.home -
-              (full - _footerHeight(media) - _pushHeader() - _v38ListTop),
+              (full -
+                  _footerHeight(media) -
+                  _pushHeader(media, full) -
+                  _v38ListTop),
         ),
         at: full,
       );
@@ -130,17 +146,23 @@ extension _SelectRidePush on _SelectRideState {
     }
     if (!push.ownHome) {
       push.home = math.min(
-        math.max(push.home, _pushNeeded(media, rows[chosen], full)),
-        top,
+        math.max(push.home, _pushNeeded(media, atFull[chosen], full)),
+        atFull[chosen].at,
       );
     }
     final kept = push.base;
     final part = kept == null || full - kept.at < 1
         ? 0.0
         : ((full - px) / (full - kept.at)).clamp(0.0, 1.0);
-    var base = kept == null
-        ? push.home
-        : push.home + (kept.lift - push.home) * part;
+    // The same card stays under the sheet's top while the rows get lower.
+    final home = _SelectRideRowGrow._samePlace(push.home, atFull, rows);
+    var base = kept == null ? home : home + (kept.lift - home) * part;
+    // The rows get lower as the sheet closes: the list comes down with its
+    // end, never an empty space under the last car.
+    if (rows.length == _r5.swapItems.length) {
+      final end = rows.last.at + rows.last.height;
+      base = math.min(base, math.max(0, end - _pushView(media, px)));
+    }
     // The chosen ride stands over the list's top edge (the list was scrolled
     // on): while the sheet closes the list comes down with it, softly, so it
     // is in view long before the low stop.
@@ -159,11 +181,11 @@ extension _SelectRidePush on _SelectRideState {
         media.size.height -
         px -
         held +
-        _pushHeader() +
+        _pushHeader(media, px + held) +
         _v38ListTop +
         top +
-        _chosenHeight(rows[chosen].height, media, px + held) -
-        _payLineAt(media, px + held);
+        _chosenHeight(rows[chosen].height) -
+        _payLineAt(media);
     var stuck = underLine(0);
     var soften = 0.0;
     // Chosen while it was half under the payment part: it stays there (a tap
@@ -197,8 +219,8 @@ extension _SelectRidePush on _SelectRideState {
     // Rows that change their height (another choice takes its frame and its
     // badge) are read again once they are laid out.
     if (other) push.looks = 40;
-    if (!listEquals(rows, push.seen)) {
-      push.seen = rows;
+    if (!listEquals(laid, push.seen)) {
+      push.seen = laid;
       push.looks = 40;
       push.still = 0;
     } else {
@@ -214,23 +236,18 @@ extension _SelectRidePush on _SelectRideState {
     }
   }
 
-  /// Where the payment line is on the screen, for a sheet [drawn] high
-  /// ([_footer] draws it there).
-  double _payLineAt(MediaQueryData media, double drawn) {
-    final mid = _midValue(media);
-    final low = _minSheet(media);
-    final slide = (drawn - low) / (_maxSheet(media) - low);
-    final t = mid <= 0 ? 1.0 : (slide / mid).clamp(0.0, 1.0);
-    return media.size.height - _footerHeight(media) + _payLineDown(media, t);
-  }
+  /// Where the footer's top is on the screen.
+  double _payLineAt(MediaQueryData media) =>
+      media.size.height - _footerHeight(media);
 
-  /// The sheet's fixed top over the list: the grab line's row and the chips.
-  double _pushHeader() {
-    final body = _r5.bodyKey.currentContext?.findRenderObject();
-    final list = _r5.listKey.currentContext?.findRenderObject();
-    if (body is! RenderBox || list is! RenderBox) return _handleRow;
-    if (!body.hasSize || !list.hasSize) return _handleRow;
-    return body.size.height - list.size.height;
+  /// The sheet's fixed top over the list, with the sheet [sheet] high: the
+  /// grab line's row and as much of the chips as show then.
+  double _pushHeader(MediaQueryData media, double sheet) {
+    final low = _minSheet(media);
+    final range = _maxSheet(media) - low;
+    if (range <= 0) return _handleRow;
+    final slide = ((sheet - low) / range).clamp(0.0, 1.0);
+    return _handleRow + _r5.chips * _aboveMiddle(_midValue(media), slide);
   }
 
   /// One light tick when the chosen card comes onto the line and begins to
@@ -302,27 +319,10 @@ extension _SelectRidePush on _SelectRideState {
     return gone >= 1 ? 0 : held * (1 - gone);
   }
 
-  /// The chosen card's height under a sheet [sheet] high. Its description and
-  /// its badge come in towards full, so the card laid out last ([laidOut]) is
-  /// one frame behind; counted, its frame never leaves the line.
-  double _chosenHeight(double laidOut, MediaQueryData media, double sheet) {
-    final low = _lowCardHeight;
-    if (low == null || _r5.fullCard <= 0) return laidOut;
-    final down = _minSheet(media);
-    final range = _maxSheet(media) - down;
-    if (range <= 0) return laidOut;
-    final slide = ((sheet - down) / range).clamp(0.0, 1.0);
-    final mid = _midValue(media);
-    final room = _noteRoom.transform(_DetailReveal(mid).transform(slide));
-    final plain = low - _lowFoot;
-    return plain +
-        (_r5.fullCard - plain) * room +
-        _chosenFoot(mid <= 0 ? 1.0 : (slide / mid).clamp(0.0, 1.0));
-  }
-
-  /// The chosen card's foot: 0 at the middle stop and above ([reveal] 1).
-  double _chosenFoot(double reveal) =>
-      (_lowFoot * (1 - reveal) * 100).roundToDouble() / 100;
+  /// The chosen card's own height, the same at every stop, without the space
+  /// under it ([laidOut]: until it is measured).
+  double _chosenHeight(double laidOut) =>
+      _r5.fullCard > 0 ? _r5.fullCard : laidOut;
 
   /// The rows as they are laid out in the list, without any move: place and
   /// height. Null: not laid out yet.
@@ -371,6 +371,10 @@ extension _SelectRidePush on _SelectRideState {
   String _slotKey(int item) =>
       'select-ride-slot-${_r5.swapItems.elementAtOrNull(item) ?? 'h$item'}';
 
+  /// The list's room over the footer, with the sheet [sheet] high.
+  double _pushView(MediaQueryData media, double sheet) =>
+      sheet - _footerHeight(media) - _pushHeader(media, sheet) - _v38ListTop;
+
   /// How far the list must stand up, with the sheet [sheet] high, to show the
   /// chosen ride whole over the pay row.
   double _pushNeeded(
@@ -378,13 +382,10 @@ extension _SelectRidePush on _SelectRideState {
     ({double at, double height}) row,
     double sheet,
   ) {
-    final view = sheet - _footerHeight(media) - _pushHeader() - _v38ListTop;
-    return math.max(0, row.at + row.height - view);
+    final view = _pushView(media, sheet);
+    return math.max(0, row.at + _chosenHeight(row.height) - view);
   }
 }
-
-/// final-set-v2: the chosen card is this much higher at its foot at LOW.
-const double _lowFoot = 3.3;
 
 /// What the push keeps between two frames.
 class _PushState {

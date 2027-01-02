@@ -92,22 +92,12 @@ extension _SelectRideTopBar on _SelectRideState {
 
   /// The top bar over the map (job 7 idea 2: measured for the camera).
   Widget _topBarLayer(MediaQueryData media, CategoriesSplit? split) {
-    // Owner round 2: the address bar slides up out of the way when
-    // the sheet is fully up, and comes back as it goes down.
-    return AnimatedBuilder(
-      animation: _sheetSlide,
-      builder: (context, child) {
-        final hide = ((_sheetSlide.value - 0.8) / 0.2).clamp(0.0, 1.0);
-        return Positioned(
-          top: media.padding.top + 8 - hide * (media.padding.top + 90),
-          left: 16,
-          right: 16,
-          child: IgnorePointer(
-            ignoring: hide > 0.5,
-            child: Opacity(opacity: 1 - hide, child: child),
-          ),
-        );
-      },
+    // New rider design (owner 2027-01-02): it stays in its place at every
+    // stop; at full it is darker with the map ([_shadeLayer]).
+    return Positioned(
+      top: media.padding.top + selectRideTopBoxGap,
+      left: 17,
+      right: 16,
       child: categoriesSplitHeader(
         split,
         media,
@@ -121,6 +111,25 @@ extension _SelectRideTopBar on _SelectRideState {
       ),
     );
   }
+
+  /// New rider design: the map and the top box are 31 % darker behind the
+  /// sheet at full, in step with the sheet from the middle stop on. Only a
+  /// shade: a tap goes through it.
+  Widget _shadeLayer(MediaQueryData media) => Positioned.fill(
+    child: IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _sheetSlide,
+        builder: (context, _) {
+          final up = _aboveMiddle(_midValue(media), _sheetSlide.value);
+          if (up <= 0) return const SizedBox.shrink();
+          return ColoredBox(
+            key: const ValueKey('select-ride-map-shade'),
+            color: Colors.black.withValues(alpha: _v38MapShade * up),
+          );
+        },
+      ),
+    ),
+  );
 }
 
 /// Job 7 idea 2: reports the top bar's height after each layout that

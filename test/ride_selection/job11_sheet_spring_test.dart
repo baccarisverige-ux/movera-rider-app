@@ -75,7 +75,7 @@ void main() {
 
   for (final from in ['list', 'title']) {
     testWidgets('$from: a flick starts at the finger speed, no standstill, '
-        'no bounce, there in 340 ms', (t) async {
+        'no bounce, there in 560 ms', (t) async {
       await pumpV38(t);
       final r = _rect(t);
       final at = from == 'title'
@@ -94,7 +94,8 @@ void main() {
         expect(tops[i], lessThanOrEqualTo(tops[i - 1] + 0.01));
         expect(tops[i], greaterThanOrEqualTo(end - 0.01));
       }
-      expect(tops[22], closeTo(end, 0.5), reason: 'there in 22 frames');
+      // New rider design (owner 2027-01-02): 560 ms, as in his film.
+      expect(tops[36], closeTo(end, 0.5), reason: 'there in 36 frames');
       expect(_sheet, findsOneWidget);
       await v38Close(t);
     });

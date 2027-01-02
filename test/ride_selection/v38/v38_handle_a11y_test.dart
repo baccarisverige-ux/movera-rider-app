@@ -49,12 +49,13 @@ void main() {
   }
 
   for (final (name, size, top, bottom) in v38Phones) {
+    // New rider design (owner 2027-01-02): 24 pt now.
     // Owner 2026-12-10 (high top, handle only): the first card starts 23 pt
     // under the sheet top at MIDDLE, and the sort chips at FULL, so the
     // handle's touch area is a full-width 23 pt strip (it was 44 pt tall,
     // which covered the first card and the chips). Trade-off accepted for
     // the owner's design; the strip spans the whole sheet width.
-    testWidgets('$name: the handle has a full-width 23 pt touch strip', (
+    testWidgets('$name: the handle has a full-width 24 pt touch strip', (
       t,
     ) async {
       await pumpV38(t, size: size, top: top, bottom: bottom);
@@ -62,8 +63,8 @@ void main() {
         await v38JumpTo(t, stop);
         expect(
           t.getSize(handle).height,
-          closeTo(23, 0.5),
-          reason: '23 pt tall at $stop',
+          closeTo(24, 0.5),
+          reason: '24 pt tall at $stop',
         );
         expect(t.getSize(handle).width, greaterThanOrEqualTo(size.width - 1));
       }

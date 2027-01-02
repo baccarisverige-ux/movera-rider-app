@@ -4,6 +4,8 @@
 // on the payment line; the cars over it come down onto it, one by one, and
 // go under the sheet's top. Opening is the same way back. Every number is
 // read from what is drawn.
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -38,12 +40,16 @@ double _listTop(WidgetTester t) =>
 double _sheetTop(WidgetTester t) => t.getRect(find.byKey(_handle)).top;
 
 /// What the eye sees of a car that is not chosen: its name down to its
-/// description.
+/// description, as far as its room is open (New rider design (owner 2027-01-02):
+/// at full only).
 Rect _words(WidgetTester t, String id) => Rect.fromLTRB(
   0,
   _rect(t, 'select-ride-title-$id').top,
   402,
-  _rect(t, 'select-ride-note-$id').bottom,
+  math.min(
+    _rect(t, 'select-ride-note-$id').bottom,
+    _rect(t, 'select-ride-note-reveal-$id').bottom,
+  ),
 );
 
 double _top(WidgetTester t, String id, String chosen) =>
@@ -80,7 +86,7 @@ void _noOverlap(WidgetTester t, String chosen, String when) {
 }
 
 double _line(WidgetTester t) =>
-    t.getRect(find.byKey(const ValueKey('select-ride-pay-line'))).bottom - 1;
+    t.getRect(find.byKey(const ValueKey('select-ride-pay-line'))).bottom;
 
 /// Where the list ends on the screen: its last row, or the last car.
 double _listEnd(WidgetTester t) {
@@ -249,8 +255,11 @@ void main() {
     await v38Frames(t, 2);
     final sheet = v38Sheet(t).controller!;
     final heights = [
-      for (var px = v38FullPixels(t) - 2; px > v38LowPixels(t) + 70; px -= 12)
-        px,
+      // New rider design (owner 2027-01-02), his film: between the middle stop and full
+      // the descriptions close near the middle and open near full, so there
+      // the way back differs. At full and from the middle down it is the same.
+      v38FullPixels(t),
+      for (var px = v38MiddlePixels(t); px > v38LowPixels(t) + 70; px -= 12) px,
     ];
     Future<Map<String, double>> at(double px) async {
       sheet.jumpTo(sheet.pixelsToSize(px));
@@ -361,53 +370,53 @@ void main() {
         closeTo(px - v38SheetPixels(t), 0.01),
         reason: 'the sheet is where the finger has it',
       );
-      expect(_top(t, 'a', 'a') - _listTop(t), closeTo(10, 0.6));
+      // New rider design (owner 2027-01-02): 9 under the handle row.
+      expect(_top(t, 'a', 'a') - _listTop(t), closeTo(9, 0.6));
     }
     expect(taps.where((x) => x != taps.last), isEmpty);
     await g.up();
     await v38Close(t);
   });
 
-  testWidgets(
-    'another car tapped at the middle stop moves nothing; it is stuck '
-    'only when the sheet then closes',
-    (t) async {
-      await _open(t, choose: 'a');
-      await v38JumpTo(t, 'middle');
-      final before = {for (final id in _ids) id: _words(t, id).top};
-      await t.tapAt(_rect(t, 'select-ride-tile-b').center);
-      await v38Frames(t, 40);
-      expect(v38ChosenId(t), 'b');
-      for (final id in ['a', 'b']) {
-        expect(
-          _words(t, id).top,
-          // Under the first car its description opens (17 pt), as always.
-          closeTo(before[id]!, 18),
-          reason: '$id stands',
-        );
-      }
-      taps.clear();
-      final g = await t.startGesture(t.getCenter(find.byKey(_handle)));
-      await g.moveBy(const Offset(0, 20));
-      var last = _top(t, 'b', 'b');
-      for (var i = 0; i < 150; i++) {
-        await g.moveBy(const Offset(0, 2));
-        await t.pump(_step);
-        _noOverlap(t, 'b', 'down $i');
-        _noHole(t, 'b', 'down $i');
-        final at = _top(t, 'b', 'b');
-        expect(at - last, inInclusiveRange(-1.2, 4), reason: 'no jump, $i');
-        last = at;
-      }
-      expect(taps, isNotEmpty, reason: 'it was stuck and pushed a');
-      await g.up();
-      await v38JumpTo(t, 'low');
-      expect(v38RowsSeen(t), ['b']);
-      await v38JumpTo(t, 'full');
-      expect(v38RowsSeen(t).first, 'a');
-      await v38Close(t);
-    },
-  );
+  testWidgets('another car tapped at the middle stop moves nothing; it is stuck '
+      'only when the sheet then closes', (t) async {
+    await _open(t, choose: 'a');
+    await v38JumpTo(t, 'middle');
+    final before = {for (final id in _ids) id: _words(t, id).top};
+    await t.tapAt(_rect(t, 'select-ride-tile-b').center);
+    await v38Frames(t, 40);
+    expect(v38ChosenId(t), 'b');
+    for (final id in ['a', 'b']) {
+      expect(
+        _words(t, id).top,
+        // New rider design (owner 2027-01-02), 08-category-middle.png: only the chosen
+        // car shows its description and its badge (44 pt): the first one
+        // closes, the next ones come up.
+        closeTo(before[id]!, 45),
+        reason: '$id stands',
+      );
+    }
+    taps.clear();
+    final g = await t.startGesture(t.getCenter(find.byKey(_handle)));
+    await g.moveBy(const Offset(0, 20));
+    var last = _top(t, 'b', 'b');
+    for (var i = 0; i < 150; i++) {
+      await g.moveBy(const Offset(0, 2));
+      await t.pump(_step);
+      _noOverlap(t, 'b', 'down $i');
+      _noHole(t, 'b', 'down $i');
+      final at = _top(t, 'b', 'b');
+      expect(at - last, inInclusiveRange(-1.2, 4), reason: 'no jump, $i');
+      last = at;
+    }
+    expect(taps, isNotEmpty, reason: 'it was stuck and pushed a');
+    await g.up();
+    await v38JumpTo(t, 'low');
+    expect(v38RowsSeen(t), ['b']);
+    await v38JumpTo(t, 'full');
+    expect(v38RowsSeen(t).first, 'a');
+    await v38Close(t);
+  });
 
   for (final stop in ['full', 'middle']) {
     testWidgets('$stop: a car half under the payment part is tapped: it stays; '
@@ -435,7 +444,7 @@ void main() {
       await t.tapAt(Offset(120, (before.top + _line(t)) / 2));
       await v38Frames(t, 40);
       expect(v38ChosenId(t), id);
-      expect(v38ListTileRect(t, id).top, closeTo(before.top, 18));
+      expect(v38ListTileRect(t, id).top, closeTo(before.top, 45));
       final g = await t.startGesture(t.getCenter(find.byKey(_handle)));
       await g.moveBy(const Offset(0, 20));
       await t.pump(_step);
@@ -469,8 +478,11 @@ void main() {
         await v38JumpTo(t, 'middle');
         _noHole(t, chosen, 'middle');
         expect(
+          // New rider design (owner 2027-01-02): the cars over it are lower at the middle
+          // stop, so it may stand whole over the line, with the next car
+          // under it ([_noHole]); never under the line.
           _rect(t, 'select-ride-card-$chosen').bottom,
-          closeTo(_line(t), 1),
+          lessThanOrEqualTo(_line(t) + 1),
         );
         expect(v38RowsSeen(t).length, greaterThan(1));
         final g = await t.startGesture(t.getCenter(find.byKey(_handle)));
@@ -526,7 +538,12 @@ void main() {
     for (var i = 0; i < 60; i++) {
       await g.moveBy(const Offset(0, 4));
       await t.pump(_step);
-      if (v38SheetPixels(t) <= v38MiddlePixels(t) + 20) break;
+      // New rider design (owner 2027-01-02), his film: near the middle stop the descriptions
+      // fade and close.
+      final middle = v38MiddlePixels(t);
+      if (v38SheetPixels(t) <= middle + (v38FullPixels(t) - middle) * 0.4) {
+        break;
+      }
       for (final id in ['economy', 'comfort']) {
         if (_rect(t, 'select-ride-note-$id').top < _listTop(t) + 16) continue;
         checked++;

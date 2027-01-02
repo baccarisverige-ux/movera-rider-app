@@ -8,6 +8,7 @@ import 'package:movera_rider/shared/rider_look/rider_person_filled.dart';
 
 import 'choose_ride_v38_harness.dart' show v38Close;
 import 'pay_row_d7_harness.dart';
+import 'real_fonts.dart';
 
 Iterable<RiderPersonFilled> _persons(Finder of) => find
     .descendant(of: of, matching: find.byType(CustomPaint))
@@ -16,6 +17,10 @@ Iterable<RiderPersonFilled> _persons(Finder of) => find
     .whereType<RiderPersonFilled>();
 
 void main() {
+  // The real letters: with the test's own wide ones the larger names of the
+  // new rider design (owner 2027-01-02) leave no room for the seats.
+  setUpAll(loadRealFonts);
+
   testWidgets('the filled person, royal blue, no dark outline', (t) async {
     t.view.physicalSize = const Size(48, 48);
     t.view.devicePixelRatio = 1;

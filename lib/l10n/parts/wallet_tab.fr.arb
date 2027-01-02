@@ -1,8 +1,8 @@
 {
   "walletTabTitle": "Votre portefeuille",
-  "walletTabSubtitle": "Crédit et bons pour vos courses Movera.",
-  "walletGiftHint": "Les cartes cadeaux et remboursements sont ajoutés ici.",
-  "usedFirstYourMethod": "Utilisé en premier. Le reste est payé avec votre moyen de paiement.",
+  "walletTabSubtitle": "Crédit et bons",
+  "walletGiftHint": "Cartes cadeaux et remboursements",
+  "usedFirstYourMethod": "Utilisé en premier",
   "paymentsTabTitle": "Comment souhaitez-vous payer ?",
   "paymentsTabSubtitle": "Choisissez le moyen par défaut pour vos courses Movera."
 }

@@ -46,6 +46,9 @@ class RideBadge extends StatefulWidget {
 
   /// Exact-v2 mockup: the frame-edge badge is 15 pt tall, fully rounded.
   static const double edgeHeight = 15;
+
+  /// New rider design: the pill inside the chosen card is 19 tall.
+  static const double lineHeight = 19;
   static const hold = Duration(milliseconds: 1600);
   static const close = Duration(milliseconds: 450);
 
@@ -140,7 +143,7 @@ class _RideBadgeState extends State<RideBadge>
         // choose-ride-badge-inside-frame.png: the line pill is wider (about
         // 113 pt for RECOMMENDED).
         padding: EdgeInsets.symmetric(
-          horizontal: widget.variant == RideBadgeVariant.line ? 10 : 8,
+          horizontal: widget.variant == RideBadgeVariant.line ? 9 : 8,
           vertical: large ? 3 : 0,
         ),
         child: Center(
@@ -157,8 +160,8 @@ class _RideBadgeState extends State<RideBadge>
                 ? moveraFont(
                     color: ink,
                     fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.1,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.42,
                     height: 1,
                   )
                 : TextStyle(
@@ -194,9 +197,11 @@ class _RideBadgeState extends State<RideBadge>
     );
   }
 
-  double get _height => widget.variant == RideBadgeVariant.edge
-      ? RideBadge.edgeHeight
-      : RideBadge.height;
+  double get _height => switch (widget.variant) {
+    RideBadgeVariant.edge => RideBadge.edgeHeight,
+    RideBadgeVariant.line => RideBadge.lineHeight,
+    RideBadgeVariant.pill => RideBadge.height,
+  };
 
   /// The badge closing from the right (when it does not stay).
   Widget _closing(Widget body) => ClipRect(

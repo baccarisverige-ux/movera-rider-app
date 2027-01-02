@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// The move of Wallet & Payments between its two tabs (owner 2026-12-27,
 /// APPROVED-wallet-switch): the white pill glides with a soft spring and the
@@ -62,6 +61,13 @@ class WalletTabTrack extends StatelessWidget {
   final double? place;
   final double at;
 
+  static const ground = Color(0xFFF4F5F7);
+  static const _pillEdge = Border.fromBorderSide(
+    BorderSide(color: Color(0xFFE7E7E8)),
+  );
+  static const _pillShadow = [
+    BoxShadow(color: Color(0x1414161E), blurRadius: 3, offset: Offset(0, 1)),
+  ];
   static const _round = BorderRadius.all(Radius.circular(21));
 
   @override
@@ -69,11 +75,7 @@ class WalletTabTrack extends StatelessWidget {
     final place = this.place;
     return DecoratedBox(
       key: const ValueKey('wallet-tab-track'),
-      decoration: const BoxDecoration(
-        color: RiderLook.clearGround,
-        borderRadius: _round,
-        boxShadow: RiderLook.clearTrackLine,
-      ),
+      decoration: const BoxDecoration(color: ground, borderRadius: _round),
       child: place == null
           ? null
           : LayoutBuilder(
@@ -91,7 +93,8 @@ class WalletTabTrack extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: _round,
-                          boxShadow: RiderLook.clearPillLine,
+                          border: _pillEdge,
+                          boxShadow: _pillShadow,
                         ),
                       ),
                     ),

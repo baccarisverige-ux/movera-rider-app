@@ -160,6 +160,9 @@ void main() {
     expect(find.byKey(const ValueKey('history-more-failed')), findsOneWidget);
     expect(find.text('Couldn’t load rides'), findsOneWidget);
     fail = false;
+    // The cards of 2027-01-02 are taller: the row can be built under the edge.
+    await tester.ensureVisible(find.text('Retry'));
+    await tester.pump();
     await tester.tap(find.text('Retry'));
     await tester.pump();
     await tester.pump();

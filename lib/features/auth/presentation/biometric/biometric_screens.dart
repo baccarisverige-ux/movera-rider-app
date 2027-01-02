@@ -1261,8 +1261,16 @@ class _BiometricAskOnOpenState extends State<BiometricAskOnOpen> {
 /// Off: the server forgets this phone and the token goes. Hidden on the web,
 /// in the demo and on a phone with no biometrics.
 class BiometricSettingRow extends StatefulWidget {
-  const BiometricSettingRow({super.key, this.service, this.line});
+  const BiometricSettingRow({
+    super.key,
+    this.service,
+    this.line,
+    this.offTrack,
+  });
   final BiometricSignIn? service;
+
+  /// The switch's ground while it is off; null: the phone's own.
+  final Color? offTrack;
 
   /// The row as a line of a list page: its drawing, words and switch. Null:
   /// a grey card of its own (Security).
@@ -1370,6 +1378,7 @@ class _BiometricSettingRowState extends State<BiometricSettingRow> {
                 value: _on,
                 activeThumbColor: Colors.white,
                 activeTrackColor: RiderLook.blue,
+                inactiveTrackColor: widget.offTrack,
                 onChanged: _busy ? null : _set,
               ),
             ],

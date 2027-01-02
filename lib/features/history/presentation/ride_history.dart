@@ -15,7 +15,6 @@ import 'package:movera_rider/features/history/presentation/rides_empty_look.dart
 import 'package:movera_rider/features/history/presentation/rides_tabs.dart';
 import 'package:movera_rider/features/ride_complete/presentation/server_receipt_lines.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
-import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -42,6 +41,7 @@ import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/features/support/application/support_controller.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_calm_top.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/shared/widgets/pull_end.dart';
 
@@ -81,8 +81,8 @@ class RideHistory extends StatefulWidget {
   /// Completed; every other opener keeps today's Upcoming.
   final int initialTab;
 
-  /// False on Home's Activity tab (a tab, not a pushed page: no back
-  /// arrow). True everywhere else, as today.
+  /// False on Home's Activity tab (a tab, not a pushed page): its arrow and
+  /// X go Home. True everywhere else: they close the page.
   final bool showBackButton;
 
   /// "Book a ride" on the empty Completed / Cancelled list. Null (pushed
@@ -138,6 +138,9 @@ class _RideHistoryState extends State<RideHistory> {
   int _generation = 0;
 
   late int _tab = widget.initialTab.clamp(0, 2);
+
+  /// Counts the lists shown one after the other.
+  int _visit = 0;
 
   @override
   void initState() {
@@ -271,7 +274,8 @@ class _RideHistoryState extends State<RideHistory> {
   /// ACTIVITY-TAB (Fable 1): centred as today; on Home's tab layer (less
   /// room, above the bar) it scrolls when it does not fit, so its button
   /// can always be reached above the bar.
-  Widget _tabFitted(Widget child) => PullEndRoom.middle(child: child);
+  Widget _tabFitted(Widget child) =>
+      _aboveBar(PullEndRoom.middle(child: child));
 
   TextStyle _text(
     double size, {
@@ -313,77 +317,92 @@ class _RideHistoryState extends State<RideHistory> {
 
   @override
   Widget build(BuildContext context) {
-    return RiderPageFrame(
-      showBack: widget.showBackButton,
-      backLabel: context.l10n.back,
-      onBack: () => Navigator.pop(context),
-      // White up to the top edge, as rider Home (owner 2026-12-27).
-      sky: const RiderSky.white(59),
-      topTrailing: IconButton(
-        onPressed: _showHowItWorks,
-        icon: SvgPicture.asset(
-          AppAssets.infoBadge,
-          key: const ValueKey('rides-info-badge'),
-          width: 52 * 402 / 920,
-          height: 52 * 402 / 920,
-          excludeFromSemantics: true,
-        ),
-        tooltip: context.l10n.historyHow,
-      ),
+    // As a tab of Home the arrow and the X go Home; else they close the page.
+    final tabs = widget.showBackButton ? null : RiderTabScope.maybeOf(context);
+    return RiderCalmTopPage(
+      title: context.l10n.rides,
+      onBack: () => tabs != null ? tabs.goHome() : Navigator.pop(context),
+      trailing: _infoButton(context),
+      list: _visit,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          SizedBox(height: RiderCalmTopPage.over(context) + 15),
           // They stand over the list, so their text is held at 2.0.
           MediaQuery.withClampedTextScaling(
             maxScaleFactor: 2,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                RiderPageHead(title: context.l10n.rides, below: 8),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: RidesTabs(
-                    labels: [
-                      context.l10n.upcoming,
-                      context.l10n.resCompleted,
-                      context.l10n.resCancelled,
-                    ],
-                    selected: _tab,
-                    onSelected: (tab) => setState(() => _tab = tab),
-                  ),
-                ),
-              ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: RidesTabs(
+                labels: [
+                  context.l10n.upcoming,
+                  context.l10n.resCompleted,
+                  context.l10n.resCancelled,
+                ],
+                selected: _tab,
+                onSelected: _open,
+              ),
             ),
           ),
           Expanded(
-            // ACTIVITY-TAB (Fable 1): on Home's tab layer the lists and the
-            // empty states end above the bar (the layer gives the bar room
-            // as the bottom padding); pushed from the menu, full height as
-            // today.
-            child: Padding(
-              padding: EdgeInsets.only(
-                bottom: RiderTabScope.maybeOf(context) == null
-                    ? 0
-                    : MediaQuery.paddingOf(context).bottom,
-              ),
-              child: _tab == 0
-                  ? _upcoming()
-                  : _tab == 1
-                  ? _completedList()
-                  : _cancelledList(),
-            ),
+            child: _tab == 0
+                ? _upcoming()
+                : _tab == 1
+                ? _completedList()
+                : _cancelledList(),
           ),
         ],
       ),
     );
   }
 
+  /// ACTIVITY-TAB (Fable 1): on Home's tab layer the bar stands over the
+  /// page (the layer gives its room as the bottom padding): the lists go on
+  /// behind it and end above it, everything else stands above it. Pushed
+  /// from the menu: full height.
+  double get _bar => RiderTabScope.maybeOf(context) == null
+      ? 0
+      : MediaQuery.paddingOf(context).bottom;
+
+  EdgeInsets get _listRoom => EdgeInsets.fromLTRB(20, 14, 20, 32 + _bar);
+
+  Widget _aboveBar(Widget child) => Padding(
+    padding: EdgeInsets.only(bottom: _bar),
+    child: child,
+  );
+
+  /// Another list: it starts at its top, without the line.
+  void _open(int tab) {
+    if (tab == _tab) return;
+    setState(() {
+      _tab = tab;
+      _visit++;
+    });
+  }
+
+  /// Close beside the X, as on the picture.
+  Widget _infoButton(BuildContext context) => IconButton(
+    onPressed: _showHowItWorks,
+    constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+    padding: const EdgeInsets.only(right: 1.5),
+    alignment: Alignment.centerRight,
+    icon: SvgPicture.asset(
+      'assets/images/info_calm.svg',
+      key: const ValueKey('rides-info-badge'),
+      width: 23,
+      height: 23,
+      excludeFromSemantics: true,
+    ),
+    tooltip: context.l10n.historyHow,
+  );
+
   Widget _upcoming() {
     final upcoming = _reservations.upcoming();
     if (upcoming.isEmpty) return _emptyUpcoming();
     // UI-19: cards are built lazily; the last item is the Schedule button.
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
+      key: ValueKey('rides-list-$_visit'),
+      padding: _listRoom,
       itemCount: upcoming.length + 1,
       itemBuilder: (context, index) {
         if (index < upcoming.length) {
@@ -434,8 +453,9 @@ class _RideHistoryState extends State<RideHistory> {
     );
   }
 
-  Widget _emptyUpcoming() =>
-      RidesUpcomingEmpty(onHow: _showHowItWorks, onSchedule: _openSchedule);
+  Widget _emptyUpcoming() => _aboveBar(
+    RidesUpcomingEmpty(onHow: _showHowItWorks, onSchedule: _openSchedule),
+  );
 
   Widget _completedList() =>
       _combinedHistory(_reservations.completed(), completed: true);
@@ -460,16 +480,18 @@ class _RideHistoryState extends State<RideHistory> {
     required bool completed,
   }) {
     if (_onDemandLoading && reservations.isEmpty) {
-      return Center(
-        child: MoveraLoader(
-          title: context.l10n.loadingRides,
-          message: context.l10n.checkingHistory,
+      return _aboveBar(
+        Center(
+          child: MoveraLoader(
+            title: context.l10n.loadingRides,
+            message: context.l10n.checkingHistory,
+          ),
         ),
       );
     }
     if (_onDemandFailed && reservations.isEmpty) {
-      return PullEndRoom.middle(
-        child: MoveraEmptyState(
+      return _tabFitted(
+        MoveraEmptyState(
           drawing: RiderPlainDrawing.warning.asset,
           title: context.l10n.historyLoadFailed,
           message: context.l10n.historyLoadFailedBody,
@@ -491,7 +513,8 @@ class _RideHistoryState extends State<RideHistory> {
     // UI-19: cards are built lazily; the last row reads older pages.
     final more = _nextCursor != null;
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
+      key: ValueKey('rides-list-$_visit'),
+      padding: _listRoom,
       itemCount: reservations.length + (more ? 1 : 0),
       itemBuilder: (context, index) {
         if (index == reservations.length) return _moreRow();

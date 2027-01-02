@@ -97,13 +97,11 @@ import 'package:movera_rider/features/ride_selection/domain/live_pickup_eta.dart
 import 'package:movera_rider/features/ride_selection/domain/nearby_car.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
 // CHOOSE-RIDE-REDESIGN R-4: the new top bar, address and pay row widgets.
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_profile_switch.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_pay_row.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_badge.dart';
 import 'package:movera_rider/shared/styles/contrast.dart';
 import 'package:movera_rider/features/ride_selection/presentation/top_bar_address.dart';
-import 'package:movera_rider/features/ride_selection/presentation/top_bar_metro.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_fit_scheduler.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_map_owner.dart';
@@ -146,6 +144,7 @@ part 'select_ride_book_now.dart';
 part 'select_ride_book_scheduled.dart';
 part 'select_ride_booking_flow.dart';
 part 'select_ride_footer.dart';
+part 'select_ride_row_grow.dart';
 part 'select_ride_header.dart';
 part 'select_ride_list.dart';
 part 'select_ride_loaders.dart';
@@ -318,8 +317,6 @@ class _SelectRideState extends State<SelectRide>
   static const Color _muted = RiderLook.muted;
   static const Color _line = RiderLook.line;
 
-  /// Job 7 idea 2: the top bar's address field and "+" (mockup grey).
-  static const Color _fieldGrey = Color(0xFFF1F1EF);
   static const Color _accent = RiderLook.blueText;
   static const Color _accentSoft = RiderLook.blueFill;
 
@@ -818,7 +815,8 @@ class _SelectRideState extends State<SelectRide>
   /// overlaps the first card's top padding.
   // Owner 2026-12-10 (competitor image 2): the handle row 13: the 5 pt
   // handle 8 under the sheet's top (was 16).
-  static const double _handleHeight = 13;
+  // New rider design: 15, the handle 10 under the sheet's top.
+  static const double _handleHeight = 15;
   // Kept (Rule 21): the handle's touch area is the 23 pt strip above the
   // first card now (owner 2026-12-10).
   // ignore: unused_field
@@ -830,9 +828,9 @@ class _SelectRideState extends State<SelectRide>
   /// Owner 2026-12-22 (approved picture, plan job 10): the promotion row on
   /// top of the white sheet, how much lower the full stop is with it (the
   /// row sits just under the clock), and the row above the first card with
-  /// no grab line ([_handleHeight] less 8).
+  /// no grab line ([_handleHeight] less 10).
   static const double _promoRowHeight = 40;
-  static const double _promoFullDrop = 34;
+  static const double _promoFullDrop = 40;
   static const double _promoHandleHeight = 5;
 
   /// Mirrors the sheet's position onto [_sheetSlide] (0 = low stop, 1 = full),
@@ -853,6 +851,7 @@ class _SelectRideState extends State<SelectRide>
     if (range <= 0) return;
     // The push first: it says how far the sheet is held back at a touch, and
     // everything that follows the sheet follows the DRAWN sheet.
+    _syncRowGrow(media);
     _r5GlideSelected();
     final hold = _pushHold();
     _r5.hold.value = hold;
@@ -873,9 +872,6 @@ class _SelectRideState extends State<SelectRide>
         if (mounted) setState(() {});
       });
     }
-    final mid = _midValue(media);
-    final reveal = mid <= 0 ? 1.0 : (_sheetSlide.value / mid).clamp(0.0, 1.0);
-    _r5.foot.value = _chosenFoot(reveal);
     _r5.sheetTop.value = media.size.height - drawn - _promoBandRise;
     _mapFollowsTheSheet();
   }
@@ -935,6 +931,7 @@ class _SelectRideState extends State<SelectRide>
                 child: const ApproximateRouteBadge(),
               ),
             _topBarLayer(media, split),
+            _shadeLayer(media),
             ..._sheetLayers(media, minSheet, split),
             if (widget.offerSaveAddress != null) _saveSheetLayer(),
           ],

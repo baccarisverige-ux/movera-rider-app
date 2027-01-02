@@ -168,7 +168,8 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
     final body = PaymentMethodsBody(
       key: const ValueKey('wallet-payments-tab'),
       controller: _controller,
-      padding: const EdgeInsets.only(top: 16, bottom: 30),
+      padding: const EdgeInsets.only(top: 18, bottom: 30),
+      headingTop: 10,
       // Job 13 (owner 2026-12-22): a card refund is a row under Movera
       // credit, once Stripe has sent it.
       refunds: [
@@ -187,10 +188,10 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: header,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: RiderLook.side),
             child: RefundsWaitingCard(
@@ -224,16 +225,16 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
                 Visibility(visible: _open, maintainState: true, child: body),
                 if (!_open)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
+                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 30),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
                           child: header,
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
                         PaymentQuietLayout(
                           business: _controller.businessAllowed,
                         ),

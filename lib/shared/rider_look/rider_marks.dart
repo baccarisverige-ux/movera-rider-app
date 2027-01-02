@@ -60,15 +60,21 @@ Path _search() => Path()
 
 /// The black arrow at the end of a row.
 class RiderChevron extends StatelessWidget {
-  const RiderChevron({super.key, this.size = 50 / 3, this.color});
+  const RiderChevron({
+    super.key,
+    this.size = 50 / 3,
+    this.color,
+    this.width = 2.1,
+  });
 
   final double size;
   final Color? color;
+  final double width;
 
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: Size.square(size),
-    painter: _Mark(_right, color ?? RiderLook.ink, 2.1),
+    painter: _Mark(_right, color ?? RiderLook.ink, width),
   );
 }
 

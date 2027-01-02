@@ -23,8 +23,6 @@ import 'package:movera_rider/features/ride_selection/presentation/select_ride.da
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../fixtures/map_landing.dart';
-
 class _Geocoder implements GeocodingRepository {
   @override
   Future<PlaceResult?> forward(String query) async {
@@ -208,14 +206,16 @@ void main() {
   });
 
   group('the bar height', () {
-    testWidgets('measured at 402x874: the mockup height, 76 obstruction', (
+    testWidgets('measured at 402x874: the picture height, 79 obstruction', (
       tester,
     ) async {
       await pump(tester, onAddStop: () {});
       final h = tester.getSize(find.byKey(_bar)).height;
-      expect(h, mockupTopBarHeight);
-      expect(selectRideTopObstruction(h), 76);
-      expect(selectRideTopObstruction(null), 76, reason: 'first frame');
+      // New rider design (owner 2027-01-02), 07-category.png: 49.5 high, 11 under
+      // the safe area.
+      expect(h, 49.5);
+      expect(selectRideTopObstruction(h), 78.5);
+      expect(selectRideTopObstruction(null), 79, reason: 'first frame');
     });
 
     testWidgets('with a via line and the stops notice the bar grows and the '
@@ -232,20 +232,12 @@ void main() {
       );
       expect(quotes.stopsSeen.last, ['KTH, Stockholm']);
       final h = tester.getSize(find.byKey(_bar)).height;
-      expect(h, greaterThan(mockupTopBarHeight));
-      expect(selectRideTopObstruction(h), greaterThan(76));
+      expect(h, greaterThan(49.5));
+      expect(selectRideTopObstruction(h), greaterThan(79));
       // Fable small: a long notice keeps its bottom padding inside the
-      // grey field (8 of the field and 6 of its own).
+      // box (the box is all white now, no grey field).
       final notice = find.byKey(const ValueKey('select-ride-stops-left-out'));
-      final field = find.ancestor(
-        of: notice,
-        matching: find.byWidgetPredicate(
-          (w) =>
-              w is Container &&
-              w.decoration is BoxDecoration &&
-              (w.decoration! as BoxDecoration).color == const Color(0xFFF1F1EF),
-        ),
-      );
+      final field = find.byKey(const ValueKey('select-ride-top-bar-field'));
       expect(field, findsOneWidget);
       expect(
         tester.getRect(field).bottom - tester.getRect(notice).bottom,

@@ -382,17 +382,20 @@ void main() {
     // New rider design, Home (2027-01-02): + the 18 home_new texts; nothing
     // before them lost or changed: en 3403 -> 3436 with their @ notes, fr and
     // sv 2362 -> 2380; hashes recomputed.
+    // New rider design (owner 2027-01-02): the five short wallet texts of his
+    // picture (wallet_tab, wallet_history); hashes recomputed.
+    // Joined (A + B + C + D): both of the above; hashes recomputed.
     const before = {
       'en': (
-        'd9ba6ca674f0ff3418f699ffafbaee3408f2a1e41ab5a396e70f64d9eb80e732',
+        'eed4b36fdc095b8fcf7fd2d7894230d91aee20f640ce7deb8e811701eee7ab16',
         3436,
       ),
       'fr': (
-        '1392fb52f145168fe2ac1f11f0290793cc14c9bbd388a28695ea8f7faba858af',
+        '46d6486ae9c4573e426e9dbe1938105a924fb59985b81a254234c0397e9898af',
         2380,
       ),
       'sv': (
-        '7497f33060bef662ce140b43ab4b9880c1b82245731ccde6c3501dfdb592126f',
+        '178f4e749d47320db353390db689f850a44676f29d18599d93dac665ad1db867',
         2380,
       ),
     };

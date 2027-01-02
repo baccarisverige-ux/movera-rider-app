@@ -255,17 +255,19 @@ void main() {
       const ValueKey('select-ride-note-reveal-economy'),
     );
     double chosenNoteHeight() => tester.getSize(chosenNote.first).height;
-    expect(chosenNoteHeight(), 0);
-    expect(
-      tester.getSize(find.text('Cars for larger groups (6 people)')).height,
-      greaterThan(10),
-    );
+    // New rider design (owner 2027-01-02): the chosen ride shows its description and its
+    // badge at every stop, the others their description at FULL only.
+    expect(chosenNoteHeight(), 20);
+    double xlNoteRoom() => tester
+        .getSize(find.byKey(const ValueKey('select-ride-note-reveal-xl')).first)
+        .height;
+    expect(xlNoteRoom(), 0);
     // Middle stop: the chosen ride's badge, the low row is off.
     // Exact-v2 mockup (owner after TestFlight 92): the frame-edge badge is
     // 15 pt tall (was 20). Owner after TestFlight 92: the badge is the
     // chosen frame's last line, a 20 pt pill (was the 15 pt edge badge).
     // Owner 2026-12-10: none at MIDDLE (was shown).
-    expect(badgeRoom(), 0);
+    expect(badgeRoom(), 22);
     // Owner (final): no LOW card over the list; at MIDDLE the other rides
     // show with the chosen one.
     expect(v38RowsSeen(tester), contains('economy'));
@@ -280,9 +282,10 @@ void main() {
     // Full: the chosen ride's description and its badge line are in (the
     // 20 pt pill and 5 above it: plan B14, one point went to the
     // description, which was cut).
-    expect(badgeHeight(), RideBadge.height);
-    expect(badgeRoom(), closeTo(RideBadge.height + 5, 0.5));
-    expect(chosenNoteHeight(), greaterThan(10));
+    expect(badgeHeight(), RideBadge.lineHeight);
+    expect(badgeRoom(), closeTo(22, 0.5));
+    expect(chosenNoteHeight(), 20);
+    expect(xlNoteRoom(), closeTo(20, 0.5));
 
     final down = await dragSheet(tester, step: const Offset(0, 40), steps: 14);
     await down.up();

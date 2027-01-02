@@ -3,15 +3,15 @@
   "@walletTabTitle": {
     "description": "Wave 2 (e) Wallet tab heading (picture e-wallet)"
   },
-  "walletTabSubtitle": "Credit and vouchers for your Movera rides.",
+  "walletTabSubtitle": "Credit and vouchers",
   "@walletTabSubtitle": {
     "description": "Wave 2 (e) Wallet tab line under the heading"
   },
-  "walletGiftHint": "Gift cards and refunds are added here.",
+  "walletGiftHint": "Gift cards and refunds",
   "@walletGiftHint": {
     "description": "Wave 2 (e) grey line under Add voucher code in the Movera balance card"
   },
-  "usedFirstYourMethod": "Used first. The rest is paid with your payment method.",
+  "usedFirstYourMethod": "Used first",
   "@usedFirstYourMethod": {
     "description": "Wave 2 (e) grey line under the Movera credit on the Wallet tab"
   },

@@ -24,7 +24,6 @@ class RiderFixedTopPage extends StatelessWidget {
     this.close = false,
     this.showBack = true,
     this.trailing,
-    this.plain = false,
   });
 
   final String title;
@@ -39,9 +38,6 @@ class RiderFixedTopPage extends StatelessWidget {
   /// At the right of the title (Messages).
   final Widget? trailing;
 
-  /// White up to the edge, without the blue, the line and the shadow (owner
-  /// 2026-12-27: Account only). The page still slides under it.
-  final bool plain;
   final Widget child;
 
   static const height = 60.0;
@@ -99,19 +95,15 @@ class RiderFixedTopPage extends StatelessWidget {
       height: whole,
       padding: EdgeInsets.only(top: whole - height),
       decoration: BoxDecoration(
-        gradient: plain ? RiderSky.white(whole) : RiderSky.fixed(whole),
-        border: plain
-            ? null
-            : const Border(bottom: BorderSide(color: lineColor)),
-        boxShadow: plain
-            ? null
-            : const [
-                BoxShadow(
-                  color: RiderLook.cardShadow,
-                  blurRadius: 34 / 3,
-                  offset: Offset(0, 14 / 3),
-                ),
-              ],
+        gradient: RiderSky.fixed(whole),
+        border: const Border(bottom: BorderSide(color: lineColor)),
+        boxShadow: const [
+          BoxShadow(
+            color: RiderLook.cardShadow,
+            blurRadius: 34 / 3,
+            offset: Offset(0, 14 / 3),
+          ),
+        ],
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -384,16 +376,22 @@ class RiderLineRow extends StatelessWidget {
   /// Without the line under it.
   final bool last;
 
-  /// The line is thinner and lighter and starts under the words (owner
-  /// 2026-12-27: Account only).
+  /// A row of the white cards of Account (owner 2027-01-02): 54 high, and a
+  /// thin light line that starts under the words and goes to the card's
+  /// edge.
   final bool fine;
   final double side;
   final FontWeight weight;
 
   static const line = RiderLook.line;
-  static const fineLine = Color(0xFFECEEF2);
+  static const fineLine = Color(0xFFECEDF1);
   static const _icon = 74 / 3;
   static const _gap = 46 / 3;
+  static const _fineSide = 15.5, _fineIcon = 24.0, _fineGap = 16.0;
+  static final _fineValueStyle = RiderRow.valueStyle.copyWith(
+    fontSize: 14.5,
+    color: const Color(0xFF6B7280),
+  );
 
   static TextStyle titleStyleOf(FontWeight weight) => moveraFont(
     fontSize: 16,
@@ -404,28 +402,40 @@ class RiderLineRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titleStyle = titleStyleOf(weight);
+    final titleStyle = fine
+        ? titleStyleOf(weight).copyWith(letterSpacing: 0)
+        : titleStyleOf(weight);
     final below = subtitle, end = value, said = heard, mark = trailing;
     final sticker = this.sticker;
+    final side = fine ? _fineSide : this.side;
+    final iconBox = fine ? _fineIcon : _icon, gap = fine ? _fineGap : _gap;
     final row = InkWell(
       onTap: onTap,
       child: Stack(
         children: [
           ConstrainedBox(
             constraints: BoxConstraints(
-              minHeight: below == null && words == null ? 166 / 3 : 62,
+              minHeight: below != null || words != null
+                  ? 62
+                  : fine
+                  ? 54
+                  : 166 / 3,
             ),
             child: Padding(
               padding: EdgeInsetsDirectional.fromSTEB(
                 side,
-                8,
-                tools ? side - 12 : side,
-                8,
+                fine ? 3 : 8,
+                tools
+                    ? side - 12
+                    : fine
+                    ? side - 1
+                    : side,
+                fine ? 3 : 8,
               ),
               child: Row(
                 children: [
                   if (drawing case final drawing?)
-                    SizedBox.square(dimension: _icon, child: drawing)
+                    SizedBox.square(dimension: iconBox, child: drawing)
                   else if (sticker != null)
                     RiderSmallMark.sticker(
                       sticker,
@@ -437,11 +447,11 @@ class RiderLineRow extends StatelessWidget {
                     SvgPicture.asset(
                       icon.asset,
                       key: iconKey,
-                      width: _icon,
-                      height: _icon,
+                      width: iconBox,
+                      height: iconBox,
                       excludeFromSemantics: true,
                     ),
-                  const SizedBox(width: _gap),
+                  SizedBox(width: gap),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -460,7 +470,12 @@ class RiderLineRow extends StatelessWidget {
                                   spacing: 12,
                                   children: [
                                     Text(title, style: titleStyle),
-                                    Text(end, style: RiderRow.valueStyle),
+                                    Text(
+                                      end,
+                                      style: fine
+                                          ? _fineValueStyle
+                                          : RiderRow.valueStyle,
+                                    ),
                                   ],
                                 ),
                               ),
@@ -473,7 +488,7 @@ class RiderLineRow extends StatelessWidget {
                     SizedBox(width: tools ? 4 : 12),
                     mark,
                   ] else if (onTap != null && words == null) ...[
-                    const SizedBox(width: 12),
+                    SizedBox(width: fine ? 10 : 12),
                     const RiderChevron(),
                   ],
                 ],
@@ -482,8 +497,8 @@ class RiderLineRow extends StatelessWidget {
           ),
           if (!last)
             Positioned(
-              left: fine ? side + _icon + _gap : side,
-              right: side,
+              left: fine ? side + iconBox + gap : side,
+              right: fine ? 0 : side,
               bottom: 0,
               height: fine ? .7 : 1,
               child: ColoredBox(color: fine ? fineLine : line),

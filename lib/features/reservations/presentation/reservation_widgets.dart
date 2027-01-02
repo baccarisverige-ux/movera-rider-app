@@ -2,12 +2,10 @@ import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
-import 'package:movera_rider/features/history/presentation/expandable_ride_card.dart';
 import 'package:movera_rider/features/history/presentation/ride_card_look.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
-import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/features/reservations/presentation/booked_look.dart';
 import 'package:movera_rider/shared/rider_look/rider_drawing.dart';
@@ -344,52 +342,10 @@ class ReservationHistoryCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: RiderLook.clearCard,
-        shape: rideCardShape,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(RiderLook.cardRadius),
-          child: Padding(
-            // 14, and the 1 the line around it took.
-            padding: const EdgeInsets.all(15),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                RideCardHead(
-                  // The same car as on the cards of the Activity tab.
-                  car: RideCardCar(asset: ExpandableRideCard.carAsset(ride)),
-                  name: rideNameFor(ride.categoryName),
-                  price: ReservationFormat.price(ride),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  ReservationFormat.historyWhen(ride),
-                  style: rideCardText(13, color: RiderLook.muted),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${ride.pickup.label} → ${ride.destination.label}',
-                  maxLines: rideCardLarge(context) ? 6 : 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: rideCardText(
-                    13.5,
-                    weight: FontWeight.w500,
-                    height: 1.35,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                RideStatusPill(ride: ride),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => RideSilverCard(
+    onTap: onTap,
+    child: RideCardLines(ride: ride),
+  );
 }
 
 class ReservationEditChip extends StatelessWidget {

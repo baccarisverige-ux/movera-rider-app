@@ -472,10 +472,10 @@ extension _SelectRideTileLines on _SelectRideState {
   Widget _timeLine(_RideOption ride, _RowTime time) {
     // Exact-v2 mockup: line 2 is 16 pt Regular BLACK on a 22 pt line.
     final style = _v38RideText(
-      16,
+      _v38TimeSize,
       color: _v38Time,
       weight: FontWeight.w400,
-      height: _v38LineBox / 16,
+      height: _v38SmallLine / _v38TimeSize,
     );
     final pickup = time.minutes;
     if (pickup == null) {

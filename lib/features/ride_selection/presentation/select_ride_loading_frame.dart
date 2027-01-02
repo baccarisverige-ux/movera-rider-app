@@ -35,12 +35,9 @@ extension _SelectRideLoadingFrame on _SelectRideState {
                   top: Radius.circular(RiderLook.sheetRadius),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: DecoratedBox(
-                  decoration: riderSheetTopGround(),
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 40, 24, 24),
-                    child: Column(children: [?below]),
-                  ),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 40, 24, 24),
+                  child: Column(children: [?below]),
                 ),
               ),
             ),

@@ -16,6 +16,7 @@ class RidePicture extends StatelessWidget {
     this.glyph,
     this.glyphIcon,
     this.imageKey,
+    this.centred = false,
   });
 
   /// The catalog's image key (v38: a second way to the picture).
@@ -67,6 +68,11 @@ class RidePicture extends StatelessWidget {
   /// Exact-v2 mockup: the car 59 pt wide (68 x 0.868), centred in a 65 pt
   /// box (x 30..89 in the row).
   static const double v38Scale = 59 / 68;
+
+  /// New rider design (owner 2027-01-02, Choose a ride): the car 64 pt wide,
+  /// every car's middle on the box's middle.
+  final bool centred;
+  static const double _centredScale = 64 / 68;
 
   /// Owner 2026-12-10: the signs on the car pictures are off.
   static const bool v38SignsOnCar = false;
@@ -133,6 +139,7 @@ class RidePicture extends StatelessWidget {
     // their box is as tall as the picture at that width; every other car
     // keeps 68 x 34.
     final carHeight = carWidth * (_v38Tall[asset] ?? 34 / carWidth);
+    final foot = centred ? (height - carHeight) / 2 : 5.0;
     final extra = extraFor(rideId, glyph);
     // v38: decoded at the drawn size only.
     final cacheWidth = (carWidth * MediaQuery.devicePixelRatioOf(context))
@@ -141,14 +148,14 @@ class RidePicture extends StatelessWidget {
       width: width,
       height: height,
       child: Transform.scale(
-        scale: v38Scale,
+        scale: centred ? _centredScale : v38Scale,
         child: Stack(
           clipBehavior: Clip.none,
           children: [
             // A soft shadow on the ground under the car.
             Positioned(
               right: carWidth * 0.08,
-              bottom: 3,
+              bottom: foot - 2,
               child: IgnorePointer(
                 child: CustomPaint(
                   size: Size(carWidth * 0.84, 6),
@@ -158,7 +165,7 @@ class RidePicture extends StatelessWidget {
             ),
             Positioned(
               right: 0,
-              bottom: 5,
+              bottom: foot,
               width: carWidth,
               height: carHeight,
               child: Image.asset(

@@ -8,14 +8,24 @@ import 'package:flutter/animation.dart';
 class SheetSpringCurve extends Curve {
   /// [distance] to the stop and [velocity] in points a second, both with
   /// the same sign rule (up: positive).
-  SheetSpringCurve({required double distance, required double velocity})
-    : _start = distance == 0
-          ? 0
-          // Never faster than the spring can stop: it would shoot past. A
-          // finger that went the other way turns softly, not far.
-          : (velocity / distance).clamp(-_w, _w);
+  ///
+  /// [rate] (per second) and [length] are another spring than Home's.
+  SheetSpringCurve({
+    required double distance,
+    required double velocity,
+    double? rate,
+    Duration length = duration,
+  }) : _w = rate ?? _home,
+       _whole = length.inMicroseconds / Duration.microsecondsPerSecond,
+       _start = distance == 0
+           ? 0
+           // Never faster than the spring can stop: it would shoot past. A
+           // finger that went the other way turns softly, not far.
+           : (velocity / distance).clamp(-(rate ?? _home), rate ?? _home);
 
-  static final double _w = math.sqrt(827);
+  static final double _home = math.sqrt(827);
+  final double _w;
+  final double _whole;
 
   /// The whole way takes this long.
   static const Duration duration = Duration(milliseconds: 340);
@@ -27,7 +37,6 @@ class SheetSpringCurve extends Curve {
 
   @override
   double transformInternal(double t) {
-    final whole = duration.inMicroseconds / Duration.microsecondsPerSecond;
-    return _raw(t * whole) / _raw(whole);
+    return _raw(t * _whole) / _raw(_whole);
   }
 }

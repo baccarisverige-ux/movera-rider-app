@@ -37,8 +37,9 @@ void main() {
   // cubic with no overshoot (was cubic-bezier(.22,.61,.36,1)).
   // Plan job 11 (owner 2026-12-22): 340 ms, a spring from the finger's
   // speed (job11_sheet_spring_test.dart); the curve is the list's scroll.
-  test('snap: 340 ms, ease-out cubic for the list, never past 1', () {
-    expect(selectRideSnapDuration, const Duration(milliseconds: 340));
+  // New rider design (owner 2027-01-02): 560 ms, as in his film category.mp4.
+  test('snap: 560 ms, ease-out cubic for the list, never past 1', () {
+    expect(selectRideSnapDuration, const Duration(milliseconds: 560));
     expect(selectRideSnapCurve, Curves.easeOutCubic);
     for (var t = 0.0; t <= 1.0; t += 0.01) {
       expect(selectRideSnapCurve.transform(t), lessThanOrEqualTo(1.0));
@@ -49,8 +50,10 @@ void main() {
   // is 4 pt above the safe area's top: H - top + 4, capped at the screen
   // (was 704 and 460, H - top - 108).
   for (final (name, size, top, bottom, full) in const [
-    ('402x874', Size(402, 874), 62.0, 34.0, 816.0),
-    ('320x568', Size(320, 568), 0.0, 0.0, 568.0),
+    // New rider design (owner 2027-01-02): under the top box, 62 under the safe
+    // area's top.
+    ('402x874', Size(402, 874), 62.0, 34.0, 750.0),
+    ('320x568', Size(320, 568), 0.0, 0.0, 506.0),
   ]) {
     testWidgets('stops @ $name: LOW card bottom = pay row top, FULL $full', (
       tester,
@@ -70,7 +73,8 @@ void main() {
       // (was 15 above it).
       // Owner 2026-12-23 (decision 197): on the payment line, 8 lower.
       expect(fit.cardBottom, closeTo(v38FrameLine(tester), 0.5));
-      expect(fit.cardBottom, closeTo(fit.footerTop + 16, 0.5));
+      // New rider design (owner 2027-01-02): that is the footer's top.
+      expect(fit.cardBottom, closeTo(fit.footerTop, 0.5));
       await v38Close(tester);
     });
   }
@@ -90,27 +94,27 @@ void main() {
   // Owner 2026-12-10 (sheet top D): the fixed header is 42 (16 handle row
   // + 26 title block, no line) and the list 10 under it (was 61 and 18).
   // Owner 2026-12-23 (decision 197): LOW is 8 lower, MIDDLE stays.
-  testWidgets('MIDDLE is LOW + 235 at 402x874 (42 pt fixed header; 89.3 pt '
-      'LOW card, no badge line)', (tester) async {
+  // New rider design (owner 2027-01-02), 07-category.png and 08-category-middle.png:
+  // LOW = 15 handle row + 9 + the whole card (124 with its badge) + the footer
+  // (143 + the safe area); MIDDLE is 189 higher.
+  testWidgets('MIDDLE is LOW + 189 at 402x874 (15 pt fixed header; 124 pt '
+      'LOW card, all its lines)', (tester) async {
     await pumpV38(tester);
     await v38JumpTo(tester, 'low');
     final low = v38Sheet(tester).minChildSize * 874;
     // Owner (final): the chosen row in the list is the LOW card.
     final lowCard = tester.getRect(v38ListTile('economy')).height;
-    expect(lowCard, closeTo(86 + 3.3, 0.5), reason: 'no description, badge');
+    expect(lowCard, closeTo(124, 0.5), reason: 'description and badge');
     // Owner 2026-12-10 (handle-only top): 13 pt handle row, no title
     // block, the list 10 under it.
-    expect(low, closeTo(13 + 0 + 10 + lowCard - 16 + 142 + 34, 0.5));
-    expect(
-      v38Sheet(tester).snapSizes!.first * 874,
-      closeTo(low + 8 + 2 * 101 + 25, 0.5),
-    );
+    expect(low, closeTo(15 + 0 + 9 + lowCard + 143 + 34, 0.5));
+    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(low + 189, 0.5));
     // Exact-v2: 561 (was 475). Owner after TestFlight 92: 564 (was 561).
     // Owner 2026-12-10 (no badge at LOW): 538 (was 564).
     // Owner final-set-v2.png: 336.3 + 227 = 563.3 (was 538).
     // Owner 2026-12-10 (sheet top D): 309.3 + 227 = 536.3 (was 563.3).
     // Owner 2026-12-10 (handle-only top): 280.3 + 227 = 507.3.
-    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(507.3, 0.5));
+    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(514, 0.5));
     await v38Close(tester);
   });
 
@@ -118,19 +122,20 @@ void main() {
   // 2 px #3b8f5f) and the seats moved from the meta line to line 1.
   // Exact-v2 mockup (owner after TestFlight 92): inset 17 (was 16), radius
   // 13 (was 12), frame 2.6 pt (was 3).
-  testWidgets('chosen card: inset 17, radius 13, 2 pt black, no shadow; '
+  // New rider design (owner 2027-01-02): inset 12, radius 16.5, 3 pt pure black.
+  testWidgets('chosen card: inset 12, radius 16.5, 3 pt black, no shadow; '
       'texts and seats on line 1', (tester) async {
     await pumpV38(tester);
     final card = find.byKey(const ValueKey('select-ride-card-economy')).first;
     final rect = tester.getRect(card);
-    expect(rect.left, 17);
-    expect(rect.right, 402 - 17);
+    expect(rect.left, 12);
+    expect(rect.right, 402 - 12);
     final box =
         tester.widget<AnimatedContainer>(card).decoration! as BoxDecoration;
-    expect(box.borderRadius, BorderRadius.circular(13));
+    expect(box.borderRadius, BorderRadius.circular(16.5));
     // Rider look, clean (owner 2026-12-24): black, 2 pt, no shadow.
-    expect((box.border! as Border).top.color, RiderLook.ink);
-    expect((box.border! as Border).top.width, 2);
+    expect((box.border! as Border).top.color, Colors.black);
+    expect((box.border! as Border).top.width, 3);
     expect(box.boxShadow, isNull);
     final title = tester.widget<Text>(
       find.byKey(const ValueKey('select-ride-title-economy')).first,
@@ -141,13 +146,13 @@ void main() {
     // Owner 2026-12-10: 18.3 Medium, cap height 13.3 (was 18).
     // Owner final-set-v2.png: 19 Medium (was 18.3).
     // Owner 2026-12-10 (size options): 16 Medium (was 19).
-    expect(title.style!.fontSize, 16);
+    expect(title.style!.fontSize, 18);
     expect(title.style!.fontWeight, FontWeight.w600);
     final note = tester.widget<Text>(
       find.byKey(const ValueKey('select-ride-note-economy')).first,
     );
-    expect(note.style!.fontSize, 14);
-    expect(note.style!.color, RiderLook.muted);
+    expect(note.style!.fontSize, 14.3);
+    expect(note.style!.color, const Color(0xFF5B6068));
     // Line 1: name, blue person, seats, in this order.
     final meta = find.byKey(const ValueKey('select-ride-tile-comfort')).first;
     double x(String k) => tester
@@ -164,7 +169,7 @@ void main() {
     // Exact-v2 mockup (owner after TestFlight 92): was 15.
     // Owner 2026-12-10: the icon's ink as tall as the 16 pt name's
     // x-height (Roboto 1082/2048; the person's ink is 342/512 of the size).
-    expect(person.size.width, closeTo(16 * (1082 / 2048) / (342 / 512), 0.01));
+    expect(person.size.width, closeTo(18 * (1082 / 2048) / (342 / 512), 0.01));
     final seatsText = tester.widget<Text>(
       find.descendant(
         of: meta,
@@ -174,7 +179,7 @@ void main() {
     // The number's digits 85% of the icon's ink (Roboto cap 1456/2048).
     expect(
       seatsText.style!.fontSize,
-      closeTo(0.85 * 16 * (1082 / 2048) / (1456 / 2048), 0.01),
+      closeTo(0.85 * 18 * (1082 / 2048) / (1456 / 2048), 0.01),
     );
     expect(seatsText.style!.fontFamily, contains('Inter'));
     // Tap target and the chosen card's semantics.
@@ -196,7 +201,9 @@ void main() {
   // Exact-v2 mockup (owner after TestFlight 92): no lines between the rows
   // (a divider used to start at the text column); the text column starts
   // at x 104 (inset 17 + 10 + the 65 pt picture + 12).
-  testWidgets('no dividers between rows; the text column starts at 104', (
+  // New rider design (owner 2027-01-02): a line at the foot of a car that another one
+  // follows, none over or under the chosen one; the texts from x 112.
+  testWidgets('lines between the rows; the text column starts at 112', (
     tester,
   ) async {
     await pumpV38(tester);
@@ -207,10 +214,15 @@ void main() {
             w.key is ValueKey &&
             '${(w.key! as ValueKey).value}'.startsWith('select-ride-divider-'),
       ),
+      findsWidgets,
+    );
+    expect(
+      find.byKey(const ValueKey('select-ride-divider-economy')),
       findsNothing,
+      reason: 'the chosen one',
     );
     final title = find.byKey(const ValueKey('select-ride-title-xl'));
-    expect(tester.getRect(title).left, closeTo(104, 0.5));
+    expect(tester.getRect(title).left, closeTo(112, 0.5));
     await v38Close(tester);
   });
 
@@ -269,8 +281,11 @@ void v38OwnerLowAndSpinner() {
   // Owner after TestFlight 92: the badge is the frame's last line (was on
   // the frame's edge). Owner 2026-12-10: it shows at FULL only, so the LOW
   // card has no badge line either (was shown at LOW).
-  testWidgets('LOW card: no badge line, the description is hidden; both '
-      'at FULL', (tester) async {
+  // New rider design (owner 2027-01-02), 07-category.png: the chosen ride shows both
+  // at every stop.
+  testWidgets('LOW card: the description and the badge line, as at FULL', (
+    tester,
+  ) async {
     await pumpV38(tester);
     // Owner (final): the chosen ride at LOW is its own row in the list (no
     // LOW card over it).
@@ -295,13 +310,13 @@ void v38OwnerLowAndSpinner() {
       matching: find.byKey(const ValueKey('select-ride-note-reveal-economy')),
     );
     expect(lowNote, findsOneWidget);
-    expect(tester.getSize(lowNote).height, 0, reason: 'no description');
+    expect(tester.getSize(lowNote).height, 20, reason: 'description');
     final badgeReveal = find.descendant(
       of: low,
       matching: find.byKey(const ValueKey('select-ride-badge-reveal-economy')),
     );
     expect(badgeReveal, findsOneWidget);
-    expect(tester.getSize(badgeReveal).height, 0, reason: 'no badge at LOW');
+    expect(tester.getSize(badgeReveal).height, 22, reason: 'badge at LOW');
     expect(
       tester
           .getSize(
@@ -311,8 +326,7 @@ void v38OwnerLowAndSpinner() {
             ),
           )
           .height,
-      // Owner final-set-v2.png: + the LOW card's 3.3 pt foot (was 86).
-      closeTo(86 + 3.3, 0.5),
+      closeTo(124, 0.5),
     );
     await v38Close(tester);
   });

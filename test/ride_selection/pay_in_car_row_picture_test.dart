@@ -31,7 +31,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart';
+// New rider design (owner 2027-01-02): the flat green note, for the old sticker.
+import 'package:movera_rider/shared/rider_look/rider_flat_mark.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -99,7 +100,7 @@ void _check(WidgetTester tester, String lang) {
   );
   expect(logo, findsOneWidget);
   expect(
-    find.descendant(of: logo, matching: find.byType(PayInCarIcon)),
+    find.descendant(of: logo, matching: find.byType(RiderFlatIcon)),
     findsOneWidget,
   );
 

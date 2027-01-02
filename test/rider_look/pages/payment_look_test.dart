@@ -81,13 +81,14 @@ void main() {
       'wallet_menu',
       () => const WalletAndPaymentsScreen(),
       before: _live,
-      sky: LookPage.fixed,
+      sky: const RiderSky.white(59),
     ),
-    LookPage('payment', _payment, before: _live),
+    LookPage('payment', _payment, before: _live, sky: const RiderSky.white(59)),
     LookPage(
       'payment_cards',
       () => _payment(cards: const [visa]),
       before: _live,
+      sky: const RiderSky.white(59),
     ),
     LookPage('add_payment_method', _method, sky: LookPage.fixed),
     LookPage(
@@ -113,6 +114,7 @@ void main() {
         controller: AddFlow().controller(),
         cardInput: standInCardInput,
       ),
+      sky: const RiderSky.white(59),
     ),
   ]);
 }

@@ -125,21 +125,17 @@ void main() {
   tearDown(() => SlotMotion.enabled = false);
 
   group('top bar (point 1)', () {
-    testWidgets('top_bar_no_icon_grey_test', (tester) async {
+    testWidgets('top_bar_no_icon_white_test', (tester) async {
       await pumpV38(tester);
       final bar = find.byKey(const ValueKey('select-ride-top-bar'));
       expect(
         find.descendant(of: bar, matching: find.byIcon(Icons.search_rounded)),
         findsNothing,
       );
-      final field = tester.widget<Container>(
-        find.byKey(const ValueKey('select-ride-top-bar-field')),
-      );
-      final colour = (field.decoration! as BoxDecoration).color!;
-      // Light grey, not white, not a colour.
-      expect(colour.r, closeTo(colour.g, 0.02));
-      expect(colour.g, closeTo(colour.b, 0.03));
-      expect(colour.r, inInclusiveRange(0.9, 0.97));
+      // New rider design (owner 2027-01-02): the whole box is white (the
+      // address stood in a light grey field before).
+      final box = tester.widget<DecoratedBox>(bar);
+      expect((box.decoration as BoxDecoration).color, Colors.white);
       // The "+" and the back arrow stay (fix 6).
       expect(
         find.descendant(
@@ -305,10 +301,11 @@ void main() {
         );
         final minutes = RegExp(r'(\d+) min$').firstMatch(row)!.group(1);
         final bar = _rich(tester, 'select-ride-top-bar-pickup-line');
-        expect(bar, 'Pickup · in $minutes min');
+        // New rider design (owner 2027-01-02): only the pickup, in these words.
+        expect(bar, 'Pickup · arrive in $minutes min');
         expect(
-          _rich(tester, 'select-ride-top-bar-dropoff-line'),
-          startsWith('Drop-off · arrive in '),
+          find.byKey(const ValueKey('select-ride-top-bar-dropoff-line')),
+          findsNothing,
         );
       }
       await v38Close(tester);
@@ -318,7 +315,6 @@ void main() {
       // Owner 2026-12-09: no time inside the row = no time in the top bar.
       await pumpV38(tester, quotes: _NoTimeQuotes());
       expect(_rich(tester, 'select-ride-top-bar-pickup-line'), 'Pickup');
-      expect(_rich(tester, 'select-ride-top-bar-dropoff-line'), 'Drop-off');
       await v38Close(tester);
     });
 
@@ -369,8 +365,10 @@ void main() {
           .first;
       final padding =
           tester.widget<AnimatedContainer>(card).padding! as EdgeInsets;
-      expect(padding.top + 2, closeTo(15, 0.01));
-      expect(padding.bottom + 2, closeTo(17, 0.01));
+      // New rider design (owner 2027-01-02): 12.8 above and 23.2 under them, the
+      // 3 pt frame inside.
+      expect(padding.top + 3, closeTo(12.8, 0.01));
+      expect(padding.bottom + 3, closeTo(23.2, 0.01));
       // Two plain rows in the same group, top to top.
       final next = find
           .descendant(
@@ -380,7 +378,7 @@ void main() {
           .first;
       expect(
         tester.getRect(next).top - tester.getRect(card).top,
-        closeTo(101, 2),
+        closeTo(102, 0.5),
       );
       await v38Close(tester);
     });
@@ -482,7 +480,8 @@ void main() {
         // Owner 2026-12-10 (size options): 16 pt (was 19).
         expect(roll.style.fontWeight, FontWeight.w600);
         expect(roll.style.color, RiderLook.ink);
-        expect(roll.style.fontSize, 16);
+        // New rider design (owner 2027-01-02): 18.
+        expect(roll.style.fontSize, 18);
         // The tile height is fixed: the line box stays 26 pt.
         expect(roll.style.fontSize! * roll.style.height!, closeTo(26, 0.01));
         final name = tester.widget<Text>(
@@ -493,7 +492,7 @@ void main() {
               )
               .first,
         );
-        expect(name.style!.fontSize, 16);
+        expect(name.style!.fontSize, 18);
         expect(name.style!.fontWeight, FontWeight.w600);
         expect(name.style!.color, RiderLook.ink);
         expect(name.style!.fontSize! * name.style!.height!, closeTo(26, 0.01));
@@ -521,19 +520,20 @@ void main() {
       await v38Close(tester);
     });
 
-    testWidgets('selected_frame_black_2pt_test', (tester) async {
+    testWidgets('selected_frame_black_3pt_test', (tester) async {
       final selection = await pumpV38(tester);
       final ids = _tiles(tester);
       final chosen = selection.selectedRideId;
       final border = _cardDecoration(tester, chosen).border! as Border;
       // Rider look, clean (owner 2026-12-24): black, 2 pt (was 2.6).
-      expect(border.top.color, RiderLook.ink);
+      // New rider design (owner 2027-01-02): pure black, 3 pt, radius 16.5.
+      expect(border.top.color, Colors.black);
       // Exact-v2 mockup (owner after TestFlight 92): 2.6 pt (was 3), radius
       // 13 (was 12).
-      expect(border.top.width, 2);
+      expect(border.top.width, 3);
       expect(
         _cardDecoration(tester, chosen).borderRadius,
-        BorderRadius.circular(13),
+        BorderRadius.circular(16.5),
       );
       final other = ids.firstWhere((id) => id != chosen);
       expect(
@@ -560,23 +560,21 @@ void main() {
       await v38Frames(tester, 6);
       expect(selection.selectedRideId, middle);
       expect(find.byKey(ValueKey('select-ride-divider-$middle')), findsNothing);
-      if (ids.length > 2) {
-        expect(
-          find.byKey(ValueKey('select-ride-divider-${ids[2]}')),
-          findsNothing,
-        );
-      }
-      // Exact-v2 mockup (owner after TestFlight 92): no lines between the
-      // rows at all (row 4 used to carry one).
+      // New rider design (owner 2027-01-02), 08b-category-full.png: a line at the
+      // foot of a car when another one follows (none between the rows
+      // before); none over the chosen one.
       expect(
-        find.byWidgetPredicate(
-          (w) =>
-              w.key is ValueKey<String> &&
-              (w.key! as ValueKey<String>).value.startsWith(
-                'select-ride-divider-',
-              ),
-        ),
+        find.byKey(ValueKey('select-ride-divider-${ids.first}')),
         findsNothing,
+      );
+      expect(
+        find.byKey(ValueKey('select-ride-divider-${ids[2]}')),
+        findsNothing,
+        reason: 'the heading follows it',
+      );
+      expect(
+        find.byKey(ValueKey('select-ride-divider-${ids[3]}')),
+        findsOneWidget,
       );
       await v38Close(tester);
     });
@@ -595,7 +593,9 @@ void main() {
       // Exact-v2 mockup (owner after TestFlight 92): no shift (was -12); the
       // 65 pt picture box (was 90) places the car itself and the text
       // column starts at x 104 (17 inset + 10 + 65 + 12).
-      expect(shift.transform.getTranslation().x, 0);
+      // New rider design (owner 2027-01-02): the car from x 31 to 95, its middle
+      // on the row's middle; the texts from x 112.
+      expect(shift.transform.getTranslation().x, 1.9);
       final car = tester.getRect(
         find
             .descendant(
@@ -605,7 +605,7 @@ void main() {
             .first,
       );
       expect(car.width, 65);
-      expect(car.left, closeTo(17 + 10, 0.5));
+      expect(car.left, closeTo(30, 0.5));
       final title = tester.getRect(
         find
             .descendant(
@@ -614,7 +614,7 @@ void main() {
             )
             .first,
       );
-      expect(title.left, closeTo(104, 0.5));
+      expect(title.left, closeTo(112, 0.5));
       await v38Close(tester);
     });
 
@@ -783,7 +783,8 @@ void main() {
         expect(r.bottom, lessThanOrEqualTo(874), reason: stop);
         expect(
           r.top,
-          closeTo(874 - v38SheetPixels(tester) + 13, 0.5),
+          // New rider design (owner 2027-01-02): a 15 pt handle row.
+          closeTo(874 - v38SheetPixels(tester) + 15, 0.5),
           reason: stop,
         );
       }
@@ -819,7 +820,8 @@ void main() {
         find.descendant(of: list, matching: find.byKey(ValueKey(key)));
     Future<void> choose(WidgetTester tester, String id) async {
       await tester.tap(inList('select-ride-tile-$id').first);
-      await v38Frames(tester, 3);
+      // The cards' extra lines open and close in 260 ms.
+      await v38Frames(tester, 10);
     }
 
     testWidgets('badge_only_on_selected_ride_test', (tester) async {
@@ -857,10 +859,11 @@ void main() {
     ) async {
       await pumpV38(tester);
       final reveal = inList('select-ride-badge-reveal-economy');
-      expect(tester.getSize(reveal).height, 0, reason: 'none at MIDDLE');
+      // New rider design (owner 2027-01-02): the chosen ride shows its badge at
+      // every stop, on a line of 22.
+      expect(tester.getSize(reveal).height, closeTo(22, 0.5));
       await v38JumpTo(tester, 'full');
-      // 5 + 20: the 6 pt gap is 1 pt under the description (B14) and 5 here.
-      expect(tester.getSize(reveal).height, closeTo(25, 0.5));
+      expect(tester.getSize(reveal).height, closeTo(22, 0.5));
       final badge = inList('select-ride-badge-economy');
       final widget = tester.widget<RideBadge>(
         find.descendant(of: badge, matching: find.byType(RideBadge)),
@@ -883,13 +886,15 @@ void main() {
       expect(body.borderRadius, BorderRadius.circular(4));
       final card = tester.getRect(inList('select-ride-card-economy').first);
       final rect = tester.getRect(badge);
-      expect(rect.height, RideBadge.height);
+      expect(rect.height, RideBadge.lineHeight);
       final title = tester.getRect(inList('select-ride-title-economy').first);
       expect(rect.left, closeTo(title.left, 0.5), reason: 'text column');
-      // FULL: the badge line comes 6 pt under the description, the frame's
+      // The badge line comes 5 pt under the description's line, the frame's
       // last line.
-      final note = tester.getRect(inList('select-ride-note-economy').first);
-      expect(rect.top, closeTo(note.bottom + 6, 0.5));
+      final note = tester.getRect(
+        inList('select-ride-note-reveal-economy').first,
+      );
+      expect(rect.top, closeTo(note.bottom + 5.2, 0.5));
       expect(rect.top, greaterThan(card.top));
       expect(rect.bottom, lessThan(card.bottom), reason: 'inside the frame');
       // Still there long after the close time.
@@ -908,7 +913,7 @@ void main() {
       await pumpV38(tester);
       await v38JumpTo(tester, 'full');
       await tester.tap(inList('select-ride-tile-priority').first);
-      await tester.pump();
+      await v38Frames(tester, 10);
       final badge = inList('select-ride-badge-priority');
       final widget = tester.widget<RideBadge>(
         find.descendant(of: badge, matching: find.byType(RideBadge)),
@@ -946,7 +951,7 @@ void main() {
       expect(line.top, greaterThanOrEqualTo(price.bottom));
       expect(line.right, lessThan(price.left));
       await tester.tap(inList('select-ride-tile-priority').first);
-      await tester.pump();
+      await v38Frames(tester, 10);
       final p = tester.getRect(inList('select-ride-price-priority').first);
       final pill = tester.getRect(inList('select-ride-badge-priority'));
       // Never in the price column, below the price.
@@ -979,10 +984,10 @@ void main() {
       final plain = chosenHeight('comfort');
       await choose(tester, 'priority');
       expect(inList('select-ride-badge-priority'), findsOneWidget);
-      expect(chosenHeight('priority'), closeTo(plain + 25, 0.01));
+      expect(chosenHeight('priority'), closeTo(plain + 22, 0.01));
       await choose(tester, 'economy');
       expect(inList('select-ride-badge-economy'), findsOneWidget);
-      expect(chosenHeight('economy'), closeTo(plain + 25, 0.01));
+      expect(chosenHeight('economy'), closeTo(plain + 22, 0.01));
       // The badge never changes the rows that are not chosen.
       expect(
         tester.getSize(inList('select-ride-card-comfort').first).height,
@@ -1041,7 +1046,7 @@ void main() {
     // The top bar does not slide.
     expect(
       find.descendant(
-        of: find.byKey(const ValueKey('select-ride-top-bar-metro')),
+        of: find.byKey(const ValueKey('select-ride-top-bar')),
         matching: find.byType(FractionalTranslation),
       ),
       findsNothing,

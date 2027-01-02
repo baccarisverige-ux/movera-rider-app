@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_calm_top.dart';
 import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
@@ -274,20 +274,15 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _close();
       },
-      child: RiderPageFrame(
+      child: RiderCalmTopPage(
         key: const ValueKey('payment-screen-page'),
-        close: true,
+        title: context.l10n.navPayment,
         backKey: const ValueKey('payment-screen-close'),
-        backLabel: MaterialLocalizations.of(context).closeButtonTooltip,
         onBack: _close,
         footer: confirm == null ? null : _confirmButton(confirm),
         child: ListView(
-          padding: EdgeInsets.zero,
+          padding: EdgeInsets.only(top: RiderCalmTopPage.over(context) + 15),
           children: [
-            RiderPageHead(
-              title: context.l10n.navPayment,
-              sticker: RiderSticker.wallet,
-            ),
             PaymentMethodsBody(
               controller: widget.controller,
               walletFirst: _walletFirst,

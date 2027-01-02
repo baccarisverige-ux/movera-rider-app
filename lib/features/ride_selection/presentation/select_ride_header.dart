@@ -4,101 +4,85 @@ part of 'select_ride.dart';
 // Moved out of select_ride_tiles.dart with no change (RULE 25, RIDER-CHOOSE-RIDE-V38 step 0).
 
 extension _SelectRideHeader on _SelectRideState {
-  /// Job 7 idea 2 (owner mockup 2026-12-04, 2-topbar-after-1): the white
-  /// bar holds the back arrow, a grey rounded field with a magnifier and the
-  /// short destination (and its stops), and a round grey "+".
+  /// New rider design (owner 2027-01-02, 07-category.png): one white box
+  /// with the back arrow, the pickup in the middle and the plus.
   Widget _searchBar() {
-    return Material(
+    final side = _stopsRetry ? 0.0 : _topBoxSide;
+    return DecoratedBox(
       key: const ValueKey('select-ride-top-bar'),
-      color: Colors.white.withValues(alpha: 0.96),
-      borderRadius: BorderRadius.circular(22),
-      elevation: 0,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 50),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.96),
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: _SelectRideState._line),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF162C36).withValues(alpha: 0.08),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            IconButton(
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(
-                Icons.arrow_back_rounded,
-                color: _SelectRideState._ink,
-              ),
-              tooltip: context.l10n.back,
-            ),
-            Expanded(
-              child: Container(
-                key: const ValueKey('select-ride-top-bar-field'),
-                // Fix 6: two lines in the measured 50 pt bar (76 obstruction).
-                margin: const EdgeInsets.symmetric(vertical: 4),
-                padding: const EdgeInsets.fromLTRB(14, 3, 12, 3),
-                constraints: const BoxConstraints(minHeight: 38),
-                decoration: BoxDecoration(
-                  // CHOOSE-RIDE-REDESIGN 1: light grey, no icon.
-                  color: _SelectRideState._fieldGrey,
-                  borderRadius: BorderRadius.circular(19),
-                ),
-                child: _searchBarTexts(),
-              ),
-            ),
-            if (_stopsRetry)
-              TextButton(
-                key: const ValueKey('select-ride-stops-retry'),
-                onPressed: _retryStops,
-                child: Text(
-                  context.l10n.tryAgain,
-                  style: _text(
-                    13,
-                    weight: FontWeight.w600,
-                    color: _SelectRideState._ink,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(25),
+        border: Border.all(color: const Color(0xFFE7E8EB)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF162C36).withValues(alpha: 0.05),
+            blurRadius: 14,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 49.5),
+          child: Row(
+            children: [
+              SizedBox(
+                width: _topBoxSide,
+                child: Align(
+                  alignment: const AlignmentDirectional(0, -.3),
+                  child: IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: _SelectRideState._ink,
+                    ),
+                    tooltip: context.l10n.back,
                   ),
                 ),
               ),
-            if (_canAddStop)
-              _addStopButton()
-            else if (!_stopsRetry)
-              const SizedBox(width: 8),
-          ],
+              Expanded(
+                child: Padding(
+                  key: const ValueKey('select-ride-top-bar-field'),
+                  padding: const EdgeInsets.fromLTRB(0, 7.4, 0, 8.2),
+                  child: _searchBarTexts(),
+                ),
+              ),
+              if (_stopsRetry)
+                TextButton(
+                  key: const ValueKey('select-ride-stops-retry'),
+                  onPressed: _retryStops,
+                  child: Text(
+                    context.l10n.tryAgain,
+                    style: _text(
+                      13,
+                      weight: FontWeight.w600,
+                      color: _SelectRideState._ink,
+                    ),
+                  ),
+                ),
+              if (_canAddStop) _addStopButton() else SizedBox(width: side),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  /// CHOOSE-RIDE-REDESIGN 1: the pickup and the drop-off (metro slide),
-  /// then the stops the price includes and the stops notice.
+  /// The pickup in the middle of the box: how far the arrow and the plus take
+  /// room at both sides.
+  static const double _topBoxSide = 48;
+
+  /// Only the pickup (new rider design), then the stops the price includes
+  /// and the stops notice.
   Widget _searchBarTexts() => Column(
     mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      TopBarMetro(
-        key: const ValueKey('select-ride-top-bar-metro'),
-        faces: [
-          _topBarFace(
-            key: const ValueKey('select-ride-top-bar-pickup'),
-            line: _topBarPickupLine(),
-            address: _topBarFull(_pickupAddress, _pickupPosition, pickup: true),
-          ),
-          _topBarFace(
-            key: const ValueKey('select-ride-top-bar-dropoff'),
-            line: _topBarDropoffLine(),
-            address: _topBarFull(
-              widget.destinationAddress,
-              widget.destinationPosition,
-              pickup: false,
-            ),
-          ),
-        ],
+      _topBarFace(
+        key: const ValueKey('select-ride-top-bar-pickup'),
+        line: _topBarPickupLine(),
+        address: _topBarFull(_pickupAddress, _pickupPosition),
       ),
       // UI-08: the stops the price includes.
       if (viaStopsLine(_locatedStops.map((s) => s.address)) case final via?)
@@ -107,16 +91,17 @@ extension _SelectRideHeader on _SelectRideState {
           key: const ValueKey('select-ride-via-stops'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
           style: _text(12, color: _SelectRideState._muted),
         ),
       if (_stopsNotice case final notice?)
         Padding(
-          // Fable review: a long notice never touches the field's edge.
-          // 11 + the field's 3 under it (was 6 + 8: 14 in all).
-          padding: const EdgeInsets.only(top: 2, bottom: 11),
+          // Fable review: a long notice never touches the box's edge.
+          padding: const EdgeInsets.only(top: 2, bottom: 8),
           child: Text(
             notice,
             key: const ValueKey('select-ride-stops-left-out'),
+            textAlign: TextAlign.center,
             style: _text(
               12,
               weight: FontWeight.w500,
@@ -132,18 +117,13 @@ extension _SelectRideHeader on _SelectRideState {
   /// postcode removed. A short label with no city ("Genetaleden 9", as
   /// Home passes it) is completed once from the map service's address for
   /// the same point, when that address starts with the same street.
-  String _topBarFull(String address, LatLng at, {required bool pickup}) {
+  String _topBarFull(String address, LatLng at) {
     if (address.contains(',') || !TopBarAddressLookup.enabled) return address;
     final r5 = _r5;
-    final known = pickup ? r5.fullPickup : r5.fullDropoff;
+    final known = r5.fullPickup;
     if (known != null && known.$1 == address) return known.$2;
-    final asked = pickup ? r5.askedPickup : r5.askedDropoff;
-    if (asked == address) return address;
-    if (pickup) {
-      r5.askedPickup = address;
-    } else {
-      r5.askedDropoff = address;
-    }
+    if (r5.askedPickup == address) return address;
+    r5.askedPickup = address;
     // After this frame, never from build itself; the map service has its
     // own timeout.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -164,13 +144,7 @@ extension _SelectRideHeader on _SelectRideState {
       }
       final value = (address, full);
       // ignore: invalid_use_of_protected_member
-      setState(() {
-        if (pickup) {
-          r5.fullPickup = value;
-        } else {
-          r5.fullDropoff = value;
-        }
-      });
+      setState(() => r5.fullPickup = value);
     });
     return address;
   }
@@ -181,85 +155,36 @@ extension _SelectRideHeader on _SelectRideState {
   /// CHOOSE-RIDE-REDESIGN R-3b: read from the same labels the map's
   /// [SelectRideRouteLabelsScope] carries (built in [_syncTimePins] each
   /// build), so the top bar and the pins can never disagree.
-  /// The part after " · " is green ("in 5 min").
-  ({String label, String? rest, bool green}) _topBarPickupLine() {
-    final labels = _r5.labels;
-    if (labels == null) {
-      return (label: context.l10n.topBarPickup, rest: null, green: false);
-    }
-    final ride = _selectedRideOrNull;
-    final live = ride != null && _rowTimeFor(ride).minutes != null;
-    return _splitLine(labels.topBarPickup, green: live);
-  }
+  /// All of it is green (new rider design).
+  String _topBarPickupLine() =>
+      _r5.labels?.topBarPickup ?? context.l10n.topBarPickup;
 
-  /// "Drop-off · arrive in M min": M = the selected row's pickup minutes +
-  /// the server's trip minutes; label only when either is missing. Same
-  /// source as the pickup line ([SelectRideRouteLabelsScope]'s labels).
-  ({String label, String? rest, bool green}) _topBarDropoffLine() {
-    final labels = _r5.labels;
-    if (labels == null) {
-      return (label: context.l10n.topBarDropoff, rest: null, green: false);
-    }
-    return _splitLine(labels.topBarDropoff, green: false);
-  }
-
-  ({String label, String? rest, bool green}) _splitLine(
-    String text, {
-    required bool green,
-  }) {
-    final cut = text.indexOf(' · ');
-    if (cut < 0) return (label: text, rest: null, green: false);
-    return (
-      label: text.substring(0, cut),
-      rest: text.substring(cut + 3),
-      green: green,
-    );
-  }
-
-  /// One face of the metro: the small 12 pt line over the address
-  /// (SemiBold, +13 % = 18 pt, one line; shrinks to today's 16 pt, then
-  /// "…"). Street + number + city, no postcode.
+  /// The small green line over the address (one line; it shrinks), both in the middle. Street + number + city, no postcode.
   Widget _topBarFace({
     required Key key,
-    required ({String label, String? rest, bool green}) line,
+    required String line,
     required String address,
   }) {
-    final small = _v38RowText(
-      _v38TopBarLineSize,
-      weight: FontWeight.w400,
-      color: _SelectRideState._muted,
-      height: 1.3,
-    );
     final text = formatTopBarAddress(_compactAddress(address));
     return Column(
       key: key,
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(text: line.label),
-              if (line.rest case final rest?) ...[
-                // Reference: wider spaces around the dot (the text stays
-                // " · ").
-                TextSpan(text: ' · ', style: small),
-                TextSpan(
-                  text: rest,
-                  style: line.green
-                      ? small.copyWith(
-                          color: RiderRouteStyle.pickup,
-                          fontWeight: FontWeight.w500,
-                        )
-                      : null,
-                ),
-              ],
-            ],
+        // A small phone, a long language, large text: smaller, so the
+        // minutes are never cut off.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            line,
+            key: ValueKey('${(key as ValueKey<String>).value}-line'),
+            maxLines: 1,
+            style: _v38RowText(
+              _v38TopBarLineSize,
+              color: _v38TopBarGreen,
+              height: 1.3,
+              letterSpacing: -0.08,
+            ),
           ),
-          key: ValueKey('${(key as ValueKey<String>).value}-line'),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: small,
         ),
         _TopBarAddressText(
           text,
@@ -267,7 +192,8 @@ extension _SelectRideHeader on _SelectRideState {
           style: _v38RowText(
             _v38TopBarAddressSize,
             weight: FontWeight.w600,
-            height: 1.3,
+            height: 1.05,
+            letterSpacing: -0.07,
           ),
           minSize: _v38TopBarAddressMinSize,
         ),
@@ -275,35 +201,20 @@ extension _SelectRideHeader on _SelectRideState {
     );
   }
 
-  /// The round grey "+" (38 drawn, 44x44 to tap), spoken "Add stop".
-  Widget _addStopButton() => Padding(
-    padding: const EdgeInsets.only(left: 2, right: 3),
-    child: Semantics(
-      button: true,
-      label: context.l10n.addStop,
-      excludeSemantics: true,
-      child: GestureDetector(
-        key: const ValueKey('select-ride-add-stop'),
-        behavior: HitTestBehavior.opaque,
-        onTap: _askAddStop,
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Center(
-            child: Container(
-              width: 38,
-              height: 38,
-              decoration: const BoxDecoration(
-                color: _SelectRideState._fieldGrey,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.add_rounded,
-                size: 24,
-                color: _SelectRideState._ink,
-              ),
-            ),
-          ),
+  /// The plus (16 drawn, the box's whole end to tap), spoken "Add stop".
+  Widget _addStopButton() => Semantics(
+    button: true,
+    label: context.l10n.addStop,
+    excludeSemantics: true,
+    child: GestureDetector(
+      key: const ValueKey('select-ride-add-stop'),
+      behavior: HitTestBehavior.opaque,
+      onTap: _askAddStop,
+      child: const SizedBox(
+        width: _topBoxSide,
+        height: 48,
+        child: Center(
+          child: CustomPaint(size: Size.square(16), painter: _TopBoxPlus()),
         ),
       ),
     ),
@@ -407,4 +318,25 @@ class _TopBarAddressText extends StatelessWidget {
       },
     );
   }
+}
+
+/// The plus of the top box: 16 x 16, 2 pt thick, round ends.
+class _TopBoxPlus extends CustomPainter {
+  const _TopBoxPlus();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pen = Paint()
+      ..color = _v38TopBarPlus
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    final c = size.center(Offset.zero);
+    final long = size.width / 2 - 1;
+    canvas
+      ..drawLine(c - Offset(long, 0), c + Offset(long, 0), pen)
+      ..drawLine(c - Offset(0, long), c + Offset(0, long), pen);
+  }
+
+  @override
+  bool shouldRepaint(_TopBoxPlus old) => false;
 }

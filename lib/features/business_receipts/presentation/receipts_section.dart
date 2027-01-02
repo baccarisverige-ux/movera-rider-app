@@ -7,7 +7,7 @@ import 'package:movera_rider/features/auth/application/auth_error_message.dart';
 import 'package:movera_rider/features/business_receipts/application/business_receipt_email_controller.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
-import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
+import 'package:movera_rider/shared/rider_look_pages/rider_calm_rows.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 
 /// Payment screens D-5 (owner pictures 9a–9g): "Receipts" with the rider's
@@ -22,7 +22,7 @@ class ReceiptsSection extends StatefulWidget {
   final BusinessReceiptEmailController controller;
 
   /// The orange of "Add work e-mail to get receipts" (picture 9d).
-  static const Color hint = Color(0xFFB54708);
+  static const Color hint = Color(0xFFB4511E);
 
   /// How a verified rider changes the address (9g; owner decision pending,
   /// option (a)): a tap on the verified row opens the address field under
@@ -137,26 +137,22 @@ class _ReceiptsSectionState extends State<ReceiptsSection> {
     final verified = _c.verified;
     return Padding(
       key: const ValueKey('receipts-section'),
-      padding: const EdgeInsets.symmetric(horizontal: RiderLook.side),
+      padding: EdgeInsets.zero,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Semantics(
-              header: true,
-              child: Text(l10n.receiptsTitle, style: RiderGroupHeading.style),
-            ),
+          Semantics(
+            header: true,
+            child: RiderCalmHeading(l10n.receiptsTitle, top: 0),
           ),
-          const SizedBox(height: 8),
           // Change keeps the verified address shown until the new one is.
           if (verified != null && phase != WorkEmailPhase.verified)
             _verifiedRow(l10n, verified.email, tappable: false),
           switch (phase) {
             WorkEmailPhase.add => _addRow(l10n),
-            WorkEmailPhase.editing => _addressBox(l10n),
-            WorkEmailPhase.code => _codeBox(l10n),
+            WorkEmailPhase.editing => _sides(_addressBox(l10n)),
+            WorkEmailPhase.code => _sides(_codeBox(l10n)),
             WorkEmailPhase.verified => _verifiedRow(
               l10n,
               verified!.email,
@@ -166,7 +162,7 @@ class _ReceiptsSectionState extends State<ReceiptsSection> {
           },
           if (error != null)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
               child: Text(
                 error,
                 key: const ValueKey('receipts-error'),
@@ -178,6 +174,11 @@ class _ReceiptsSectionState extends State<ReceiptsSection> {
     );
   }
 
+  static Widget _sides(Widget child) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: RiderLook.side),
+    child: child,
+  );
+
   Widget _rowShell({
     required Widget leading,
     required Widget title,
@@ -186,20 +187,17 @@ class _ReceiptsSectionState extends State<ReceiptsSection> {
     VoidCallback? onTap,
     required Key key,
   }) {
-    final row = RiderFreeRow(
+    final row = RiderCalmRow(
+      key: onTap == null ? key : null,
       leading: leading,
       trailing: trailing,
+      end: trailing is RiderCalmChevron ? 16 : 15,
       children: [title, ?subtitle],
     );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: RiderGreyCard(
-        key: onTap == null ? key : null,
-        margin: EdgeInsets.zero,
-        child: onTap == null
-            ? row
-            : InkWell(key: key, onTap: onTap, child: row),
-      ),
+    return RiderCalmRows(
+      children: [
+        onTap == null ? row : InkWell(key: key, onTap: onTap, child: row),
+      ],
     );
   }
 
@@ -207,16 +205,16 @@ class _ReceiptsSectionState extends State<ReceiptsSection> {
   Widget _addRow(AppLocalizations l10n) => _rowShell(
     key: const ValueKey('receipts-add'),
     onTap: _c.beginAdd,
-    leading: const RiderStickerIcon(RiderSticker.plusWhite, size: 30),
-    title: Text(l10n.workEmailTitle, style: RiderRow.titleStyle),
+    leading: const RiderFlatIcon(RiderFlatMark.plus),
+    title: Text(l10n.workEmailTitle, style: RiderCalmLook.title),
     subtitle: Text(
       l10n.workEmailAddHint,
       // On the light page as the other small lines (owner 2026-12-27).
       style: RiderCardGround.maybeOf(context) == null
-          ? RiderRow.subtitleStyle.copyWith(color: ReceiptsSection.hint)
-          : RiderRow.subtitleStyle,
+          ? RiderCalmLook.subtitle.copyWith(color: ReceiptsSection.hint)
+          : RiderCalmLook.subtitle,
     ),
-    trailing: const RiderChevron(),
+    trailing: const RiderCalmChevron(),
   );
 
   /// 9g (and above the field while a new address is checked). Owner
@@ -259,10 +257,10 @@ class _ReceiptsSectionState extends State<ReceiptsSection> {
       email,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: RiderRow.titleStyle,
+      style: RiderCalmLook.title,
     ),
-    subtitle: Text(l10n.workEmailVerified, style: RiderRow.subtitleStyle),
-    trailing: const RiderBlueCheck(),
+    subtitle: Text(l10n.workEmailVerified, style: RiderCalmLook.subtitle),
+    trailing: const RiderCalmCheck(),
   );
 
   BoxDecoration get _box => BoxDecoration(

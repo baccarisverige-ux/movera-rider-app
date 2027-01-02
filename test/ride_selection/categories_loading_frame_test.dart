@@ -93,7 +93,8 @@ void _expectFrame(String key) {
   final frame = find.byKey(ValueKey(key));
   expect(frame, findsOneWidget);
   expect(
-    find.descendant(of: frame, matching: find.textContaining('Viksbergsv')),
+    // New rider design (owner 2027-01-02): the top box shows the pickup.
+    find.descendant(of: frame, matching: find.textContaining('Storgatan')),
     findsWidgets,
     reason: 'the route bar of the categories',
   );

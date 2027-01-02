@@ -69,16 +69,8 @@ extension _SelectRideSheetLayer on _SelectRideState {
                         clipBehavior: Clip.antiAlias,
                         child: NotificationListener<ScrollNotification>(
                           onNotification: (n) => _onSheetScroll(n, media),
-                          child: DecoratedBox(
-                            // The blue stands still; the list scrolls over it. Under
-                            // the promotion row it goes on.
-                            decoration: riderSheetTopGround(
-                              above: _promoBandPercent == null
-                                  ? 0
-                                  : _SelectRideState._promoRowHeight,
-                            ),
-                            child: _sheetBody(media, scroll),
-                          ),
+                          // New rider design (owner 2027-01-02): all white.
+                          child: _sheetBody(media, scroll),
                         ),
                       ),
                     ),
@@ -125,6 +117,7 @@ extension _SelectRideSheetLayer on _SelectRideState {
   /// [_sheetSlide]. A tap (44 pt) opens the promotion's details; a drag
   /// moves the sheet as its top does.
   Widget _promoRowLayer(MediaQueryData media, CategoriesSplit? split) {
+    _refitToHandleRow(media);
     final percent = _promoBandPercent;
     // A positioned nothing: a plain child would size the screen's Stack.
     if (percent == null) {
@@ -154,7 +147,6 @@ extension _SelectRideSheetLayer on _SelectRideState {
                 top: Radius.circular(RiderLook.sheetRadius),
               ),
               clipBehavior: Clip.antiAlias,
-              child: DecoratedBox(decoration: riderSheetTopGround()),
             ),
           ),
           Positioned(
@@ -254,6 +246,26 @@ extension _SelectRideSheetLayer on _SelectRideState {
     final promotion = promotions.active;
     if (promotion == null || !mounted) return;
     await _openPromotionDetails(promotion);
+  }
+
+  /// A promotion that arrives late takes the grab line's row away: the low and
+  /// the middle stop are that much lower, and a sheet that rests on one goes
+  /// with it (the chosen car's frame stays on the footer's top).
+  void _refitToHandleRow(MediaQueryData media) {
+    final was = _r5.handleRow;
+    final now = _r5.handleRow = _handleRow;
+    final middleWas = _r5.middleWas;
+    _r5.middleWas = _midSheet(media);
+    if (was == null || was == now || !_sheetController.isAttached) return;
+    final atLow = _sheetSlide.value < 0.01;
+    final atMiddle = (_sheetController.pixels - middleWas).abs() < 1;
+    if (!atLow && !atMiddle) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_sheetController.isAttached) return;
+      _sheetController.jumpTo(
+        _fractionOf(atLow ? _minSheet(media) : _midSheet(media), media),
+      );
+    });
   }
 
   /// The handle row above the first card (no grab line under the promotion

@@ -5,7 +5,6 @@ import 'package:movera_rider/features/home/presentation/widgets/rider_tab_scope.
 import 'package:movera_rider/features/profile/presentation/account_widgets.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
 /// Fable step 5a: on a tab (inside a RiderTabScope) the pages' back arrows
 /// go Home instead of popping a route; from the menu they pop as before.
@@ -15,7 +14,7 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   // Rider look 2026-12-24: the back mark is drawn, not an icon.
-  Finder backArrow() => find.byType(RiderBackMark);
+  Finder backArrow() => find.byTooltip('Back');
 
   testWidgets('Wallet under a RiderTabScope: back calls goHome, no pop', (
     tester,

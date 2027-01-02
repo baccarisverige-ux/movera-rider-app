@@ -61,12 +61,12 @@ void main() {
       ids: const ['economy', 'premium', 'comfort'],
       names: const {'premium': 'Business'},
     );
-    await v38JumpTo(tester, 'high');
+    await v38JumpTo(tester, 'full');
     // Same as Comfort (no icon; economy is the chosen row, drawn taller).
-    // Premium was 101 pt before the briefcase too.
+    // New rider design (owner 2027-01-02): 82 at the middle stop, 102 at full.
     final premium = v38ListTileRect(tester, 'premium').height;
     expect(premium, v38ListTileRect(tester, 'comfort').height);
-    expect(premium, 101);
+    expect(premium, 102);
     expect(tester.takeException(), isNull, reason: 'no overflow');
     await v38Close(tester);
   });

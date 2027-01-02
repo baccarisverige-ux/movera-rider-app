@@ -1,7 +1,7 @@
 {
   "walletHistoryTitle": "Plånbokshändelser",
-  "walletHistoryEmpty": "Inga händelser i plånboken än",
-  "walletHistoryEmptyBody": "Återbetalningar, betalningar för resor och kredit från Movera visas här.",
+  "walletHistoryEmpty": "Inga händelser än",
+  "walletHistoryEmptyBody": "Betalningar och kredit visas här.",
   "walletHistoryLoadFailed": "Det gick inte att läsa plånbokshändelserna",
   "walletHistoryLoadFailedBody": "Kontrollera anslutningen och försök igen.",
   "walletHistoryMore": "Visa fler",

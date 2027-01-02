@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/payments/presentation/brand_marks/brand_mark.dart';
 import 'package:movera_rider/features/payments/presentation/movera_credit_tile.dart';
-import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart';
 import 'package:movera_rider/features/payments/presentation/payment_opening_ring.dart';
 import 'package:movera_rider/features/payments/presentation/ride_profile_chip.dart';
 import 'package:movera_rider/features/ride_selection/application/ride_profile_switcher.dart';
+import 'package:movera_rider/shared/rider_look/rider_flat_mark.dart';
 
 /// The logo at the left of the pay row.
 sealed class PayRowLogo {
@@ -146,7 +146,12 @@ class SelectRidePayRow extends StatelessWidget {
                   width: 30,
                   height: 30,
                   child: switch (logo) {
-                    PayRowPayInCar() => const PayInCarIcon(),
+                    // New rider design: the flat green note, 32 wide.
+                    PayRowPayInCar() => const OverflowBox(
+                      maxWidth: 32,
+                      maxHeight: 32,
+                      child: RiderFlatIcon(RiderFlatMark.cash, scale: 32 / 26),
+                    ),
                     PayRowBrand(:final brand) => BrandMarkTile(brand),
                     PayRowCredit() => const MoveraCreditTile(),
                   },

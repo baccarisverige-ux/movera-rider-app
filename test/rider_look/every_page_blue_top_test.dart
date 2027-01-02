@@ -431,6 +431,10 @@ void main() {
           : const {
               'WalletAndPaymentsScreen, the tab',
               'RideHistory',
+              // The calm top (owner 2027-01-02).
+              'WalletAndPaymentsScreen',
+              'PaymentScreenPage',
+              'CardSetupPage',
             }.contains(name)
           ? const RiderSky.white(inset)
           : RiderSky.top(inset);

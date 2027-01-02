@@ -7,7 +7,6 @@
 // under the sheet's top, one light tick a card. Every number is read from what is drawn.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -37,7 +36,7 @@ double _listTop(WidgetTester t) =>
     t.getRect(find.byKey(const ValueKey('select-ride-list-stack'))).top;
 
 double _line(WidgetTester t) =>
-    t.getRect(find.byKey(const ValueKey('select-ride-pay-line'))).bottom - 1;
+    t.getRect(find.byKey(const ValueKey('select-ride-pay-line'))).bottom;
 
 /// The list's cars, from the top.
 List<String> _cars(WidgetTester t) {
@@ -70,7 +69,12 @@ List<String> _cars(WidgetTester t) {
     if (ids.length > 3) 'more options': _more(t),
   }.entries.toList()..sort((a, b) => a.value.top.compareTo(b.value.top));
   return (
-    high: {for (final p in places) p.key: p.value.height},
+    // New rider design (owner 2027-01-02): without the room of the description, which
+    // opens and closes between the middle stop and full.
+    high: {
+      for (final p in places)
+        p.key: p.value.height - (p.key == 'more options' ? 0 : _note(t, p.key)),
+    },
     apart: {
       for (var i = 0; i + 1 < places.length; i++)
         '${places[i].key} to ${places[i + 1].key}':
@@ -86,39 +90,16 @@ void _same(Map<String, double> now, Map<String, double> whole, String when) {
   }
 }
 
-/// The white cards themselves: their thin grey frame as it is painted.
+double _note(WidgetTester t, String id) =>
+    t.getSize(_inList(ValueKey('select-ride-note-reveal-$id')).first).height;
+
+/// The rows themselves, without their description (New rider design (owner 2027-01-02): no grey
+/// card under a ride that is not chosen).
 List<double> _grounds(WidgetTester t, List<String> others) => [
   for (final id in others)
-    () {
-      final box = t.renderObject(
-        find
-            .descendant(
-              of: _inList(ValueKey('select-ride-slot-$id')).first,
-              matching: find.byWidgetPredicate(
-                (w) =>
-                    w is CustomPaint &&
-                    '${w.painter.runtimeType}' == '_RowGround',
-                skipOffstage: false,
-              ),
-              skipOffstage: false,
-            )
-            .first,
-      );
-      final drawn = _Drawn();
-      (box as RenderCustomPaint).painter!.paint(drawn, box.size);
-      return drawn.card!.height;
-    }(),
+    t.getSize(_inList(ValueKey('select-ride-slot-$id')).first).height -
+        _note(t, id),
 ];
-
-class _Drawn implements Canvas {
-  RRect? card;
-
-  @override
-  void drawRRect(RRect rrect, Paint paint) => card ??= rrect;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
-}
 
 /// The chosen card's description and badge: seen at all, they are seen whole.
 void _wordsWhole(WidgetTester t, String id, String when) {
@@ -127,10 +108,10 @@ void _wordsWhole(WidgetTester t, String id, String when) {
     if (reveal.evaluate().isEmpty) continue;
     final fade = find.descendant(
       of: reveal,
-      matching: find.byType(FadeTransition, skipOffstage: false),
+      matching: find.byType(Opacity, skipOffstage: false),
       skipOffstage: false,
     );
-    if (t.widget<FadeTransition>(fade.first).opacity.value < 0.01) continue;
+    if (t.widget<Opacity>(fade.first).opacity < 0.01) continue;
     expect(
       t.getSize(reveal).height,
       closeTo(t.getSize(fade.first).height, 0.01),

@@ -1,5 +1,5 @@
-// Choose a ride in the rider look (owner approved 2026-12-24): the light
-// blue sheet top, the white cards, the black line round the chosen one. Sizes, stops and
+// Choose a ride in the rider look (New rider design (owner 2027-01-02)): the white
+// sheet, the rows with soft lines, the black line round the chosen one. Sizes, stops and
 // the push are checked where they always were (test/ride_selection).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,37 +88,34 @@ void main() {
     });
   }
 
-  testWidgets(
-    'the light blue from the sheet top at every stop, it stands still '
-    'while the list scrolls',
-    (tester) async {
-      await open(tester);
-      Future<void> look(String when) async {
-        final top = 874 - v38SheetPixels(tester);
-        final at = await paintedPixels(tester);
-        for (final dy in [1.0, 11.0]) {
-          final y = (top + dy).ceilToDouble();
-          expect(
-            at(60, y),
-            isPaint(sheetTopBlueAt(y - top)),
-            reason: '$when, $dy under the edge',
-          );
-        }
+  testWidgets('white from the sheet top at every stop, it stands still '
+      'while the list scrolls', (tester) async {
+    await open(tester);
+    Future<void> look(String when) async {
+      final top = 874 - v38SheetPixels(tester);
+      final at = await paintedPixels(tester);
+      for (final dy in [1.0, 11.0]) {
+        final y = (top + dy).ceilToDouble();
+        expect(
+          at(60, y),
+          isPaint(Colors.white),
+          reason: '$when, $dy under the edge',
+        );
       }
+    }
 
-      for (final stop in ['low', 'middle', 'full']) {
-        await v38JumpTo(tester, stop);
-        await look(stop);
-      }
-      await tester.drag(
-        find.byKey(const ValueKey('select-ride-list')),
-        const Offset(0, -160),
-      );
-      await v38Frames(tester, 30);
-      await look('scrolled');
-      await close(tester);
-    },
-  );
+    for (final stop in ['low', 'middle', 'full']) {
+      await v38JumpTo(tester, stop);
+      await look(stop);
+    }
+    await tester.drag(
+      find.byKey(const ValueKey('select-ride-list')),
+      const Offset(0, -160),
+    );
+    await v38Frames(tester, 30);
+    await look('scrolled');
+    await close(tester);
+  });
 
   testWidgets('the push: no card lies over the words of another car', (
     tester,
@@ -130,18 +127,23 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('select-ride-tile-xl')).first);
     await v38Frames(tester, 60);
     expect(v38ChosenId(tester), 'xl');
-    Rect note(String id) => tester.getRect(
+    Rect part(String name) => tester.getRect(
       find
           .descendant(
             of: find.byKey(const ValueKey('select-ride-list')),
-            matching: find.byKey(
-              ValueKey('select-ride-note-$id'),
-              skipOffstage: false,
-            ),
+            matching: find.byKey(ValueKey(name), skipOffstage: false),
             skipOffstage: false,
           )
           .first,
     );
+    // New rider design (owner 2027-01-02): the room of a description opens and closes
+    // between the middle stop and full; the words end where it ends.
+    Rect room(String id) => part('select-ride-note-reveal-$id');
+    Rect note(String id) {
+      final words = part('select-ride-note-$id');
+      return Rect.fromLTRB(words.left, words.top, words.right, room(id).bottom);
+    }
+
     Rect title(String id) => tester.getRect(
       find
           .descendant(
@@ -159,7 +161,9 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey('select-ride-sheet-handle'))),
     );
+    final whole = room(ids[0]).height;
     var looked = 0;
+    var read = 0;
     for (var i = 0; i < 24; i++) {
       await gesture.moveBy(const Offset(0, 18));
       await v38Frames(tester, 2);
@@ -177,6 +181,8 @@ void main() {
         // Owner 2026-12-25: they never come together, the space stays.
         looked++;
         expect(next.top - words.bottom, closeTo(apart, 0.5));
+        if (room(upper).height < whole - 0.5) continue; // it fades
+        read++;
         // The darkest point of the line is still the words' own grey.
         var darkest = 1.0;
         for (var y = words.top; y < words.bottom; y++) {
@@ -195,6 +201,7 @@ void main() {
       }
     }
     expect(looked, greaterThan(4));
+    expect(read, greaterThan(1));
     await gesture.up();
     await v38Frames(tester, 40);
     await close(tester);

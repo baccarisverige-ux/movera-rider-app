@@ -35,8 +35,8 @@ class RideProfileChip extends StatefulWidget {
   });
 
   /// T13 (APPROVED-ride-choice, ride choice only): Personal shows the person
-  /// of line_user.svg filled royal blue instead of the sticker. Business
-  /// keeps its sticker.
+  /// of line_user.svg filled royal blue instead of the sticker. New rider
+  /// design (owner 2027-01-02): Business shows the all black briefcase there.
   final bool filledPerson;
 
   /// The profile to show; null: the chip reads it itself.
@@ -217,6 +217,15 @@ class _RideProfileChipState extends State<RideProfileChip>
                 size: Size.square(17),
                 painter: RiderPersonFilled(),
               ),
+            ),
+          )
+        : widget.filledPerson
+        ? SizedBox.square(
+            dimension: dense ? 15 : 17,
+            child: const OverflowBox(
+              maxWidth: 27,
+              maxHeight: 27,
+              child: RiderFlatIcon(RiderFlatMark.business, scale: .72),
             ),
           )
         : RiderStickerInRoom(

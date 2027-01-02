@@ -106,8 +106,9 @@ final routes = <_Route>[
 );
 
 void main() {
-  test('the mockup bar keeps the old 76 obstruction', () {
-    expect(searchBar, 76);
+  // New rider design (owner 2027-01-02): the top box stands 11 under the safe area.
+  test('the top box gives an obstruction of 79', () {
+    expect(searchBar, 79);
   });
 
   for (final screen in const [Size(390, 844), Size(402, 874)]) {

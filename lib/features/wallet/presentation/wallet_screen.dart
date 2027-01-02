@@ -1068,6 +1068,11 @@ extension _WalletTab on _WalletHomeState {
         onAddPaymentMethod: () => openAppAddPaymentMethod(context),
       );
 
+  static Widget _tabSides(Widget child) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    child: child,
+  );
+
   Widget _walletTab(BuildContext context) {
     final l10n = context.l10n;
     final Widget body;
@@ -1097,45 +1102,43 @@ extension _WalletTab on _WalletHomeState {
           _debtRow(debt, payer),
         );
       }
-      body = WalletTabCard(
-        child: MoveraBalanceSection(
-          walletTab: true,
-          showHeading: false,
-          balance: _shown ?? walletBalanceMoney(_balance, _currency),
-          walletFirst: _walletFirst,
-          onWalletFirstChanged: _setWalletFirst,
-          paidWith: null,
-          onAddVoucher: _vouchers
-              ? () async {
-                  if (await openAppVoucherSheet(context) == true) _restore();
-                }
-              : null,
-          openDebtRows: open,
-          paidDebtRows: paid,
-        ),
+      body = MoveraBalanceSection(
+        walletTab: true,
+        showHeading: false,
+        balance: _shown ?? walletBalanceMoney(_balance, _currency),
+        walletFirst: _walletFirst,
+        onWalletFirstChanged: _setWalletFirst,
+        paidWith: null,
+        onAddVoucher: _vouchers
+            ? () async {
+                if (await openAppVoucherSheet(context) == true) _restore();
+              }
+            : null,
+        openDebtRows: open,
+        paidDebtRows: paid,
       );
     }
     final history = _wallet.available;
     return WalletActivityScroll(
       pageKey: const ValueKey('wallet-tab-e'),
       top: Padding(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, history ? 0 : 24),
+        padding: EdgeInsets.fromLTRB(0, 18, 0, history ? 0 : 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            WalletTabHeader(
-              title: l10n.walletTabTitle,
-              subtitle: l10n.walletTabSubtitle,
+            _tabSides(
+              WalletTabHeader(
+                title: l10n.walletTabTitle,
+                subtitle: l10n.walletTabSubtitle,
+              ),
             ),
-            const SizedBox(height: 21),
-            WalletTabSectionLabel(l10n.moveraBalance),
-            const SizedBox(height: 10),
+            const SizedBox(height: 22),
+            _tabSides(WalletTabSectionLabel(l10n.moveraBalance)),
+            const SizedBox(height: 7),
             body,
-            const SizedBox(height: 16),
-            WalletProtectedLine(text: l10n.paymentPrefsProtected),
             if (history) ...[
-              const SizedBox(height: 18),
-              WalletHistorySection.heading(l10n),
+              const SizedBox(height: 26),
+              _tabSides(WalletHistorySection.heading(l10n)),
             ],
           ],
         ),

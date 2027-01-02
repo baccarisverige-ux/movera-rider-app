@@ -47,6 +47,10 @@ void main() {
           for (final id in [ids.first, ids.last]) {
             await v38JumpTo(t, 'full');
             await v38Frames(t, 40);
+            // The last of five lies under the payment part: the finger
+            // scrolls it into view first.
+            await t.ensureVisible(v38ListTile(id));
+            await v38Frames(t, 2);
             await t.tap(v38ListTile(id), warnIfMissed: false);
             await v38Frames(t, 60);
             for (final stop in ['full', 'middle']) {

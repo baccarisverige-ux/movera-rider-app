@@ -108,7 +108,10 @@ void main() {
                   // and its texts grow under it: a row is never 30 off.
                   expect(
                     name(s).top,
-                    closeTo(where[s]!, stop == 'full' ? 30 : 20),
+                    // New rider design (owner 2027-01-02), 08-category-middle.png: at the
+                    // middle stop only the chosen car shows its description
+                    // and badge (44 pt); they open and close softly.
+                    closeTo(where[s]!, stop == 'full' ? 30 : 45),
                     reason: 'tap on $id, frame $i: $s moved',
                   );
                 }
