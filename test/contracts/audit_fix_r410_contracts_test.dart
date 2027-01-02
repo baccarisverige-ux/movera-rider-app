@@ -92,7 +92,7 @@ void main() {
           api.post('/api/v1/rides/r1/cancel', body: {}),
           throwsA(isA<ApiError>().having((e) => e.statusCode, 'status', 400)),
         );
-        // The booking stand-down cancel names one too.
+        // A cancel sent through the booking layer names one too.
         await BookingCoordinator(api: api).cancel(rideId: 'r2', key: 'k2');
         expect(server.rides['r2']!['status'], 'cancelled_by_rider');
       },

@@ -31,7 +31,6 @@ class PendingCancel {
     this.expectedVersion,
     this.whileSearching = false,
     this.feeShown,
-    this.sendsShownFee = true,
   });
 
   final String rideId;
@@ -61,11 +60,6 @@ class PendingCancel {
   /// sends a cancel that would cost more than this.
   final Money? feeShown;
 
-  /// False for a cancel the app sends by itself (a duplicate booking that is
-  /// stood down): no fee was shown, so its request names none and it is not
-  /// held back for one. The kept request is then the one that was sent.
-  final bool sendsShownFee;
-
   /// True when [now] is more than what the rider was shown. An amount in
   /// another currency cannot be compared, so it counts as more.
   bool costsMoreThanShown(Money now) {
@@ -83,7 +77,7 @@ class PendingCancel {
   /// and has none; a trip that is over or under way is not the fee's to
   /// decide; any other trip without it does not say what the cancel costs.
   CancelFeeCheck feeCheck(Map<dynamic, dynamic>? trip) {
-    if (command != PendingCancelCommand.cancel || !sendsShownFee) {
+    if (command != PendingCancelCommand.cancel) {
       return CancelFeeCheck.asShown;
     }
     final status = TripStatusWire.parse(trip?['status']);
@@ -112,7 +106,6 @@ class PendingCancel {
     expectedVersion: expectedVersion,
     whileSearching: whileSearching,
     feeShown: feeShown,
-    sendsShownFee: sendsShownFee,
   );
 
   PendingCancel withReason(String? reason) => PendingCancel(
@@ -123,7 +116,6 @@ class PendingCancel {
     expectedVersion: expectedVersion,
     whileSearching: whileSearching,
     feeShown: feeShown,
-    sendsShownFee: sendsShownFee,
   );
 
   /// The same command for a newer trip [version] the outbox re-read before
@@ -138,7 +130,6 @@ class PendingCancel {
     expectedVersion: version,
     whileSearching: whileSearching,
     feeShown: feeShown,
-    sendsShownFee: sendsShownFee,
   );
 
   /// The most this cancel may cost (contract
@@ -154,7 +145,7 @@ class PendingCancel {
   Map<String, dynamic> body([String? fallbackReason]) => {
     ...CancelReasonCodes.riderCancelBody(reasonId ?? fallbackReason),
     'expectedVersion': ?expectedVersion,
-    if (command == PendingCancelCommand.cancel && sendsShownFee)
+    if (command == PendingCancelCommand.cancel)
       'shownFee': shownFeeOf(feeShown),
   };
 
@@ -166,7 +157,6 @@ class PendingCancel {
     'expectedVersion': ?expectedVersion,
     if (whileSearching) 'whileSearching': true,
     'feeShown': ?feeShown?.toJson(),
-    if (!sendsShownFee) 'sendsShownFee': false,
   };
 
   factory PendingCancel.fromJson(Map<String, dynamic> json) => PendingCancel(
@@ -177,7 +167,6 @@ class PendingCancel {
     expectedVersion: (json['expectedVersion'] as num?)?.toInt(),
     whileSearching: json['whileSearching'] == true,
     feeShown: Money.fromWire(json['feeShown']),
-    sendsShownFee: json['sendsShownFee'] != false,
   );
 }
 
@@ -422,7 +411,6 @@ class PendingCancelStore {
         expectedVersion: (decoded['expectedVersion'] as num?)?.toInt(),
         whileSearching: decoded['whileSearching'] == true,
         feeShown: Money.fromWire(decoded['feeShown']),
-        sendsShownFee: decoded['sendsShownFee'] != false,
       );
     } catch (_) {
       return null;
@@ -436,10 +424,36 @@ class PendingCancelStore {
     );
   }
 
-  /// Every readable entry; corrupt ones are skipped and logged.
+  /// A cancel the app once sent by itself, kept by an older build. Only the
+  /// rider cancels a ride, so it never goes out.
+  static bool _isAppsOwn(String entry) {
+    try {
+      final decoded = jsonDecode(entry);
+      if (decoded is! Map) return false;
+      final key = decoded['idempotencyKey'];
+      return decoded['sendsShownFee'] == false ||
+          key is String && key.startsWith('duplicate-ride-cancel-');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Every readable entry; corrupt ones are skipped and logged, and one the
+  /// app made by itself is dropped for good.
   static Future<List<PendingCancel>> all() async {
     final prefs = await PreferencesStore.load();
-    final raw = prefs.getStringList(_key) ?? const <String>[];
+    final stored = prefs.getStringList(_key) ?? const <String>[];
+    final raw = [
+      for (final entry in stored)
+        if (!_isAppsOwn(entry)) entry,
+    ];
+    if (raw.length != stored.length) {
+      AppLog.warning(
+        'ride.cancel.outbox_own_cancel_dropped',
+        extra: {'count': stored.length - raw.length},
+      );
+      await prefs.setStringList(_key, raw);
+    }
     final entries = <PendingCancel>[];
     var corrupt = 0;
     for (final entry in raw) {
@@ -508,7 +522,6 @@ class PendingCancelStore {
     int? expectedVersion,
     bool whileSearching = false,
     Money? feeShown,
-    bool sendsShownFee = true,
   }) async {
     // A new answer of the rider: an older question is settled by it.
     await takeAskAgain(rideId);
@@ -523,7 +536,6 @@ class PendingCancelStore {
       final newReason = reasonId != null && reasonId != existing.reasonId;
       // No fee named and a fee of 0 are the same request.
       final newFee =
-          sendsShownFee != existing.sendsShownFee ||
           (feeShown ?? const Money(0)) != (existing.feeShown ?? const Money(0));
       if (!newVersion && !newReason && !newFee) return existing;
       final refreshed = PendingCancel(
@@ -534,7 +546,6 @@ class PendingCancelStore {
         expectedVersion: expectedVersion ?? existing.expectedVersion,
         whileSearching: whileSearching,
         feeShown: feeShown,
-        sendsShownFee: sendsShownFee,
       );
       await add(refreshed);
       return refreshed;
@@ -547,7 +558,6 @@ class PendingCancelStore {
       expectedVersion: expectedVersion,
       whileSearching: whileSearching,
       feeShown: feeShown,
-      sendsShownFee: sendsShownFee,
     );
     await add(entry);
     return entry;

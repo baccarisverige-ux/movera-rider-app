@@ -21,6 +21,7 @@ import 'package:movera_rider/features/finding_driver/application/finding_driver_
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
+import 'package:movera_rider/features/ride_booking/domain/active_trip_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_selection/application/ride_selection_controller.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
@@ -58,6 +59,14 @@ class _GateRideCreateClient extends InProcessMockClient {
     }
     return super.send(request);
   }
+}
+
+/// What the server says is the rider's ride going.
+class _ServerNames implements ActiveTripRepository {
+  RideSnapshot? trip;
+
+  @override
+  Future<RideSnapshot?> fetchActive() async => trip;
 }
 
 void main() {
@@ -195,11 +204,12 @@ void main() {
     },
   );
   test(
-    'a Finding owner appearing during create keeps its ride and stands down the duplicate',
+    'a Finding owner appearing during create keeps its page, and the ride made lives on',
     () async {
       final transport = _GateRideCreateClient();
       final api = ApiClient(client: transport);
-      final coordinator = BookingCoordinator(api: api);
+      final names = _ServerNames();
+      final coordinator = BookingCoordinator(api: api, activeTrips: names);
 
       final creating = coordinator.submitFinding(
         pickupAddress: 'Stockholm Central',
@@ -248,24 +258,23 @@ void main() {
       );
 
       expect(FindingDriverController.active, same(active));
+      names.trip = active.ownershipSnapshot;
       transport.allowRideCreate.complete();
       final resolvedRideId = await creating;
 
       expect(
         resolvedRideId,
         existingRideId,
-        reason: 'the mounted Finding owner remains the authoritative ride',
+        reason: 'the server names the ride whose page stands',
       );
       expect(AppScope.instance.ride.rideId, existingRideId);
       expect(AppScope.instance.ride.status, RideStatus.findingDriver);
 
       expect(transport.rides, hasLength(1));
-      final duplicate = transport.rides.values.single;
       expect(
-        duplicate['status'],
-        'cancelled_by_rider',
-        reason:
-            'the newly created race loser must be explicitly stood down, never left searching invisibly',
+        transport.rides.values.single['status'],
+        isNot(startsWith('cancelled')),
+        reason: 'only the rider cancels a ride (owner 2 Jan 2027)',
       );
     },
   );

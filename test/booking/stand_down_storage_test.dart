@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
 import 'package:movera_rider/features/booking/application/booking_coordinator.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
@@ -13,69 +14,83 @@ import 'package:movera_rider/features/finding_driver/data/finding_driver_reposit
 import 'package:movera_rider/features/finding_driver/data/pending_cancel_store.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
+import 'package:movera_rider/features/ride_booking/domain/active_trip_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// rider-r5-32: a duplicate-ride stand-down whose outbox cannot be stored
-/// still sends the cancel and does not fail the booking.
+/// Owner 2 Jan 2027: the app never cancels a ride by itself. A ride made while
+/// another ride's page stands lives on, with or without storage for the
+/// outbox (rider-r5-32), and with or without a line.
+class _ServerNames implements ActiveTripRepository {
+  const _ServerNames(this.trip);
+  final RideSnapshot? trip;
+
+  @override
+  Future<RideSnapshot?> fetchActive() async => trip;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('the cancel is sent when the outbox write throws', () async {
-    // Storage that throws on every outbox read and write.
-    SharedPreferences.setMockInitialValues({'movera_pending_cancels': 'x'});
-    RideSnapshotStore.epoch = 0;
-    var cancels = 0;
-    final api = ApiClient(
-      env: const AppEnv(
-        flavor: AppFlavor.staging,
-        apiBaseUrl: 'https://x.invalid',
-      ),
-      client: MockClient((request) async {
-        if (request.url.path.endsWith('/cancel')) cancels++;
-        return http.Response(jsonEncode({'code': 'OK', 'vehicles': []}), 200);
-      }),
-    );
-    final owner = FindingDriverController(
-      realtime: MockRideRealtime(assignAfter: const Duration(days: 1)),
-      ride: RideSession()..rideId = 'ride_owner',
-      store: FindingDriverRepository(),
-      api: api,
-      delayedAfter: Duration.zero,
-    );
-    owner.start(
-      snapshot: RideSnapshot(
-        status: RideStatus.findingDriver,
-        savedAt: DateTime.now(),
-        pickupAddress: 'A',
-        destinationAddress: 'B',
-        pickupLat: 59.33,
-        pickupLng: 18.06,
-        destinationLat: 59.34,
-        destinationLng: 18.07,
-        rideType: 'Movera',
-        price: 259,
-        paymentMethod: 'Apple Pay',
-        rideId: 'ride_owner',
-      ),
-      onTick: (_) {},
-      onMatched: () {},
-    );
-    FindingDriverController.active = owner;
-    addTearDown(() {
-      FindingDriverController.active = null;
-      owner.dispose();
-    });
+  test(
+    'storage that throws: the booking does not fail, no cancel is sent',
+    () async {
+      // Storage that throws on every outbox read and write.
+      SharedPreferences.setMockInitialValues({'movera_pending_cancels': 'x'});
+      RideSnapshotStore.epoch = 0;
+      var cancels = 0;
+      final api = ApiClient(
+        env: const AppEnv(
+          flavor: AppFlavor.staging,
+          apiBaseUrl: 'https://x.invalid',
+        ),
+        client: MockClient((request) async {
+          if (request.url.path.endsWith('/cancel')) cancels++;
+          return http.Response(jsonEncode({'code': 'OK', 'vehicles': []}), 200);
+        }),
+      );
+      final owner = FindingDriverController(
+        realtime: MockRideRealtime(assignAfter: const Duration(days: 1)),
+        ride: RideSession()..rideId = 'ride_owner',
+        store: FindingDriverRepository(),
+        api: api,
+        delayedAfter: Duration.zero,
+      );
+      owner.start(
+        snapshot: RideSnapshot(
+          status: RideStatus.findingDriver,
+          savedAt: DateTime.now(),
+          pickupAddress: 'A',
+          destinationAddress: 'B',
+          pickupLat: 59.33,
+          pickupLng: 18.06,
+          destinationLat: 59.34,
+          destinationLng: 18.07,
+          rideType: 'Movera',
+          price: 259,
+          paymentMethod: 'Apple Pay',
+          rideId: 'ride_owner',
+        ),
+        onTick: (_) {},
+        onMatched: () {},
+      );
+      FindingDriverController.active = owner;
+      addTearDown(() {
+        FindingDriverController.active = null;
+        owner.dispose();
+      });
 
-    final kept = await BookingCoordinator(
-      api: api,
-    ).reconcileCreatedFinding('ride_duplicate');
+      final kept = await BookingCoordinator(
+        api: api,
+        activeTrips: _ServerNames(owner.ownershipSnapshot),
+      ).reconcileCreatedFinding('ride_duplicate');
 
-    expect(kept, 'ride_owner');
-    expect(cancels, 1);
-  });
+      expect(kept, 'ride_owner');
+      expect(cancels, 0);
+    },
+  );
 
-  group('the cancel is kept for later', () {
+  group('a driver has the ride made, its cancel has a fee', () {
     final sent = <({String key, String body})>[];
     late bool online;
     late ApiClient api;
@@ -159,40 +174,45 @@ void main() {
       });
       final kept = await BookingCoordinator(
         api: api,
+        activeTrips: _ServerNames(owner.ownershipSnapshot),
       ).reconcileCreatedFinding('ride_duplicate');
       expect(kept, 'ride_owner');
-      expect(sent, isNotEmpty);
     });
 
-    test('the same key and the same bytes as the one that was sent', () async {
-      final entry = await PendingCancelStore.find('ride_duplicate');
-      expect(entry!.idempotencyKey, sent.first.key);
-      expect(jsonEncode(entry.body()), sent.first.body);
-      expect(jsonDecode(sent.first.body), isNot(contains('shownFee')));
-      expect(jsonDecode(sent.first.body)['expectedVersion'], 7);
+    test('no cancel is sent and none is kept', () async {
+      expect(sent, isEmpty);
+      expect(await PendingCancelStore.find('ride_duplicate'), isNull);
+      expect(await PendingCancelStore.all(), isEmpty);
     });
 
-    test('the line is back: it goes out as it was, nobody is asked', () async {
-      final first = sent.first;
-      sent.clear();
+    test('the line is back: still none goes out, nobody is asked', () async {
+      online = true;
+      final results = await FindingDriverController.flushPendingCancels(
+        api: api,
+      );
+      expect(results, isEmpty);
+      expect(sent, isEmpty);
+      expect(await PendingCancelStore.takeAskAgain('ride_duplicate'), isFalse);
+    });
+
+    test('the rider cancels it on its own page: that one is sent, and names '
+        'the fee', () async {
+      final own = await PendingCancelStore.enqueue(
+        rideId: 'ride_duplicate',
+        expectedVersion: 7,
+        feeShown: const Money(5000),
+      );
+      expect(own.body()['shownFee'], {'amountMinor': 5000, 'currency': 'SEK'});
       online = true;
       final results = await FindingDriverController.flushPendingCancels(
         api: api,
       );
       expect(results['ride_duplicate'], PendingCancelResult.sent);
-      expect(sent, [first]);
-      expect(await PendingCancelStore.find('ride_duplicate'), isNull);
-      expect(await PendingCancelStore.takeAskAgain('ride_duplicate'), isFalse);
-    });
-
-    test('the rider cancels it on its own page: a new request that names '
-        'the fee', () async {
-      final own = await PendingCancelStore.enqueue(
-        rideId: 'ride_duplicate',
-        expectedVersion: 7,
-      );
-      expect(own.body()['shownFee'], {'amountMinor': 0, 'currency': 'SEK'});
-      expect(own.idempotencyKey, isNot(sent.first.key));
+      expect(sent.single.key, own.idempotencyKey);
+      expect(jsonDecode(sent.single.body)['shownFee'], {
+        'amountMinor': 5000,
+        'currency': 'SEK',
+      });
     });
   });
 }

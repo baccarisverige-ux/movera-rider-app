@@ -29,6 +29,7 @@ import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/ride_booking/application/search_interrupted_notice.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/data/trip_price.dart';
+import 'package:movera_rider/features/ride_booking/domain/active_trip_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_complete/data/last_completed_ride.dart';
 import 'package:movera_rider/features/ride_complete/presentation/ride_completed.dart';
@@ -110,6 +111,10 @@ class RideRestoreCoordinator {
   final Future<PendingCancel?> Function(String rideId) _pendingCancel;
   final Future<PendingCancelResult?> Function(String rideId) _flushCancel;
   final Future<RideSnapshot?> Function() _serverActiveTrip;
+
+  /// Tests only: the server's active trip of [openRideGoing].
+  @visibleForTesting
+  Future<RideSnapshot?> Function()? debugServerActiveTrip;
 
   /// How long a cold restore waits for the server's answer to a queued
   /// cancel before it shows the ride as still cancelling.
@@ -764,6 +769,11 @@ class RideRestoreCoordinator {
     );
     _adoptBookingIds(snapshot);
 
+    // A driver can have taken it already: then its ride page.
+    final surface = surfaceFor(snapshot);
+    if (surface == RestoredSurface.waiting) {
+      return _putOnScreen(() => _pageOf(snapshot), surface);
+    }
     final finding = FindingDrivers(
       pickupAddress: snapshot.pickupAddress,
       destinationAddress: snapshot.destinationAddress,
@@ -787,37 +797,115 @@ class RideRestoreCoordinator {
       realtime: realtime,
     );
 
+    return _putOnScreen(() async {
+      await RideSnapshotStore.save(snapshot);
+      return finding;
+    }, RestoredSurface.finding);
+  }
+
+  /// The page of [trip], saved first: the page it replaces has closed by then
+  /// and can no longer save its own ride over it.
+  Future<Widget> _pageOf(RideSnapshot trip) async {
+    await RideSnapshotStore.save(trip);
+    return pageFor(trip);
+  }
+
+  /// Puts a ride's [page] on screen in place of everything there.
+  Future<bool> _putOnScreen(
+    Future<Widget> Function() page,
+    RestoredSurface surface,
+  ) async {
     final nav = moveraNavigatorKey.currentState;
     final replace = onReplaceRoot;
     if (replace != null) {
-      // Default app topology: remove Home's platform map for one full frame
-      // before the recovered Finding map mounts.
-      showing = RestoredSurface.finding;
-      reportRestoreSurface('recoveringFinding');
+      // Default app topology: remove the platform map of Home or of another
+      // ride's page for one full frame before this page's map mounts.
+      showing = surface;
+      reportRestoreSurface(
+        surface == RestoredSurface.finding
+            ? 'recoveringFinding'
+            : 'recoveringRide',
+      );
       replace(const _RideRecoveryBarrier());
       if (nav != null && nav.canPop()) {
         nav.popUntil((route) => route.isFirst);
       }
       await WidgetsBinding.instance.endOfFrame;
-      replace(finding);
-      reportRestoreSurface(RestoredSurface.finding.name);
+      replace(await page());
+      reportRestoreSurface(surface.name);
       return true;
     }
 
     // Isolated hosts/tests may not mount RideRestoreGate. The navigator is
     // still a valid immediate recovery owner in that topology.
     if (nav == null) return false;
-    showing = RestoredSurface.finding;
-    reportRestoreSurface(RestoredSurface.finding.name);
+    showing = surface;
+    reportRestoreSurface(surface.name);
+    final opened = await page();
     unawaited(
       nav.push<void>(
         RideStageTransition(
-          finding,
-          settings: const RouteSettings(name: AppRoutes.findingDriver),
+          opened,
+          settings: RouteSettings(
+            name: surface == RestoredSurface.finding
+                ? AppRoutes.findingDriver
+                : AppRoutes.waitingForDriver,
+          ),
         ),
       ),
     );
     return true;
+  }
+
+  /// Opens [rideId] when the server says that it is the rider's ride going,
+  /// also in place of another ride's page. False: the server does not say so.
+  /// [told]: the rider reads that it is the ride already going.
+  Future<bool> openRideGoing({
+    String? rideId,
+    bool told = false,
+    ActiveTripRepository? activeTrips,
+  }) async {
+    final RideSnapshot? trip;
+    try {
+      trip =
+          await (activeTrips?.fetchActive ??
+              debugServerActiveTrip ??
+              _serverActiveTrip)();
+    } catch (error) {
+      AppLog.warning('restore.active_trip_failed', extra: {'error': '$error'});
+      return false;
+    }
+    final id = trip?.rideId?.trim();
+    if (trip == null || id == null || id.isEmpty || !_holdsLiveRide(trip)) {
+      return false;
+    }
+    if (rideId != null && id != rideId.trim()) return false;
+    // #521 "no jump back": a late answer about the ride closed here.
+    final session = AppScope.instance.ride;
+    if (session.suppressRestore && session.rideId?.trim() == id) return false;
+    final shown =
+        FindingDriverController.active?.ownedRideId == id ||
+        (showing == RestoredSurface.waiting && session.rideId?.trim() == id);
+    if (!shown) {
+      final going = trip;
+      final opened = await _putOnScreen(() async {
+        await _setAsideLeftover(await _reader(), id);
+        return _pageOf(going);
+      }, surfaceFor(trip));
+      if (!opened) return false;
+    }
+    if (told) await sayRideGoing();
+    return true;
+  }
+
+  /// "You already have a ride going. Here it is.", on the page on screen.
+  Future<void> sayRideGoing() async {
+    await WidgetsBinding.instance.endOfFrame;
+    final context = moveraNavigatorKey.currentContext;
+    if (context == null || !context.mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(content: Text(context.l10n.rideAlreadyGoingOpened)),
+    );
   }
 
   /// The resume in flight, if any.
