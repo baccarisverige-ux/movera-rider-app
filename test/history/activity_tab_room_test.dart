@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/features/history/presentation/ride_card_look.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_tab_page.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
@@ -99,8 +100,10 @@ void main() {
           pos = t.state<ScrollableState>(list).position;
         }
         expect(pos.pixels, pos.maxScrollExtent, reason: 'at the end');
-        // The list's viewport (so its last row at the end) ends above the bar.
-        final last = t.getRect(list);
+        // The list goes on behind the bar (owner 2027-01-02, picture 14), and
+        // its last row at the end stands above the bar.
+        expect(find.text('Stop 29'), findsOneWidget);
+        final last = t.getRect(find.byType(RideSilverCard).last);
         expect(last.bottom, lessThanOrEqualTo(end), reason: '$last vs $end');
       });
 

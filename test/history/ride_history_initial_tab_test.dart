@@ -48,9 +48,8 @@ void main() {
     expect(find.text('Cancelled'), findsOneWidget);
   });
 
-  testWidgets('showBackButton false: no back arrow, info button stays', (
-    t,
-  ) async {
+  testWidgets('showBackButton false: the calm top with its arrow and X, info '
+      'button stays', (t) async {
     await pump(
       t,
       RideHistory(
@@ -59,7 +58,10 @@ void main() {
         showBackButton: false,
       ),
     );
-    expect(find.byTooltip('Back'), findsNothing);
+    // NEW-RIDER-DESIGN section 2 (owner 2027-01-02): both go Home
+    // (rides_design_test).
+    expect(find.byTooltip('Back'), findsOneWidget);
+    expect(find.byTooltip('Close'), findsOneWidget);
     expect(find.byKey(const ValueKey('rides-info-badge')), findsOneWidget);
   });
 

@@ -33,6 +33,7 @@ class PastRideRouteMap extends StatefulWidget {
     required this.pickup,
     required this.destination,
     this.height = 132,
+    this.noteSide = 0,
     this.radius = 18,
     this.loader,
     this.onPath,
@@ -43,6 +44,9 @@ class PastRideRouteMap extends StatefulWidget {
   final ReservationPlace destination;
   final double radius;
   final double height;
+
+  /// The room beside the words "Planned route" under the map.
+  final double noteSide;
 
   /// `GET /trips/{tripId}/path` (tests give their own).
   final Future<TripPath?> Function(String tripId)? loader;
@@ -214,13 +218,16 @@ class _PastRideRouteMapState extends State<PastRideRouteMap> {
       children: [
         map,
         const SizedBox(height: 6),
-        Text(
-          context.l10n.historyPlannedRoute,
-          key: const ValueKey('history-route-planned'),
-          style: moveraFont(
-            fontSize: 12.5,
-            letterSpacing: 0,
-            color: RiderLook.muted,
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: widget.noteSide),
+          child: Text(
+            context.l10n.historyPlannedRoute,
+            key: const ValueKey('history-route-planned'),
+            style: moveraFont(
+              fontSize: 12.5,
+              letterSpacing: 0,
+              color: RiderLook.muted,
+            ),
           ),
         ),
       ],

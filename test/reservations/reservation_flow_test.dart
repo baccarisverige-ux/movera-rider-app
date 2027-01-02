@@ -172,7 +172,8 @@ void main() {
     final c = await seeded();
     await pumpPhone(tester, RideHistory(reservations: c));
     expect(find.text('Upcoming'), findsOneWidget);
-    expect(find.text('Klockarvägen 37 → Arlanda Express'), findsOneWidget);
+    expect(find.text('Klockarvägen 37'), findsOneWidget);
+    expect(find.text('Arlanda Express'), findsOneWidget);
     expect(find.text('Driver pending'), findsOneWidget);
     expect(find.text('No upcoming rides'), findsNothing);
   });
@@ -344,7 +345,8 @@ void main() {
     await pumpPhone(tester, RideHistory(reservations: c));
     await tester.tap(find.text('Cancelled'));
     await tester.pumpAndSettle();
-    expect(find.text('Klockarvägen 37 → Arlanda Express'), findsOneWidget);
+    expect(find.text('Klockarvägen 37'), findsOneWidget);
+    expect(find.text('Arlanda Express'), findsOneWidget);
     expect(c.cancelled().single.reservationId, 'rsv_ui');
   });
 

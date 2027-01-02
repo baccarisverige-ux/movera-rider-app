@@ -2,15 +2,14 @@ import 'package:movera_rider/shared/widgets/button_min_height.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/history/application/trip_path.dart';
 import 'package:movera_rider/features/history/presentation/past_ride_route_map.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
-import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/history/presentation/ride_card_look.dart';
-import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
@@ -132,31 +131,25 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
     final ride = widget.ride;
     final expanded = widget.expanded;
     if (expanded) _loadSummary();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: RiderLook.clearCard,
-        shape: rideCardShape,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: ValueKey('ride-card-tap-${ride.reservationId}'),
-          onTap: widget.onToggle,
-          // The line's own room.
-          child: Padding(
-            padding: const EdgeInsets.all(1),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (expanded) _map(context),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-                  child: _lines(context),
-                ),
-                if (expanded) _buttons(context),
-              ],
-            ),
+    return RideSilverCard(
+      key: ValueKey('ride-card-tap-${ride.reservationId}'),
+      onTap: widget.onToggle,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (expanded) _map(context),
+          RideCardLines(
+            ride: ride,
+            more: expanded,
+            pictureKey: const ValueKey('ride-card-car'),
+            // A cancelled ride was never driven to an end: no line for it.
+            under: expanded && ride.status == ReservationStatus.completed
+                ? _finishedLine(context)
+                : null,
+            trailing: _chevron(context),
           ),
-        ),
+          if (expanded) _buttons(context),
+        ],
       ),
     );
   }
@@ -167,73 +160,75 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
       seconds: _summary?.seconds,
     );
     final label = summary.label(context.l10n);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
-      child: Stack(
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            // A screen reader has the Details badge for it.
-            excludeFromSemantics: true,
-            onTap: widget.onDetails,
-            child: PastRideRouteMap(
-              key: ValueKey('ride-card-map-${widget.ride.reservationId}'),
-              tripId: _tripId,
-              pickup: widget.ride.pickup,
-              destination: widget.ride.destination,
-              height: 156,
-              // Even with the card's own corner.
-              radius: 9,
-              loader: widget.pathLoader,
-              onPath: (path) {
-                final m = RideRouteSummary.metersAlong(path);
-                if (mounted && m != null) setState(() => _measured = m);
-              },
+    return Stack(
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          // A screen reader has the Details badge for it.
+          excludeFromSemantics: true,
+          onTap: widget.onDetails,
+          child: PastRideRouteMap(
+            key: ValueKey('ride-card-map-${widget.ride.reservationId}'),
+            tripId: _tripId,
+            pickup: widget.ride.pickup,
+            destination: widget.ride.destination,
+            height: 128,
+            // The card's own corner cuts it.
+            radius: 0,
+            noteSide: RideCardLines.side,
+            loader: widget.pathLoader,
+            onPath: (path) {
+              final m = RideRouteSummary.metersAlong(path);
+              if (mounted && m != null) setState(() => _measured = m);
+            },
+          ),
+        ),
+        Positioned(
+          left: 12,
+          right: 5,
+          top: 3,
+          // They stand over the map: held at 2.0, and one under the other
+          // when they do not fit beside each other.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 2,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                if (label != null) _routePill(label) else const SizedBox(),
+                if (widget.onDetails case final open?) _detailsBadge(open),
+              ],
             ),
           ),
-          Positioned(
-            left: 10,
-            right: 3,
-            top: 3,
-            // They stand over the map: held at 2.0, and one under the other
-            // when they do not fit beside each other.
-            child: MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 2,
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                children: [
-                  if (label != null) _routePill(label) else const SizedBox(),
-                  if (widget.onDetails case final open?) _detailsBadge(open),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
+
+  /// 29 high, white, over the map: the trip's length, and Details.
+  static final _pillWords = rideCardText(
+    12.5,
+    weight: FontWeight.w600,
+    height: 15 / 12.5,
+  );
+  static const _pillLook = BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.all(Radius.circular(20)),
+    boxShadow: [
+      BoxShadow(color: Color(0x1A17181B), blurRadius: 8, offset: Offset(0, 2)),
+    ],
+  );
 
   Widget _routePill(String label) => Padding(
     padding: const EdgeInsets.only(top: 7),
     child: Container(
       key: const ValueKey('ride-card-route-pill'),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x22000000),
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Text(label, style: rideCardText(12.5, weight: FontWeight.w600)),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: _pillLook,
+      child: Text(label, style: _pillWords),
     ),
   );
 
-  /// 7 around the badge take the tap too: 44 high.
+  /// 7 (8 under) around the badge take the tap too: 44 high.
   Widget _detailsBadge(VoidCallback open) => Semantics(
     button: true,
     child: GestureDetector(
@@ -241,113 +236,51 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
       behavior: HitTestBehavior.opaque,
       onTap: open,
       child: Padding(
-        padding: const EdgeInsets.all(7),
-        child: Material(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          elevation: 2,
-          shadowColor: const Color(0x33000000),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 18),
-                  child: Text(
-                    context.l10n.tripDetailsBadge,
-                    style: rideCardText(12.5, weight: FontWeight.w600),
-                  ),
-                ),
-                const SizedBox(width: 4),
-                const RiderChevron(size: 12),
-              ],
-            ),
+        padding: const EdgeInsets.fromLTRB(7, 7, 7, 8),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(13, 7, 9, 7),
+          decoration: _pillLook,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(context.l10n.tripDetailsBadge, style: _pillWords),
+              const SizedBox(width: 4),
+              const RiderChevron(size: 13, width: 2.4),
+            ],
           ),
         ),
       ),
     ),
   );
 
-  Widget _lines(BuildContext context) {
-    final ride = widget.ride;
-    final l10n = context.l10n;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: RideCardHead(
-            car: RideCardCar(
-              asset: ExpandableRideCard.carAsset(ride),
-              pictureKey: const ValueKey('ride-card-car'),
-            ),
-            name: rideNameFor(ride.categoryName),
-            price: ReservationFormat.price(ride),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          ReservationFormat.historyWhen(ride),
-          style: rideCardText(13, color: RiderLook.muted),
-        ),
-        const SizedBox(height: 4),
-        Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: Text(
-            '${ride.pickup.label} → ${ride.destination.label}',
-            maxLines: rideCardLarge(context)
-                ? 8
-                : widget.expanded
-                ? 4
-                : 2,
-            overflow: TextOverflow.ellipsis,
-            style: rideCardText(13.5, weight: FontWeight.w500, height: 1.35),
-          ),
-        ),
-        // A cancelled ride was never driven to an end: no line for it.
-        if (widget.expanded && ride.status == ReservationStatus.completed) ...[
-          const SizedBox(height: 4),
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Text(
-              _finished(context),
-              key: const ValueKey('ride-card-finished'),
-              maxLines: rideCardLarge(context) ? 6 : 3,
-              overflow: TextOverflow.ellipsis,
-              style: rideCardText(13.5, weight: FontWeight.w500, height: 1.35),
-            ),
-          ),
-        ],
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            Expanded(
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: RideStatusPill(ride: ride),
-              ),
-            ),
-            IconButton(
-              key: ValueKey('ride-card-chevron-${ride.reservationId}'),
-              onPressed: widget.onToggle,
-              tooltip: widget.expanded
-                  ? l10n.rideCardCollapse
-                  : l10n.rideCardExpand,
-              icon: AnimatedRotation(
-                turns: widget.expanded ? 0.5 : 0,
-                duration: const Duration(milliseconds: 180),
-                child: const Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  color: RiderLook.ink,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
+  Widget _finishedLine(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 26, top: 10),
+    child: Text(
+      _finished(context),
+      key: const ValueKey('ride-card-finished'),
+      maxLines: rideCardLarge(context) ? 6 : 3,
+      overflow: TextOverflow.ellipsis,
+      style: RideCardWay.style,
+    ),
+  );
+
+  Widget _chevron(BuildContext context) => IconButton(
+    key: ValueKey('ride-card-chevron-${widget.ride.reservationId}'),
+    onPressed: widget.onToggle,
+    tooltip: widget.expanded
+        ? context.l10n.rideCardCollapse
+        : context.l10n.rideCardExpand,
+    icon: AnimatedRotation(
+      turns: widget.expanded ? 0.5 : 0,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 180),
+      child: const RotatedBox(
+        quarterTurns: 1,
+        child: RiderChevron(size: 17, color: Color(0xFF8A8F97)),
+      ),
+    ),
+  );
 
   /// TRIP END (owner 2026-12-10): where the trip finished: the address the
   /// server says it really ended at; else the drop-off, when it was not
@@ -372,17 +305,24 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
             _buttonRow(context, rebook: !level.blocksRiding),
       );
 
+  static Widget _mark(String file) => SvgPicture.asset(
+    'assets/images/$file.svg',
+    width: 17,
+    height: 17,
+    excludeFromSemantics: true,
+  );
+
   Widget _buttonRow(BuildContext context, {required bool rebook}) {
     final l10n = context.l10n;
     const shape = StadiumBorder();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+      padding: const EdgeInsets.fromLTRB(17, 10, 17, 17),
       child: Row(
         children: [
           if (rebook) ...[
             Expanded(
               child: ButtonMinHeight(
-                height: 46,
+                height: 44,
                 child: ElevatedButton.icon(
                   key: ValueKey(
                     'ride-card-rebook-${widget.ride.reservationId}',
@@ -395,11 +335,11 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
                     elevation: 0,
                     shape: shape,
                   ),
-                  icon: const Icon(Icons.replay_rounded, size: 18),
+                  icon: _mark('ride_again'),
                   label: Text(
                     l10n.rebook,
                     style: rideCardText(
-                      14,
+                      14.5,
                       weight: FontWeight.w600,
                       color: Colors.white,
                     ),
@@ -410,23 +350,34 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
             const SizedBox(width: 10),
           ],
           Expanded(
-            child: ButtonMinHeight(
-              height: 46,
-              child: TextButton.icon(
-                key: ValueKey('ride-card-help-${widget.ride.reservationId}'),
-                onPressed: widget.onGetHelp,
-                style: TextButton.styleFrom(
-                  // White on the light grey card (owner 2026-12-27).
-                  backgroundColor: Colors.white,
-                  side: const BorderSide(color: Color(0xFFE2E3E7), width: .7),
-                  foregroundColor: RiderLook.ink,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  shape: shape,
-                ),
-                icon: const Icon(Icons.help_outline_rounded, size: 18),
-                label: Text(
-                  l10n.rideCardGetHelp,
-                  style: rideCardText(14, weight: FontWeight.w600),
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                borderRadius: BorderRadius.all(Radius.circular(22)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x1217181B),
+                    blurRadius: 8,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: ButtonMinHeight(
+                height: 44,
+                child: TextButton.icon(
+                  key: ValueKey('ride-card-help-${widget.ride.reservationId}'),
+                  onPressed: widget.onGetHelp,
+                  style: TextButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    side: const BorderSide(color: Color(0xFFECEEF1)),
+                    foregroundColor: RiderLook.ink,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    shape: shape,
+                  ),
+                  icon: _mark('ride_help'),
+                  label: Text(
+                    l10n.rideCardGetHelp,
+                    style: rideCardText(14.5, weight: FontWeight.w600),
+                  ),
                 ),
               ),
             ),
