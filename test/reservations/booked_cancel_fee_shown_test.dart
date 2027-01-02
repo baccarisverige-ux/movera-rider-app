@@ -21,6 +21,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/auth/token_store.dart';
 import 'package:movera_rider/core/config/live_data_only.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
+import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/data/pending_cancel_store.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
@@ -370,6 +371,18 @@ void main() {
       await close(t);
     });
 
+    testWidgets('it changes twice on its way at the same fee: read again and '
+        'sent once more, cancelled', (t) async {
+      await ask(t);
+      var changes = 0;
+      server.onPost = () {
+        if (++changes < 3) server.version += 1;
+      };
+      await answer(t);
+      expect((server.posts, server.charged), (3, 0));
+      await close(t);
+    });
+
     testWidgets('control: it changes on its way at the same fee: sent once '
         'more, cancelled', (t) async {
       await ask(t);
@@ -413,7 +426,7 @@ void main() {
   });
 
   group('the booked ride\'s live page', () {
-    Future<void> ask(WidgetTester t) async {
+    Future<void> open(WidgetTester t) async {
       phone(t);
       server.status = 'driver_to_pickup';
       await read(t);
@@ -436,6 +449,10 @@ void main() {
         ),
       );
       await settle(t, 10);
+    }
+
+    Future<void> ask(WidgetTester t) async {
+      await open(t);
       await openCancelViaMenu(t);
       await settle(t, 10);
       expect(submit, findsOneWidget);
@@ -477,6 +494,28 @@ void main() {
       expect((server.posts, server.charged), (1, 5000));
       await close(t);
     });
+
+    for (final fee in [0, 5000]) {
+      testWidgets('the page said "no fee" by itself (the driver is not on the '
+          'way to him), ${fee ~/ 100} kr now: '
+          '${fee == 0 ? 'cancelled' : 'asked first'}', (t) async {
+        await open(t);
+        final page = t.widget<WaitingForDriver>(find.byType(WaitingForDriver));
+        server.fee = fee;
+        unawaited(
+          page.onCancel!(t.element(find.byType(WaitingForDriver)), null)
+              .catchError((Object _) {}),
+        );
+        await settle(t);
+        if (fee > 0) {
+          expect(server.posts, 0, reason: unseen);
+          expect(sure, findsOneWidget);
+          await answer(t);
+        }
+        expect((server.posts, server.charged), (1, fee));
+        await close(t);
+      });
+    }
   });
 
   group('a driver is being searched for the booked ride', () {
