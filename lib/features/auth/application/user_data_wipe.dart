@@ -133,7 +133,19 @@ abstract final class UserDataWipe {
   /// previous rider recorded, so a different rider's sign-in runs the whole
   /// wipe again ([enterSessionAs]) instead of opening next to what is left.
   /// Never throws: a failed step does not stop the others.
-  static Future<bool> run() async {
+  static Future<bool> run() {
+    late final Future<bool> wipe;
+    wipe = _run().whenComplete(() {
+      if (identical(_running, wipe)) _running = null;
+    });
+    return _running = wipe;
+  }
+
+  /// The wipe under way; a sign-in waits for it, so it never takes what the
+  /// new rider saves.
+  static Future<bool>? _running;
+
+  static Future<bool> _run() async {
     // rider-u68: a flush the sign-out budget gave up on keeps running; it
     // must not write this rider's cancels back after the wipe.
     FindingDriverController.abandonPendingCancelFlush();
@@ -306,6 +318,7 @@ abstract final class UserDataWipe {
   }
 
   static Future<bool> _enterSessionAs(String riderId) async {
+    if (_running case final wipe?) await wipe;
     final fingerprint = _fingerprint(riderId);
     final prefs = await PreferencesStore.loadAsSaved();
     final previous = prefs.getString(riderFingerprintKey);

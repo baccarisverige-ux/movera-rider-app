@@ -188,6 +188,7 @@ Future<void> signOutAndShowSignIn({
   AuthController? auth,
   NavigatorState? navigator,
 }) async {
+  final signIns = AuthController.signInCount;
   try {
     await (auth ?? AppScope.instance.auth).signOut();
   } catch (error) {
@@ -196,6 +197,8 @@ Future<void> signOutAndShowSignIn({
       extra: {'error': error.toString()},
     );
   }
+  // Somebody signed in meanwhile: no Sign in over his map.
+  if (AuthController.signInCount != signIns) return;
   showSignInRoot(navigator: navigator);
 }
 

@@ -109,16 +109,16 @@ extension _FindingDriversRebook on _FindingDriversState {
             quoteTotalMinor: priced.totalMinor,
             quoteCurrency: priced.currency,
             paymentMethod: brand,
-            rideTypeLabel: widget.rideType,
+            rideTypeLabel: _rideType,
             paymentMethodLabel: _payment.label,
             notes: widget.notes,
             stops: ended.stops,
             // J10 (v0.18.84 debtModel.walletSwitch): on while the rider owes.
             useWalletFirst:
-                widget.walletAmountMinor > 0 ||
+                _walletMinor > 0 ||
                 RiderOutstanding.current.value.inCurrency(priced.currency) !=
                     null,
-            walletAmountMinor: widget.walletAmountMinor,
+            walletAmountMinor: _walletMinor,
             agreedQuoteId: seenQuoteId,
             priceAccepted: _rebookPriceAccepted,
           ),
@@ -234,6 +234,6 @@ extension _FindingDriversRebook on _FindingDriversState {
         context,
         shown: shown,
         next: next,
-        categoryName: rebookCategoryName(widget.rideType, categoryId),
+        categoryName: rebookCategoryName(_rideType, categoryId),
       );
 }

@@ -86,10 +86,13 @@ class ActiveRideController {
     String rideId,
     bool announced,
   ) async {
-    final saved = await RideSnapshotStore.read();
-    if (saved == null || saved.rideId?.trim() != rideId.trim()) return;
-    if (saved.arrivalAnnounced == announced) return;
-    await RideSnapshotStore.save(saved.copyWith(arrivalAnnounced: announced));
+    await RideSnapshotStore.edit(
+      (saved) =>
+          saved.rideId?.trim() != rideId.trim() ||
+              saved.arrivalAnnounced == announced
+          ? null
+          : saved.copyWith(arrivalAnnounced: announced),
+    );
   }
 
   /// RC-02/RC-03: ride ids whose queued cancel or end-early the server

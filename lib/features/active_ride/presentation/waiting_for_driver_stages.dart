@@ -35,7 +35,8 @@ extension _WaitingStages on _WaitingForDriverState {
   /// no-show at the same pickup.
   _SearchAgainTrip? _searchAgainTrip(GeoPoint? carStop) {
     final session = AppScope.instance.ride;
-    final categoryId = widget.categoryId ?? session.bookedCategoryId;
+    final categoryId =
+        _tracking.categoryId ?? widget.categoryId ?? session.bookedCategoryId;
     final paymentMethodId = _payment.rebookBrand(session.bookedPaymentMethodId);
     if (categoryId == null || paymentMethodId == null) return null;
     return _SearchAgainTrip(
@@ -79,7 +80,7 @@ extension _WaitingStages on _WaitingForDriverState {
       // what the rider pays ([trip.fare] is the ended trip's fare less its
       // discount; a quote's total less its applied discount). A discount
       // that is gone is a rise the rider is asked about.
-      final categoryName = rebookCategoryName(widget.rideType, trip.categoryId);
+      final categoryName = rebookCategoryName(_rideType, trip.categoryId);
       var shown = trip.fare;
       var offerEnded = false;
       late RideQuote quote;
@@ -160,17 +161,17 @@ extension _WaitingStages on _WaitingForDriverState {
                 quoteTotalMinor: quote.totalMinor,
                 quoteCurrency: quote.currency,
                 paymentMethod: brand,
-                rideTypeLabel: widget.rideType,
+                rideTypeLabel: _rideType,
                 paymentMethodLabel: _payment.label,
                 notes: widget.notes,
                 stops: trip.stops,
                 // J10 (v0.18.84 debtModel.walletSwitch): on while the rider
                 // owes.
                 useWalletFirst:
-                    widget.walletAmountMinor > 0 ||
+                    _walletMinor > 0 ||
                     RiderOutstanding.current.value.inCurrency(quote.currency) !=
                         null,
-                walletAmountMinor: widget.walletAmountMinor,
+                walletAmountMinor: _walletMinor,
                 agreedQuoteId: seenQuoteId,
                 priceAccepted: priceAccepted,
               ),
@@ -242,13 +243,13 @@ extension _WaitingStages on _WaitingForDriverState {
         destinationAddress: trip.destinationAddress,
         pickupPosition: trip.pickup,
         destinationPosition: trip.destination,
-        rideType: widget.rideType,
+        rideType: _rideType,
         price: booked?.price ?? searchPrice.major,
         moveraDiscountMinor: booked?.moveraDiscountMinor ?? 0,
         currency: searchPrice.currency,
         paymentMethod: _payment.label,
         paymentMethodId: _payment.isBrand ? _payment.value : null,
-        walletAmountMinor: widget.walletAmountMinor,
+        walletAmountMinor: _walletMinor,
         notes: widget.notes,
         stops: trip.stops,
       );
