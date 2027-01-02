@@ -14,7 +14,6 @@ import 'package:movera_rider/core/contracts/trip_status.dart';
 import 'package:movera_rider/core/analytics/analytics.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
-import 'package:movera_rider/core/api/mutation_attempt.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/booking/domain/trip_payment_fields.dart';
@@ -22,7 +21,6 @@ import 'package:movera_rider/features/booking/application/booking_attempt.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/features/fare/domain/fare_rules.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
-import 'package:movera_rider/features/finding_driver/data/pending_cancel_store.dart';
 import 'package:movera_rider/features/payments/domain/wallet_agreement.dart';
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
@@ -45,9 +43,6 @@ class BookingCoordinator {
 
   final ApiClient? _api;
   final ActiveTripRepository? _activeTrips;
-  final MutationAttempt _duplicateCancelMutation = MutationAttempt(
-    'duplicate-ride-cancel',
-  );
   Future<String>? _inflight;
   BookingAttempt? _attempt;
   String? _autoQuoteIntent;
@@ -843,8 +838,8 @@ class BookingCoordinator {
   /// The rider's live trip on the server, when it is the booking being
   /// made (same destination): adopted as the created ride. Null otherwise.
   ///
-  /// [anyDestination] (rider-u80): an earlier booking may exist, and the
-  /// server keeps no one-live-trip rule, so any live trip is that booking.
+  /// [anyDestination] (rider-u80): an earlier booking may exist, so the live
+  /// trip is that booking, wherever it goes.
   /// A lookup that fails the way a request can while offline is then
   /// rethrown: no new key may go out until the server was asked.
   Future<String?> _adoptActiveTrip(
@@ -873,8 +868,6 @@ class BookingCoordinator {
         _intentPoint(trip.destinationLat, trip.destinationLng)?.join(',') ==
         _intentPoint(destinationLat, destinationLng)?.join(',');
     if (!same && !anyDestination) return null;
-    final collision = await _standDownIfFindingOwned(createdRideId: id);
-    if (collision != null) return collision;
     final session = AppScope.instance.ride;
     session.backendReconcile(
       trip.status,
@@ -1124,12 +1117,9 @@ class BookingCoordinator {
     GuestNames.instance.readTrip(_created(json));
     GuestRiderDraft.instance.clear();
 
-    // R-O2: known before a race-losing duplicate is stood down below.
     AppScope.instance.ride.observeProjection(json);
-    final collisionBeforeCommit = await _standDownIfFindingOwned(
-      createdRideId: id,
-    );
-    if (collisionBeforeCommit != null) return collisionBeforeCommit;
+    final shown = await _rideTheServerNames(createdRideId: id);
+    if (shown != null) return shown;
 
     final version = _rideVersion(json);
     final serverUpdatedAt = _rideUpdatedAt(json);
@@ -1219,15 +1209,8 @@ class BookingCoordinator {
       ),
     );
 
-    // The snapshot save crosses an async boundary. A Finding surface can
-    // become authoritative while persistence is in flight, so close that
-    // second race window before returning the created id to presentation.
-    final collisionAfterCommit = await _standDownIfFindingOwned(
-      createdRideId: id,
-    );
-    if (collisionAfterCommit != null) return collisionAfterCommit;
-
-    return id;
+    // The save takes time: another ride's page can have opened meanwhile.
+    return await _rideTheServerNames(createdRideId: id) ?? id;
   }
 
   /// The offer ceiling the server set for the ride, when it says.
@@ -1245,85 +1228,36 @@ class BookingCoordinator {
     return (ride['walletAmountMinor'] as num?)?.round();
   }
 
-  Future<String?> _standDownIfFindingOwned({
-    required String createdRideId,
-  }) async {
-    final owner = FindingDriverController.active;
-    if (owner == null) return null;
-
-    final ownerId = owner.ownedRideId;
-    final ownerSnapshot = owner.ownershipSnapshot;
-    if (ownerId == null ||
-        ownerId.isEmpty ||
-        ownerSnapshot == null ||
-        ownerId == createdRideId) {
-      return ownerId == createdRideId ? createdRideId : null;
-    }
-
-    // A visible Finding surface already owns another ride. The race-losing
-    // backend ride must be explicitly stood down; never leave two live rides.
-    final cancelIntent = createdRideId;
-    final key = _duplicateCancelMutation.keyFor(cancelIntent);
-    // rider-u81: queued first, with the same key, so a stand-down the
-    // network loses is retried by the outbox flush (launch, reconnect)
-    // instead of leaving a second live ride. Its failure is not this
-    // booking's: the rider's ride is the owner's, which is fine.
+  /// The ride [createdRideId] was made while the page of another ride is on
+  /// screen. Nothing is cancelled here: which of the two stands on screen is
+  /// the server's word (its active trip). Null: the ride made, also when the
+  /// server could not be asked. Else the id of the ride whose page stays; the
+  /// ride made is then found again by the restore, once the server names it.
+  Future<String?> _rideTheServerNames({required String createdRideId}) async {
+    final ownerId = FindingDriverController.active?.ownedRideId;
+    if (ownerId == null || ownerId.isEmpty) return null;
+    if (ownerId == createdRideId) return createdRideId;
+    String? named;
     try {
-      await PendingCancelStore.enqueue(
-        rideId: createdRideId,
-        idempotencyKey: key,
-        expectedVersion: AppScope.instance.ride.projectionVersionOf(
-          createdRideId,
-        ),
-        // The same request as the one sent below: no fee was shown.
-        sendsShownFee: false,
-      );
+      final trip = await (_activeTrips ?? AppScope.instance.activeTrips)
+          .fetchActive();
+      named = trip?.rideId?.trim();
     } catch (error) {
-      // rider-r5-32: storage that cannot hold the outbox (a full web
-      // localStorage) must not stop the cancel itself, as in Finding.
-      AppLog.warning(
-        'booking.duplicate_stand_down_queue_failed',
-        extra: {'rideId': createdRideId, 'error': error.toString()},
-      );
+      AppLog.warning('booking.active_trip_failed', extra: {'error': '$error'});
     }
-    try {
-      await _client.post(
-        '/api/v1/rides/$createdRideId/cancel',
-        body: _cancelBody(createdRideId),
-        idempotencyKey: key,
-      );
-      _duplicateCancelMutation.succeeded(cancelIntent);
-      await PendingCancelStore.remove(createdRideId);
-    } catch (error) {
-      if (isPermanentCancelFailure(error)) {
-        // Gone or already over on the server: nothing left to stand down.
-        _duplicateCancelMutation.succeeded(cancelIntent);
-        await PendingCancelStore.remove(createdRideId);
-      }
-      AppLog.warning(
-        'booking.duplicate_stand_down_failed',
-        extra: {'rideId': createdRideId, 'error': error.toString()},
-      );
-    }
-
-    // Restore the visible owner's identity after the duplicate create response
-    // may have temporarily projected the new id into the process-wide session.
-    AppScope.instance.ride.backendReconcile(ownerSnapshot.status, id: ownerId);
-    await RideSnapshotStore.save(
-      ownerSnapshot.copyWith(savedAt: DateTime.now()),
-    );
+    if (named != ownerId) return null;
+    // As it is now: the page may have changed while the server was asked.
+    final snapshot = FindingDriverController.active?.ownershipSnapshot;
+    if (snapshot == null || snapshot.rideId?.trim() != ownerId) return null;
+    AppScope.instance.ride.backendReconcile(snapshot.status, id: ownerId);
+    await RideSnapshotStore.save(snapshot.copyWith(savedAt: DateTime.now()));
     return ownerId;
   }
 
-  /// Reconcile a ride that was successfully created while presentation was
-  /// handing ownership to Finding. Returns the ride id that remains
-  /// authoritative after any collision is resolved.
-  Future<String> reconcileCreatedFinding(String createdRideId) async {
-    final resolved = await _standDownIfFindingOwned(
-      createdRideId: createdRideId,
-    );
-    return resolved ?? createdRideId;
-  }
+  /// A ride was made while presentation was handing ownership to Finding.
+  /// Returns the id of the ride whose page belongs on screen.
+  Future<String> reconcileCreatedFinding(String createdRideId) async =>
+      await _rideTheServerNames(createdRideId: createdRideId) ?? createdRideId;
 
   Future<void> cancel({required String rideId, required String key}) {
     return _client.post(

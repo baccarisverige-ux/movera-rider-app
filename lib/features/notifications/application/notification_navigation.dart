@@ -230,15 +230,20 @@ Future<bool> _openRide(String expected) async {
         expectedRideId: expected,
       );
   if (snapshot == null || snapshot.rideId?.trim() != expected) {
-    return _openReservation(expected);
+    // The phone holds another ride, or none: only the server knows whether
+    // this one is over.
+    return await _openReservation(expected) ||
+        await RideRestoreCoordinator.instance.openRideGoing(rideId: expected);
   }
 
   final surface = RideRestoreCoordinator.instance.surfaceFor(snapshot);
-  if (surface == RestoredSurface.home) return false;
-
-  // Another ride owns the visible search: do not tear it down.
+  // Another ride owns the visible search, or what is saved is over or old:
+  // the server says which ride is going.
   final owner = FindingDriverController.active?.ownedRideId;
-  if (owner != null && owner.isNotEmpty && owner != expected) return false;
+  if (surface == RestoredSurface.home ||
+      (owner != null && owner.isNotEmpty && owner != expected)) {
+    return RideRestoreCoordinator.instance.openRideGoing(rideId: expected);
+  }
 
   final nav = moveraNavigatorKey.currentState;
   if (nav != null && nav.canPop()) {

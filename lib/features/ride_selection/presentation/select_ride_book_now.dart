@@ -436,8 +436,18 @@ extension _SelectRideBookNow on _SelectRideState {
         // Refused or unsure: back on Choose your ride, as before.
         if (CardHold.paysByCard(payment.brand)) booking.clearCardCheck();
         await hold?.close();
-        if (!mounted) return;
-        if (error is ApiError && error.detail == 'active_trip_exists') {
+        final going = error is ApiError && error.detail == 'active_trip_exists';
+        if (!mounted) {
+          // The app itself opened the going ride meanwhile, or opens it now.
+          if (going) {
+            await RideRestoreCoordinator.instance.openRideGoing(
+              told: true,
+              activeTrips: widget.activeTrips,
+            );
+          }
+          return;
+        }
+        if (going) {
           await _openRideAlreadyGoing();
           return;
         }
@@ -506,6 +516,21 @@ extension _SelectRideBookNow on _SelectRideState {
     }
 
     if (!mounted) {
+      // The page on screen is already this ride's.
+      if (FindingDriverController.active?.ownedRideId == rideId) {
+        final shown = await savedTrip(rideId);
+        if (shown != null &&
+            !isSavedTripOf(
+              shown,
+              pickup: _pickupPosition,
+              destination: widget.destinationPosition,
+              stops: stops,
+              categoryId: selected.id,
+            )) {
+          await RideRestoreCoordinator.instance.sayRideGoing();
+        }
+        return;
+      }
       await RideRestoreCoordinator.instance.recoverCreatedFinding(
         rideId,
         realtime: widget.realtime,
