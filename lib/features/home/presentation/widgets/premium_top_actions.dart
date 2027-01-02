@@ -25,6 +25,9 @@ class PremiumTopActions extends StatelessWidget {
   /// The capsule's height.
   static const double visibleHeight = 46;
 
+  /// How far the taps reach over and under the drawn capsule.
+  static const double tapEdge = 1;
+
   /// Its width, for what stands beside it at the top.
   static const double visibleWidth = 99;
   static const Color ink = Color(0xFF111614);
@@ -59,24 +62,16 @@ class PremiumTopActions extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _Tap(
-              key: const ValueKey('home-menu'),
-              onTap: onMenuTap,
-              child: const SizedBox(
-                width: 42,
-                height: visibleHeight,
-                child: Center(
-                  child: HomeGlyphIcon(HomeGlyph.menu, size: 24 * .84),
-                ),
+            const SizedBox(
+              width: 42,
+              height: visibleHeight,
+              child: Center(
+                child: HomeGlyphIcon(HomeGlyph.menu, size: 24 * .84),
               ),
             ),
-            _Tap(
-              key: const ValueKey('home-places'),
-              onTap: onPlacesTap,
-              child: SizedBox(
-                height: visibleHeight,
-                child: Center(child: _PlacesChip(open: placesOpen)),
-              ),
+            SizedBox(
+              height: visibleHeight,
+              child: Center(child: _PlacesChip(open: placesOpen)),
             ),
           ],
         ),
@@ -96,7 +91,28 @@ class PremiumTopActions extends StatelessWidget {
             ],
           ),
         ),
-        capsule,
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: tapEdge),
+          child: capsule,
+        ),
+        // The taps: 48 or more each way, a little past the drawing.
+        Positioned.fill(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: A11y.minTap,
+                child: _Tap(key: const ValueKey('home-menu'), onTap: onMenuTap),
+              ),
+              Expanded(
+                child: _Tap(
+                  key: const ValueKey('home-places'),
+                  onTap: onPlacesTap,
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -113,10 +129,9 @@ class PremiumTopActions extends StatelessWidget {
 }
 
 class _Tap extends StatelessWidget {
-  const _Tap({super.key, required this.onTap, required this.child});
+  const _Tap({super.key, required this.onTap});
 
   final VoidCallback onTap;
-  final Widget child;
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +141,6 @@ class _Tap extends StatelessWidget {
         onTap: onTap,
         excludeFromSemantics: true,
         borderRadius: BorderRadius.circular(22),
-        child: child,
       ),
     );
   }

@@ -238,16 +238,16 @@ void main() {
           }
           expect(find.byKey(const ValueKey('home-bar-white')), findsNothing);
           // The bar's own place (with a system bar: where its glass is).
-        final drawn = t.getRect(
-          find.byKey(const ValueKey('home-tab-bar-surface')),
-        );
-        final bar = Rect.fromLTWH(
-          drawn.left,
-          size.height - HomeSheetScroll.barTopFromBottom(inset),
-          drawn.width,
-          drawn.height,
-        );
-        final page = t.renderObject(
+          final drawn = t.getRect(
+            find.byKey(const ValueKey('home-tab-bar-surface')),
+          );
+          final bar = Rect.fromLTWH(
+            drawn.left,
+            size.height - HomeSheetScroll.barTopFromBottom(inset),
+            drawn.width,
+            drawn.height,
+          );
+          final page = t.renderObject(
             find.byKey(const ValueKey('home-sheet-content-clip')),
           );
           final inPage = <RenderObject>{};

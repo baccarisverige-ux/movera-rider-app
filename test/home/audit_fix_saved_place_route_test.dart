@@ -189,7 +189,9 @@ void main() {
     expect(find.byType(RoutePickerPage), findsNothing);
     await tester.drag(find.byType(WhereToCard), const Offset(0, -400));
     await frames(tester, 10);
-    await tester.tap(find.text('Work').first);
+    await tester.tap(find.byKey(const ValueKey('home-place-tab-work')));
+    await frames(tester, 6);
+    await tester.tap(find.byKey(const ValueKey('home-address-place')));
     // AIRPORT-TERMINAL: Work is Arlanda; its terminal is picked first.
     await pickAirportTerminal(tester);
     for (var i = 0; i < 60 && find.byType(SelectRide).evaluate().isEmpty; i++) {

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/features/home/presentation/menu_fixed_search.dart';
-import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
@@ -179,7 +178,7 @@ class MenuWhereTo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(WhereToCard.corner);
+    final radius = BorderRadius.circular(9);
     return Semantics(
       button: true,
       label: context.l10n.whereTo,
@@ -189,7 +188,7 @@ class MenuWhereTo extends StatelessWidget {
           boxShadow: RiderLook.barShadow,
         ),
         child: Material(
-          color: WhereToCard.fill,
+          color: const Color(0xFFEFEEF1),
           borderRadius: radius,
           clipBehavior: Clip.antiAlias,
           child: InkWell(

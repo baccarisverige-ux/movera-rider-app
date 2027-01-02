@@ -30,9 +30,8 @@ void main() {
     ('393x852', Size(393, 852), 24.0),
     ('360x800', Size(360, 800), 0.0),
   ]) {
-    testWidgets('Android $name: white from the bar top down, full width', (
-      t,
-    ) async {
+    testWidgets('Android $name: the page runs on behind the glass '
+        'bar to the screen\'s end, full width', (t) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       t.view.physicalSize = size;
       t.view.devicePixelRatio = 1;
@@ -58,12 +57,20 @@ void main() {
         for (var i = 0; i < 12; i++) {
           await t.pump(const Duration(milliseconds: 100));
         }
-        final white = t.getRect(find.byKey(const ValueKey('home-bar-white')));
+        // New rider design (before: a white band from the bar top down).
+        expect(find.byKey(const ValueKey('home-bar-white')), findsNothing);
+        final page = t.getRect(
+          find.byKey(const ValueKey('home-sheet-content-clip')),
+        );
+        final bar = t.getRect(
+          find.byKey(const ValueKey('home-tab-bar-surface')),
+        );
         expect(
-          white.top,
+          bar.top,
           closeTo(size.height - HomeSheetScroll.barTopFromBottom(bottom), 0.01),
         );
-        expect(white.width, size.width);
+        expect(page.width, size.width);
+        expect(page.bottom, greaterThanOrEqualTo(size.height));
         await expectLater(
           find.byKey(shot),
           matchesGoldenFile('goldens/applebar_android_white_$name.png'),

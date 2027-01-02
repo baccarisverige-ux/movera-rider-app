@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -10,7 +11,8 @@ import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
-import 'package:movera_rider/features/home/presentation/widgets/advance_booking_card.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_address_card.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_design.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -44,10 +46,9 @@ void main() {
     (Size(375, 812), 34.0, 125.61),
     (Size(402, 874), 34.0, 125.61),
   ]) {
-    testWidgets('item 3 + 5 at $size: white top = bar top; card bottom = bar '
-        'top - 12 (whole card from 812 up); outside the glass the white takes '
-        'the tap and the sheet gets nothing; a drag from the bar moves the '
-        'sheet', (t) async {
+    testWidgets('item 3 + 5 at $size: the address card stands whole above the '
+        'bar top; inside the glass no tap reaches the page; a drag from the '
+        'bar moves the sheet', (t) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       t.view.physicalSize = size;
       t.view.devicePixelRatio = 1;
@@ -63,6 +64,7 @@ void main() {
         62,
       );
       NativeGlassTabBar.barTop.value = glassTop;
+      NativeGlassTabBar.glassShown.value = true;
       try {
         await t.pumpWidget(
           MoveraScreenUtilInit(
@@ -73,31 +75,36 @@ void main() {
           ),
         );
         await frames(t, 12);
-        final white = find.byKey(const ValueKey('home-bar-white'));
         final sheet = find.byKey(const ValueKey('home-sheet-surface'));
-        expect(t.getRect(white).top, closeTo(barTop, 0.01));
-        final card = t.getRect(find.byType(AdvanceBookingCard).first);
-        if (size.height >= 812) {
-          expect(card.bottom, closeTo(barTop - 12, 0.6));
-        } else {
-          // 375x667: the short stop (owner "Hide card on small phones").
-          expect(card.top, greaterThanOrEqualTo(barTop - 12 - 0.6));
-        }
-        // Outside the glass (inside the old 30 pt slot): the white.
-        for (final p in [
-          Offset(45, barTop + 20),
-          Offset(size.width - 45, barTop + 20),
-        ]) {
-          final hits = t.hitTestOnBinding(p).path.map((e) => e.target).toList();
-          expect(hits, contains(t.renderObject(white)), reason: '$p');
-          expect(hits, isNot(contains(t.renderObject(sheet))), reason: '$p');
-        }
-        // Inside the glass: not the white.
-        final inGlass = Offset(size.width / 2, barTop + 20);
-        expect(
-          t.hitTestOnBinding(inGlass).path.map((e) => e.target),
-          isNot(contains(t.renderObject(white))),
+        final card = t.getRect(find.byType(HomeAddressCard));
+        expect(card.bottom, closeTo(barTop - 35 * size.width / 402, 0.6));
+        // New rider design: the page is seen behind the glass (before: a
+        // white band). Inside the glass nothing of it is tapped; beside the
+        // glass what one sees is what one taps.
+        final page = t.renderObject(
+          find.byKey(const ValueKey('home-sheet-content-clip')),
         );
+        final inPage = <RenderObject>{};
+        void visit(RenderObject o) {
+          inPage.add(o);
+          o.visitChildren(visit);
+        }
+
+        page.visitChildren(visit);
+        for (final x in [62.0, size.width / 2, size.width - 62]) {
+          for (final y in [barTop + 2, barTop + 30, barTop + 60]) {
+            final hits = t
+                .hitTestOnBinding(Offset(x, y))
+                .path
+                .map((e) => e.target);
+            expect(
+              hits.whereType<RenderPointerListener>().any(inPage.contains),
+              isFalse,
+              reason: '$x, $y',
+            );
+          }
+        }
+        final inGlass = Offset(size.width / 2, barTop + 20);
         // A drag that starts on the bar moves the sheet up.
         final before = t.getRect(sheet).top;
         await t.dragFrom(inGlass, const Offset(0, -150));
@@ -116,11 +123,10 @@ void main() {
   fadeTests();
 }
 
-/// Owner 2026-12-08 "Hide card on small phones" (Fable's conditions): by
-/// fit, when the whole Plan ahead card cannot fit under the 65 % cap even
-/// with the smallest picture, the down stop ends with Home/Work/Add 12 pt
-/// above the bar; no card pixel shows above the bar and it takes no tap
-/// there; at full it is whole and tappable.
+/// Owner 2026-12-08 "Hide card on small phones" (Fable's conditions). In the
+/// new rider design the down stop's card is the address card: it fits whole
+/// above the bar on every phone and at large text; where it cannot, the
+/// 65 % cap holds and the sheet still opens to the whole page.
 void hideCardTests() {
   Future<void> frames(WidgetTester t, int n) async {
     for (var i = 0; i < n; i++) {
@@ -128,15 +134,16 @@ void hideCardTests() {
     }
   }
 
-  for (final (size, inset, glassTop, scale, short) in const [
-    (Size(375, 667), 0.0, 109.35, 1.0, true),
-    (Size(320, 568), 0.0, 109.35, 1.0, true),
-    (Size(375, 812), 34.0, 125.61, 1.0, false),
-    (Size(402, 874), 34.0, 125.61, 1.0, false),
-    (Size(402, 874), 34.0, 125.61, 1.3, true),
+  for (final (size, inset, glassTop, scale) in const [
+    (Size(375, 667), 0.0, 109.35, 1.0),
+    (Size(320, 568), 0.0, 109.35, 1.0),
+    (Size(375, 812), 34.0, 125.61, 1.0),
+    (Size(402, 874), 34.0, 125.61, 1.0),
+    (Size(402, 874), 34.0, 125.61, 1.3),
   ]) {
-    testWidgets('hide card: $size text x$scale -> '
-        '${short ? 'short stop (no card)' : 'whole card'}', (t) async {
+    testWidgets('down stop: $size text x$scale -> whole address card', (
+      t,
+    ) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       t.view.physicalSize = size;
       t.view.devicePixelRatio = 1;
@@ -164,33 +171,21 @@ void hideCardTests() {
         await frames(t, 12);
         AppScope.instance.promotion.value = null;
         await frames(t, 12);
-        final cardFinder = find.byType(AdvanceBookingCard).first;
-        final card = t.getRect(cardFinder);
+        final card = find.byType(HomeAddressCard);
         final sheetTop = t
             .getRect(find.byKey(const ValueKey('home-sheet-surface')))
             .top;
         expect(sheetTop, greaterThanOrEqualTo(size.height * 0.35 - 0.6));
-        if (short) {
-          final chips = t.getRect(
-            find.byKey(const ValueKey('home-saved-places-row')),
-          );
-          expect(chips.bottom, closeTo(barTop - 12, 0.6));
-          // No card pixel above the content end.
-          expect(card.top, greaterThanOrEqualTo(barTop - 12 - 0.6));
-          // Not tappable there: a tap at the card's visible-looking spot
-          // just under the content end hits no card.
-          final p = Offset(size.width / 2, barTop - 6);
-          final hits = t.hitTestOnBinding(p).path.map((e) => e.target);
-          expect(hits, isNot(contains(t.renderObject(cardFinder))));
-        } else {
-          expect(card.bottom, closeTo(barTop - 12, 0.6));
-        }
+        expect(
+          t.getRect(card).bottom,
+          closeTo(barTop - 35 * size.width / 402, 0.6),
+        );
         // At full the card is whole and on screen.
         await t.tap(find.bySemanticsLabel('Toggle home panel').first);
         await frames(t, 15);
-        final full = t.getRect(cardFinder);
+        final full = t.getRect(card);
         expect(full.top, greaterThan(0));
-        expect(full.bottom, lessThanOrEqualTo(barTop - 12 + 0.6));
+        expect(full.bottom, lessThanOrEqualTo(barTop - 12));
         expect(opened, 0);
       } finally {
         await t.pumpWidget(const SizedBox.shrink());
@@ -277,10 +272,11 @@ void lateMeasureTests() {
 }
 
 /// Fable (TestFlight 48037822004): at the short stop on 375x667 the fade
-/// must not wash out the bottom edge of the Home/Work/Add pills.
+/// must not wash out the bottom edge of the saved places (the address card
+/// since the new rider design).
 void fadeTests() {
-  testWidgets('short stop 375x667: the pill is as opaque at its bottom as '
-      'at its top (no fade over the pills)', (t) async {
+  testWidgets('short stop 375x667: the address card is as white at its '
+      'bottom as at its top, its words as dark (no fade over it)', (t) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     const size = Size(375, 667);
     t.view.physicalSize = size;
@@ -307,10 +303,6 @@ void fadeTests() {
       for (var i = 0; i < 12; i++) {
         await t.pump(const Duration(milliseconds: 100));
       }
-      final pill = t.getRect(find.text('Set Home').first);
-      final row = t.getRect(
-        find.byKey(const ValueKey('home-saved-places-row')),
-      );
       final boundary =
           t.renderObject(find.byKey(shot)) as RenderRepaintBoundary;
       final img = (await t.runAsync(() => boundary.toImage()))!;
@@ -322,31 +314,22 @@ void fadeTests() {
         return data.getUint8(o) + data.getUint8(o + 1) + data.getUint8(o + 2);
       }
 
-      // Owner 2026-12-27: the box is one flat grey with a thin line, which
-      // is left out here with the corner (it would hide a fade). Darkest pixel left of its words, in its middle and near its
-      // bottom edge: a fade over it would make the bottom paler.
-      int darkest(int y0, int y1) {
-        var best = 255 * 3;
-        for (var y = y0; y <= y1; y++) {
-          for (var x = row.left.round() + 14; x < pill.left.round(); x++) {
-            final l = luma(x, y);
-            if (l < best) best = l;
-          }
+      final card = t.getRect(find.byType(HomeAddressCard));
+      final x = (card.left + 8).round();
+      final top = luma(x, card.top.round() + 8);
+      final bottom = luma(x, card.bottom.round() - 8);
+      expect(top, 255 * 3);
+      expect(bottom, 255 * 3);
+      var darkest = 255 * 3;
+      final words = t.getRect(find.text('Set Home').last);
+      for (var y = words.top.round(); y < words.bottom; y++) {
+        for (var at = words.left.round(); at < words.right; at++) {
+          darkest = math.min(darkest, luma(at, y));
         }
-        return best;
       }
-
-      final top = darkest(
-        row.center.dy.round() + 14,
-        row.center.dy.round() + 16,
-      );
-      final box = t.getRect(find.byKey(const ValueKey('home-places-box')));
-      final bottom = darkest(box.bottom.floor() - 4, box.bottom.floor() - 2);
-      // ignore: avoid_print
-      print('FADE pill luma top $top bottom $bottom');
-      // The places box: the cards' grey, 248 248 251 (T12).
-      expect(top, 0xF8 + 0xF8 + 0xFB);
-      expect(bottom, inInclusiveRange(top - 2, top + 2));
+      // HomeDesign.rowGrey as it is, not washed out.
+      final grey = HomeDesign.rowGrey;
+      expect(darkest, closeTo((grey.r + grey.g + grey.b) * 255, 6));
       img.dispose();
     } finally {
       await t.pumpWidget(const SizedBox.shrink());

@@ -1258,7 +1258,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                       // at full), still inside Home's group that goes
                       // offstage under a tab. Same position as before.
                       Positioned(
-                        top: ResSize.h * PremiumTopActions.topDesign,
+                        top:
+                            ResSize.h * PremiumTopActions.topDesign -
+                            PremiumTopActions.tapEdge,
                         right: HomeDesign.s(16.3),
                         child: PointerInterceptor(
                           child: PremiumTopActions(
