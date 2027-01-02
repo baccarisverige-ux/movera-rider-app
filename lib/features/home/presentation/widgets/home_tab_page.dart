@@ -1,5 +1,8 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_design.dart';
 import 'package:movera_rider/features/home/presentation/widgets/rider_tab_scope.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
@@ -44,8 +47,9 @@ abstract final class HomeTabs {
 /// is pushed: [tab] says which page shows, [onSelect] changes it.
 ///
 /// The layer is opaque (the scaffold colour) and fades in and out against
-/// Home over [fade] (at once with reduce motion); switching between Payment
-/// and Account is instant. Each page is built on its first selection, kept
+/// Home over [fade]; a page that takes another page's place comes the same
+/// way ("New rider design": out of a soft blur). With reduce motion both
+/// change at once. Each page is built on its first selection, kept
 /// while the rider stays on the tabs, and disposed when Home shows again.
 /// [onCovering] reports when the layer fully covers Home (Home then goes
 /// offstage) and when it starts to leave.
@@ -63,18 +67,28 @@ class HomeTabLayer extends StatefulWidget {
   final Widget Function(int tab) pageFor;
   final ValueChanged<bool>? onCovering;
 
-  static const Duration fade = Duration(milliseconds: 120);
+  static const Duration fade = Duration(milliseconds: 340);
+
+  /// The blur a page comes out of, on the design's 402 wide screen.
+  static const double blur = 5;
 
   @override
   State<HomeTabLayer> createState() => _HomeTabLayerState();
 }
 
 class _HomeTabLayerState extends State<HomeTabLayer>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _fade = AnimationController(
     vsync: this,
     duration: HomeTabLayer.fade,
   )..addStatusListener(_onStatus);
+
+  /// A page that takes another page's place (1: it is there).
+  late final AnimationController _turn = AnimationController(
+    vsync: this,
+    duration: HomeTabLayer.fade,
+    value: 1,
+  );
 
   /// The pages built in this session, by tab.
   final Map<int, Widget> _pages = {};
@@ -108,6 +122,7 @@ class _HomeTabLayerState extends State<HomeTabLayer>
   void dispose() {
     widget.tab.removeListener(_onTab);
     _fade.dispose();
+    _turn.dispose();
     super.dispose();
   }
 
@@ -117,6 +132,11 @@ class _HomeTabLayerState extends State<HomeTabLayer>
     final tab = widget.tab.value;
     if (HomeTabs.pages.contains(tab)) {
       _pages.putIfAbsent(tab, () => widget.pageFor(tab));
+      if (_reduced || _shown == HomeTabs.home) {
+        _turn.value = 1;
+      } else if (_shown != tab) {
+        _turn.forward(from: 0);
+      }
       setState(() => _shown = tab);
       if (_reduced) {
         _fade.value = 1;
@@ -164,6 +184,31 @@ class _HomeTabLayerState extends State<HomeTabLayer>
     widget.onCovering?.call(covering);
   }
 
+  /// [child] out of a soft blur as [by] runs. Nothing is blurred or see
+  /// through once it is there: the tree stays the same.
+  static Widget _soft(String name, Animation<double> by, Widget child) =>
+      AnimatedBuilder(
+        animation: by,
+        builder: (context, child) {
+          final seen = HomeDesign.smooth(by.value);
+          final blur = HomeDesign.s(HomeTabLayer.blur) * (1 - seen);
+          return Opacity(
+            key: ValueKey(name),
+            opacity: seen,
+            child: ImageFiltered(
+              enabled: seen > 0 && seen < 1,
+              imageFilter: ui.ImageFilter.blur(
+                sigmaX: blur,
+                sigmaY: blur,
+                tileMode: TileMode.clamp,
+              ),
+              child: child,
+            ),
+          );
+        },
+        child: child,
+      );
+
   /// Keeps the tab pages (and their state) when the interceptor around them
   /// turns on or off (the plugin adds or drops a wrapper around its child).
   final GlobalKey _pagesKey = GlobalKey(debugLabel: 'home-tab-layer-pages');
@@ -180,9 +225,10 @@ class _HomeTabLayerState extends State<HomeTabLayer>
     return Positioned.fill(
       child: IgnorePointer(
         ignoring: leaving,
-        child: FadeTransition(
-          opacity: _fade,
-          child: PointerInterceptor(
+        child: _soft(
+          'home-tab-layer-fade',
+          _fade,
+          PointerInterceptor(
             // Owner TestFlight 102 (Activity > Rides): on iOS the interceptor
             // is a native view under the whole tab page; the expanded ride
             // card's Google map (a second native view) inside it made iOS
@@ -209,15 +255,19 @@ class _HomeTabLayerState extends State<HomeTabLayer>
                     onSwipeRight: () =>
                         widget.onSelect(HomeTabs.previousOf(_shown)),
                     child: RiderTabBarPage(
-                      child: IndexedStack(
-                        index: index < 0 ? 0 : index,
-                        children: [
-                          for (final t in order)
-                            KeyedSubtree(
-                              key: ValueKey('home-tab-layer-page-$t'),
-                              child: _pages[t]!,
-                            ),
-                        ],
+                      child: _soft(
+                        'home-tab-layer-turn',
+                        _turn,
+                        IndexedStack(
+                          index: index < 0 ? 0 : index,
+                          children: [
+                            for (final t in order)
+                              KeyedSubtree(
+                                key: ValueKey('home-tab-layer-page-$t'),
+                                child: _pages[t]!,
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

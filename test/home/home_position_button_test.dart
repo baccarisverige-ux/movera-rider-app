@@ -220,6 +220,49 @@ void main() {
     });
   });
 
+  // "New rider design" (film hem-sheet): it goes away with the map.
+  testWidgets('the sheet up to full: the button fades away and takes no tap; '
+      'down again it is back', (t) async {
+    await home(t, () async {
+      await drag(t);
+      expect(button.hitTestable(), findsOneWidget);
+      double seen() => button.evaluate().isEmpty
+          ? 0
+          : t
+                .widget<Opacity>(
+                  find
+                      .ancestor(of: button, matching: find.byType(Opacity))
+                      .first,
+                )
+                .opacity;
+      expect(seen(), 1);
+      final on = <double>[];
+      final top = t
+          .getRect(find.byKey(const ValueKey('home-sheet-surface')))
+          .top;
+      final g = await t.startGesture(Offset(200, top + 12));
+      for (var y = top; y > 20; y -= 12) {
+        await g.moveBy(const Offset(0, -12));
+        await t.pump(const Duration(milliseconds: 16));
+        on.add(seen());
+      }
+      await g.up();
+      await frames(t, 20);
+      on.add(seen());
+      expect(on.where((o) => o > 0 && o < 1), isNotEmpty, reason: '$on');
+      expect(on.last, 0);
+      expect(button, findsNothing);
+      await t.timedDragFrom(
+        const Offset(200, 20),
+        const Offset(0, 500),
+        const Duration(milliseconds: 300),
+      );
+      await frames(t, 30);
+      expect(seen(), 1);
+      expect(button.hitTestable(), findsOneWidget);
+    });
+  });
+
   testWidgets('a pinch in at the same place brings the button', (t) async {
     await home(t, () async {
       final a = await t.startGesture(onMap, pointer: 7);
