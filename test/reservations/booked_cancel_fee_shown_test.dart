@@ -463,17 +463,18 @@ void main() {
           payload: {
             wholeProjectionKey: true,
             bookedPickupAtKey: server.at.toIso8601String(),
-            cancelPreviewKey: {
-              'feeNow': server.money(server.fee),
-              'kind': 'cancel',
-              if (step) ...{
-                'freeUntil': now
-                    .add(const Duration(minutes: 2))
-                    .toUtc()
-                    .toIso8601String(),
-                'feeAfterFree': server.money(5000),
+            if (server.says)
+              cancelPreviewKey: {
+                'feeNow': server.money(server.fee),
+                'kind': 'cancel',
+                if (step) ...{
+                  'freeUntil': now
+                      .add(const Duration(minutes: 2))
+                      .toUtc()
+                      .toIso8601String(),
+                  'feeAfterFree': server.money(5000),
+                },
               },
-            },
           },
         ),
       );
