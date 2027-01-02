@@ -58,5 +58,8 @@
   "homeChoose": "Choose",
   "@homeChoose": {
     "description": "Home, ride card: the button"
-  }
+  },
+  "homeGiftCard": "Gift card",
+  "homeBookForSomeone": "Book for someone",
+  "homeAirport": "Airport"
 }

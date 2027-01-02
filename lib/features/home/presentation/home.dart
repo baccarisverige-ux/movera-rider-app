@@ -105,6 +105,9 @@ import 'package:smooth_sheets/smooth_sheets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/features/content/presentation/content_banners.dart';
 import 'package:movera_rider/features/home/presentation/address_picker_layout.dart';
+import 'package:movera_rider/features/home/presentation/widgets/guest_booking_on.dart';
+import 'package:movera_rider/features/guest_booking/presentation/guest_rider_sheets.dart'
+    show showWhoIsRidingSheet;
 
 part 'home_address_pickers.dart';
 part 'home_collapsed_sheet.dart';
@@ -122,9 +125,10 @@ part 'home_recent_section.dart';
 typedef _SavedPlaceData = SavedPlaceData;
 
 /// Home's opening camera, and where its position button brings the map back
-/// to: the streets around the rider (owner 2026-12-26, "Keep zoom like this by
-/// default"). Home only: the other maps keep [recenterZoom].
-const double homeOpeningZoom = 16.37;
+/// to: the part of town around the rider (owner 2027-01-02, "Keep this zoom as
+/// default in rider map"; it was 16.37 since 2026-12-26). Home only: the other
+/// maps keep [recenterZoom].
+const double homeOpeningZoom = 13.77;
 
 /// Without the rider's position (never found, or location refused) Home
 /// shows the zone's whole city: about 10 km across a phone.
@@ -1084,6 +1088,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                 ),
                               ),
                             Positioned(
+                              // Kept while the wash above comes and goes: a
+                              // ride may be opening from here.
+                              key: const ValueKey('home-chrono'),
                               left: screenHorizPadding,
                               top: ResSize.h * 60,
                               child: HomeReservationChrono(

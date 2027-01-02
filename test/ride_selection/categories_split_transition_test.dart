@@ -232,7 +232,7 @@ void main() {
     // 3B (ANSWERS 21:59): Continue on the date page, not on the real clock.
     holdScheduleClock();
     await pumpApp(tester, const Home());
-    await tester.tap(find.text('Later'));
+    await tester.tap(find.byKey(const ValueKey('home-schedule-later')));
     await searchTo(tester);
     await waitFor(tester, find.byType(ScheduleDateTimeSelector));
     await tester.tap(find.text('Continue'));

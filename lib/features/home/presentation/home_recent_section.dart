@@ -63,12 +63,16 @@ extension _HomePageParts on _HomeState {
         padding: EdgeInsets.symmetric(horizontal: HomeDesign.side),
         child: ContentBanners(controller: AppScope.instance.content),
       ),
-      HomeForYou(
-        onSchedule: _openSchedule,
-        onRide: (id) => _handleDestinationTap(initialRideId: id),
-        onSafety: () => _openOverHome(const SafetyHub(), AppRoutes.safety),
-        onPlaces: () => _openOverHome(SavedPlaces(), null),
-        onPayment: () => _selectTab(HomeTabs.payment),
+      GuestBookingOn(
+        builder: (context, on) => HomeForYou(
+          onSchedule: _openSchedule,
+          onAirport: _handleDestinationTap,
+          onSomeone: on ? () => _handleDestinationTap(askWhoRides: true) : null,
+          onRide: (id) => _handleDestinationTap(initialRideId: id),
+          onSafety: () => _openOverHome(const SafetyHub(), AppRoutes.safety),
+          onPlaces: () => _openOverHome(SavedPlaces(), null),
+          onPayment: () => _selectTab(HomeTabs.payment),
+        ),
       ),
     ],
   );

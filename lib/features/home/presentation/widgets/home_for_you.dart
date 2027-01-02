@@ -7,12 +7,14 @@ import 'package:movera_rider/l10n/l10n.dart';
 
 /// What lies under the address card on Home (owner, "New rider design"):
 /// "For you" (round pictures), "More for you" (photo cards), then the ride
-/// cards. Every one of them opens something the app already has; what the
-/// design shows without a function behind it is not drawn.
+/// cards. Every one of them opens something the app already has, but for
+/// "Gift card": that one is only shown until it is built (owner 2027-01-02).
 class HomeForYou extends StatelessWidget {
   const HomeForYou({
     super.key,
     required this.onSchedule,
+    required this.onAirport,
+    this.onSomeone,
     required this.onRide,
     required this.onSafety,
     required this.onPlaces,
@@ -20,6 +22,10 @@ class HomeForYou extends StatelessWidget {
   });
 
   final VoidCallback onSchedule;
+  final VoidCallback onAirport;
+
+  /// Books for someone else; null where the zone does not have it.
+  final VoidCallback? onSomeone;
 
   /// Starts a booking with this ride category chosen.
   final ValueChanged<String> onRide;
@@ -55,6 +61,38 @@ class HomeForYou extends StatelessWidget {
                     number: true,
                   ),
                 ),
+              ),
+            ),
+            _Round(
+              key: const ValueKey('home-for-you-gift'),
+              label: l10n.homeGiftCard,
+              onTap: null,
+              picture: _Shaded(
+                shadeTop: 53.96,
+                shadeWidth: 34.2,
+                child: Image.asset('$_dir/gift.webp', width: s(45 * .7)),
+              ),
+            ),
+            if (onSomeone case final onSomeone?)
+              _Round(
+                key: const ValueKey('home-for-you-someone'),
+                label: l10n.homeBookForSomeone,
+                onTap: onSomeone,
+                picture: _Shaded(
+                  shadeTop: 57.3,
+                  shadeWidth: 18.46,
+                  child: Image.asset(
+                    '$_dir/someone.webp',
+                    width: s(24.29 * .7),
+                  ),
+                ),
+              ),
+            _Round(
+              key: const ValueKey('home-for-you-airport'),
+              label: l10n.homeAirport,
+              onTap: onAirport,
+              picture: Center(
+                child: Image.asset('$_dir/airport.webp', width: s(80 * .7)),
               ),
             ),
             _Round(
@@ -159,7 +197,7 @@ class _Heading extends StatelessWidget {
       header: true,
       child: Text(
         text,
-        style: HomeDesign.text(20, weight: FontWeight.w600, spacing: -.97),
+        style: HomeDesign.display(20, weight: FontWeight.w600, spacing: -.45),
       ),
     ),
   );
@@ -205,13 +243,13 @@ class _Tap extends StatelessWidget {
   });
 
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final double radius;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => Semantics(
-    button: true,
+    button: onTap == null ? null : true,
     label: label,
     excludeSemantics: true,
     onTap: onTap,
@@ -236,7 +274,9 @@ class _Round extends StatelessWidget {
 
   final String label;
   final Widget picture;
-  final VoidCallback onTap;
+
+  /// Null: only shown.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -267,6 +307,40 @@ class _Round extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A picture on its soft shade. The measures are the design's own, drawn
+/// there at .7 in an 80 point circle.
+class _Shaded extends StatelessWidget {
+  const _Shaded({
+    required this.shadeTop,
+    required this.shadeWidth,
+    required this.child,
+  });
+
+  final double shadeTop;
+  final double shadeWidth;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = HomeDesign.s;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Positioned(
+          top: s(40 + (shadeTop - 40) * .7),
+          child: _Shade(
+            width: s(shadeWidth * .7),
+            height: s(6 * .7),
+            blur: s(3.5 * .7),
+            color: const Color(0x420F141C),
+          ),
+        ),
+        child,
+      ],
     );
   }
 }
@@ -383,10 +457,10 @@ class _PhotoCard extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: HomeDesign.text(
+                style: HomeDesign.display(
                   15.5,
                   weight: FontWeight.w600,
-                  spacing: -.75,
+                  spacing: -.25,
                 ),
               ),
             ),
@@ -399,11 +473,7 @@ class _PhotoCard extends StatelessWidget {
                     ? 4
                     : 2,
                 overflow: TextOverflow.ellipsis,
-                style: HomeDesign.text(
-                  13,
-                  color: HomeDesign.tabGrey,
-                  spacing: -.54,
-                ),
+                style: HomeDesign.display(13, color: HomeDesign.tabGrey),
               ),
             ),
           ],
@@ -502,10 +572,10 @@ class _RideCard extends StatelessWidget {
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: HomeDesign.text(
+                            style: HomeDesign.display(
                               22,
                               weight: FontWeight.w600,
-                              spacing: -1,
+                              spacing: -.6,
                               height: 1.12,
                             ),
                           ),
@@ -514,10 +584,9 @@ class _RideCard extends StatelessWidget {
                             body,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: HomeDesign.text(
+                            style: HomeDesign.display(
                               13.5,
                               color: const Color(0xFF5F656D),
-                              spacing: -.56,
                             ),
                           ),
                         ],

@@ -55,7 +55,10 @@ Future<void> _pump(WidgetTester t) async {
 }
 
 void main() {
-  tearDown(() => NativeGlassTabBar.debugSupported = null);
+  tearDown(() {
+    NativeGlassTabBar.debugSupported = null;
+    NativeGlassTabBar.enabled = false;
+  });
 
   testWidgets('older iOS, Android, web: today\'s bar, no backdrop filters', (
     t,
@@ -66,8 +69,22 @@ void main() {
     expect(find.byType(UiKitView), findsNothing);
   });
 
-  testWidgets('iOS 26+: the system bar platform view is used', (t) async {
+  // Owner 2027-01-02 ("Build all screens and animations"): the drawn bar with
+  // the sliding bubble on every phone; Apple's bar stays in the code, unused.
+  testWidgets('iOS 26+ as the app is: the drawn bar', (t) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    NativeGlassTabBar.debugSupported = true;
+    expect(NativeGlassTabBar.enabled, isFalse);
+    expect(NativeGlassTabBar.inUse, isFalse);
+    await _pump(t);
+    expect(find.byType(LiquidGlassNavRow), findsOneWidget);
+    expect(find.byType(UiKitView), findsNothing);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('iOS 26+, switched on: the system bar platform view is used', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    NativeGlassTabBar.enabled = true;
     NativeGlassTabBar.debugSupported = true;
     await _pump(t);
     // The UiKitView itself appears once the icons are drawn to PNG

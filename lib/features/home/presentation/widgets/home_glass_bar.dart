@@ -276,7 +276,7 @@ class HomeGlassBarState extends State<HomeGlassBar>
                             weight: FontWeight.w500,
                             color: Color.lerp(
                               HomeGlassBar.labelGrey,
-                              HomeDesign.blue,
+                              HomeDesign.blueWord,
                               blue,
                             )!,
                             height: 1.21,

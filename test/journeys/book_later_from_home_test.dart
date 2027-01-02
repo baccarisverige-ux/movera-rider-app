@@ -65,7 +65,7 @@ void main() {
       expect(find.byType(Home), findsOneWidget);
 
       // "Later" opens the same Where to as Book now, not the old screen.
-      await tester.tap(find.text('Later'));
+      await tester.tap(find.byKey(const ValueKey('home-schedule-later')));
       for (
         var i = 0;
         i < 40 && find.byType(TextField).evaluate().length < 2;
