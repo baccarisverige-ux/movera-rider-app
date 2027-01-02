@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
@@ -52,7 +53,9 @@ class _Quotes implements QuoteRepository {
   );
 }
 
-Widget _app(Widget home) => MaterialApp(home: home);
+// In the app's own screen scale: the places pop-up has Home's search box.
+Widget _app(Widget home) =>
+    MoveraScreenUtilInit(builder: (_, _) => MaterialApp(home: home));
 
 Future<void> _phone(WidgetTester tester) async {
   tester.view.physicalSize = const Size(390, 844);
@@ -127,6 +130,7 @@ void main() {
           ),
         ),
       );
+      await tester.pump();
       expect(find.byIcon(Icons.person_rounded), findsNothing);
       expect(find.byKey(const ValueKey('home-places-down')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('home-places')));
@@ -148,6 +152,7 @@ void main() {
           ),
         ),
       );
+      await tester.pump();
       final result = PlacesPopup.open(
         ctx,
         places: popupPlaces(

@@ -12,7 +12,10 @@ import 'package:movera_rider/shared/rider_look/rider_look.dart';
 void main() {
   test('the cards are 248 248 251', () {
     expect(RiderLook.clearCard, const Color(0xFFF8F8FB));
-    expect(menuCard, const Color(0xFFF8F8FB));
+  });
+
+  test('the menu cards are white (owner 2027-01-02, new rider design)', () {
+    expect(menuCard, Colors.white);
   });
 
   test(

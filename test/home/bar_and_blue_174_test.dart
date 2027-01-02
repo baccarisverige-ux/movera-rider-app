@@ -72,8 +72,8 @@ void main() {
   });
 
   // Owner 2026-12-27 (APPROVED-home-2): no light blue behind the pin.
-  testWidgets('the places button: the light grey of the boxes, a little '
-      'darker when open; the shared blue stays', (t) async {
+  testWidgets('the places button: the light grey of the boxes, the same '
+      'when open; the shared blue stays', (t) async {
     Future<Color?> chip({required bool open}) async {
       await t.pumpWidget(
         MaterialApp(
@@ -98,7 +98,8 @@ void main() {
     }
 
     same(await chip(open: false), const Color(0xFFF3F4F6));
-    same(await chip(open: true), const Color(0xFFE9EBEE));
+    // 15-sparade-platser.png (owner 2027-01-02): no darker when open.
+    same(await chip(open: true), const Color(0xFFF3F4F6));
     expect(RiderLook.blueFill, const Color(0xFFE3F0FE));
   });
 }

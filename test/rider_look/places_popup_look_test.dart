@@ -1,13 +1,15 @@
 // The red pin page (Home's saved places) in the rider look (owner approved
-// 2026-12-24): goldens, today's places and sizes, the blue up to the very
-// top edge, one drawing per kind of place.
+// 2026-12-24; new rider design 2027-01-02, 15-sparade-platser.png): goldens,
+// white up to the very top edge, one drawing per kind of place.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/app/theme/app_theme.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_design.dart';
 import 'package:movera_rider/features/home/presentation/widgets/places_popup.dart';
+import 'package:movera_rider/features/home/presentation/widgets/premium_top_actions.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 
@@ -112,16 +114,16 @@ void main() {
   }
 
   for (final top in const [59.0, 0.0]) {
-    testWidgets('the blue goes up to the edge, status bar $top', (t) async {
+    testWidgets('white goes up to the edge, status bar $top', (t) async {
       await open(
         t,
         top: top,
         look: () async {
           final at = await paintedPixels(t);
-          // T15 (APPROVED-saved-places): very light, no blue; white below.
-          expect(at(6, 0), isPaint(RiderLook.lightSky), reason: 'y=0');
+          // New rider design: all white.
+          expect(at(6, 0), isPaint(Colors.white), reason: 'y=0');
           if (top > 0) {
-            expect(at(6, 40), isPaint(RiderLook.lightSky), reason: 'y=40');
+            expect(at(6, 40), isPaint(Colors.white), reason: 'y=40');
           }
           expect(at(6, top + 60), isPaint(Colors.white), reason: 'bottom');
           // The bottom edge is straight: white in the very corner.
@@ -132,28 +134,28 @@ void main() {
     });
   }
 
-  // T15 (APPROVED-saved-places): the menu lines and the pin in one grey
-  // pill #EAEBEE.
-  testWidgets('the open button is the grey pill with the red pin, arrow up', (
-    t,
-  ) async {
+  // New rider design: Home's own white pill, the pin in a light grey chip.
+  testWidgets('the open button is the white pill, the red pin in its grey '
+      'chip, arrow up', (t) async {
     await open(
       t,
       look: () async {
         final chip = t.getRect(find.byKey(const ValueKey('home-places')));
         final at = await paintedPixels(t);
         expect(
-          at(chip.right - 3, chip.center.dy),
-          isPaint(const Color(0xFFEAEBEE)),
+          at(chip.right - 8, chip.center.dy),
+          isPaint(const Color(0xFFF3F4F6)),
         );
-        final arrow = t.widget<Icon>(
+        final arrow = t.widget<HomeGlyphIcon>(
           find.byKey(const ValueKey('home-places-up')),
         );
-        expect(arrow.color, RiderLook.ink);
+        expect(arrow.color, HomeDesign.icon);
         expect(
           find.descendant(
             of: find.byKey(const ValueKey('home-top-capsule')),
-            matching: _drawing(RiderSticker.pin),
+            matching: find.byWidgetPredicate(
+              (w) => w is CustomPaint && w.painter is RedPinPainter,
+            ),
           ),
           findsOneWidget,
         );

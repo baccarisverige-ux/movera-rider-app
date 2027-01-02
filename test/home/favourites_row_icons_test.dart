@@ -16,6 +16,7 @@ List<(String, double?)> _drawings(WidgetTester tester, Finder place) => tester
     .widgetList<SvgPicture>(
       find.descendant(of: place, matching: find.byType(SvgPicture)),
     )
+    .where((p) => p.bytesLoader is SvgAssetLoader)
     .map((p) => ((p.bytesLoader as SvgAssetLoader).assetName, p.width))
     .toList();
 
