@@ -84,7 +84,26 @@ extension _RoutePickerMapBar on _RoutePickerPageState {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const RiderStickerInRoom(RiderSticker.pin, room: 22, size: 28),
+                // The black pin (owner 2027-01-02, 05-search), painted over
+                // the room of 22 so the words stay in place.
+                SizedBox.square(
+                  dimension: 22,
+                  child: Transform.translate(
+                    offset: const Offset(-1 / 3, -5 / 3),
+                    child: OverflowBox(
+                      minWidth: 0,
+                      minHeight: 0,
+                      maxWidth: 56 / 3,
+                      maxHeight: 74 / 3,
+                      child: SvgPicture.asset(
+                        AppAssets.pinBlack,
+                        width: 56 / 3,
+                        height: 74 / 3,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
+                  ),
+                ),
                 const SizedBox(width: 10),
                 Flexible(
                   child: Text(

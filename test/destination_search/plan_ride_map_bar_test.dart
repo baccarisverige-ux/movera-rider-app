@@ -7,11 +7,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
+
+import '../rider_look/find_drawing.dart';
 
 Finder _key(String k) => find.byKey(ValueKey(k));
 
@@ -103,22 +106,18 @@ void main() {
     expect(text.style!.color, RiderLook.ink);
     expect(text.style!.fontWeight, FontWeight.w500);
     expect(text.style!.fontSize, 15);
-    final pin = t.widget<RiderStickerIcon>(
-      find.descendant(
-        of: _key('route-picker-map-bar'),
-        matching: find.byType(RiderStickerIcon),
-      ),
+    // The black pin (owner 2027-01-02, 05-search.png; it was the red one),
+    // in the room of 22 that the old pin had: the words stay in place.
+    final pin = find.descendant(
+      of: _key('route-picker-map-bar'),
+      matching: findDrawing(AppAssets.pinBlack),
     );
-    expect(pin.sticker, RiderSticker.pin);
-    // In the room of 22 that the old pin had.
+    expect(pin, findsOneWidget);
+    expect(t.getSize(pin).width, moreOrLessEquals(56 / 3, epsilon: .01));
+    expect(t.getSize(pin).height, moreOrLessEquals(74 / 3, epsilon: .01));
     expect(
-      t.getSize(
-        find.descendant(
-          of: _key('route-picker-map-bar'),
-          matching: find.byType(RiderStickerInRoom),
-        ),
-      ),
-      const Size.square(22),
+      t.getRect(find.text('Choose on map')).left - t.getCenter(pin).dx,
+      moreOrLessEquals(11 + 10 + 1 / 3, epsilon: .01),
     );
   });
 

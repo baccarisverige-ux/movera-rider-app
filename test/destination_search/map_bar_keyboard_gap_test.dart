@@ -8,11 +8,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:movera_rider/shared/rider_look/rider_look.dart';
+import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
+import '../rider_look/find_drawing.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -96,11 +97,12 @@ void main() {
     );
     expect((c.decoration! as BoxDecoration).color, Colors.white);
     final pin = t.getRect(
-      find.descendant(of: bar, matching: find.byType(RiderStickerIcon)),
+      find.descendant(of: bar, matching: findDrawing(AppAssets.pinBlack)),
     );
     // Pin and label above the safe area, centred in the 52 pt.
     expect(pin.bottom, lessThanOrEqualTo(844 - 34));
-    expect(pin.center.dy, closeTo(r.top + 26, 1));
+    // The black pin stands 5 pixels above the middle, as in 05-search.png.
+    expect(pin.center.dy, closeTo(r.top + 26 - 5 / 3, .5));
   });
 
   // Owner 2026-12-09 (old: 'bar gone in every keyboard frame, back when it

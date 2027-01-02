@@ -158,14 +158,23 @@ void main() {
       expect(find.text('Who is riding?'), findsOneWidget);
       expect(_key('guest-who-me'), findsOneWidget);
       expect(_key('guest-who-add'), findsOneWidget);
-      // The blue plus (the white one is the payment pages' only).
-      final add = t.widget<RiderStickerIcon>(
+      // A plain plus, no circle (owner 2027-01-02, 06-vem-aker.png).
+      expect(
         find.descendant(
           of: _key('guest-who-add'),
-          matching: find.byType(RiderStickerIcon),
+          matching: _key('guest-who-plus'),
         ),
+        findsOneWidget,
       );
-      expect(add.sticker, RiderSticker.plus);
+      expect(find.byType(RiderStickerIcon), findsNothing);
+      // Me: Movera's own face, no letter and no circle.
+      expect(
+        find.descendant(
+          of: _key('guest-who-me'),
+          matching: _key('guest-who-face'),
+        ),
+        findsOneWidget,
+      );
       expect(_key('guest-who-done'), findsOneWidget);
       expect(
         // ignore: deprecated_member_use
