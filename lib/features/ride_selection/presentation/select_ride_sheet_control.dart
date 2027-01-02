@@ -93,15 +93,14 @@ extension _SelectRideSheetControl on _SelectRideState {
           // Fable risk (320x568, text 2.0): the LOW card stays whole; the
           // map keeps a strip above it.
           // Large text (x 1.6 and up, owner's badge line on the LOW card):
-          // the map strip shrinks to 100 so the card stays whole. New rider
-          // design (the card shows all its lines at LOW): to 60.
+          // the map strip shrinks to 100 so the card stays whole.
           .clamp(
             232.0,
             math.max(
               232.0,
               media.size.height -
                   media.padding.top -
-                  (media.textScaler.scale(1) >= 1.6 ? 60 : 140),
+                  (media.textScaler.scale(1) >= 1.6 ? 100 : 140),
             ),
           );
 
@@ -300,16 +299,24 @@ extension _SelectRideSheetControl on _SelectRideState {
     }
     final run = ++_r5.runs;
     _r5.running = true;
+    final distance = pixels - _sheetController.pixels;
+    final rate = SheetSpringCurve.rateFor(
+      rate: selectRideSnapRate,
+      distance: distance,
+      velocity: velocity,
+    );
+    // A faster spring is there sooner, by the same measure.
+    final length = selectRideSnapDuration * (selectRideSnapRate / rate);
     unawaited(
       _sheetController
           .animateTo(
             _fractionOf(pixels, media),
-            duration: MoveraMotion.of(context, selectRideSnapDuration),
+            duration: MoveraMotion.of(context, length),
             curve: SheetSpringCurve(
-              distance: pixels - _sheetController.pixels,
+              distance: distance,
               velocity: velocity,
-              rate: selectRideSnapRate,
-              length: selectRideSnapDuration,
+              rate: rate,
+              length: length,
             ),
           )
           .whenComplete(() {

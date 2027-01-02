@@ -995,7 +995,7 @@ extension _SelectRideTiles on _SelectRideState {
   }
 
   bool get _noChosenNote =>
-      MediaQuery.textScalerOf(context).scale(1) > 2 &&
+      MediaQuery.textScalerOf(context).scale(1) >= 1.6 &&
       MediaQuery.sizeOf(context).height < 700;
 
   /// The ride's description, one line.

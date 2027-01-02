@@ -83,14 +83,12 @@ void main() {
   // Owner after TestFlight 92: with the badge line on the LOW card, the
   // map strip is 100 at large text (x 1.6 and up; was 140) so the card
   // stays whole.
-  // New rider design (owner 2027-01-02): the chosen card shows all its lines at LOW, so
-  // the strip is 60.
-  testWidgets('LOW clamp: the low stop is at most height - top - 60 at '
+  testWidgets('LOW clamp: the low stop is at most height - top - 100 at '
       'large text', (t) async {
     const size = Size(320, 568);
     await pumpV38(t, size: size, top: 20, bottom: 0, textScale: 2);
     final low = v38Sheet(t).minChildSize * size.height;
-    expect(low, lessThanOrEqualTo(size.height - 20 - 60 + 0.5));
+    expect(low, lessThanOrEqualTo(size.height - 20 - 100 + 0.5));
     expect(low, greaterThanOrEqualTo(240 - 8 - 0.5));
     await v38Close(t);
   });

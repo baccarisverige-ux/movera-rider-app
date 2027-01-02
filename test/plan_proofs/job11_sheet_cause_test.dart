@@ -165,8 +165,6 @@ void main() {
     expect(fast.settleFrames * 16, lessThanOrEqualTo(576));
     // 4. No standstill at the release: on at about the finger's speed.
     expect(fast.firstFramePx, greaterThan(fast.fingerPxPerFrame * 0.4));
-    //    (0.6 before: the last 49 points take 560 ms now and never shoot past
-    //    the stop, so they begin at 10.5 of the finger's 20 a frame.)
-    expect(fast.secondFramePx, greaterThan(fast.fingerPxPerFrame * 0.5));
+    expect(fast.secondFramePx, greaterThan(fast.fingerPxPerFrame * 0.6));
   });
 }

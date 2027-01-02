@@ -255,11 +255,8 @@ void main() {
     await v38Frames(t, 2);
     final sheet = v38Sheet(t).controller!;
     final heights = [
-      // New rider design (owner 2027-01-02), his film: between the middle stop and full
-      // the descriptions close near the middle and open near full, so there
-      // the way back differs. At full and from the middle down it is the same.
-      v38FullPixels(t),
-      for (var px = v38MiddlePixels(t); px > v38LowPixels(t) + 70; px -= 12) px,
+      for (var px = v38FullPixels(t); px > v38LowPixels(t) + 70; px -= 12) px,
+      v38MiddlePixels(t),
     ];
     Future<Map<String, double>> at(double px) async {
       sheet.jumpTo(sheet.pixelsToSize(px));
@@ -268,15 +265,32 @@ void main() {
       return {for (final id in _ids) id: _top(t, id, 'd')};
     }
 
+    heights.sort((a, b) => b.compareTo(a));
     final down = [for (final px in heights) await at(px)];
     for (var i = heights.length - 1; i >= 0; i--) {
       final up = await at(heights[i]);
       for (final id in _ids) {
+        // New rider design (owner 2027-01-02), his film: between the middle
+        // stop and full the descriptions (20 pt each) close near the middle
+        // and open near full. There, and only there, the way back differs:
+        // two neighbours by one description, no car by more than all four.
+        final between =
+            heights[i] > v38MiddlePixels(t) + .5 &&
+            heights[i] < v38FullPixels(t) - .5;
+        final off = up[id]! - down[i][id]!;
         expect(
-          up[id],
-          closeTo(down[i][id]!, 1.6),
+          off,
+          closeTo(0, between ? 4 * 20 : 1.6),
           reason: '$id at ${heights[i]}',
         );
+        final next = _ids.indexOf(id) + 1;
+        if (next < _ids.length) {
+          expect(
+            up[_ids[next]]! - down[i][_ids[next]]! - off,
+            closeTo(0, between ? 20 + 1.6 : 2 * 1.6),
+            reason: '$id to the next car at ${heights[i]}',
+          );
+        }
       }
     }
     await v38Close(t);
@@ -444,7 +458,11 @@ void main() {
       await t.tapAt(Offset(120, (before.top + _line(t)) / 2));
       await v38Frames(t, 40);
       expect(v38ChosenId(t), id);
-      expect(v38ListTileRect(t, id).top, closeTo(before.top, 45));
+      expect(
+        v38ListTileRect(t, id).top,
+        // At full nothing closes; at the middle stop see above.
+        closeTo(before.top, stop == 'full' ? 18 : 45),
+      );
       final g = await t.startGesture(t.getCenter(find.byKey(_handle)));
       await g.moveBy(const Offset(0, 20));
       await t.pump(_step);

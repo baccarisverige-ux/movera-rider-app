@@ -27,6 +27,17 @@ class SheetSpringCurve extends Curve {
   final double _w;
   final double _whole;
 
+  /// The spring [rate] of a soft sheet, as far as Home's for a finger that is
+  /// faster than it over the little way that is left: so the sheet goes on at
+  /// the finger's speed and still never shoots past.
+  static double rateFor({
+    required double rate,
+    required double distance,
+    required double velocity,
+  }) => distance == 0
+      ? rate
+      : (velocity / distance).clamp(rate, math.max(rate, _home));
+
   /// The whole way takes this long.
   static const Duration duration = Duration(milliseconds: 340);
 

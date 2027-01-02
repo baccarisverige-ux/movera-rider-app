@@ -23,6 +23,20 @@ TextStyle rideCardText(
   letterSpacing: 0,
 );
 
+/// The design's own letters for a ride's words and price (14-aktivitet.png);
+/// the pills, the tabs and the buttons stay in Inter ([rideCardText]).
+TextStyle rideCardDisplay(
+  double size, {
+  FontWeight weight = FontWeight.w400,
+  Color color = RiderLook.ink,
+  double? height,
+  double spacing = 0,
+}) => rideCardText(size, weight: weight, color: color, height: height).copyWith(
+  fontFamily: 'Inter Display',
+  fontFamilyFallback: const [moveraFontFamily],
+  letterSpacing: spacing,
+);
+
 /// The app's large text.
 bool rideCardLarge(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(1) >= 1.6;
@@ -171,12 +185,12 @@ class RideCardHead extends StatelessWidget {
   final Reservation ride;
   final Key? pictureKey;
 
-  /// The pictures' narrower letters (Inter Display), with the app's Inter.
-  static final _nameStyle = rideCardText(
+  static final _nameStyle = rideCardDisplay(
     16,
     weight: FontWeight.w600,
     height: 19 / 16,
-  ).copyWith(letterSpacing: -.6);
+    spacing: -.2,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -216,11 +230,11 @@ class RideCardHead extends StatelessWidget {
               ),
               Text(
                 ReservationFormat.historyWhen(ride),
-                style: rideCardText(
+                style: rideCardDisplay(
                   13,
                   color: RiderLook.muted,
                   height: 16 / 13,
-                ).copyWith(letterSpacing: -.4),
+                ),
               ),
             ],
           ),
@@ -240,12 +254,13 @@ class RideCardWay extends StatelessWidget {
   /// The open card: long addresses get more room.
   final bool more;
 
-  static final style = rideCardText(
+  static final style = rideCardDisplay(
     14.5,
     weight: FontWeight.w500,
     color: const Color(0xFF2A2C31),
     height: 18 / 14.5,
-  ).copyWith(letterSpacing: -.6);
+    spacing: -.1,
+  );
 
   @override
   Widget build(BuildContext context) {
