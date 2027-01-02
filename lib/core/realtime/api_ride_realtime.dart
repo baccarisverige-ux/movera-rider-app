@@ -639,6 +639,7 @@ class ApiRideRealtime implements RideRealtime {
     _RidePoll poll, {
     bool force = false,
     bool legReread = false,
+    bool again = false,
   }) async {
     if (_disposed || !_rides.containsKey(poll.id) || poll.inFlight) return;
     if (poll.ended) return;
@@ -669,6 +670,9 @@ class ApiRideRealtime implements RideRealtime {
         );
       } else if (!_disposed && identical(_rides[poll.id], poll)) {
         poll.failures += 1;
+        poll.failedAt = _clock();
+        // The connection goes down and comes back: that is said by itself.
+        poll.resyncAsked = false;
         AppLog.warning(
           'realtime.poll_failed',
           extra: {
@@ -678,7 +682,8 @@ class ApiRideRealtime implements RideRealtime {
           },
         );
         // Review round 3: only the regular poll counts toward notFoundLimit.
-        if (error is ApiError && error.statusCode == 404) {
+        // So does a resync; a read made again beside the stream does not.
+        if (!again && error is ApiError && error.statusCode == 404) {
           poll.notFound += 1;
           if (poll.notFound >= notFoundLimit) {
             _endNotFound(poll);
@@ -748,10 +753,18 @@ class ApiRideRealtime implements RideRealtime {
   void _readAgain(_RidePoll poll) {
     poll.readRetry?.cancel();
     poll.readRetry = null;
-    final at = poll.retryAt;
-    if (at == null || poll.failures == 0 || !poll.streamUp || poll.ended) {
+    var at = poll.retryAt;
+    final failedAt = poll.failedAt;
+    if (at == null ||
+        failedAt == null ||
+        poll.failures == 0 ||
+        !poll.streamUp ||
+        poll.ended) {
       return;
     }
+    // `pickupWaiting.follow.minPollSeconds`: never sooner than that.
+    final soonest = failedAt.add(minPollInterval);
+    if (at.isBefore(soonest)) at = soonest;
     var wait = at.difference(_clock());
     if (wait.isNegative) wait = Duration.zero;
     if (_background && wait < backgroundPollInterval) {
@@ -760,7 +773,7 @@ class ApiRideRealtime implements RideRealtime {
     poll.readRetry = Timer(wait, () {
       poll.readRetry = null;
       if (!poll.streamUp) return;
-      unawaited(_poll(poll, force: true));
+      unawaited(_poll(poll, force: true, again: true));
     });
   }
 
@@ -1339,7 +1352,8 @@ class ApiRideRealtime implements RideRealtime {
     if (poll == null) return;
     // The stream is up: nothing is lost. Only a read that fails says so.
     if (!poll.streamUp) connection.markReconnecting();
-    poll.resyncAsked = true;
+    // Nobody saw it go down, so the answer is told by itself.
+    poll.resyncAsked = connection.state == RealtimeState.connected;
     if (poll.ended) {
       // An explicit resync after the not-found pause reads the trip once
       // more; a further 404 pauses again.

@@ -13,11 +13,12 @@ class _RidePoll {
   /// Consecutive polls that failed since the last good answer.
   int failures = 0;
   DateTime? retryAt;
+  DateTime? failedAt;
 
   /// The next read after a failed one, while the stream is up.
   Timer? readRetry;
 
-  /// A resync was asked for and no read has answered it yet.
+  /// A resync was asked for on a healthy line and is not answered yet.
   bool resyncAsked = false;
 
   /// The trip stream (`pickupWaiting.follow`), while it is up.

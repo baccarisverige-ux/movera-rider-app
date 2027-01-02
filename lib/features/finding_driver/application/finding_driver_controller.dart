@@ -1318,7 +1318,8 @@ class FindingDriverController {
   }
 
   /// Flushes the outbox every time [connection] returns to connected after
-  /// having been down, and after an answered resync. Installing it again replaces the previous watcher.
+  /// having been down, and after a resync that was answered on a line that
+  /// never was. Installing it again replaces the previous watcher.
   static void watchReconnectForPendingCancels(
     RealtimeConnection connection, {
     ApiClient? api,
