@@ -28,6 +28,7 @@ import 'package:movera_rider/features/history/data/on_demand_ride_history_store.
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/ride_booking/application/search_interrupted_notice.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
+import 'package:movera_rider/features/ride_booking/data/trip_price.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_complete/data/last_completed_ride.dart';
 import 'package:movera_rider/features/ride_complete/presentation/ride_completed.dart';
@@ -176,7 +177,20 @@ class RideRestoreCoordinator {
         }
       }
       await _setAsideLeftover(leftover, id);
-      await RideSnapshotStore.save(trip);
+      // Before boarding the waiting has its own counter (owner Q5): the last
+      // price this phone showed of the ride stays, however old it is.
+      final seen =
+          trip.fareHoldsWaiting && TripPrice.beforeBoarding(trip.status)
+          ? await RideSnapshotStore.readForArchive()
+          : null;
+      await RideSnapshotStore.save(
+        seen != null && seen.rideId?.trim() == id
+            ? trip.copyWith(
+                price: seen.price,
+                moveraDiscountMinor: seen.moveraDiscountMinor,
+              )
+            : trip,
+      );
       AppLog.info(
         'ride.restore.server_active_trip',
         extra: {'rideId': id, 'status': trip.status.name},

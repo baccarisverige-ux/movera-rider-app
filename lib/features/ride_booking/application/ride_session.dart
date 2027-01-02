@@ -4,6 +4,7 @@ import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/observability/restart_watch.dart';
 import 'package:movera_rider/core/utils/stale_guard.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
+import 'package:movera_rider/features/ride_booking/data/trip_price.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_transition.dart';
@@ -71,6 +72,27 @@ class RideSession {
     final value = version.toInt();
     final known = _projectionVersions[id];
     if (known == null || value > known) _projectionVersions[id] = value;
+  }
+
+  /// Whether [version] of trip [tripId] is older than what this device has
+  /// already seen of it. The same version is not older: its price counts
+  /// (only its status is old news, see [backendReconcile]).
+  bool isOlderTrip(String? tripId, int? version) {
+    if (version == null) return false;
+    final known = projectionVersionOf(tripId);
+    if (known != null && version < known) return true;
+    final own = authoritativeVersion;
+    return own != null && version < own && tripId?.trim() == rideId?.trim();
+  }
+
+  /// [price] is now the price and car class of the session's own ride: what
+  /// "Try again", the raise limit and the price question count from.
+  void observeTripPrice(TripPrice price) {
+    if (price.tripId == null || price.tripId != rideId?.trim()) return;
+    bookedCategoryId = price.categoryId ?? bookedCategoryId;
+    bookedFareMinor = price.bookedFareMinor ?? bookedFareMinor;
+    bookedMaxOfferMinor = price.maxOfferMinor ?? bookedMaxOfferMinor;
+    bookedQuoteId = price.quoteId ?? bookedQuoteId;
   }
 
   /// The booked rides (kind scheduled) among the trips the server named.

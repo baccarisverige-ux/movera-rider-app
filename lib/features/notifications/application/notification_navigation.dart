@@ -105,16 +105,26 @@ Route<dynamic>? _topRoute(NavigatorState nav) {
 
 /// Pushes the page named [name] unless Sign in is showing or that page is
 /// already on top. Returns false when nothing can be opened.
-bool pushPageOnce(Widget Function() page, String name) {
+///
+/// A booked ride's page shows one [ride]: only the page of that very ride
+/// counts as open already; the page of another one on top is replaced.
+bool pushPageOnce(Widget Function() page, String name, {String? ride}) {
   final nav = moveraNavigatorKey.currentState;
   if (nav == null) return false;
   if (RideRestoreCoordinator.instance.authRootShowing) return false;
-  if (_topRoute(nav)?.settings.name == name) return true;
-  unawaited(
-    nav.push<void>(
-      RightToLeftTransition(page(), settings: RouteSettings(name: name)),
-    ),
+  final top = _topRoute(nav);
+  final open = top != null && top.settings.name == name;
+  if (open &&
+      (ride == null ||
+          top.settings.arguments == ride ||
+          UpcomingReservationPage.rideOn(top) == ride)) {
+    return true;
+  }
+  final route = RightToLeftTransition<void>(
+    page(),
+    settings: RouteSettings(name: name, arguments: ride),
   );
+  unawaited(open ? nav.pushReplacement(route) : nav.push(route));
   return true;
 }
 
@@ -325,6 +335,7 @@ Future<bool> _openReservation(String id) async {
       controller: debugNotificationReservations,
     ),
     AppRoutes.reservationUpcoming,
+    ride: reservationId,
   );
 }
 
