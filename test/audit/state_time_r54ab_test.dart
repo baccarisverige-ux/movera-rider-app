@@ -473,14 +473,16 @@ void main() {
     auth.finish.complete();
   });
 
-  test('rider-u81: a failed duplicate-ride stand-down is queued for retry, '
-      'not lost', () async {
+  test('rider-u81: a ride made beside another ride\'s page is never cancelled '
+      'by the app, now or later', () async {
     SharedPreferences.setMockInitialValues({});
     RideSnapshotStore.epoch = 0;
+    var cancels = 0;
     final api = ApiClient(
       env: _env,
       client: MockClient((request) async {
         if (request.url.path.endsWith('/cancel')) {
+          cancels++;
           return http.Response('{"code":"DOWN"}', 503);
         }
         return http.Response(jsonEncode({'code': 'OK', 'vehicles': []}), 200);
@@ -519,8 +521,10 @@ void main() {
     final kept = await BookingCoordinator(
       api: api,
     ).reconcileCreatedFinding('ride_duplicate');
-    expect(kept, 'ride_owner');
-    expect(await PendingCancelStore.find('ride_duplicate'), isNotNull);
+    // The server cannot say which ride goes: the ride made is not lost.
+    expect(kept, 'ride_duplicate');
+    expect(cancels, 0);
+    expect(await PendingCancelStore.all(), isEmpty);
   });
 
   testWidgets('rider-u85: two addresses with the same short form keep their '
