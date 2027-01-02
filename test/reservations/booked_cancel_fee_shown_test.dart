@@ -599,6 +599,7 @@ void main() {
       WidgetTester t, {
       bool step = false,
       bool hangs = false,
+      bool saysBooked = true,
     }) async {
       phone(t);
       server.status = 'searching';
@@ -645,7 +646,7 @@ void main() {
           sequence: 0,
           payload: {
             wholeProjectionKey: true,
-            bookedPickupAtKey: server.at.toIso8601String(),
+            if (saysBooked) bookedPickupAtKey: server.at.toIso8601String(),
             if (server.says)
               cancelPreviewKey: {
                 'feeNow': server.money(server.fee),
@@ -713,6 +714,35 @@ void main() {
       expect(find.textContaining('Cancelling now costs'), findsOneWidget);
       await press(t);
       expect((server.posts, server.charged), (2, 5000));
+      await close(t);
+    });
+
+    testWidgets('the page does not know yet that it is a booked ride: refused, '
+        'asked again with the fee; confirmed: one cancel', (t) async {
+      server.fee = 5000;
+      await ask(t, saysBooked: false);
+      await press(t);
+      expect(server.charged, isNull, reason: unseen);
+      expect(find.textContaining('Cancelling now costs'), findsOneWidget);
+      expect(find.textContaining('50'), findsWidgets);
+      await press(t);
+      expect((server.posts, server.charged), (2, 5000));
+      expect(server.shownFees.last, server.money(5000));
+      await close(t);
+    });
+
+    testWidgets('the same, asked again and closed: the ride goes on; asked '
+        'later it says the fee', (t) async {
+      server.fee = 5000;
+      await ask(t, saysBooked: false);
+      await press(t);
+      Navigator.of(t.element(go)).pop();
+      await settle(t);
+      expect(server.charged, isNull, reason: unseen);
+      expect(server.status, 'searching');
+      await openCancelViaMenu(t);
+      await settle(t, 10);
+      expect(find.textContaining('Cancelling now costs'), findsOneWidget);
       await close(t);
     });
 
