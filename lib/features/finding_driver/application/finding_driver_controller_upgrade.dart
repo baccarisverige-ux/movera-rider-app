@@ -95,37 +95,27 @@ extension FindingDriverUpgrade on FindingDriverController {
     }
   }
 
-  /// PROMOTIONS price (0.18.213): a trip that showed a Movera discount
-  /// takes the upgraded fare of the answer with the fresh trip's own
-  /// discount line at once (none when the upgrade dropped the line: the
-  /// full fare is then shown until boarding applies it again). A trip
-  /// without a discount is left as before.
+  /// The ride is the car and the price of the answer from now on, with the
+  /// fresh trip's own discount line (none when the upgrade dropped it: the
+  /// full fare is then shown until boarding applies it again).
   Future<void> _adoptUpgradedPrice(
     String id,
     Map<String, dynamic> response,
   ) async {
     final snapshot = _snapshot;
-    if (snapshot == null || snapshot.moveraDiscountMinor <= 0) return;
     final trip = tripProjectionOf(response);
-    final fare = Money.fromWire(trip?['fare']);
-    if (trip == null || fare == null || fare.currency != currency) return;
+    if (snapshot == null || trip == null) return;
+    final price = TripPrice.read(trip, currency: currency);
+    if (price == null) return;
     final discountMinor = await TripDiscountRefresh.after(
       lastMinor: snapshot.moveraDiscountMinor,
       tripId: id,
       currency: currency,
-      fareMajor: fare.major,
+      fareMajor: price.fare.major,
       answer: trip,
       api: api,
     );
-    final current = _snapshot;
-    if (current == null || _disposed) return;
-    final updated = current.copyWith(
-      price: fare.major,
-      moveraDiscountMinor: discountMinor,
-      savedAt: DateTime.now(),
-    );
-    _snapshot = updated;
-    await _store.save(updated);
-    _onTick?.call(elapsedSeconds);
+    await _takePrice(price, discountMinor: discountMinor);
+    if (!_disposed) _onTick?.call(elapsedSeconds);
   }
 }

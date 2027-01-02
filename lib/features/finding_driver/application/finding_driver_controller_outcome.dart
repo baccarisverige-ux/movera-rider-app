@@ -33,6 +33,7 @@ extension _FindingDriverOutcome on FindingDriverController {
         extra: {'rideId': id},
       );
       _lastRefusalStale = false;
+      _lastRefusalAsksAgain = false;
       _onCancelRefused?.call();
     }
     _assigned = true;

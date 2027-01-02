@@ -1275,6 +1275,8 @@ class BookingCoordinator {
         expectedVersion: AppScope.instance.ride.projectionVersionOf(
           createdRideId,
         ),
+        // The same request as the one sent below: no fee was shown.
+        sendsShownFee: false,
       );
     } catch (error) {
       // rider-r5-32: storage that cannot hold the outbox (a full web

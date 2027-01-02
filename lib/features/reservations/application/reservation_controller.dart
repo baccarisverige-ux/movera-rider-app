@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'package:movera_rider/core/contracts/server_clock.dart';
+import 'package:movera_rider/core/contracts/cancel_preview.dart';
+import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_errors.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'dart:convert';
@@ -11,6 +14,7 @@ import 'package:movera_rider/core/contracts/cancel_fee.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/repository_authority.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
+import 'package:movera_rider/features/finding_driver/application/cancel_send_guard.dart';
 import 'package:movera_rider/features/reservations/data/local_reservation_repository.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_dispatch.dart';
@@ -420,14 +424,25 @@ class ReservationController extends ChangeNotifier {
 
   /// Cancels for the rider. [fee] is the late-cancel fee the rider was
   /// shown and agreed to ([cancelTermsFor]); null when it was free.
+  /// [shown]: those terms. The server takes the fee of the moment the
+  /// cancel arrives, so the ride is read just before every try: a higher
+  /// fee sends nothing and throws [ReservationCancelFeeRose], one the ride
+  /// no longer says [ReservationCancelFeeUnknown]. A read without an answer
+  /// does not hold the cancel back.
   Future<Reservation> cancel(
     String reservationId, {
     String? reason,
     Money? fee,
+    ReservationCancelTerms? shown,
   }) {
     final pending = _pendingCancelByReservationId[reservationId];
     if (pending != null) return pending;
-    final future = _cancelNow(reservationId, reason: reason, fee: fee);
+    final future = _cancelNow(
+      reservationId,
+      reason: reason,
+      fee: fee,
+      shown: shown,
+    );
     _pendingCancelByReservationId[reservationId] = future;
     future
         .whenComplete(() => _pendingCancelByReservationId.remove(reservationId))
@@ -439,14 +454,70 @@ class ReservationController extends ChangeNotifier {
     String reservationId, {
     String? reason,
     Money? fee,
+    ReservationCancelTerms? shown,
   }) async {
-    final updated = await _store.cancelReservation(
-      reservationId,
-      reason: reason,
-      fee: fee,
-    );
+    Future<Reservation> send() =>
+        _store.cancelReservation(reservationId, reason: reason, fee: fee);
+    Reservation updated;
+    if (shown == null || !serverBacked) {
+      updated = await send();
+    } else {
+      // The ride can change while the cancel is on its way, and with it the
+      // fee: read again and sent once more.
+      for (var again = false; ; again = true) {
+        await _checkCancelFee(reservationId, shown);
+        try {
+          updated = await send();
+          break;
+        } on ApiError catch (error) {
+          if (error.isCancelFeeChanged) _askWithFeeOf(error, reservationId);
+          if (again || !error.isVersionMismatch) rethrow;
+        }
+      }
+    }
     notifyListeners();
     return updated;
+  }
+
+  /// The server refused the cancel for its fee. Only the fee is taken from
+  /// the [refusal]: its projection is not the whole ride.
+  Never _askWithFeeOf(ApiError refusal, String reservationId) {
+    final ride = byId(reservationId);
+    final fee = CancelPreview.fromWire(
+      refusal.projection?['cancelPreview'],
+    )?.onDevice(ServerClock.toDevice);
+    if (ride == null || fee == null) throw const ReservationCancelFeeUnknown();
+    throw ReservationCancelFeeRose(
+      ReservationCancelTerms.said(fee, ride, _clock(), byRefusal: true),
+    );
+  }
+
+  Future<void> _checkCancelFee(
+    String reservationId,
+    ReservationCancelTerms shown,
+  ) async {
+    final Reservation? ride;
+    try {
+      ride = await _store
+          .getReservation(reservationId)
+          .timeout(cancelFeeReadLimit);
+    } catch (error) {
+      AppLog.warning(
+        'reservation.cancel.fee_read_failed',
+        extra: {'error': error.toString()},
+      );
+      return;
+    }
+    if (ride == null || !ride.status.canCancel) return;
+    final now = cancelTermsFor(ride);
+    if (now.known
+        ? !now.mustAskAgainAfter(shown)
+        : !shown.known || shown.byRefusal) {
+      return;
+    }
+    notifyListeners();
+    if (!now.known) throw const ReservationCancelFeeUnknown();
+    throw ReservationCancelFeeRose(now);
   }
 
   /// The assigned driver drops a scheduled ride before pickup.

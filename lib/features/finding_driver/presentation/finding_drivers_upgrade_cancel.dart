@@ -139,6 +139,26 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     }
   }
 
+  /// A kept cancel was not sent because it costs more than the rider was
+  /// shown: the cancel question again, with the fee of now. Only on the
+  /// open app; what happened in the background is asked on the return.
+  Future<void> _askCancelAgain() async {
+    final id = (_match.ownedRideId ?? AppScope.instance.ride.rideId)?.trim();
+    if (id == null || id.isEmpty || !ActiveRideController.appIsOpen) return;
+    if (_leaving) return;
+    final ask = await ActiveRideController(api: _match.api).askCancelAgain(id);
+    if (!mounted || ask == null) return;
+    // The question is open already: its answer reads the fee again.
+    if (_cancelSheetOpen || _leaving) return;
+    final preview = ask.preview;
+    // Not known what it costs: nothing to ask with. Nothing is sent or kept.
+    if (preview == null) {
+      return _showCancelNotice(context.l10n.routeCouldNotReach);
+    }
+    _match.askCancelWith(preview);
+    await _confirmCancel(feeRead: true);
+  }
+
   /// Cancel-first (CODE-3): Cancel request commits the cancel once the
   /// server confirms it — History archived, snapshot cleared. The optional
   /// reason picked on the sheet goes with the cancel (A 6b). Offline the
@@ -149,7 +169,9 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
   /// [late]: the plain word Cancel of a long search asks in its own small
   /// question, without reasons (decision 243), with today's upgrade as one
   /// line (decision 246).
-  Future<void> _confirmCancel({bool late = false}) async {
+  ///
+  /// [feeRead]: a booked ride's fee was read for this question already.
+  Future<void> _confirmCancel({bool late = false, bool feeRead = false}) async {
     if (_leaving || _cancelSheetOpen) return;
     if (_match.matchCount > 0) {
       _drainDeferredNavigation();
@@ -157,21 +179,39 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     }
     _cancelSheetOpen = true;
     Future<SearchCancelResult>? request;
-    if (!late) await _upgradeForCancelSheet();
+    // Side by side: a slow line holds the question back for one limit, not
+    // for two.
+    await Future.wait([
+      if (!feeRead) _match.readBookedCancelFee(),
+      if (!late) _upgradeForCancelSheet(),
+    ]);
     if (!mounted) {
       _cancelSheetOpen = false;
       return;
     }
     if (late) _cancelReason.value = null;
     RouteChangeEntry? change;
+    final feeShown = _bookedCancelFee();
+    var feeRose = false;
     final upgrade = _upgrade?.paying(_match.moveraDiscountMinor);
     Future<bool> commit() async {
+      // The free time ended while the sheet was open: nothing is sent, the
+      // question comes again with the fee of now.
+      final now = _bookedCancelFee();
+      if (request == null &&
+          now != null &&
+          now.isPositive &&
+          (feeShown == null || now.amountMinor > feeShown.amountMinor)) {
+        feeRose = true;
+        return false;
+      }
       // A long search's cancel says "waited too long", as the step's "stop"
       // did on the server (owner decision 24).
       final result = await (request ??= _match.cancelSearch(
         reasonId: late
             ? CancellationReason.waitTooLong.id
             : _cancelReason.value,
+        feeShown: feeShown,
       ));
       return _isCommitted(result);
     }
@@ -191,7 +231,7 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
         // Never "free" when the server has not said so for a booked ride.
         note:
             _bookedCancelNote() ??
-            (_match.booked
+            (_match.cancelHasFee
                 ? context.l10n.stillLooking
                 : context.l10n.lateCancelBody),
         driverMatched: _driverMatched,
@@ -236,7 +276,7 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
             ? null
             : () => change = RouteChangeEntry.destination,
         // A booked ride without the server's preview: nothing says free.
-        free: !_match.booked,
+        free: !_match.cancelHasFee,
         commit: commit,
       );
     }
@@ -245,6 +285,10 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
       _cancelSheetOpen = false;
       await _changeRoute(null, entry);
       return;
+    }
+    if (feeRose && request == null && mounted) {
+      _cancelSheetOpen = false;
+      return _confirmCancel(late: late);
     }
     // A system back can close the sheet while the request is still out;
     // the server's answer decides, not the sheet.
@@ -276,6 +320,8 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
       _showCancelNotice(context.l10n.cancelNoLonger);
     } else if (result == SearchCancelResult.unsent) {
       _showCancelNotice(context.l10n.routeCouldNotReach);
+    } else if (result == SearchCancelResult.feeRose) {
+      return _askCancelAgain();
     } else if (result == SearchCancelResult.stale) {
       // R-O2 (owner's words): the trip changed just before the tap.
       _showCancelNotice(rideJustChangedMessage);
@@ -290,18 +336,23 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
   /// preview line ("Cancelling now costs …" under 1 h before the pickup);
   /// without a preview no line at all, never "free". A live search: none.
   String? _bookedCancelNote() {
-    if (!_match.booked) return null;
+    if (!_match.cancelHasFee) return null;
     final preview = _match.cancelPreview;
     if (preview == null) return null;
     return cancelPreviewNote(preview, FindingDrivers.cancelFeeClock()).text;
   }
+
+  /// The fee [_bookedCancelNote] names, by the server's preview.
+  Money? _bookedCancelFee() => _match.cancelHasFee
+      ? _match.cancelPreview?.at(FindingDrivers.cancelFeeClock()).fee
+      : null;
 
   /// The end sheet's line: what the server charged, else what it said a
   /// booked ride's cancel costs. A live search is free.
   String? _cancelledFee() {
     final said = riderCancelFeeText(_match.cancelOutcome);
     if (said != null) return said;
-    if (!_match.booked) return context.l10n.cancelledNoFee;
+    if (!_match.cancelHasFee) return context.l10n.cancelledNoFee;
     final now = _match.cancelPreview?.at(FindingDrivers.cancelFeeClock());
     if (now == null) return null;
     return riderCancelFeeText(

@@ -62,6 +62,12 @@ ApiClient _offline() => ApiClient(
 
 /// A server that refuses every command with [status] and reports the ride
 /// at [rideStatus] (bare projection when [bare]).
+/// As the real server says for a ride with a driver: a cancel is free now.
+const _freeNow = {
+  'feeNow': {'amountMinor': 0, 'currency': 'SEK'},
+  'kind': 'cancel',
+};
+
 ApiClient _refusing(
   int status, {
   String rideStatus = 'accepted',
@@ -72,6 +78,7 @@ ApiClient _refusing(
     paths?.add('${request.method} ${request.url.path}');
     if (request.method == 'GET') {
       final ride = {'tripId': 'r1', 'status': rideStatus, 'version': 4};
+      ride['cancelPreview'] = _freeNow;
       return http.Response(jsonEncode(bare ? ride : {'ride': ride}), 200);
     }
     return http.Response(jsonEncode({'code': 'invalid_transition'}), status);

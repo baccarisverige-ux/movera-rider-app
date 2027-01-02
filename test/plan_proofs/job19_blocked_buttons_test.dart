@@ -318,7 +318,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     final body = server.cancels.single..remove('expectedVersion');
-    expect(body, {'reasonCode': 'something_else'});
+    expect(body, {
+      'reasonCode': 'something_else',
+      'shownFee': {'amountMinor': 0, 'currency': 'SEK'},
+    });
     expect(server.paths.where((p) => p.endsWith('/cancel-reason')), isEmpty);
   });
 

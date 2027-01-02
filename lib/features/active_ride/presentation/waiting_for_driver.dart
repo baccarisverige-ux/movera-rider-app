@@ -74,6 +74,7 @@ import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
 import 'package:movera_rider/core/realtime/realtime_connection.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';
 import 'package:movera_rider/features/active_ride/application/active_ride_controller.dart';
+import 'package:movera_rider/features/finding_driver/application/cancel_send_guard.dart';
 import 'package:movera_rider/features/active_ride/application/long_ride_controller.dart';
 import 'package:movera_rider/features/active_ride/application/pickup_move_controller.dart';
 import 'package:movera_rider/features/active_ride/presentation/long_ride_prompt.dart';
@@ -89,6 +90,7 @@ import 'package:movera_rider/features/pickup/presentation/confirm_pickup_spot.da
 import 'package:movera_rider/core/realtime/api_ride_realtime.dart';
 import 'package:movera_rider/core/realtime/leg_route_hub.dart';
 import 'package:movera_rider/core/contracts/cancel_fee.dart';
+import 'package:movera_rider/core/contracts/cancel_preview.dart';
 import 'package:movera_rider/core/contracts/trip_terms.dart';
 import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
@@ -106,6 +108,7 @@ import 'package:movera_rider/features/active_ride/presentation/ride_terminal_sta
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
 import 'package:movera_rider/features/reservations/application/reservation_error_message.dart';
 import 'package:movera_rider/features/reservations/domain/card_renewal.dart';
+import 'package:movera_rider/features/reservations/domain/scheduled_ride_rules.dart';
 import 'package:movera_rider/features/reservations/presentation/card_renewal_note.dart';
 import 'package:movera_rider/features/payments/application/card_renewal_confirm.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
@@ -262,6 +265,11 @@ class _WaitingForDriverState extends State<WaitingForDriver>
 
   /// T20: the code the "is here" pop-up shows while it is open.
   final ValueNotifier<String?> _arrivedPin = ValueNotifier<String?>(null);
+
+  /// [_price] now, for an open Ride details sheet.
+  late final ValueNotifier<Money> _detailsPrice = ValueNotifier<Money>(
+    _priceMoney,
+  );
   String? get _shownPin => _tracking.showPin ? _tracking.pickupPin : null;
   bool _hereProfileOpening = false;
   ScrollController? _hereScroll;
@@ -456,8 +464,10 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     TripCallsOn.changes.addListener(_onCallsOn);
     GuestNames.instance.addListener(_onGuestNames);
     _alertResume = AppLifecycleListener(
+      onShow: () => unawaited(_askCancelAgain()),
       onResume: () {
         _pumpWaitingAlerts();
+        unawaited(_askCancelAgain());
         // No network when the page opened: the zone is read again.
         if (_liveLocation == null) unawaited(_loadRouteChangeRules());
       },
@@ -467,6 +477,10 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     moveraNavigationEpoch.addListener(_onNavigationChanged);
     RiderModeration.current.addListener(_onBlockChanged);
     setWebOverlayOpen(false);
+    final session = AppScope.instance.ride;
+    _shownCategoryId =
+        widget.categoryId ??
+        (session.rideId == _rideId ? session.bookedCategoryId : null);
     _tracking.driver = widget.driver;
     _tracking.onPayment = _observePayment;
     widget.cardRenewalChanges?.addListener(_onRenewalChanged);
@@ -480,6 +494,11 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _outboxSub = ActiveRideController.queuedCancelNotices.listen(
       _onQueuedCancelNotice,
     );
+    _cancelDoneSub = ActiveRideController.queuedCancelsDone.listen((done) {
+      if (done.rideId != _rideId?.trim()) return;
+      _retryNotice?.close();
+      if (done.asks) unawaited(_askCancelAgain());
+    });
     final rideId = _rideId;
     if (rideId != null && rideId.trim().isNotEmpty) {
       // R-O2: a queued cancel the launch flush refused or dropped before
@@ -489,6 +508,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
           rideId.trim(),
         );
         if (stale != null) _showQueuedCancelNotice(stale: stale);
+        unawaited(_askCancelAgain());
       });
     }
     if (rideId != null && rideId.trim().isNotEmpty) {
@@ -557,7 +577,19 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   /// Whether the last live preview of [_cancelFeeNote] was a fee.
   bool _cancelFeeChargedNow = false;
 
+  /// The fee the last line of [_cancelFeeNote] named; null when it named
+  /// none. What the rider agrees to when they confirm the cancel.
+  Money? _cancelFeeShown;
+  bool _cancelSheetOpen = false;
+  StreamSubscription<({String rideId, bool asks})>? _cancelDoneSub;
+
+  /// "We'll retry automatically", while it is on the screen.
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _retryNotice;
+
   double? _changedPrice;
+
+  /// The car class [WaitingForDriver.rideType] names.
+  String? _shownCategoryId;
 
   /// PROMOTIONS price (0.18.213): the trip's Movera discount after a route
   /// change, read again with the new price (0 when the fresh trip has no
@@ -565,7 +597,10 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   int? _changedDiscountMinor;
 
   /// The Movera discount shown before boarding, in minor units.
-  int get _discountMinor => _changedDiscountMinor ?? widget.moveraDiscountMinor;
+  int get _discountMinor =>
+      _tracking.discountBeforeBoarding ??
+      _changedDiscountMinor ??
+      widget.moveraDiscountMinor;
 
   bool _pickupMoveOpen = false;
 
@@ -621,6 +656,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     GuestNames.instance.removeListener(_onGuestNames);
     _topRowHeight.dispose();
     unawaited(_outboxSub?.cancel());
+    unawaited(_cancelDoneSub?.cancel());
     _alertTimer?.cancel();
     _alertResume.dispose();
     _dropWaitingAlert();
@@ -634,6 +670,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _compactOn.dispose();
     _compactTappable.dispose();
     _arrivedPin.dispose();
+    _detailsPrice.dispose();
     _rideCheckStillTimer?.cancel();
     _longRide?.dispose();
     _messages?.removeListener(_onTripChatChanged);

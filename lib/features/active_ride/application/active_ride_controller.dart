@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
+import 'package:movera_rider/core/contracts/cancel_preview.dart';
+import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/core/web/web_search_interrupted.dart';
 import 'package:movera_rider/core/contracts/trip_status.dart';
@@ -11,6 +14,8 @@ import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/trip_terms.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/active_ride/data/active_ride_repository.dart';
+import 'package:movera_rider/features/finding_driver/application/cancel_send_guard.dart';
+import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/data/pending_cancel_store.dart';
 import 'package:movera_rider/features/history/data/on_demand_ride_history_store.dart';
 import 'package:movera_rider/features/ride_complete/data/last_completed_ride.dart';
@@ -44,6 +49,10 @@ enum RideCancelOutcome {
   /// not be written to the outbox either (storage refused it), so nothing
   /// will retry it. Nothing was committed; the rider can try again.
   unsent,
+
+  /// The cancel costs more now than the rider was shown: not sent and not
+  /// kept; the screen asks again with the fee of now.
+  feeRose,
 }
 
 /// UI-01: an on-board "cancel" is the contract's `end_early` — the trip
@@ -64,6 +73,13 @@ class EndedEarlyTrip {
   /// (DriverTrackingController.drivenMeters). Null when none was tracked.
   final int? drivenMeters;
 }
+
+typedef _CancelAnswer = ({
+  RideCancelOutcome outcome,
+  PendingCancelCommand command,
+  Money? charged,
+  Money? fee,
+});
 
 class ActiveRideController {
   ActiveRideController({ActiveRideRepository? store, ApiClient? api})
@@ -86,10 +102,13 @@ class ActiveRideController {
     String rideId,
     bool announced,
   ) async {
-    final saved = await RideSnapshotStore.read();
-    if (saved == null || saved.rideId?.trim() != rideId.trim()) return;
-    if (saved.arrivalAnnounced == announced) return;
-    await RideSnapshotStore.save(saved.copyWith(arrivalAnnounced: announced));
+    await RideSnapshotStore.edit(
+      (saved) =>
+          saved.rideId?.trim() != rideId.trim() ||
+              saved.arrivalAnnounced == announced
+          ? null
+          : saved.copyWith(arrivalAnnounced: announced),
+    );
   }
 
   /// RC-02/RC-03: ride ids whose queued cancel or end-early the server
@@ -124,6 +143,56 @@ class ActiveRideController {
     return notice == PendingCancelResult.stale;
   }
 
+  /// Every kept cancel the outbox is done with: nothing is kept for that
+  /// ride any more. `asks`: it was not sent because it costs more than the
+  /// rider was shown; the ride's screen asks again ([askCancelAgain]).
+  static Stream<({String rideId, bool asks})> get queuedCancelsDone =>
+      PendingCancelStore.outcomes.map(
+        (outcome) => (
+          rideId: outcome.rideId,
+          asks: outcome.result == PendingCancelResult.askAgain,
+        ),
+      );
+
+  /// Whether the ride's page can be in front of the rider. Not focused
+  /// (`inactive`) counts: on the web it often has no `resumed` after it.
+  static bool get appIsOpen => switch (WidgetsBinding.instance.lifecycleState) {
+    null || AppLifecycleState.resumed || AppLifecycleState.inactive => true,
+    _ => false,
+  };
+
+  /// Takes [rideId]'s waiting question, once: null when there is none, or
+  /// when the trip can no longer be cancelled. `preview`: what a cancel
+  /// costs now, as the server says it; null when it does not.
+  Future<({CancelPreview? preview})?> askCancelAgain(String rideId) async {
+    if (!await PendingCancelStore.takeAskAgain(rideId)) return null;
+    final named = PendingCancelStore.takeNamedFee(
+      rideId,
+    )?.onDevice(ServerClock.toDevice);
+    final trip = await _readTrip(rideId, limit: cancelFeeReadLimit);
+    final status = TripStatusWire.parse(trip?['status']);
+    if (status != null &&
+        (status.isTerminal || tripRiderOnboardStatuses.contains(status))) {
+      return null;
+    }
+    // The question is about the trip as it was read here.
+    if (trip != null) {
+      AppScope.instance.ride.observeProjection(Map<String, dynamic>.from(trip));
+    }
+    final said = CancelPreview.fromWire(
+      trip?['cancelPreview'],
+    )?.onDevice(ServerClock.toDevice);
+    // Never less than the server's refusal named a moment ago.
+    return (
+      preview:
+          named != null &&
+              (said == null ||
+                  said.feeNow.amountMinor < named.feeNow.amountMinor)
+          ? named
+          : said,
+    );
+  }
+
   /// Set by [markCancelled] when the confirmed command was end-early.
   EndedEarlyTrip? get endedEarly => _endedEarly;
   EndedEarlyTrip? _endedEarly;
@@ -155,10 +224,12 @@ class ActiveRideController {
   /// local state is committed only once the server has answered.
   ///
   /// [drivenMeters] is the distance the app tracked on board, shown on the
-  /// ended-early receipt (R-O1).
+  /// ended-early receipt (R-O1). [feeShown] is the fee the rider was shown
+  /// (null: none named): a cancel that would cost more is not sent.
   Future<RideCancelOutcome> markCancelled({
     String? reasonId,
     int? drivenMeters,
+    Money? feeShown,
   }) async {
     final ride = AppScope.instance.ride;
     final id = ride.rideId?.trim();
@@ -175,7 +246,11 @@ class ActiveRideController {
     // Checker: a late answer without a fee object must never show the
     // previous ride's fee.
     _lastCancelFee = null;
-    final result = await _requestServerCancel(id, reasonId: reasonId);
+    final result = await _requestServerCancel(
+      id,
+      reasonId: reasonId,
+      feeShown: feeShown,
+    );
     if (result.outcome == RideCancelOutcome.confirmed) {
       final endedEarly = result.command == PendingCancelCommand.endEarly
           ? EndedEarlyTrip(
@@ -226,9 +301,12 @@ class ActiveRideController {
     return outcome;
   }
 
-  Future<Map<dynamic, dynamic>?> _readTrip(String id) async {
+  Future<Map<dynamic, dynamic>?> _readTrip(String id, {Duration? limit}) async {
     try {
-      final trip = _commandProjection(await api.get(api.tripPath(id)));
+      final read = api.get(api.tripPath(id));
+      final trip = _commandProjection(
+        await (limit == null ? read : read.timeout(limit)),
+      );
       return trip is Map ? trip : null;
     } catch (_) {
       return null;
@@ -340,18 +418,37 @@ class ActiveRideController {
     return trimmed == null || trimmed.isEmpty ? null : trimmed;
   }
 
-  Future<
-    ({
-      RideCancelOutcome outcome,
-      PendingCancelCommand command,
-      Money? charged,
-      Money? fee,
-    })
-  >
-  _requestServerCancel(
+  /// The flush leaves the ride alone while this one is out.
+  Future<_CancelAnswer> _requestServerCancel(
     String id, {
     String? reasonId,
     bool keepForLater = true,
+    Money? feeShown,
+  }) async {
+    final answer = await PendingCancelStore.whileOut(
+      id,
+      () => _sendServerCancel(
+        id,
+        reasonId: reasonId,
+        keepForLater: keepForLater,
+        feeShown: feeShown,
+      ),
+    );
+    if (PendingCancelStore.takePassedBy(id)) {
+      unawaited(
+        FindingDriverController.flushPendingCancels(
+          api: api,
+        ).catchError((Object _) => const <String, PendingCancelResult>{}),
+      );
+    }
+    return answer;
+  }
+
+  Future<_CancelAnswer> _sendServerCancel(
+    String id, {
+    String? reasonId,
+    bool keepForLater = true,
+    Money? feeShown,
   }) async {
     // Contract v0.3.0: once the rider is on board the command is
     // `end_early` (pay for the distance driven), not `cancel`. The outbox
@@ -373,6 +470,7 @@ class ActiveRideController {
       idempotencyKey: newIdempotencyKey('ride-cancel'),
       command: command,
       expectedVersion: session.projectionVersionOf(id),
+      feeShown: feeShown,
     );
     try {
       entry = keepForLater
@@ -381,6 +479,7 @@ class ActiveRideController {
               reasonId: reasonId,
               command: command,
               expectedVersion: session.projectionVersionOf(id),
+              feeShown: feeShown,
             )
           : unsaved();
     } catch (error) {
@@ -398,6 +497,15 @@ class ActiveRideController {
     // final and is never sent again (no automatic retry). Not for
     // [endNow]: one tap, one request.
     for (var attempt = 1; attempt <= (keepForLater ? 2 : 1); attempt += 1) {
+      if (await cancelCostsMoreNow(api, entry)) {
+        await dropCancelToAskAgain(entry);
+        return (
+          outcome: RideCancelOutcome.feeRose,
+          command: entry.command,
+          charged: null,
+          fee: null,
+        );
+      }
       try {
         final response = await api.post(
           api.tripPath(id, entry.command.pathSegment),
@@ -418,6 +526,16 @@ class ActiveRideController {
           'ride.cancel.adapter_failed',
           extra: {'rideId': id, 'error': error.toString(), 'attempt': attempt},
         );
+        if (error is ApiError && error.isCancelFeeChanged) {
+          PendingCancelStore.nameFee(id, error.projection);
+          await dropCancelToAskAgain(entry);
+          return (
+            outcome: RideCancelOutcome.feeRose,
+            command: entry.command,
+            charged: null,
+            fee: null,
+          );
+        }
         if (isPermanentCancelFailure(error)) {
           await _forgetOutboxEntry(id);
           final apiError = error as ApiError;

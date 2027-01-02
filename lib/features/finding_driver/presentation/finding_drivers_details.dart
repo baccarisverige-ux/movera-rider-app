@@ -6,6 +6,52 @@ part of 'finding_drivers.dart';
 // [FindingDrivers] (Rule 25 split from finding_drivers.dart: moved word for
 // word, no change in behaviour).
 extension _FindingDriversDetails on _FindingDriversState {
+  /// The ride's car class and wallet part now: an upgrade changes them, and
+  /// so does the server's trip.
+  String get _rideType => _match.ownershipSnapshot?.rideType ?? widget.rideType;
+  int get _walletMinor =>
+      _match.ownershipSnapshot?.walletAmountMinor ?? widget.walletAmountMinor;
+
+  /// PROMOTIONS price: what the rider pays now (fare less the discount).
+  Money get _shownPrice => Money.fromLegacyMajor(
+    _match.currentPrice > 0
+        ? _match.payPrice
+        : TripDiscount.payMajor(
+            widget.price,
+            widget.moveraDiscountMinor,
+            widget.currency,
+          ),
+    _match.currency,
+  );
+
+  /// "Couldn't update offer" goes away: the raise was made after all, and
+  /// the rider reads the offer as it is now.
+  void _onLostRaiseMade() {
+    final bar = _raiseFailedBar;
+    _raiseFailedBar = null;
+    if (_match.editFeedback case final said?) {
+      _showEditFeedback(success: true, fallback: said);
+    } else {
+      bar?.close();
+    }
+  }
+
+  void _applyRouteChange(RideSnapshot? updated) {
+    if (updated == null) return;
+    _match.adoptRouteChange(updated);
+    _pickupAddress = updated.pickupAddress;
+    _pickupPosition = LatLng(updated.pickupLat, updated.pickupLng);
+    _destinationAddress = updated.destinationAddress;
+    _destinationPosition = LatLng(
+      updated.destinationLat,
+      updated.destinationLng,
+    );
+    _stops = List<RouteStop>.from(updated.stops);
+    _roadRoutePoints = null;
+    _loadMapBits();
+    if (_mapReady) unawaited(_refreshRoadRoute());
+  }
+
   /// The phone's back does nothing while the big card stands: only "I
   /// understand" closes it (owner 2026-12-24).
   bool _payNoteHolds() => _payNote.value;
@@ -40,11 +86,17 @@ extension _FindingDriversDetails on _FindingDriversState {
     final message = _match.editFeedback ?? fallback;
     // The rider closed the bank's check: nothing is said.
     if (message.isEmpty) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), duration: const Duration(seconds: 3)),
-      );
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    final bar = messenger.showSnackBar(
+      SnackBar(content: Text(message), duration: const Duration(seconds: 3)),
+    );
+    if (success) return;
+    _raiseFailedBar = bar;
+    unawaited(
+      bar.closed.then((_) {
+        if (identical(_raiseFailedBar, bar)) _raiseFailedBar = null;
+      }),
+    );
   }
 
   /// The three dots on the ride card: the route screen with the current
@@ -58,22 +110,22 @@ extension _FindingDriversDetails on _FindingDriversState {
     final searching = _match.matchCount == 0;
     final fixed = RiderModeration.noRideChanges;
     _syncRaise();
+    final price = RideDetailsValue(
+      () => _shownPrice,
+      // The page's own signs: what it shows changed, a driver accepted.
+      Listenable.merge([_panelRev, _driverMatched, _raise.usable]),
+    );
     await MoveraSheet.show<void>(
       context: context,
       builder: (sheet) => RideDetailsSheet(
         pickupAddress: _pickupAddress,
         destinationAddress: _destinationAddress,
         stops: _stops,
-        rideType: widget.rideType,
-        // PROMOTIONS price: what the rider pays (fare less the discount).
-        price: _match.currentPrice > 0
-            ? _match.payPrice
-            : TripDiscount.payMajor(
-                widget.price,
-                widget.moveraDiscountMinor,
-                widget.currency,
-              ),
-        currency: _match.currency,
+        rideType: _rideType,
+        price: price.value.major,
+        currency: price.value.currency,
+        // The price follows the trip while the sheet is open.
+        priceListenable: price,
         paymentMethod: _payment.label,
         notes: widget.notes,
         onCancelTrip: () {

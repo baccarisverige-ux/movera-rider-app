@@ -308,11 +308,14 @@ class ApiClient {
   /// [accessToken]: sends the call as that session instead of the stored
   /// one (a session this device has already forgotten, see
   /// `AuthRepository.endRefusedSession`). Its 401 is not refreshed.
+  /// [mayResend]: false once a newer sign-in came: a 401 is then not sent
+  /// again with that one's token, and ends no session.
   Future<Map<String, dynamic>> post(
     String path, {
     Map<String, dynamic>? body,
     String? idempotencyKey,
     String? accessToken,
+    bool Function()? mayResend,
   }) {
     return _send(
       'POST',
@@ -320,6 +323,7 @@ class ApiClient {
       body: body,
       idempotencyKey: idempotencyKey,
       accessToken: accessToken,
+      mayResend: mayResend,
     );
   }
 
@@ -415,6 +419,7 @@ class ApiClient {
     Map<String, dynamic>? body,
     String? idempotencyKey,
     String? accessToken,
+    bool Function()? mayResend,
     void Function(int status)? onStatus,
   }) async {
     if (_preview.active && method != 'GET') {
@@ -483,7 +488,8 @@ class ApiClient {
             requestId: requestId,
           );
         }
-        if (replacement != null) {
+        final wanted = mayResend?.call() ?? true;
+        if (replacement != null && wanted) {
           used = replacement;
           response = await _request(method, uri, {
             ...headers,
@@ -492,7 +498,7 @@ class ApiClient {
         }
         // G12: a refresh dropped by a sign-out ends no session: the rider
         // already signed out, and may have signed in again since.
-        if (refresh.cause == signedOutCause) {
+        if (!wanted || refresh.cause == signedOutCause) {
           // The call fails with its own 401 below.
         } else if (replacement == null || response.statusCode == 401) {
           await _expireSession(
