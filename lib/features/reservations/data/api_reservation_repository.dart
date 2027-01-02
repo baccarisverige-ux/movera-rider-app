@@ -693,6 +693,16 @@ class ApiReservationRepository
       '$tripsPath/${Uri.encodeComponent(reservationId)}',
     );
     if (trip['tripId'] is! String) return null;
+    // An answer that came late (a cancel no longer waits for it) is older
+    // than the ride kept here: it does not take its place.
+    final held = _byId[reservationId];
+    final version = trip['version'];
+    if (held != null &&
+        signIn == _signIn &&
+        version is num &&
+        version < (_versions[reservationId] ?? 0)) {
+      return held;
+    }
     return _keep(trip, signIn: signIn);
   }
 

@@ -509,6 +509,19 @@ void main() {
     });
   });
 
+  testWidgets('the trip names no fee, and the driver is not on the way to him: '
+      'the question says "no fee"', (t) async {
+    server.trip.says = false;
+    await open(t);
+    server.trip.headingFree = true;
+    await openCancelViaMenu(t);
+    await settle(t, 10);
+    expect(free, findsOneWidget);
+    await confirm(t);
+    expect(server.posts, [_id]);
+    await close(t);
+  });
+
   testWidgets('a trip that never names a fee can still be cancelled', (
     t,
   ) async {

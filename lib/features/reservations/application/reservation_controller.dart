@@ -12,6 +12,7 @@ import 'package:movera_rider/core/contracts/cancel_fee.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/repository_authority.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
+import 'package:movera_rider/features/finding_driver/application/cancel_send_guard.dart';
 import 'package:movera_rider/features/reservations/data/local_reservation_repository.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_dispatch.dart';
@@ -479,7 +480,9 @@ class ReservationController extends ChangeNotifier {
   ) async {
     final Reservation? ride;
     try {
-      ride = await _store.getReservation(reservationId);
+      ride = await _store
+          .getReservation(reservationId)
+          .timeout(cancelFeeReadLimit);
     } catch (error) {
       AppLog.warning(
         'reservation.cancel.fee_read_failed',

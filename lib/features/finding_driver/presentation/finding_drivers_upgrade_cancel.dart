@@ -179,8 +179,12 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     }
     _cancelSheetOpen = true;
     Future<SearchCancelResult>? request;
-    if (!feeRead) await _match.readBookedCancelFee();
-    if (!late && mounted) await _upgradeForCancelSheet();
+    // Side by side: a slow line holds the question back for one limit, not
+    // for two.
+    await Future.wait([
+      if (!feeRead) _match.readBookedCancelFee(),
+      if (!late) _upgradeForCancelSheet(),
+    ]);
     if (!mounted) {
       _cancelSheetOpen = false;
       return;

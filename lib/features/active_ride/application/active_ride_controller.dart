@@ -166,7 +166,7 @@ class ActiveRideController {
   /// costs now, as the server says it; null when it does not.
   Future<({CancelPreview? preview})?> askCancelAgain(String rideId) async {
     if (!await PendingCancelStore.takeAskAgain(rideId)) return null;
-    final trip = await _readTrip(rideId);
+    final trip = await _readTrip(rideId, limit: cancelFeeReadLimit);
     final status = TripStatusWire.parse(trip?['status']);
     if (status != null &&
         (status.isTerminal || tripRiderOnboardStatuses.contains(status))) {
@@ -291,9 +291,12 @@ class ActiveRideController {
     return outcome;
   }
 
-  Future<Map<dynamic, dynamic>?> _readTrip(String id) async {
+  Future<Map<dynamic, dynamic>?> _readTrip(String id, {Duration? limit}) async {
     try {
-      final trip = _commandProjection(await api.get(api.tripPath(id)));
+      final read = api.get(api.tripPath(id));
+      final trip = _commandProjection(
+        await (limit == null ? read : read.timeout(limit)),
+      );
       return trip is Map ? trip : null;
     } catch (_) {
       return null;

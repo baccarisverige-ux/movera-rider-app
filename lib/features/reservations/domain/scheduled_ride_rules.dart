@@ -253,7 +253,8 @@ class ReservationCancelTerms {
         now.amountMinor > before.amountMinor;
   }
 
-  /// The same terms without a fee: what "no fee" on the page said.
+  /// The same terms without a fee: what "no fee" on the page said. A ride
+  /// that names no fee stays so: its cancel is not held back for that.
   ReservationCancelTerms asFree() => ReservationCancelTerms(
     at: at,
     freeUntil: freeUntil,
@@ -261,6 +262,7 @@ class ReservationCancelTerms {
     lateFee: lateFee,
     timeZone: timeZone,
     freeEndKnown: freeEndKnown,
+    known: known,
   );
 
   /// When these terms were worked out.

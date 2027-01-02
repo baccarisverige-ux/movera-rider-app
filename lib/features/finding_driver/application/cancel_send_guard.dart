@@ -5,6 +5,11 @@ import 'package:movera_rider/core/contracts/trip_projection_wire.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/finding_driver/data/pending_cancel_store.dart';
 
+/// How long a cancel waits for a read of its fee: as the cancel sheet's
+/// older read (`ApiRideRealtime.readHeadingFreeCancel`). Not ended in time
+/// counts as not read; it is not tried again.
+const cancelFeeReadLimit = Duration(seconds: 3);
+
 /// Whether [cancel] costs more now than the rider was shown: the trip is
 /// read right before every try leaves the phone. A best try: when it cannot
 /// be read, or does not say the fee, the cancel goes as it is. A cancel is
@@ -16,7 +21,9 @@ Future<bool> cancelCostsMoreNow(ApiClient api, PendingCancel cancel) async {
     return false;
   }
   try {
-    final trip = await api.get(api.tripPath(cancel.rideId));
+    final trip = await api
+        .get(api.tripPath(cancel.rideId))
+        .timeout(cancelFeeReadLimit);
     return cancel.feeCheck(tripProjectionOf(trip)) == CancelFeeCheck.higher;
   } catch (error) {
     AppLog.warning(
@@ -27,14 +34,25 @@ Future<bool> cancelCostsMoreNow(ApiClient api, PendingCancel cancel) async {
   }
 }
 
-/// What a cancel of [rideId] costs at this moment, as the server says it;
-/// null when it cannot be read or the trip does not say it.
-Future<CancelPreview?> readCancelPreview(ApiClient api, String rideId) async {
+/// What a cancel of [rideId] costs at this moment, as the server says it
+/// (`preview`; null when it does not), and whether the driver's heading makes
+/// it free (contract v0.18.13 `headingCheck.freeCancel`). Null: not read.
+Future<({CancelPreview? preview, bool? headingFree})?> readCancelCost(
+  ApiClient api,
+  String rideId,
+) async {
   try {
-    final trip = tripProjectionOf(await api.get(api.tripPath(rideId)));
-    return CancelPreview.fromWire(
-      trip?['cancelPreview'],
-    )?.onDevice(ServerClock.toDevice);
+    final trip = tripProjectionOf(
+      await api.get(api.tripPath(rideId)).timeout(cancelFeeReadLimit),
+    );
+    final check = trip?['headingCheck'];
+    final free = check is Map ? check['freeCancel'] : null;
+    return (
+      preview: CancelPreview.fromWire(
+        trip?['cancelPreview'],
+      )?.onDevice(ServerClock.toDevice),
+      headingFree: free is bool ? free : null,
+    );
   } catch (_) {
     return null;
   }
