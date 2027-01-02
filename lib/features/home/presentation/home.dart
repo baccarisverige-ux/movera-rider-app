@@ -105,6 +105,9 @@ import 'package:smooth_sheets/smooth_sheets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/features/content/presentation/content_banners.dart';
 import 'package:movera_rider/features/home/presentation/address_picker_layout.dart';
+import 'package:movera_rider/features/home/presentation/widgets/guest_booking_on.dart';
+import 'package:movera_rider/features/guest_booking/presentation/guest_rider_sheets.dart'
+    show showWhoIsRidingSheet;
 
 part 'home_address_pickers.dart';
 part 'home_collapsed_sheet.dart';
@@ -1085,6 +1088,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                 ),
                               ),
                             Positioned(
+                              // Kept while the wash above comes and goes: a
+                              // ride may be opening from here.
+                              key: const ValueKey('home-chrono'),
                               left: screenHorizPadding,
                               top: ResSize.h * 60,
                               child: HomeReservationChrono(

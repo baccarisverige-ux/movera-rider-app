@@ -102,14 +102,14 @@ void main() {
       find.descendant(of: lens, matching: find.byType(DecoratedBox)),
     );
     expect((glass.decoration as BoxDecoration).color, HomeGlassBar.bubble);
-    // The chosen tab's label is the design's blue, the same with the sheet
+    // The chosen tab's label is the blue word's colour, the same with the sheet
     // open or down.
     final label = tester.widget<Text>(
       find.descendant(of: barSurface, matching: find.text('Home')),
     );
     expect(
       label.style?.color,
-      HomeDesign.blue,
+      HomeDesign.blueWord,
       reason: open ? 'not teal with the sheet open' : 'blue with it down',
     );
   }

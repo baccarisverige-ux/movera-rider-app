@@ -131,6 +131,7 @@ void main() {
           ? Completer<Object?>().future
           : Future<Object?>.value(),
     );
+    NativeGlassTabBar.enabled = true;
     NativeGlassTabBar.debugSupported = true;
     await pumpHome(t, TargetPlatform.iOS);
     final view = find.descendant(

@@ -5,13 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:movera_rider/shared/widgets/later_calendar_icon.dart';
 import 'package:movera_rider/app/config/demo_features.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/features/home/presentation/side_menu.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_design.dart';
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/features/home/presentation/widgets/advance_booking_card.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -126,12 +126,10 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Later'), findsOneWidget);
-    expect(
-      // Owner 2026-12-22 (plan job 12): the new calendar.
-      find.byType(LaterCalendarIcon),
-      findsOneWidget,
-    );
+    // Owner 2027-01-02 (new rider design): the red calendar with the word.
+    final later = find.byType(HomeCalendar);
+    expect(later, findsOneWidget);
+    expect(tester.widget<HomeCalendar>(later).word, 'Later');
     expect(
       find.byWidgetPredicate(
         (w) =>
@@ -142,7 +140,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    await tester.tap(find.text('Later'));
+    await tester.tap(later);
     await tester.ensureVisible(find.byType(AdvanceBookingCard));
     await tester.tap(find.byType(AdvanceBookingCard));
     expect(taps, 2);

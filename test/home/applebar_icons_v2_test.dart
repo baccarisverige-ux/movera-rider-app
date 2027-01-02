@@ -63,6 +63,7 @@ void main() {
   testWidgets('selected pictures sent as systemBlue templates; Account has '
       'none (4be92469)', (t) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    NativeGlassTabBar.enabled = true;
     NativeGlassTabBar.debugSupported = true;
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform_views,

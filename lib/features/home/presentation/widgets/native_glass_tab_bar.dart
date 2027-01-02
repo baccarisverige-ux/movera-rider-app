@@ -85,10 +85,14 @@ class NativeGlassTabBar extends StatefulWidget {
   /// measure, then the reported frame height.
   static double get barFrameHeight => measuredBarHeight.value ?? uiTabBarHeight;
 
+  /// Owner 2027-01-02 ("Build all screens and animations", the film with the
+  /// sliding bubble): the drawn bar on every phone, iOS 26 too. Apple's bar
+  /// stays here, unused; true brings it back.
+  ///
   /// Switch hook: false gives today's bar everywhere. The owner answered
   /// "Add switch": the admin remote switch (contract #242, server, admin) is
   /// in review; the rider part (step 4) sets this from the zone document.
-  static bool enabled = true;
+  static bool enabled = false;
 
   /// Once the system bar failed (a channel error or [hardTimeout]), today's
   /// bar stays for the session.

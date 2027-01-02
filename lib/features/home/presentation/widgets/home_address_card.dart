@@ -189,10 +189,10 @@ class _Words extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: HomeDesign.text(
+                style: HomeDesign.display(
                   15.5,
                   weight: FontWeight.w600,
-                  spacing: -.6,
+                  spacing: -.2,
                 ),
               ),
               if (detail.isNotEmpty) ...[
@@ -201,11 +201,7 @@ class _Words extends StatelessWidget {
                   detail,
                   maxLines: large ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
-                  style: HomeDesign.text(
-                    13.5,
-                    color: HomeDesign.rowGrey,
-                    spacing: -.53,
-                  ),
+                  style: HomeDesign.display(13.5, color: HomeDesign.rowGrey),
                 ),
                 SizedBox(height: s(2.6)),
               ],

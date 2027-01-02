@@ -76,4 +76,13 @@ Future<void> loadAppInter() async {
     loader.addFont(Future.value(ByteData.sublistView(bytes)));
   }
   await loader.load();
+  // The titles of the new rider design (owner 2027-01-02).
+  final display = FontLoader('Inter Display');
+  for (final w in const ['Regular', 'Medium', 'SemiBold']) {
+    final bytes = File(
+      'assets/fonts/inter_display/InterDisplay-$w.ttf',
+    ).readAsBytesSync();
+    display.addFont(Future.value(ByteData.sublistView(bytes)));
+  }
+  await display.load();
 }

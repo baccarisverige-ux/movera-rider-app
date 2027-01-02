@@ -150,7 +150,8 @@ class _HomePlaceTabsState extends State<HomePlaceTabs>
     if (tab is! RenderBox || row is! RenderBox) return null;
     if (!tab.hasSize || !row.hasSize) return null;
     final x = tab.localToGlobal(Offset.zero, ancestor: row).dx;
-    return (x, x + tab.size.width);
+    // The line goes a little past the word, as drawn.
+    return (x, x + tab.size.width + HomeDesign.s(2));
   }
 
   (double, double)? _barNow(List<HomePlace> places, int index) {
@@ -188,13 +189,18 @@ class _HomePlaceTabsState extends State<HomePlaceTabs>
           final on = i == widget.selected;
           final blue = on ? k : (i == _before && t < .2 ? 1 - k : 0.0);
           final color = Color.lerp(HomeDesign.tabGrey, HomeDesign.blue, blue)!;
+          final word = Color.lerp(
+            HomeDesign.tabGrey,
+            HomeDesign.blueWord,
+            blue,
+          )!;
           final shake = on ? HomeDesign.shake(t) : 0.0;
           return _Tab(
             key: ValueKey('home-place-tab-${p.id}'),
             barKey: _keyOf(p),
             label: p.title,
             selected: on,
-            color: color,
+            color: word,
             weight: on ? FontWeight.w600 : FontWeight.w500,
             icon: Transform.translate(
               offset: Offset(s(2.1) * shake, 0),
@@ -331,11 +337,11 @@ class _Tab extends StatelessWidget {
                 label,
                 maxLines: 1,
                 softWrap: false,
-                style: HomeDesign.text(
+                style: HomeDesign.display(
                   16.5,
                   weight: weight,
                   color: color,
-                  spacing: -.5,
+                  spacing: -.3,
                   height: 21 / 16.5,
                 ),
               ),

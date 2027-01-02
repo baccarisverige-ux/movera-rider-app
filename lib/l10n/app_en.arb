@@ -2577,6 +2577,9 @@
   "@homeChoose": {
     "description": "Home, ride card: the button"
   },
+  "homeGiftCard": "Gift card",
+  "homeBookForSomeone": "Book for someone",
+  "homeAirport": "Airport",
   "termRequestEnded": "REQUEST ENDED",
   "termNoDriverFound": "No driver found",
   "termNoDriverFoundBody": "No driver accepted this request, so the ride did not start. You can search again for the same ride or go back to Home.",

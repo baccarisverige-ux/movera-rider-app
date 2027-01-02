@@ -22,12 +22,36 @@ abstract final class HomeDesign {
   static const Color title = Color(0xFF17181B);
   static const Color icon = Color(0xFF3D3F44);
   static const Color blue = Color(0xFF3B82F6);
+
+  /// The word in blue is a little darker than the icon and the line, to be
+  /// read easily (owner 2027-01-02).
+  static const Color blueWord = Color(0xFF1D5BDA);
   static const Color tabGrey = Color(0xFF5B5F66);
   static const Color rowGrey = Color(0xFF6B7078);
   static const Color line = Color(0xFFF1F2F4);
 
   /// The line under the top row once the page is scrolled.
   static const Color lineScrolled = Color(0xFFC6CAD1);
+
+  /// The design's own letters for titles, rows and the top row; the small
+  /// words under pictures and in the bar stay in Inter ([text]).
+  static TextStyle display(
+    double size, {
+    FontWeight weight = FontWeight.w400,
+    Color color = title,
+    double spacing = 0,
+    double? height = 1.15,
+  }) =>
+      text(
+        size,
+        weight: weight,
+        color: color,
+        spacing: spacing,
+        height: height,
+      ).copyWith(
+        fontFamily: 'Inter Display',
+        fontFamilyFallback: const [moveraFontFamily],
+      );
 
   static TextStyle text(
     double size, {
@@ -339,10 +363,9 @@ class _CalendarPainter extends CustomPainter {
         Paint()..color = const Color(0x8CFFFFFF),
       )
       ..restore();
-    final metal = number
-        ? const [Color(0xFF8E959F), Color(0xFFF7F8FA), Color(0xFF9AA1AB)]
-        : const [Color(0xFFAAB0BA), Color(0xFFCDD2D9), Color(0xFFAAB0BA)];
-    for (final x in const [20.0, 49.0]) {
+    // "Later" has no rings (owner 2027-01-02: "red without the lines").
+    const metal = [Color(0xFF8E959F), Color(0xFFF7F8FA), Color(0xFF9AA1AB)];
+    for (final x in number ? const [20.0, 49.0] : const <double>[]) {
       final ring = Rect.fromLTWH(x, 3, 5, 13);
       canvas.drawRRect(
         RRect.fromRectAndRadius(ring, const Radius.circular(2.5)),
@@ -361,7 +384,7 @@ class _CalendarPainter extends CustomPainter {
           fontWeight: number ? FontWeight.w600 : FontWeight.w700,
           letterSpacing: number ? -1 : -.5,
           color: const Color(0xFF1B1C20),
-        ),
+        ).copyWith(fontFamily: number ? 'Inter Display' : null),
       ),
       textDirection: direction,
       maxLines: 1,

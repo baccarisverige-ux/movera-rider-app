@@ -87,6 +87,7 @@ void main() {
 
   void views(WidgetTester t, Future<Object?> Function() create) {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    NativeGlassTabBar.enabled = true;
     NativeGlassTabBar.debugSupported = true;
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform_views,
