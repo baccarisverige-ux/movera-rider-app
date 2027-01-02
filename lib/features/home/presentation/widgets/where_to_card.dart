@@ -13,7 +13,16 @@ class WhereToCard extends StatelessWidget {
     required this.destinationAddress,
     required this.onDestinationTap,
     required this.onOpenSchedule,
+    this.whereToKey = const ValueKey('home-where-to'),
+    this.laterKey = const ValueKey('home-schedule-later'),
+    this.laterLabel,
   });
+
+  /// The menu shows the same box with its own keys and its own words for a
+  /// screen reader.
+  final Key whereToKey;
+  final Key laterKey;
+  final String? laterLabel;
 
   static const Color fill = Colors.white;
 
@@ -63,7 +72,7 @@ class WhereToCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: InkWell(
-                      key: const ValueKey('home-where-to'),
+                      key: whereToKey,
                       onTap: onDestinationTap,
                       borderRadius: BorderRadius.circular(s(corner)),
                       child: Semantics(
@@ -108,13 +117,13 @@ class WhereToCard extends StatelessWidget {
                     ),
                   ),
                   InkWell(
-                    key: const ValueKey('home-schedule-later'),
+                    key: laterKey,
                     onTap: onOpenSchedule,
                     borderRadius: BorderRadius.circular(s(corner)),
                     child: Semantics(
                       button: true,
                       excludeSemantics: true,
-                      label: context.l10n.scheduleForLater,
+                      label: laterLabel ?? context.l10n.scheduleForLater,
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(
                           minWidth: 48,

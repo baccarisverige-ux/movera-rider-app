@@ -33,8 +33,8 @@ import 'package:movera_rider/shared/rider_look/rider_look.dart';
 import 'package:movera_rider/shared/rider_look_pages/rider_page.dart';
 import 'package:movera_rider/features/home/presentation/menu_look.dart';
 
-/// The rider's menu as a full-screen page (owner, APPROVED-menu-page-2): the
-/// owner's banner, then on a white sheet Where to, Wallet, three tiles,
+/// The rider's menu as a full-screen page (owner, "New rider design",
+/// 04-menu): the owner's road, then on white Where to, Wallet, three tiles,
 /// Support, the cards and the account rows. No name and no photo any more.
 /// The unDraw pictures it showed before stay in assets/images/menu.
 class RiderMenuPage extends StatelessWidget {
@@ -92,19 +92,17 @@ class RiderMenuPage extends StatelessWidget {
     }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      // Dark clock and icons on the light banner.
+      // Dark clock and icons on the light road.
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: Colors.white,
         body: MenuSheetBody(
           back: MenuBack(onTap: () => Navigator.of(context).maybePop()),
-          // Where to, Later and the banner's button leave the menu and go
-          // on on Home.
-          field: MenuWhereTo(
+          // Where to and Later leave the menu and go on on Home.
+          field: MenuSearchBox(
             onWhereTo: () => leave(onStartBooking),
             onLater: () => leave(onSchedule),
           ),
-          onSchedule: () => leave(onSchedule),
           rows: [
             const SizedBox(height: 12),
             ..._accountRows(context),
@@ -119,8 +117,8 @@ class RiderMenuPage extends StatelessWidget {
             SizedBox(height: RiderPageFrame.end(context, 28)),
           ],
           children: [
-            // APPROVED-menu-page-2: 34 px under Where to.
-            const SizedBox(height: 34 / 3),
+            // 04-menu: Wallet's top at 234.3 pt, Where to ends at 222.8.
+            const SizedBox(height: 11.5),
             _walletCard(context),
             const SizedBox(height: menuGap),
             ..._cards(context),
@@ -130,7 +128,7 @@ class RiderMenuPage extends StatelessWidget {
     );
   }
 
-  /// Wallet with the balance under its title and the wallet picture.
+  /// Wallet with the balance under its title and the double arrow.
   Widget _walletCard(BuildContext context) {
     return _WalletBalance(
       builder: (context, balance, reload) =>
@@ -158,7 +156,7 @@ class RiderMenuPage extends StatelessWidget {
       child: MenuWideCard(
         title: context.l10n.menuWallet,
         below: amount,
-        picture: MenuPictures.walletLine(),
+        picture: MenuPictures.walletArrows(),
       ),
     );
   }
@@ -200,7 +198,7 @@ class RiderMenuPage extends StatelessWidget {
         title: context.l10n.menuSupport,
         below: context.l10n.menuStartChat,
         blue: true,
-        picture: MenuPictures.supportRobot(),
+        picture: MenuPictures.supportRobot(bubble: !menuLargeText(context)),
       ),
     ),
     const SizedBox(height: menuGap),

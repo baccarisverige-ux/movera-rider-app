@@ -1,9 +1,10 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/features/home/presentation/menu_fixed_search.dart';
+import 'package:movera_rider/features/home/presentation/widgets/menu_robot.dart';
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
@@ -13,8 +14,12 @@ import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/shared/widgets/later_calendar_icon.dart';
 
-/// The menu's cards (APPROVED-menu-page-2: 248 248 251).
-const Color menuCard = RiderLook.clearCard;
+/// The menu's cards (owner, "New rider design"): white, with the silver edge
+/// and a light shadow.
+const Color menuCard = Colors.white;
+
+/// Their corners.
+const double menuRadius = 19;
 
 /// The room between the menu's cards.
 const double menuGap = 28 / 3;
@@ -23,25 +28,22 @@ const double menuGap = 28 / 3;
 bool menuLargeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(1) > 1.35;
 
-/// The menu page (owner, APPROVED-menu-page-2.png): the owner's banner with
-/// the back arrow, then the white sheet with Where to ([field]), [children]
-/// at the sides and [rows] over the whole width. Its own scroll view, so a
-/// pull down at the top can stretch the banner ([MenuFixedSearch]).
+/// The menu page (owner, "New rider design", 04-menu and the film
+/// menu-scroll): the owner's road with the back arrow, over its white end
+/// Where to ([field]), then [children] at the sides and [rows] over the
+/// whole width. Its own scroll view, so a pull down at the top can stretch
+/// the road ([MenuFixedSearch]).
 class MenuSheetBody extends StatefulWidget {
   const MenuSheetBody({
     super.key,
     required this.back,
     required this.field,
-    required this.onSchedule,
     required this.rows,
     required this.children,
   });
 
   final Widget back;
   final Widget field;
-
-  /// The banner's own button: as the Later square.
-  final VoidCallback onSchedule;
   final List<Widget> children;
 
   /// Under [children], over the whole width.
@@ -132,16 +134,13 @@ class _MenuSheetBodyState extends State<MenuSheetBody>
           child: MenuFixedSearch(
             inset: inset,
             stretch: _stretch,
-            head: MenuBanner(inset: inset, onSchedule: widget.onSchedule),
+            head: const MenuBanner(),
             back: widget.back,
             field: widget.field,
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(
-                  height:
-                      MenuFixedSearch.fieldDown + MenuFixedSearch.fieldHeight,
-                ),
+                const SizedBox(height: MenuFixedSearch.fieldHeight),
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: RiderLook.side,
@@ -161,14 +160,41 @@ class _MenuSheetBodyState extends State<MenuSheetBody>
   }
 }
 
-/// Where to as on Home (APPROVED-home-3): the grey rounded box with the
+/// Where to on the menu: Home's own white box with the red calendar. Its
+/// height is fixed, so its words grow only as far as they fit.
+class MenuSearchBox extends StatelessWidget {
+  const MenuSearchBox({
+    super.key,
+    required this.onWhereTo,
+    required this.onLater,
+  });
+
+  final VoidCallback onWhereTo;
+  final VoidCallback onLater;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.35,
+    child: WhereToCard(
+      whereToKey: const ValueKey('menu-where-to'),
+      laterKey: const ValueKey('menu-later-square'),
+      // LOW 16: its own label, not just "Later".
+      laterLabel: context.l10n.scheduleForLaterChip,
+      destinationAddress: null,
+      onDestinationTap: onWhereTo,
+      onOpenSchedule: onLater,
+    ),
+  );
+}
+
+/// Where to in the saved places' sheet (APPROVED-home-3): the grey rounded box with the
 /// small soft shadow, "Later" a white rounded square with our calendar.
 class MenuWhereTo extends StatelessWidget {
   const MenuWhereTo({
     super.key,
     required this.onWhereTo,
     required this.onLater,
-    this.laterKey = const ValueKey('menu-later-square'),
+    required this.laterKey,
   });
 
   final VoidCallback onWhereTo;
@@ -286,7 +312,7 @@ class MenuWhereTo extends StatelessWidget {
   );
 }
 
-/// A tappable grey card heard as [label] (and [hint], words the picture
+/// A tappable card heard as [label] (and [hint], words the picture
 /// leaves out or shows small).
 class MenuTap extends StatelessWidget {
   const MenuTap({
@@ -309,14 +335,76 @@ class MenuTap extends StatelessWidget {
     hint: hint,
     onTap: onTap,
     child: ExcludeSemantics(
-      child: RiderGreyCard(
-        margin: EdgeInsets.zero,
-        color: menuCard,
-        onTap: onTap,
-        child: child,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          borderRadius: BorderRadius.all(Radius.circular(menuRadius)),
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x08000000),
+              offset: Offset(0, 4),
+              blurRadius: 20,
+            ),
+          ],
+        ),
+        child: CustomPaint(
+          foregroundPainter: const _MenuEdge(),
+          child: Material(
+            color: menuCard,
+            borderRadius: BorderRadius.circular(menuRadius),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(onTap: onTap, child: child),
+          ),
+        ),
       ),
     ),
   );
+}
+
+/// The silver edge of the menu's cards: one point, light at the upper left
+/// and the lower right, darker towards the two other corners.
+class _MenuEdge extends CustomPainter {
+  const _MenuEdge();
+
+  static const _half = [
+    (0.0, Color(0xFFF8F8FA)),
+    (.25, Color(0xFFF4F5F7)),
+    (.32, Color(0xFFF1F2F4)),
+    (.42, Color(0xFFECEDF0)),
+    (.5, Color(0xFFE8E9ED)),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    // From corner to corner, whatever the card's shape: the other two
+    // corners lie exactly in the middle.
+    final way = Offset(.5 / size.width, .5 / size.height);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        rect,
+        const Radius.circular(menuRadius),
+      ).deflate(.5),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..shader = ui.Gradient.linear(
+          Offset.zero,
+          way / way.distanceSquared,
+          [
+            for (final (_, c) in _half) c,
+            for (final (_, c) in _half.reversed.skip(1)) c,
+          ],
+          [
+            for (final (at, _) in _half) at,
+            for (final (at, _) in _half.reversed.skip(1)) 1 - at,
+          ],
+        ),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_MenuEdge old) => false;
 }
 
 /// Wallet and Support: words at the left, the owner's picture at the right.
@@ -650,54 +738,83 @@ abstract final class MenuIcons {
   static const pin = AppAssets.solarMapPoint;
 }
 
-/// The owner's pictures on the menu (APPROVED-menu-page-2), at their size
+/// The menu's pictures (owner, "New rider design", 04-menu), at their size
 /// in the picture.
 abstract final class MenuPictures {
-  static const wallet = 'assets/images/menu/menu_wallet_line.svg';
-  static const robot = 'assets/images/menu/menu_support_robot.png';
-  static const shield = 'assets/images/menu/menu_safety_shield.png';
-  static const leaf = 'assets/images/menu/menu_greener_leaf.png';
+  static const shield = 'assets/images/menu/menu_safety_flat.png';
+  static const leaf = 'assets/images/menu/menu_greener_flat.png';
 
-  /// The wallet line drawing, 35 pt wide, 23 pt from the card's side.
-  static Widget walletLine() => Align(
+  /// Wallet's double arrow, 24 pt, 31 pt from the card's side.
+  static Widget walletArrows() => const Align(
     alignment: AlignmentDirectional.centerEnd,
     child: Padding(
-      padding: const EdgeInsetsDirectional.only(end: 8),
-      child: SvgPicture.asset(
-        wallet,
-        key: const ValueKey('menu-wallet-line'),
-        width: 35,
-        excludeFromSemantics: true,
+      padding: EdgeInsetsDirectional.only(end: 16),
+      child: CustomPaint(
+        key: ValueKey('menu-wallet-arrows'),
+        size: Size.square(24),
+        painter: _DoubleArrow(),
       ),
     ),
   );
 
   /// The support robot in its round, 54 pt.
-  static Widget supportRobot() => Center(
-    child: Image.asset(
-      robot,
-      key: const ValueKey('menu-support-robot'),
-      width: 54,
-      height: 54,
-      excludeFromSemantics: true,
+  static Widget supportRobot({required bool bubble}) => OverflowBox(
+    maxWidth: MenuRobot.size,
+    maxHeight: MenuRobot.size,
+    child: MenuRobot(bubble: bubble),
+  );
+
+  static Widget safetyShield() => _flat(shield, 38, 38 * 618 / 539);
+
+  static Widget greenerLeaf() => _flat(leaf, 34, 34 * 628 / 495);
+
+  /// 17 % smaller, in the middle of the room it had.
+  static Widget _flat(String name, double width, double height) => SizedBox(
+    width: width,
+    height: height,
+    child: Center(
+      child: Image.asset(
+        name,
+        width: width * .83,
+        height: height * .83,
+        excludeFromSemantics: true,
+      ),
     ),
-  );
-
-  static Widget safetyShield() => Image.asset(
-    shield,
-    width: 38,
-    height: 38 * 618 / 539,
-    excludeFromSemantics: true,
-  );
-
-  static Widget greenerLeaf() => Image.asset(
-    leaf,
-    width: 34,
-    height: 34 * 628 / 495,
-    excludeFromSemantics: true,
   );
 
   /// A sticker as the cards had before (demo builds' cards).
   static Widget sticker(RiderSticker sticker) =>
       RiderStickerIcon(sticker, size: 40);
+}
+
+/// Two arrows of the same length, right over left (a drawing of 24 units).
+class _DoubleArrow extends CustomPainter {
+  const _DoubleArrow();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24);
+    canvas.drawPath(
+      Path()
+        ..moveTo(2.5, 7.5)
+        ..lineTo(21.5, 7.5)
+        ..moveTo(17, 3)
+        ..lineTo(21.5, 7.5)
+        ..lineTo(17, 12)
+        ..moveTo(21.5, 16.5)
+        ..lineTo(2.5, 16.5)
+        ..moveTo(7, 12)
+        ..lineTo(2.5, 16.5)
+        ..lineTo(7, 21),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = const Color(0xFF2B2D33),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_DoubleArrow old) => false;
 }
