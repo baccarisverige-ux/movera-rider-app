@@ -299,11 +299,6 @@ extension _SelectRideBookNow on _SelectRideState {
       payment.brand,
       walletMinor: walletSplit.walletMinor,
     );
-    final story = PayInCarNote.storyFor(
-      payment.brand,
-      walletMinor: walletSplit.walletMinor,
-      payMinor: quote.payMinor,
-    );
     if (inCar) {
       unawaited(hold?.startSearching(waitForZoom: false));
     }
@@ -539,6 +534,39 @@ extension _SelectRideBookNow on _SelectRideState {
       }
     }
 
+    // What the booking kept is the ride the server has: an earlier booking
+    // whose answer was lost may be it. The page shows that ride, never the
+    // choice made here.
+    final kept = await savedTrip(rideId);
+    if (!mounted) {
+      await RideRestoreCoordinator.instance.recoverCreatedFinding(
+        rideId,
+        realtime: widget.realtime,
+      );
+      return;
+    }
+    if (kept != null) {
+      final surface = RideRestoreCoordinator.instance.surfaceFor(kept);
+      final chosen = isSavedTripOf(
+        kept,
+        pickup: _pickupPosition,
+        destination: widget.destinationPosition,
+        stops: stops,
+        categoryId: selected.id,
+      );
+      if (surface == RestoredSurface.waiting ||
+          (surface == RestoredSurface.finding && !chosen)) {
+        await hold?.close();
+        if (mounted) await _openGoingRide(kept, told: !chosen);
+        return;
+      }
+    }
+    final story = PayInCarNote.storyFor(
+      payment.brand,
+      walletMinor: kept?.walletAmountMinor ?? walletSplit.walletMinor,
+      payMinor: kept?.payFare.amountMinor ?? quote.payMinor,
+    );
+
     // The ride is booked; only the next screen waits for the rest of the
     // zoom (650 ms from the tap, never over 900).
     unawaited(PayInCarNote.prepare(context, story));
@@ -566,12 +594,12 @@ extension _SelectRideBookNow on _SelectRideState {
           pickupPosition: _pickupPosition,
           destinationPosition: widget.destinationPosition,
           rideType: selected.name,
-          price: authoritativePrice,
+          price: kept?.price ?? authoritativePrice,
           moveraDiscountMinor: discountMinor,
-          currency: quote.currency,
-          paymentMethod: payment.name,
-          paymentMethodId: payment.brand,
-          walletAmountMinor: walletSplit.walletMinor,
+          currency: kept?.currency ?? quote.currency,
+          paymentMethod: kept?.paymentMethod ?? payment.name,
+          paymentMethodId: kept?.paymentMethodId ?? payment.brand,
+          walletAmountMinor: kept?.walletAmountMinor ?? walletSplit.walletMinor,
           notes: _notes,
           stops: stops,
           realtime: widget.realtime,

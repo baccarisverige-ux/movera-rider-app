@@ -517,7 +517,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
           ),
           const SizedBox(height: 14),
           SearchAddressCard(
-            category: rideNameFor(widget.rideType),
+            category: rideNameFor(_rideType),
             meetAt: l10n.meetAt(placeWithoutPostcode(_pickupAddress)),
             payLine: _payName.line(l10n),
             onAddStop: RiderModeration.noRideChanges

@@ -43,6 +43,7 @@ class RideSnapshot {
     this.walletAmountMinor = 0,
     this.serverUpdatedAt,
     this.searchStartedAt,
+    this.scheduledAt,
     this.categoryId,
     this.paymentMethodId,
     this.maxOfferMinor,
@@ -55,6 +56,7 @@ class RideSnapshot {
     this.moveraDiscountMinor = 0,
     this.cardOffMinor = 0,
     this.cardHold,
+    this.fareHoldsWaiting = false,
   }) : createdAt = createdAt ?? savedAt;
 
   final RideStatus status;
@@ -113,6 +115,10 @@ class RideSnapshot {
   /// older snapshots, which fall back to [createdAt] (see [searchStart]).
   final DateTime? searchStartedAt;
 
+  /// The pickup time of a ride booked for later. Null: a ride for now, or
+  /// one kept before this was.
+  final DateTime? scheduledAt;
+
   /// RIDE-19: the booking's category and payment method ids (not the labels
   /// in [rideType] / [paymentMethod]), so "Try again" can request the same
   /// ride. Null when unknown.
@@ -170,6 +176,10 @@ class RideSnapshot {
   /// now; null when nothing is (cash, or card payments off).
   final Money? cardHold;
 
+  /// Paid waiting is in [price] (`TripPrice.holdsWaiting`), as the server's
+  /// trip said. Never persisted: a saved price before boarding has none.
+  final bool fareHoldsWaiting;
+
   DateTime get searchStart => searchStartedAt ?? createdAt;
 
   /// [price] as contract Money, with [currency]'s exponent.
@@ -223,6 +233,7 @@ class RideSnapshot {
     int? walletAmountMinor,
     DateTime? serverUpdatedAt,
     DateTime? searchStartedAt,
+    DateTime? scheduledAt,
     String? categoryId,
     String? paymentMethodId,
     int? maxOfferMinor,
@@ -266,6 +277,7 @@ class RideSnapshot {
       walletAmountMinor: walletAmountMinor ?? this.walletAmountMinor,
       serverUpdatedAt: serverUpdatedAt ?? this.serverUpdatedAt,
       searchStartedAt: searchStartedAt ?? this.searchStartedAt,
+      scheduledAt: scheduledAt ?? this.scheduledAt,
       categoryId: categoryId ?? this.categoryId,
       paymentMethodId: paymentMethodId ?? this.paymentMethodId,
       maxOfferMinor: maxOfferMinor ?? this.maxOfferMinor,
@@ -281,6 +293,7 @@ class RideSnapshot {
           cardOffMinor ??
           (price == null && paymentMethodId == null ? this.cardOffMinor : 0),
       cardHold: cardHold ?? this.cardHold,
+      fareHoldsWaiting: price == null && fareHoldsWaiting,
     );
   }
 
@@ -319,6 +332,8 @@ class RideSnapshot {
       'serverUpdatedAt': serverUpdatedAt!.toUtc().toIso8601String(),
     if (searchStartedAt != null)
       'searchStartedAt': searchStartedAt!.toUtc().toIso8601String(),
+    if (scheduledAt != null)
+      'scheduledAt': scheduledAt!.toUtc().toIso8601String(),
     if (categoryId != null) 'categoryId': categoryId,
     if (paymentMethodId != null) 'paymentMethodId': paymentMethodId,
     if (maxOfferMinor != null) 'maxOfferMinor': maxOfferMinor,
@@ -413,6 +428,7 @@ class RideSnapshot {
       walletAmountMinor: (json['walletAmountMinor'] as num?)?.round() ?? 0,
       serverUpdatedAt: _utcOrNull(json['serverUpdatedAt']),
       searchStartedAt: _utcOrNull(json['searchStartedAt']),
+      scheduledAt: _utcOrNull(json['scheduledAt']),
       arrivalAnnounced: json['arrivalAnnounced'] == true,
       categoryId:
           CategoryIds.tryCanonical(json['categoryId']) ??
@@ -512,6 +528,40 @@ class RideSnapshotStore {
     markSearchLive();
 
     final token = readEpoch ?? epoch;
+    try {
+      final prefs = await PreferencesStore.load();
+      if (token != epoch) return;
+      await _put(prefs, snapshot, token);
+    } catch (error) {
+      _writeRefused(snapshot, error);
+    }
+  }
+
+  /// Changes the saved ride: [change] gets it as it is at the moment of the
+  /// write (nothing can be saved in between, so two writers never undo each
+  /// other) and returns what to save, or null to leave it.
+  static Future<void> edit(
+    RideSnapshot? Function(RideSnapshot saved) change,
+  ) async {
+    final prefs = await PreferencesStore.load();
+    final saved = _decode(prefs.getString(key), epoch);
+    if (saved == null || !saved.isFresh || saved.status.isTerminal) return;
+    final next = change(saved);
+    if (next == null || next.status.isTerminal) return;
+    _intentSerial += 1;
+    try {
+      await _put(prefs, next, epoch);
+    } catch (error) {
+      _writeRefused(next, error);
+    }
+  }
+
+  /// Writes [snapshot]; taken back when a [clear] came meanwhile.
+  static Future<void> _put(
+    PreferencesStore prefs,
+    RideSnapshot snapshot,
+    int token,
+  ) async {
     final writeId = ++_writeSerial;
     final payload = <String, dynamic>{
       ...snapshot.toJson(),
@@ -519,26 +569,24 @@ class RideSnapshotStore {
     };
     final encoded = jsonEncode(payload);
 
-    try {
-      final prefs = await PreferencesStore.load();
-      if (token != epoch) return;
+    await prefs.setString(key, encoded);
 
-      await prefs.setString(key, encoded);
-
-      if (token != epoch) {
-        // Never perform an unconditional stale rollback. Read and compare
-        // without an await between the comparison and remove invocation, so
-        // a newer save cannot be mistaken for this write. The unique write
-        // id also makes two otherwise-identical snapshots distinguishable.
-        if (prefs.getString(key) == encoded) {
-          await prefs.remove(key);
-        }
+    if (token != epoch) {
+      // Never perform an unconditional stale rollback. Read and compare
+      // without an await between the comparison and remove invocation, so
+      // a newer save cannot be mistaken for this write. The unique write
+      // id also makes two otherwise-identical snapshots distinguishable.
+      if (prefs.getString(key) == encoded) {
+        await prefs.remove(key);
       }
-    } catch (error) {
-      // uat-r1: the reload snapshot is best effort. A refused write (iOS
-      // Safari: quota, Private Browsing on older iOS, "Block All Cookies")
-      // must not fail the booking it follows nor throw out of Finding's
-      // unawaited saves; the ride goes on server-side without it.
+    }
+  }
+
+  /// uat-r1: the reload snapshot is best effort. A refused write (iOS
+  /// Safari: quota, Private Browsing on older iOS, "Block All Cookies")
+  /// must not fail the booking it follows nor throw out of Finding's
+  /// unawaited saves; the ride goes on server-side without it.
+  static void _writeRefused(RideSnapshot snapshot, Object error) =>
       AppLog.warning(
         'ride_snapshot.write_refused',
         extra: {
@@ -547,8 +595,6 @@ class RideSnapshotStore {
           'error': error.toString(),
         },
       );
-    }
-  }
 
   /// Refreshes only the snapshot that is still current at the instant this
   /// lifecycle operation starts.
@@ -635,7 +681,10 @@ class RideSnapshotStore {
     // still make this read stale.
     final token = epoch;
     final prefs = await PreferencesStore.load();
-    final raw = prefs.getString(key);
+    return _decode(prefs.getString(key), token);
+  }
+
+  static RideSnapshot? _decode(String? raw, int token) {
     if (raw == null || raw.isEmpty) return null;
     try {
       final decoded = jsonDecode(raw);

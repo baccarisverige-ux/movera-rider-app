@@ -696,6 +696,7 @@ class AppScope {
   late final PushPermissionGate pushPermission = PushPermissionGate(
     push: push,
     enabled: !environment.allowsMockTransport,
+    signedIn: () async => (await tokens.readAccess())?.isNotEmpty == true,
   );
   late final RiderPromotionController promotion = RiderPromotionController(api);
   HttpObservabilitySink? observabilitySink;
