@@ -518,21 +518,13 @@ void main() {
       await close(t);
     });
 
-    testWidgets('the ride does not say its fee: no "no fee", nothing is sent', (
+    testWidgets('a ride that never says its fee can still be cancelled', (
       t,
     ) async {
       server.says = false;
       await ask(t);
-      expect(find.textContaining('No fee'), findsNothing);
-      server.fee = 5000;
       await press(t);
-      expect(server.posts, 0, reason: unseen);
-      expect(
-        find.text(
-          "Couldn't reach Movera. Check your connection and try again.",
-        ),
-        findsOneWidget,
-      );
+      expect(server.posts, 1);
       expect(await PendingCancelStore.all(), isEmpty);
       await close(t);
     });

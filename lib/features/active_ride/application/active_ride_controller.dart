@@ -484,15 +484,10 @@ class ActiveRideController {
     // final and is never sent again (no automatic retry). Not for
     // [endNow]: one tap, one request.
     for (var attempt = 1; attempt <= (keepForLater ? 2 : 1); attempt += 1) {
-      final check = await checkCancelBeforeSending(api, entry);
-      if (check == null) continue;
-      if (check != CancelFeeCheck.asShown) {
-        final higher = check == CancelFeeCheck.higher;
-        await dropCancelForItsFee(entry, higher: higher);
+      if (await cancelCostsMoreNow(api, entry)) {
+        await dropCancelToAskAgain(entry);
         return (
-          outcome: higher
-              ? RideCancelOutcome.feeRose
-              : RideCancelOutcome.unsent,
+          outcome: RideCancelOutcome.feeRose,
           command: entry.command,
           charged: null,
           fee: null,

@@ -363,9 +363,9 @@ extension _WaitingStages on _WaitingForDriverState {
   /// on board (that is end-early: the distance driven) or when no rule
   /// applies.
   ///
-  /// On the real server every question reads the fee: [ask] when it was read
-  /// already, [again] for the same question's answer (the clock only; the
-  /// cancel itself reads once more before it goes).
+  /// On the real server every question reads the fee as it opens: [ask] when
+  /// it was read already, [again] for the same question's answer (the clock
+  /// only; the cancel itself reads once more before it goes).
   Future<String?> _cancelFeeNote({
     CancelPreview? ask,
     bool again = false,
@@ -386,20 +386,8 @@ extension _WaitingStages on _WaitingForDriverState {
       final read =
           ask ?? (again ? null : await readCancelPreview(_ride.api, asked));
       if (!mounted) return null;
-      if (read != null) _tracking.cancelPreview = read;
-      final preview = _tracking.cancelPreview;
-      if (preview != null &&
-          (read != null || preview.feeNow.currency == widget.currency)) {
-        final now = WaitingForDriver.cancelFeeClock();
-        final note = cancelPreviewNote(preview, now);
-        if (note.charged) {
-          _cancelFeeChargedNow = true;
-          _cancelFeeShown = preview.at(now).fee;
-        }
-        // An older "no fee" is not said again: this question did not read it.
-        if (read != null || again || note.charged) return note.text;
-      }
-      return L10n.current.cancelFeeNotShown;
+      if (read != null) return _previewNote(_tracking.cancelPreview = read);
+      // Not read, or not said by the trip: what the page knows, below.
     }
     // Live 5+5 run 2: the check changes on the server's ETA tick with no
     // event that carries it, so the sheet reads the trip once as it opens
@@ -448,12 +436,7 @@ extension _WaitingStages on _WaitingForDriverState {
       // `chain.freeCancelAt`. The preview has no step for that moment, so
       // an earlier one still names a fee the server no longer charges.
       if (_tracking.chainCancelFree(now)) return L10n.current.noFeeToCancel;
-      final note = cancelPreviewNote(preview, now);
-      if (note.charged) {
-        _cancelFeeChargedNow = true;
-        _cancelFeeShown = preview.at(now).fee;
-      }
-      return note.text;
+      return _previewNote(preview);
     }
     // Supervisor MF1 (contract priceDisplay.cancelPreview.apps: "Absent → no
     // amount on the sheet, never a worked-out fee"; owner: the apps never
@@ -510,6 +493,15 @@ extension _WaitingStages on _WaitingForDriverState {
     } catch (_) {
       return null;
     }
+  }
+
+  /// The server's preview as the line, and its fee as the one shown.
+  String _previewNote(CancelPreview preview) {
+    final now = WaitingForDriver.cancelFeeClock();
+    final note = cancelPreviewNote(preview, now);
+    _cancelFeeChargedNow = note.charged;
+    _cancelFeeShown = preview.at(now).fee;
+    return note.text;
   }
 
   /// The cancel line from `TripProjection.terms` (v0.18.7

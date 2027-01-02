@@ -579,8 +579,8 @@ class ApiReservationRepository
       if (error.code != 'version_mismatch' || fresh is! num) rethrow;
       if (cancel && _isCancelled(error.projection!)) rethrow;
       _versions[reservationId] = fresh.toInt();
-      // The changed ride costs more to cancel, or does not say: not again.
-      if (cancel && !_costsAsShown(reservationId, fee, error.projection!)) {
+      // The changed ride costs more to cancel: not again.
+      if (cancel && _costsMore(reservationId, fee, error.projection!)) {
         rethrow;
       }
       final again = _Sent(
@@ -598,13 +598,13 @@ class ApiReservationRepository
     }
   }
 
-  static bool _costsAsShown(
+  static bool _costsMore(
     String reservationId,
     Money? fee,
     Map<String, dynamic> trip,
   ) =>
       PendingCancel(rideId: reservationId, feeShown: fee).feeCheck(trip) ==
-      CancelFeeCheck.asShown;
+      CancelFeeCheck.higher;
 
   @override
   Future<Reservation> cancelReservation(
