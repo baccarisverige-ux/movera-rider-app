@@ -29,6 +29,12 @@ class _RidePoll {
   Timer? streamRetry;
   Timer? watchdog;
 
+  /// When the stream last brought a line, on the phone's clock.
+  DateTime? lastLineAt;
+
+  /// A silent stream is being opened again after the phone was locked.
+  bool reopening = false;
+
   /// The last sequence the stream (not a poll) has delivered or caught up
   /// to: the replay cursor of the next stream open.
   int? streamCursor;

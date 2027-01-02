@@ -722,7 +722,18 @@ class DriverTrackingController {
                 _takeWaitingDeadlines(event);
               }
             }
-            if (event.driver != null) driver = event.driver;
+            final next = event.driver;
+            if (next != null) {
+              // Another driver: the first one's place and time are not his.
+              final shown = driver;
+              if (shown != null && shown.id != next.id) {
+                eta = null;
+                serverEta = status == RideStatus.driverWaiting
+                    ? null
+                    : event.eta;
+              }
+              driver = next;
+            }
             final incomingLocationAt = event.locationAt ?? event.at;
             final currentLocationAt = eta?.locationAt;
             final isNewerFix =

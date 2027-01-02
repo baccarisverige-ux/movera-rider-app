@@ -175,6 +175,9 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
   DateTime? _lastFixArrivedAt;
   LatLng? _driverAnimFrom;
   LatLng? _driverAnimTo;
+
+  /// Whose car [_driverAnimTo] is.
+  String? _driverAnimOf;
   double _driverHeadingFrom = 0;
   double _driverHeadingTo = 0;
 
@@ -371,6 +374,18 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
     final eta = widget.tracking.eta;
     final lat = eta?.latitude;
     final lng = eta?.longitude;
+    final driverId = widget.tracking.driver?.id;
+    if (driverId != null && driverId != _driverAnimOf) {
+      // Another driver's car never starts where the first one stood.
+      if (_driverAnimOf != null) {
+        _driverAnim.stop();
+        _driverAnimFrom = null;
+        _driverAnimTo = null;
+        _driverRoad = null;
+        _lastFixArrivedAt = null;
+      }
+      _driverAnimOf = driverId;
+    }
     if (lat == null || lng == null) return;
     final next = LatLng(lat, lng);
     final previousTo = _driverAnimTo;
@@ -568,7 +583,8 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
     final seconds = eta?.seconds;
     // Fable round 4: a stale ETA (no fresh driver position for 2 min) puts
     // no minutes on the map pins, as every other screen says "stale".
-    if (eta != null && eta.stale) {
+    // Without any place (another driver, none of his own yet) neither.
+    if (eta == null || eta.stale) {
       if (_pickupTimePin != null || _destinationTimePin != null) {
         _pickupTimePin = null;
         _destinationTimePin = null;

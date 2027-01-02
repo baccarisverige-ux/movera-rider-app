@@ -15,6 +15,11 @@ abstract final class ServerClock {
   static const tolerance = Duration(seconds: 5);
 
   static Duration _offset = Duration.zero;
+  static bool _known = false;
+
+  /// Whether any answer said what time it is there ([now] is then the
+  /// server's time, not only this device's).
+  static bool get known => _known;
 
   /// How far the server clock is ahead of this device (negative: behind).
   static Duration get offset => _offset;
@@ -31,12 +36,16 @@ abstract final class ServerClock {
   static void observeDateHeader(String? header, {DateTime? receivedAt}) {
     final server = parseHttpDate(header);
     if (server == null) return;
+    _known = true;
     final offset = server.difference(receivedAt ?? DateTime.now());
     _offset = offset.abs() < tolerance ? Duration.zero : offset;
   }
 
   @visibleForTesting
-  static void reset() => _offset = Duration.zero;
+  static void reset() {
+    _offset = Duration.zero;
+    _known = false;
+  }
 
   static const _months = {
     'Jan': 1,

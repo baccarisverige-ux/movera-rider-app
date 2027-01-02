@@ -19,6 +19,7 @@ import 'package:movera_rider/core/realtime/sse_event_parser.dart';
 import 'package:movera_rider/core/realtime/stream_connected_rule.dart';
 import 'package:movera_rider/core/contracts/matched_driver.dart';
 import 'package:movera_rider/core/contracts/ride_status.dart';
+import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/core/contracts/trip_long_ride.dart';
 import 'package:movera_rider/core/contracts/trip_projection_wire.dart';
 import 'package:movera_rider/core/contracts/trip_status.dart';
@@ -94,6 +95,7 @@ class ApiRideRealtime implements RideRealtime {
     if (_disposed || _background == background) return;
     _background = background;
     for (final poll in _rides.values.toList()) {
+      if (!background) _reopenSilent(poll);
       if (poll.timer == null) {
         _readAgain(poll);
         continue;
@@ -347,7 +349,30 @@ class ApiRideRealtime implements RideRealtime {
 
   /// Restarts the silence timer: no line (event or heartbeat) within
   /// [streamSilenceLimit] means the stream dropped without closing.
+  /// Back in front: the phone's clock went on while the watchdog's timer
+  /// stood still. A stream without a line for [streamSilenceLimit] is dead
+  /// and opened again at once; the read that follows says whether anything
+  /// was lost.
+  void _reopenSilent(_RidePoll poll) {
+    final last = poll.lastLineAt;
+    if (!poll.streamUp ||
+        last == null ||
+        _clock().difference(last) < streamSilenceLimit) {
+      return;
+    }
+    final stream = poll.stream;
+    poll.stream = null;
+    if (stream != null) unawaited(stream.cancelQuietly());
+    _streamDown(poll, const _StreamSilent());
+    if (!(poll.controller?.hasListener ?? false)) return;
+    poll.streamRetry?.cancel();
+    poll.streamRetry = null;
+    poll.reopening = true;
+    unawaited(_openStream(poll).whenComplete(() => poll.reopening = false));
+  }
+
   void _armWatchdog(_RidePoll poll) {
+    poll.lastLineAt = _clock();
     poll.watchdog?.cancel();
     poll.watchdog = Timer(streamSilenceLimit, () {
       poll.watchdog = null;
@@ -1035,8 +1060,18 @@ class ApiRideRealtime implements RideRealtime {
     // counter (compatibility, one release).
     final sequence = rawSequence ?? version ?? _nextSequence(poll.id);
     final serverLocationAt = location.at;
-    final serverNow =
-        _date(envelope['serverTime'] ?? ride['serverTime']) ?? updatedAt;
+    final said = _date(envelope['serverTime'] ?? ride['serverTime']);
+    final serverNow = said ?? updatedAt;
+    // How old the car's place is: a plain read names no time of its own, and
+    // `updatedAt` stands still while the car's place grows old. The server's
+    // clock then ([ServerClock], the Date header of the answer), never
+    // behind `updatedAt`. rider-r4-9: an answer without one leaves
+    // `updatedAt`, never the phone's clock alone.
+    var placeNow = serverNow;
+    if (fromRead && said == null && ServerClock.known) {
+      final clock = _clock().add(ServerClock.offset);
+      if (placeNow == null || clock.isAfter(placeNow)) placeNow = clock;
+    }
     if (kind == RealtimeKind.paymentUpdated) RidePaymentEvents.notify(poll.id);
     poll.controller?.add(
       RideRealtimeEvent(
@@ -1053,9 +1088,7 @@ class ApiRideRealtime implements RideRealtime {
         etaSeconds:
             _seconds(ride['etaSeconds']) ??
             (eta is Map ? _seconds(eta['etaSeconds']) : null),
-        // rider-r4-9: the contract's bare TripProjection has no
-        // serverTime; its own updatedAt is the newest server stamp then.
-        locationAt: _fixOnDevice(poll.id, serverLocationAt, serverNow),
+        locationAt: _fixOnDevice(poll.id, serverLocationAt, placeNow),
         payload: {
           if (serverLocationAt != null)
             'serverLocationAt': WireTime.format(serverLocationAt),
@@ -1350,8 +1383,9 @@ class ApiRideRealtime implements RideRealtime {
   Future<void> reconnectAndResync(String rideId) async {
     final poll = _rides[rideId.trim()];
     if (poll == null) return;
+    _reopenSilent(poll);
     // The stream is up: nothing is lost. Only a read that fails says so.
-    if (!poll.streamUp) connection.markReconnecting();
+    if (!poll.streamUp && !poll.reopening) connection.markReconnecting();
     // Nobody saw it go down, so the answer is told by itself.
     poll.resyncAsked = connection.state == RealtimeState.connected;
     if (poll.ended) {
